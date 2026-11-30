@@ -1,0 +1,298 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\title{CS 61A --- Week 14}
+\subtitle{Software testing (Lecture 37)}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Facts used from Weeks 1--13}
+\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
+  \ii \textbf{Pure functions vs.\ mutation (Week 7).} A pure function returns a value without modifying caller-owned lists or dictionaries. Calling \cd{list(xs)} or \cd{dict(d)} creates a shallow copy so changes do not alias the caller's object.
+  \ii \textbf{Exceptions (Week 8).} Raising \cd{ValueError} or \cd{AssertionError} halts normal execution and signals an invalid argument or failed invariant.
+  \ii \textbf{Higher-order functions (Week 2).} A function can accept another callable as a parameter, letting callers substitute a deterministic test double in place of a real clock or random generator.
+  \ii \textbf{Boolean vs.\ integer equality (Week 1).} In Python, \cd{True == 1} and \cd{False == 0} evaluate to \cd{True}, whereas \cd{is} checks object identity (\cd{True is 1} is \cd{False}).
+\end{enumerate}
+
+\section{This week}
+
+\subsection{Specification-driven vs.\ implementation-driven testing (Lecture 37)}
+
+\begin{qbox}
+  Suppose \cd{clamp\_value(x, low, high)} is specified to raise \cd{ValueError} when \cd{low > high} and otherwise restrict \cd{x} to the closed interval $[\text{low}, \text{high}]$. Why can tests written by reading the author's code miss an edge-case fault that specification-based tests catch immediately?
+\end{qbox}
+
+Testing falls into two complementary styles depending on what the test author reads first:
+\begin{itemize}
+  \ii \textbf{Specification-driven (black-box) testing:} Write tests directly from the docstring or contract (inputs, outputs, return types, exceptions, and mutation rules) before looking at the body. Because the tests derive from what the function \emph{must} do, they detect bugs where the implementation misreads a boundary or skips validation.
+  \ii \textbf{Implementation-driven (white-box) testing:} Inspect branches, loops, and exception handlers to confirm that every execution path runs during testing. This reveals dead branches and untested error paths, yet copying a formula from the code into the test creates a circular check that passes even when the formula is wrong.
+\end{itemize}
+
+\Needspace{16\baselineskip}
+\medskip\noindent\textbf{Three testing mechanisms in Python.} Python provides inline \cd{assert} statements, interactive \cd{doctest} examples inside docstrings, and standalone \cd{pytest}-style test functions:
+
+\begin{py}
+def clamp_value(x, low, high):
+    """Return x clamped to [low, high]; raise ValueError if low > high.
+
+    >>> clamp_value(12, 0, 10)
+    10
+    >>> clamp_value(-3, 0, 10)
+    0
+    """
+    if low > high:
+        raise ValueError("low must not exceed high")
+    return low if x < low else (high if x > high else x)
+\end{py}
+
+\begin{itemize}
+  \ii \textbf{\cd{assert condition, message}:} Evaluates \cd{condition}; if false, raises \cd{AssertionError(message)}.
+  \ii \textbf{\cd{doctest} (\cd{python3 -m doctest file.py}):} Executes \cd{>{}>{}>} lines and compares printed output character-for-character against the expected text. Because \cd{doctest} reads displayed text, returning \cd{None} produces nothing, floating-point rounding changes string output, and printing differs from returning.
+  \ii \textbf{Standalone unit test functions:} Small functions (\cd{def test\_...():}) isolate one behavior per function, accept candidate functions as arguments, and verify both normal returns and expected exceptions via \cd{try ... except}.
+\end{itemize}
+
+\begin{trapbox}
+  \ii \textbf{Tuple in \cd{assert}:} Writing \cd{assert (x > 0, "positive")} passes a non-empty 2-tuple to \cd{assert}. Every non-empty tuple is truthy in Python, so the assertion never fails even when \cd{x = -5}. Omit the outer parentheses: \cd{assert x > 0, "positive"}.
+  \ii \textbf{Equality vs.\ identity on booleans:} Using \cd{assert fn(x) == True} succeeds when \cd{fn(x)} returns integer \cd{1} (W4). Use \cd{assert fn(x) is True} or \cd{assert fn(x) is False} when a boolean return type is required.
+\end{trapbox}
+
+\subsection{Equivalence partitioning and boundary analysis}
+
+\begin{qbox}
+  Testing \cd{binary\_search\_left(nums, target)} on every possible integer list is impossible. How do you select a compact set of inputs that catches off-by-one indexing, duplicate handling, and empty-list failures?
+\end{qbox}
+
+An \vocab{equivalence partition} divides the input domain into disjoint regions where the specification predicts uniform behavior. Testing one representative from each region avoids redundant checks on identical cases, while \vocab{boundary analysis} targets the exact borders between regions where \cd{<} vs.\ \cd{<=} and \cd{lo < hi} vs.\ \cd{lo <= hi} errors concentrate.
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small,
+  hdr/.style={font=\footnotesize\bfseries,text=black},
+  cell/.style={font=\ttfamily\scriptsize,text=black}]
+  % Background domain band (neutral inkslate grain flush with partition box)
+  \InkRegion[inkslate]{(0,0) rectangle (15.4,3.15)}
+  % Valid interior partitions highlighted with distinct semantic fills
+  \InkRegion[inkblue]{(2.7,0) rectangle (6.1,3.15)}
+  \InkRegion[inkgreen]{(6.1,0) rectangle (9.5,3.15)}
+  \InkRegion[inkamber]{(9.5,0) rectangle (12.8,3.15)}
+  \InkRegion[inkred]{(12.8,0) rectangle (15.4,3.15)}
+
+  % Outer border and vertical partition lines (circular ink guide dividers, never dashed)
+  \InkStroke[black!85,line width=0.5pt]{(0,0) rectangle (15.4,3.15)}
+  \draw[ink guide,draw=black!65] (2.7,0) -- (2.7,3.15);
+  \draw[ink guide,draw=black!65] (6.1,0) -- (6.1,3.15);
+  \draw[ink guide,draw=black!65] (9.5,0) -- (9.5,3.15);
+  \draw[ink guide,draw=black!65] (12.8,0) -- (12.8,3.15);
+  \InkStroke[black!35,line width=0.35pt]{(0,2.45) -- (15.4,2.45)}
+
+  % Column titles
+  \node[hdr] at (1.35,2.80) {\InkLabel{Empty / Size 1}};
+  \node[hdr] at (4.40,2.80) {\InkLabel{Interior Runs}};
+  \node[hdr] at (7.80,2.80) {\InkLabel{Endpoints}};
+  \node[hdr] at (11.15,2.80) {\InkLabel{Negative / Ties}};
+  \node[hdr] at (14.10,2.80) {\InkLabel{Contract Guards}};
+
+  % Concrete test cases inside each partition (1-to-1 with labels)
+  \node[cell,align=left] at (1.35,1.25) {\InkLabel{\shortstack[l]{\strut ([], 5) -> 0\\[3pt]\strut ([5], 3) -> 0\\[3pt]\strut ([5], 5) -> 0\\[3pt]\strut ([5], 8) -> 1}}};
+  \node[cell,align=left] at (4.40,1.25) {\InkLabel{\shortstack[l]{\strut ([2,4,4,4,9], 4)\\[2pt]\strut \ \ -> 1 (leftmost)\\[4pt]\strut ([1,3,5,7], 5) -> 2}}};
+  \node[cell,align=left] at (7.80,1.25) {\InkLabel{\shortstack[l]{\strut ([2,6,9], 1) -> 0\\[3pt]\strut ([2,6,9], 5) -> 1\\[3pt]\strut ([2,6,9], 9) -> 2\\[3pt]\strut ([2,6,9], 12) -> 3}}};
+  \node[cell,align=left] at (11.15,1.25) {\InkLabel{\shortstack[l]{\strut ([-8,-4,-4,0], -4)\\[2pt]\strut \ \ -> 1\\[4pt]\strut ([7,7,7], 7) -> 0}}};
+  \node[cell,align=left] at (14.10,1.25) {\InkLabel{\shortstack[l]{\strut snap = list(xs)\\[3pt]\strut fn(xs, t)\\[3pt]\strut xs == snap}}};
+
+  % Boundary markers on dividing borders
+  \draw[inkblue] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(2.7,2.45)};
+  \draw[inkgreen] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(6.1,2.45)};
+  \draw[inkamber] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(9.5,2.45)};
+  \draw[inkred] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(12.8,2.45)};
+\end{tikzpicture}
+\figcap{Equivalence partitions and boundary cases for \cd{binary\_search\_left(nums, target)}. Dotted vertical lines separate five input classes: structural sizes (gray), duplicate interior runs (blue), endpoints outside or between elements (green), negative/all-equal ties (amber), and input non-mutation (red).}
+\end{fig}
+
+\begin{ideabox}
+When writing tests from a specification, check five standard boundary families in order:
+\begin{enumerate}[(1)]
+  \ii \textbf{Size boundaries:} empty collection \cd{[]}, singleton \cd{[x]}, and two-element inputs.
+  \ii \textbf{Value boundaries:} exact equality at endpoints (\cd{x == low}, \cd{x == high}), zero, and negative values.
+  \ii \textbf{Ordering and ties:} already sorted, reverse-sorted, all elements equal, and duplicate keys.
+  \ii \textbf{Mutation side effects:} copy the caller's list or dictionary before calling, then assert equality after the call.
+  \ii \textbf{Invalid arguments:} confirm required exceptions (\cd{ValueError}) actually raise instead of returning a fallback.
+\end{enumerate}
+\end{ideabox}
+
+\subsection{Regression testing and test doubles}
+
+\begin{qbox}
+  A rate limiter \cd{SlidingLimiter(limit, window, clock)} passes manual tests at noon, yet rejects valid requests after \cd{window} seconds elapse because it checks \cd{now - t <= window} instead of \cd{now - t < window}. How do you test time-dependent behavior deterministically and guarantee the bug never returns?
+\end{qbox}
+
+A \vocab{regression test} encodes a concrete bug report as an automated test before any fix is written. Writing the test first proves that the test reproduces the exact failure; once the implementation is repaired, keeping the test in the permanent suite ensures later edits cannot reintroduce the same fault.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small,
+  stepbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.48pt,minimum width=2.95cm,minimum height=1.35cm,inner xsep=6pt,inner ysep=5pt,align=center},
+  keybox/.style={ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black,line width=0.72pt,minimum width=3.1cm,minimum height=1.35cm,inner xsep=6pt,inner ysep=5pt,align=center}]
+  \node[stepbox] (s1) at (0.0, 0)  {\InkLabel{\shortstack[c]{\textbf{1.\ Bug Report}\\[2pt]\scriptsize Boundary failure at\\[-1pt]\scriptsize $t = 10.0$ observed}}};
+  \node[keybox]  (s2) at (3.9, 0)  {\InkLabel{\shortstack[c]{\textbf{2.\ Regression Test}\\[2pt]\scriptsize Fails on current code\\[-1pt]\scriptsize before any code edit}}};
+  \node[stepbox] (s3) at (7.85, 0) {\InkLabel{\shortstack[c]{\textbf{3.\ Minimal Fix}\\[2pt]\scriptsize Edit code until new +\\[-1pt]\scriptsize old tests pass}}};
+  \node[stepbox] (s4) at (11.75, 0){\InkLabel{\shortstack[c]{\textbf{4.\ Permanent Guard}\\[2pt]\scriptsize Keep test in suite\\[-1pt]\scriptsize on all future commits}}};
+
+  \InkStroke[->,black!80,line width=0.6pt]{(s1.east) -- (s2.west)}
+  \InkStroke[->,inkblue,line width=0.7pt]{(s2.east) -- (s3.west)}
+  \InkStroke[->,black!80,line width=0.6pt]{(s3.east) -- (s4.west)}
+  \draw[ink guide arrow,draw=black!55,shorten >=3pt] (s4.south) -- ++(0,-0.48) -| node[pos=0.25,below=2pt,font=\scriptsize,text=black!70]{\InkLabel{Any future regression restarts at Step 2}} (s2.south);
+\end{tikzpicture}
+\figcap{Regression test-driven bug-fix cycle. Step~2 (blue-shaded box) writes a failing test that isolates the defect before modifying code, so Step~3 can verify the repair and Step~4 locks the behavior against future regressions.}
+\end{fig}
+
+\medskip\noindent\textbf{Test doubles for clocks, randomness, and I/O.} Functions that call \cd{time.time()} or \cd{random.randint()} directly depend on hidden external state: tests either sleep for real wall-clock seconds or fail sporadically when random draws hit a rare branch. Passing the clock or random source as an argument (known as \vocab{dependency injection}) lets production code default to the real clock while tests pass a deterministic \vocab{fake clock} (a zero-argument closure or tiny object whose time advances only on command).
+
+\Needspace{18\baselineskip}
+\begin{py}
+def test_sliding_limiter_expiration():
+    now = [100.0]
+    fake_clock = lambda: now[0]
+    limiter = SlidingLimiter(limit=2, window=10.0, clock=fake_clock)
+    assert limiter.allow() is True
+    now[0] = 109.9
+    assert limiter.allow() is True
+    assert limiter.allow() is False     # quota full; must not record 109.9
+    now[0] = 110.0                    # t = 100.0 expires at now - t == 10.0
+    assert limiter.allow() is True
+\end{py}
+
+\Needspace{14\baselineskip}
+\medskip\noindent\textbf{Piece-by-piece breakdown of a structured test harness.} Every line in a deterministic test isolates state, controls time, and tests an exact boundary:
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Test piece} & \textbf{What it controls} & \textbf{Mechanism and bug caught} \\
+\midrule
+\cd{now = [100.0]; fake\_clock = lambda: now[0]} & Mutable single-element clock box & Replaces real wall-clock \cd{time.time} with an instant deterministic zero-argument callable (W3). \\
+\cmidrule{1-3}
+\cd{limiter.allow() is False} & Quota rejection inside window & Confirms \cd{allow} returns exact boolean \cd{False} and leaves quota unconsumed on rejection. \\
+\cmidrule{1-3}
+\cd{now[0] = 110.0; assert limiter.allow() is True} & Exact half-open window boundary & Catches off-by-one \cd{now - t <= window} vs.\ \cd{now - t < window} and catches rejected calls erroneously stored at \cd{109.9}. \\
+\cmidrule{1-3}
+\cd{snap = list(xs); fn(xs); assert xs == snap} & Caller-owned container state & Guarantees pure functions copy or build new outputs without aliasing or mutating inputs (W1). \\
+\cmidrule{1-3}
+\cd{try: fn(bad); except ValueError: ...} & Explicit error-path verification & Ensures invalid inputs raise the documented exception instead of returning a wrong fallback (W2). \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Mutation testing: measuring test strength}
+
+\begin{qbox}
+  A test suite passes all five of its assertions on your reference solution, yet fails to detect an off-by-one operator or a missing input validation check. How do you test whether the suite itself is strong enough?
+\end{qbox}
+
+\vocab{Mutation testing} inserts one small, realistic fault at a time into a correct function to create a \vocab{mutant} and runs the test suite against each mutant:
+\begin{itemize}
+  \ii \textbf{Caught mutant:} At least one assertion fails (or the mutant raises an unexpected error), proving the test suite distinguishes that fault from the specification.
+  \ii \textbf{Missed mutant:} Every test in the suite passes on the buggy copy, exposing a blind spot in the test cases.
+  \ii \textbf{Mutation score:} The fraction of non-equivalent mutants caught by the test suite.
+\end{itemize}
+
+\begin{example}[Evaluating three mutants of \cd{clamp\_value}]
+Suppose a weak suite tests only \cd{clamp\_value(5, 0, 10) == 5} and \cd{clamp\_value(-2, 0, 10) == 0}. Consider three mutants:
+\begin{enumerate}[(1)]
+  \ii \cd{M1}: forgets the upper clamp (\cd{return low if x < low else x}). Missed by the weak suite; caught by \cd{clamp\_value(12, 0, 10) == 10}.
+  \ii \cd{M2}: omits the \cd{if low > high: raise ValueError} guard. Missed by the weak suite; caught by testing \cd{clamp\_value(0, 5, 4)}.
+  \ii \cd{M3}: replaces \cd{x < low} with \cd{x <= low}. Returns the same numeric value at \cd{x == low} because \cd{low == x}; this is an \vocab{equivalent mutant} unless floating-point negative zero (\cd{-0.0}) or distinct equal objects matter.
+\end{enumerate}
+\end{example}
+
+\begin{shortcuts}
+  \ii \textbf{Before writing code, list five test classes:} empty/singleton, interior normal, exact boundary, tie/duplicate/negative, and invalid-input exception.
+  \ii \textbf{Guard purity in one pair of lines:} Save \cd{snap = list(xs)} (or \cd{dict(d)}), call \cd{res = fn(xs)}, then assert both \cd{xs == snap} and \cd{res is not xs}.
+  \ii \textbf{Isolate external dependencies:} Accept \cd{clock=time.time} or \cd{rng=random.randint} as a default parameter so production callers need no extra arguments while tests inject deterministic fakes.
+\end{shortcuts}
+
+\begin{trapbox}
+  \ii \textbf{Circular (implementation-copied) tests:} Computing expected answers in a test using the same buggy expression as the implementation passes both when both are wrong. Compute expected outputs independently by hand.
+  \ii \textbf{Shared mutable fixtures:} Reusing one global list across multiple tests lets an early test mutate data seen by later tests. Construct fresh inputs inside each test function.
+  \ii \textbf{Testing only happy paths:} A suite with 100\% passing assertions on positive numbers can still score 0\% on negative inputs, empty inputs, or error conditions.
+\end{trapbox}
+
+\section{Problem set}
+All problems below are original practice questions aligned with Lecture 37. Executable coding exercises are in \cd{exercises/} and \cd{exercises.html}.
+
+\begin{prob}\textbf{P1 (diagnosing broken tests).}\ Identify the bug in each test snippet below and show an input or buggy function that passes the broken test.
+\begin{py}
+# (a)
+def test_positive(fn):
+    assert (fn(-3) > 0, "expected positive output")
+
+# (b)
+def test_is_even(fn):
+    assert fn(4) == True
+    assert fn(3) == False
+
+# (c)
+def greet(name):
+    """
+    >>> greet('Ada')
+    'Hello, Ada'
+    """
+    print("Hello, " + name)
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P2 (equivalence partitions and boundaries).}\ A function \cd{grade\_band(score)} takes an integer \cd{score} in $[0, 100]$ and returns \cd{'A'} ($90$--$100$), \cd{'B'} ($80$--$89$), \cd{'C'} ($70$--$79$), \cd{'NP'} ($0$--$69$), or raises \cd{ValueError} for scores outside $[0, 100]$. Partition the input domain and list the minimal boundary test set that catches any \cd{<} vs.\ \cd{<=} mistake.
+\end{prob}
+
+\begin{prob}\textbf{P3 (regression test and bug repair).}\ The function \cd{count\_peaks(nums)} should return the number of elements strictly greater than both immediate neighbors (endpoints never count). Consider the buggy code:
+\begin{py}
+def count_peaks(nums):
+    total = 0
+    for i in range(1, len(nums)):
+        if nums[i] > nums[i - 1] and nums[i] > nums[i + 1]:
+            total += 1
+    return total
+\end{py}
+Write a minimal failing regression test that reproduces the defect, identify which inputs fail, and write the corrected function.
+\end{prob}
+
+\begin{prob}\textbf{P4 (mutation testing by hand).}\ Consider \cd{dedupe\_adjacent(xs)}, specified to return a new list keeping only the first element of each consecutive run of equal values (\cd{[1, 1, 2, 1]} $\to$ \cd{[1, 2, 1]}). A student tests only \cd{dedupe\_adjacent([1, 1, 2, 1]) == [1, 2, 1]}. Which of the four mutants below are caught, and what single test case catches each missed mutant?
+\begin{enumerate}[(a)]
+  \ii \cd{M1}: returns \cd{[]} if \cd{not xs}, else forgets \cd{not xs} guard and crashes with \cd{IndexError} on \cd{[]}.
+  \ii \cd{M2}: mutates and returns \cd{xs} in place using \cd{xs.pop()}.
+  \ii \cd{M3}: compares \cd{x != result[-1]} vs.\ \cd{x not in result} (removes all duplicates globally, not only adjacent ones).
+  \ii \cd{M4}: starts the loop at index \cd{2} instead of \cd{1}.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (test doubles).}\ Refactor \cd{steps\_to\_six()} below to use dependency injection so tests can verify both a 1-roll termination and a multi-roll sequence deterministically without modifying global \cd{random} state.
+\begin{py}
+import random
+
+def steps_to_six():
+    count = 0
+    while True:
+        count += 1
+        if random.randint(1, 6) == 6:
+            return count
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P6 (mutation-safe specification check).}\ Write a unit test function \cd{test\_normalize\_scores(fn)} for \cd{normalize\_scores(records)}, where \cd{records} is a list of dicts \cd{\{"name": str, "score": int\}}. The function must return a new list of new dicts where each score is divided by the maximum score (raising \cd{ValueError} if \cd{records} is empty or the maximum score is $\le 0$), without mutating \cd{records} or any dict inside it.
+\end{prob}
+
+\Needspace{10\baselineskip}\oldsubsection*{Hints}
+\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.2em,itemsep=2pt]
+  \ii Check how Python evaluates a parenthesized comma expression inside \cd{assert}, how \cd{1 == True} behaves, and what \cd{doctest} expects for returned vs.\ printed strings.
+  \ii Include both sides of every cutoff ($69, 70, 79, 80, 89, 90$), endpoints $0$ and $100$, and out-of-range $-1$ and $101$.
+  \ii Trace \cd{i = len(nums) - 1} on any non-empty list such as \cd{[1, 3, 2]} and check empty/1-element/2-element lists.
+  \ii Check each mutant on \cd{[1, 1, 2, 1]} first; then add tests targeting \cd{[]}, aliasing, and \cd{[1, 2, 2]}.
+  \ii Give \cd{steps\_to\_six} a default parameter \cd{roll=lambda: random.randint(1, 6)} and build a fake iterator-backed callable in the test.
+  \ii Deep-snapshot both the outer list and each inner dict before calling \cd{fn(records)}, then verify \cd{res[0] is not records[0]}.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 15 exercises &mdash; COMPSCI 61A</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
+<link rel="stylesheet" href="../../../../../assets/exercises.css">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/python/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/python.min.js"></script>
+</head>
+<body>
+
+<p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
+
+<h1>Week 15 exercises: software tracing, ethics, conclusion</h1>
+<p class="sub">Fall 2026</p>
+
+<p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/2026-11-30-software-tracing-ethics/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/2026-11-30-software-tracing-ethics/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
+
+<div class="top-bar">
+  <div class="top-bar-left">
+    <button id="btn-run-all" disabled>Run all</button>
+    <button id="btn-restart-py" disabled>Restart Python</button>
+    <button id="btn-reset-all">Reset all</button>
+    <button id="btn-download-py">Download week15.py</button>
+  </div>
+  <div class="top-bar-right">
+    <span id="score" class="sub">0 / 6 ok</span>
+    <span id="engine-status" class="sub" style="margin-left: 8px;">loading Python...</span>
+  </div>
+</div>
+
+<nav class="toc-bar" aria-label="Sections">
+  <a href="#code-guide">Decorator &amp; Audit Breakdown</a>
+  <a href="#exercises-start">E1&ndash;E6 Exercises</a>
+</nav>
+
+<section class="code-guide" id="code-guide">
+  <h2>Piece-by-Piece Breakdown: Tracing Decorators and Ethical Audits</h2>
+  <p>A tracing decorator wraps a function without altering its return value, using <code>try ... finally</code> so call depth stays balanced even when an inner call raises an exception.</p>
+  <pre><code class="language-python">def make_tracer():
+    log, depth = [], 0
+    def trace(fn):
+        def wrapped(*args):
+            nonlocal depth
+            my_depth = depth
+            log.append(("enter", my_depth, fn.__name__, args))
+            depth += 1
+            try:
+                result = fn(*args)
+            finally:
+                depth -= 1
+            log.append(("exit", my_depth, fn.__name__, result))
+            return result
+        return wrapped
+    return trace, log</code></pre>
+  <table class="code-anatomy">
+    <thead><tr><th>Python piece</th><th>State / Value</th><th>Exact role and rule</th></tr></thead>
+    <tbody>
+      <tr><td><code>nonlocal depth</code></td><td>Shared call-depth counter</td><td>Rebinds the enclosing <code>depth</code> frame variable across recursive and cross-function calls.</td></tr>
+      <tr><td><code>try: ... finally: depth -= 1</code></td><td>Exception-safe cleanup</td><td>Restores <code>depth</code> even when <code>fn(*args)</code> raises, preventing shifted depths on later calls.</td></tr>
+      <tr><td><code>stats["calls"]</code> vs <code>stats["misses"]</code></td><td>Invocation vs body runs</td><td>Increments <code>calls</code> on every wrapper entry and <code>misses</code> only when <code>args</code> is absent from <code>cache</code>.</td></tr>
+      <tr><td><code>tuple(row[c] for c in quasi_cols)</code></td><td>Joint equivalence class</td><td>Groups rows on the combined quasi-identifier tuple; checking columns separately misses unique combinations.</td></tr>
+      <tr><td><code>fp / (fp + tn)</code> (or <code>None</code>)</td><td>Group false-positive rate</td><td>Guards against zero denominators by returning <code>None</code> when a group has no negative examples.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- E1 -->
+<div class="exercise-block" id="exercises-start">
+  <h2>E1 &mdash; <code>make_tracer()</code></h2>
+  <p>Return <code>(trace, log)</code> where <code>trace</code> is a decorator and <code>log</code> is a list. Each call to a decorated <code>fn(*args)</code> appends <code>("enter", depth, fn.__name__, args)</code> (starting at <code>depth = 0</code>), runs <code>fn(*args)</code> at <code>depth + 1</code>, appends <code>("exit", depth, fn.__name__, result)</code> on normal return, and uses <code>try ... finally</code> so <code>depth</code> is restored without an exit entry if <code>fn</code> raises.</p>
+  <textarea class="code-editor" id="code-e1" rows="16" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e1" disabled>Run</button>
+    <button class="btn-reset" data-target="e1">Reset</button>
+    <span class="exercise-status" id="status-e1"></span>
+  </div>
+  <div class="test-output" id="output-e1" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def make_tracer():
+    log = []
+    depth = 0
+
+    def trace(fn):
+        def wrapped(*args):
+            nonlocal depth
+            my_depth = depth
+            log.append(("enter", my_depth, fn.__name__, args))
+            depth += 1
+            try:
+                result = fn(*args)
+            finally:
+                depth -= 1
+            log.append(("exit", my_depth, fn.__name__, result))
+            return result
+
+        wrapped.__name__ = fn.__name__
+        return wrapped
+
+    return trace, log</code></pre>
+  </details>
+</div>
+
+<!-- E2 -->
+<div class="exercise-block">
+  <h2>E2 &mdash; <code>count_and_memo(fn)</code></h2>
+  <p>Return <code>(wrapped, stats)</code> where <code>stats = {"calls": 0, "misses": 0}</code>. Every invocation of <code>wrapped(*args)</code> increments <code>stats["calls"]</code> by <code>1</code>; if <code>args</code> is not yet cached, increment <code>stats["misses"]</code> by <code>1</code> and compute and cache <code>fn(*args)</code>. For <code>fib, stats = count_and_memo(fib)</code>, calling <code>fib(5)</code> must give <code>{"calls": 9, "misses": 6}</code>.</p>
+  <textarea class="code-editor" id="code-e2" rows="12" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e2" disabled>Run</button>
+    <button class="btn-reset" data-target="e2">Reset</button>
+    <span class="exercise-status" id="status-e2"></span>
+  </div>
+  <div class="test-output" id="output-e2" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def count_and_memo(fn):
+    stats = {"calls": 0, "misses": 0}
+    cache = {}
+
+    def wrapped(*args):
+        stats["calls"] += 1
+        if args not in cache:
+            stats["misses"] += 1
+            cache[args] = fn(*args)
+        return cache[args]
+
+    wrapped.__name__ = getattr(fn, "__name__", "wrapped")
+    return wrapped, stats</code></pre>
+  </details>
+</div>
+
+<!-- E3 -->
+<div class="exercise-block">
+  <h2>E3 &mdash; <code>find_first_fault(log, expected_fn)</code></h2>
+  <p>Scan a structured trace <code>log</code> of <code>("enter", depth, name, args)</code> and <code>("exit", depth, name, result)</code> events. Return <code>(name, args, result, expected)</code> for the first <code>"exit"</code> event (in chronological log order) where <code>result != expected_fn(*args)</code>, isolating the root-cause failing call rather than outer propagating callers. Return <code>None</code> if every exit matches.</p>
+  <textarea class="code-editor" id="code-e3" rows="12" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e3" disabled>Run</button>
+    <button class="btn-reset" data-target="e3">Reset</button>
+    <span class="exercise-status" id="status-e3"></span>
+  </div>
+  <div class="test-output" id="output-e3" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def find_first_fault(log, expected_fn):
+    enter_stack = []
+    for kind, depth, name, payload in log:
+        if kind == "enter":
+            enter_stack.append((depth, name, payload))
+        elif kind == "exit":
+            _, _, args = enter_stack.pop()
+            expected = expected_fn(*args)
+            if payload != expected:
+                return (name, args, payload, expected)
+    return None</code></pre>
+  </details>
+</div>
+
+<!-- E4 -->
+<div class="exercise-block">
+  <h2>E4 &mdash; <code>k_anonymity_violations(rows, quasi_cols, k)</code></h2>
+  <p>Group dictionaries in <code>rows</code> jointly by <code>tuple(row[col] for col in quasi_cols)</code> and return a sorted list of <code>(key_tuple, count)</code> pairs for every equivalence class with <code>count &lt; k</code>. Raise <code>ValueError</code> if <code>k &lt; 1</code> (or <code>isinstance(k, bool)</code>) or if <code>quasi_cols</code> is empty. Do not mutate <code>rows</code>.</p>
+  <textarea class="code-editor" id="code-e4" rows="11" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e4" disabled>Run</button>
+    <button class="btn-reset" data-target="e4">Reset</button>
+    <span class="exercise-status" id="status-e4"></span>
+  </div>
+  <div class="test-output" id="output-e4" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def k_anonymity_violations(rows, quasi_cols, k):
+    if not isinstance(k, int) or isinstance(k, bool) or k &lt; 1:
+        raise ValueError("k must be a positive integer")
+    if not quasi_cols:
+        raise ValueError("quasi_cols must be non-empty")
+    counts = {}
+    for row in rows:
+        key = tuple(row[col] for col in quasi_cols)
+        counts[key] = counts.get(key, 0) + 1
+    return sorted((key, cnt) for key, cnt in counts.items() if cnt &lt; k)</code></pre>
+  </details>
+</div>
+
+<!-- E5 -->
+<div class="exercise-block">
+  <h2>E5 &mdash; <code>fairness_audit(records)</code> &amp; <code>disparate_impact_ratio(audit)</code></h2>
+  <p>Given <code>records</code> of <code>(group, actual, predicted)</code> with labels in <code>(0, 1)</code>, return <code>{group: {"n": n, "ppr": ..., "fpr": ..., "fnr": ..., "ppv": ...}}</code> (setting any metric with a <code>0</code> denominator to <code>None</code>). Then implement <code>disparate_impact_ratio(audit)</code> returning <code>min(ppr) / max(ppr)</code> across groups (or <code>None</code> if fewer than 2 groups exist, any group has <code>ppr is None</code>, or <code>max(ppr) == 0</code>).</p>
+  <textarea class="code-editor" id="code-e5" rows="16" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e5" disabled>Run</button>
+    <button class="btn-reset" data-target="e5">Reset</button>
+    <span class="exercise-status" id="status-e5"></span>
+  </div>
+  <div class="test-output" id="output-e5" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def fairness_audit(records):
+    buckets = {}
+    for group, actual, predicted in records:
+        if group not in buckets:
+            buckets[group] = [0, 0, 0, 0]
+        if actual == 1 and predicted == 1:
+            buckets[group][0] += 1
+        elif actual == 0 and predicted == 1:
+            buckets[group][1] += 1
+        elif actual == 1 and predicted == 0:
+            buckets[group][2] += 1
+        else:
+            buckets[group][3] += 1
+
+    out = {}
+    for group, (tp, fp, fn, tn) in buckets.items():
+        n = tp + fp + fn + tn
+        ppr = (tp + fp) / n if n &gt; 0 else None
+        fpr = fp / (fp + tn) if (fp + tn) &gt; 0 else None
+        fnr = fn / (tp + fn) if (tp + fn) &gt; 0 else None
+        ppv = tp / (tp + fp) if (tp + fp) &gt; 0 else None
+        out[group] = {"n": n, "ppr": ppr, "fpr": fpr, "fnr": fnr, "ppv": ppv}
+    return out
+
+
+def disparate_impact_ratio(audit):
+    if len(audit) &lt; 2:
+        return None
+    pprs = [metrics["ppr"] for metrics in audit.values()]
+    if any(p is None for p in pprs):
+        return None
+    hi = max(pprs)
+    if hi == 0:
+        return None
+    return min(pprs) / hi</code></pre>
+  </details>
+</div>
+
+<!-- E6 -->
+<div class="exercise-block">
+  <h2>E6 &mdash; Independent transfer: <code>anonymize_records(rows, k)</code></h2>
+  <p>Without mutating <code>rows</code> or its dictionaries, find the smallest generalization level in <code>{0, 1, 2}</code> whose equivalence classes on <code>("zip", "age")</code> all have size <code>&gt;= k</code>, returning <code>(level, new_rows)</code> while preserving <code>"grade"</code>. Level 0 keeps exact <code>zip</code> and <code>age</code>; Level 1 maps to <code>zip[:3] + "**"</code> and 10-year age band <code>"20-29"</code>; Level 2 maps to <code>zip[:2] + "***"</code> and 20-year age band <code>"20-39"</code>. Raise <code>ValueError</code> if <code>k &lt; 1</code> (or <code>bool</code>) or if Level 2 still fails <code>k</code>-anonymity.</p>
+  <textarea class="code-editor" id="code-e6" rows="16" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e6" disabled>Run</button>
+    <button class="btn-reset" data-target="e6">Reset</button>
+    <span class="exercise-status" id="status-e6"></span>
+  </div>
+  <div class="test-output" id="output-e6" style="display: none;"></div>
+  <details>
+    <summary>Solution &mdash; after an independent attempt</summary>
+    <pre><code class="language-python">def anonymize_records(rows, k):
+    if not isinstance(k, int) or isinstance(k, bool) or k &lt; 1:
+        raise ValueError("k must be a positive integer")
+    if not rows:
+        return 0, []
+
+    def transform(row, level):
+        z, a = row["zip"], row["age"]
+        if level == 0:
+            new_z, new_a = z, a
+        elif level == 1:
+            lo = (a // 10) * 10
+            new_z, new_a = z[:3] + "**", f"{lo}-{lo + 9}"
+        else:
+            lo = (a // 20) * 20
+            new_z, new_a = z[:2] + "***", f"{lo}-{lo + 19}"
+        return {"zip": new_z, "age": new_a, "grade": row["grade"]}
+
+    for level in (0, 1, 2):
+        cand = [transform(r, level) for r in rows]
+        counts = {}
+        for r in cand:
+            key = (r["zip"], r["age"])
+            counts[key] = counts.get(key, 0) + 1
+        if all(c &gt;= k for c in counts.values()):
+            return level, cand
+    raise ValueError(f"cannot satisfy {k}-anonymity even at level 2")</code></pre>
+  </details>
+</div>
+
+<script>
+const STARTER = {
+  e1: `def make_tracer():
+    """Return (trace, log) where \`trace\` is a decorator and \`log\` is a list."""
+    raise NotImplementedError("TODO: implement make_tracer")`,
+  e2: `def count_and_memo(fn):
+    """Return (wrapped, stats) where stats = {"calls": 0, "misses": 0}."""
+    raise NotImplementedError("TODO: implement count_and_memo")`,
+  e3: `def find_first_fault(log, expected_fn):
+    """Return (name, args, result, expected) for the first incorrect exit event, or None."""
+    raise NotImplementedError("TODO: implement find_first_fault")`,
+  e4: `def k_anonymity_violations(rows, quasi_cols, k):
+    """Return sorted [(key_tuple, count), ...] for equivalence classes with count < k."""
+    raise NotImplementedError("TODO: implement k_anonymity_violations")`,
+  e5: `def fairness_audit(records):
+    """Return {group: {"n": n, "ppr": ..., "fpr": ..., "fnr": ..., "ppv": ...}}."""
+    raise NotImplementedError("TODO: implement fairness_audit")
+
+
+def disparate_impact_ratio(audit):
+    """Return min(ppr) / max(ppr) across groups, or None when undefined."""
+    raise NotImplementedError("TODO: implement disparate_impact_ratio")`,
+  e6: `def anonymize_records(rows, k):
+    """Independent transfer: return (level, new_rows) for smallest level in {0, 1, 2}."""
+    raise NotImplementedError("TODO: implement anonymize_records")`
+};
+
+const HARNESS_PY = `
+import io
+import math
+import contextlib
+
+def _run_e1(ns):
+    make_tracer = ns["make_tracer"]
+    trace, log = make_tracer()
+
+    @trace
+    def f(n):
+        if n <= 1:
+            return 1
+        return n * f(n - 1)
+
+    assert f(3) == 6
+    expected = [
+        ("enter", 0, "f", (3,)),
+        ("enter", 1, "f", (2,)),
+        ("enter", 2, "f", (1,)),
+        ("exit", 2, "f", 1),
+        ("exit", 1, "f", 2),
+        ("exit", 0, "f", 6),
+    ]
+    assert log == expected, f"got log={log}"
+
+    @trace
+    def boom(x):
+        if x == 0:
+            raise ValueError("zero")
+        return boom(x - 1)
+
+    log.clear()
+    try:
+        boom(1)
+        assert False, "expected ValueError"
+    except ValueError:
+        pass
+    assert log == [("enter", 0, "boom", (1,)), ("enter", 1, "boom", (0,))]
+    assert f(1) == 1
+    assert log[-2:] == [("enter", 0, "f", (1,)), ("exit", 0, "f", 1)]
+    return "Call-depth logging and exception-safe depth restoration passed."
+
+def _run_e2(ns):
+    count_and_memo = ns["count_and_memo"]
+    def fib(n):
+        if n <= 1:
+            return n
+        return fib(n - 1) + fib(n - 2)
+    fib, stats = count_and_memo(fib)
+    assert fib(5) == 5
+    assert stats == {"calls": 9, "misses": 6}, f"got stats={stats}"
+    assert fib(5) == 5
+    assert stats == {"calls": 10, "misses": 6}, f"got stats={stats}"
+    return "Memoization profiling passed: fib(5) took 9 calls, 6 misses (then 10 calls, 6 misses)."
+
+def _run_e3(ns):
+    find_first_fault = ns["find_first_fault"]
+    log = [
+        ("enter", 0, "bad_sum", (2,)),
+        ("enter", 1, "bad_sum", (1,)),
+        ("enter", 2, "bad_sum", (0,)),
+        ("exit", 2, "bad_sum", 1),
+        ("exit", 1, "bad_sum", 2),
+        ("exit", 0, "bad_sum", 4),
+    ]
+    oracle = lambda n: n * (n + 1) // 2
+    fault = find_first_fault(log, oracle)
+    assert fault == ("bad_sum", (0,), 1, 0), f"got fault={fault}"
+    clean_log = [
+        ("enter", 0, "ok", (2,)),
+        ("enter", 1, "ok", (1,)),
+        ("exit", 1, "ok", 1),
+        ("exit", 0, "ok", 3),
+    ]
+    assert find_first_fault(clean_log, oracle) is None
+    return "Root-cause localization returned ('bad_sum', (0,), 1, 0) and None on clean trace."
+
+def _run_e4(ns):
+    fn = ns["k_anonymity_violations"]
+    rows = [
+        {"zip": "94704", "age": 20, "grade": "A"},
+        {"zip": "94704", "age": 20, "grade": "B"},
+        {"zip": "94704", "age": 25, "grade": "A"},
+        {"zip": "94110", "age": 31, "grade": "C"},
+    ]
+    snap = [dict(r) for r in rows]
+    v2 = fn(rows, ("zip", "age"), 2)
+    assert v2 == [(("94110", 31), 1), (("94704", 25), 1)], f"got {v2}"
+    assert fn(rows, ("zip",), 2) == [(("94110",), 1)]
+    assert fn([], ("zip",), 2) == []
+    assert rows == snap
+    for bad_args in [(rows, ("zip",), 0), (rows, ("zip",), True), (rows, (), 2)]:
+        raised = False
+        try:
+            fn(*bad_args)
+        except ValueError:
+            raised = True
+        assert raised, f"expected ValueError for {bad_args}"
+    return "Joint quasi-identifier grouping, sorting, non-mutation, and validation passed."
+
+def _run_e5(ns):
+    fairness_audit = ns["fairness_audit"]
+    disparate_impact_ratio = ns["disparate_impact_ratio"]
+    records = (
+        [("A", 1, 1)] * 45
+        + [("A", 0, 1)] * 15
+        + [("A", 1, 0)] * 15
+        + [("A", 0, 0)] * 25
+        + [("B", 1, 1)] * 15
+        + [("B", 0, 1)] * 5
+        + [("B", 1, 0)] * 5
+        + [("B", 0, 0)] * 75
+    )
+    audit = fairness_audit(records)
+    assert audit["A"]["n"] == 100
+    assert math.isclose(audit["A"]["ppr"], 0.60, rel_tol=1e-9)
+    assert math.isclose(audit["A"]["fpr"], 0.375, rel_tol=1e-9)
+    assert math.isclose(audit["A"]["fnr"], 0.25, rel_tol=1e-9)
+    assert math.isclose(audit["A"]["ppv"], 0.75, rel_tol=1e-9)
+    assert audit["B"]["n"] == 100
+    assert math.isclose(audit["B"]["ppr"], 0.20, rel_tol=1e-9)
+    assert math.isclose(audit["B"]["fpr"], 0.0625, rel_tol=1e-9)
+    assert math.isclose(audit["B"]["fnr"], 0.25, rel_tol=1e-9)
+    assert math.isclose(audit["B"]["ppv"], 0.75, rel_tol=1e-9)
+    di = disparate_impact_ratio(audit)
+    assert math.isclose(di, 1 / 3, rel_tol=1e-9), f"got di={di}"
+    edge = fairness_audit([("C", 1, 0), ("C", 1, 0)])
+    assert edge["C"]["fpr"] is None and edge["C"]["ppv"] is None
+    assert math.isclose(edge["C"]["fnr"], 1.0)
+    assert disparate_impact_ratio(edge) is None
+    return "Confusion-matrix metrics (PPR, FPR, FNR, PPV), DI ratio (0.3333), and 0-denom safety passed."
+
+def _run_e6(ns):
+    fn = ns["anonymize_records"]
+    rows = [
+        {"zip": "94704", "age": 21, "grade": "A"},
+        {"zip": "94709", "age": 28, "grade": "B"},
+        {"zip": "94110", "age": 31, "grade": "A"},
+        {"zip": "94114", "age": 39, "grade": "C"},
+    ]
+    snap = [dict(r) for r in rows]
+    lvl, anon = fn(rows, 2)
+    assert lvl == 1, f"expected level 1, got {lvl}"
+    assert anon == [
+        {"zip": "947**", "age": "20-29", "grade": "A"},
+        {"zip": "947**", "age": "20-29", "grade": "B"},
+        {"zip": "941**", "age": "30-39", "grade": "A"},
+        {"zip": "941**", "age": "30-39", "grade": "C"},
+    ]
+    assert rows == snap and anon[0] is not rows[0]
+    rows0 = [
+        {"zip": "94704", "age": 21, "grade": "A"},
+        {"zip": "94704", "age": 21, "grade": "B"},
+    ]
+    lvl0, anon0 = fn(rows0, 2)
+    assert lvl0 == 0 and anon0 == rows0 and anon0[0] is not rows0[0]
+    rows2 = [
+        {"zip": "94704", "age": 21, "grade": "A"},
+        {"zip": "94110", "age": 35, "grade": "B"},
+    ]
+    lvl2, anon2 = fn(rows2, 2)
+    assert lvl2 == 2
+    assert anon2 == [
+        {"zip": "94***", "age": "20-39", "grade": "A"},
+        {"zip": "94***", "age": "20-39", "grade": "B"},
+    ]
+    raised = False
+    try:
+        fn(rows2, 3)
+    except ValueError:
+        raised = True
+    assert raised, "expected ValueError when k=3 exceeds row count"
+    return "Minimal generalization levels 0, 1, 2, non-mutation, and infeasible-k ValueError passed."
+
+_RUNNERS = {
+    "e1": _run_e1,
+    "e2": _run_e2,
+    "e3": _run_e3,
+    "e4": _run_e4,
+    "e5": _run_e5,
+    "e6": _run_e6,
+}
+
+def grade_exercise(key, code):
+    ns = {}
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(compile(code, f"<{key}>", "exec"), ns)
+            detail = _RUNNERS[key](ns)
+        return {"status": "pass", "detail": detail, "stdout": buf.getvalue()}
+    except NotImplementedError as e:
+        return {"status": "incomplete", "detail": str(e), "stdout": buf.getvalue()}
+    except AssertionError as e:
+        return {"status": "fail", "detail": f"AssertionError: {e}", "stdout": buf.getvalue()}
+    except SyntaxError as e:
+        return {"status": "error", "detail": f"SyntaxError (line {e.lineno}): {e.msg}", "stdout": buf.getvalue()}
+    except Exception as e:
+        return {"status": "error", "detail": f"{type(e).__name__}: {e}", "stdout": buf.getvalue()}
+`;
+
+let pyodide = null;
+let engineBusy = false;
+let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false };
+const cmInstances = {};
+const STORAGE_PREFIX = 'cs61a_w15_v1_';
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function getCodeValue(k) {
+  return cmInstances[k] ? cmInstances[k].getValue() : document.getElementById('code-' + k).value;
+}
+
+function setCodeValue(k, val) {
+  if (cmInstances[k]) {
+    cmInstances[k].setValue(val);
+  } else {
+    document.getElementById('code-' + k).value = val;
+  }
+}
+
+function invalidateExercise(k) {
+  if (passState[k]) {
+    passState[k] = false;
+    updateScore();
+  }
+  const st = document.getElementById('status-' + k);
+  if (st) {
+    st.className = 'exercise-status';
+    st.textContent = '';
+  }
+}
+
+let saveTimer = null;
+function triggerSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    Object.keys(STARTER).forEach(k => {
+      localStorage.setItem(STORAGE_PREFIX + k, getCodeValue(k));
+    });
+  }, 300);
+}
+
+function loadSaved() {
+  Object.keys(STARTER).forEach(k => {
+    const el = document.getElementById('code-' + k);
+    const saved = localStorage.getItem(STORAGE_PREFIX + k);
+    el.value = saved !== null ? saved : STARTER[k];
+    if (window.CodeMirror) {
+      const cm = CodeMirror.fromTextArea(el, {
+        mode: 'python',
+        lineNumbers: true,
+        viewportMargin: Infinity,
+        indentUnit: 4,
+        tabSize: 4,
+        lineWrapping: true,
+        extraKeys: {
+          'Ctrl-Enter': () => runExercise(k),
+          'Cmd-Enter': () => runExercise(k)
+        }
+      });
+      cm.on('change', () => {
+        invalidateExercise(k);
+        triggerSave();
+      });
+      cmInstances[k] = cm;
+    } else {
+      el.addEventListener('input', () => {
+        invalidateExercise(k);
+        triggerSave();
+      });
+    }
+  });
+}
+
+function updateScore() {
+  const n = Object.values(passState).filter(Boolean).length;
+  document.getElementById('score').textContent = `${n} / 6 ok`;
+}
+
+function setButtonsEnabled(enabled) {
+  document.getElementById('btn-run-all').disabled = !enabled;
+  document.getElementById('btn-restart-py').disabled = !enabled;
+  document.querySelectorAll('.btn-run').forEach(b => { b.disabled = !enabled; });
+}
+
+async function initPyodideRuntime() {
+  const statusEl = document.getElementById('engine-status');
+  setButtonsEnabled(false);
+  statusEl.textContent = 'loading Python...';
+  try {
+    pyodide = await loadPyodide();
+    await pyodide.runPythonAsync(HARNESS_PY);
+    statusEl.textContent = 'ready';
+    setButtonsEnabled(true);
+  } catch (e) {
+    statusEl.textContent = 'Python failed to load';
+    console.error(e);
+  }
+}
+
+async function runExercise(key) {
+  if (!pyodide || engineBusy) return;
+  engineBusy = true;
+  const statusEl = document.getElementById('status-' + key);
+  const outEl = document.getElementById('output-' + key);
+  statusEl.className = 'exercise-status';
+  statusEl.textContent = 'running...';
+  outEl.style.display = 'block';
+  outEl.textContent = '';
+
+  try {
+    const code = getCodeValue(key);
+    pyodide.globals.set('_user_key', key);
+    pyodide.globals.set('_user_code', code);
+    const pyRes = await pyodide.runPythonAsync('grade_exercise(_user_key, _user_code)');
+    const res = pyRes.toJs({ dict_converter: Object.fromEntries });
+    pyRes.destroy();
+
+    const stdoutBlock = res.stdout ? `\nstdout:\n${escapeHtml(res.stdout)}` : '';
+    if (res.status === 'pass') {
+      passState[key] = true;
+      statusEl.className = 'exercise-status pass';
+      statusEl.textContent = 'ok';
+      outEl.innerHTML = `<span class="pass-text">ok</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+    } else if (res.status === 'incomplete') {
+      passState[key] = false;
+      statusEl.className = 'exercise-status fail';
+      statusEl.textContent = 'incomplete';
+      outEl.innerHTML = `<span class="fail-text">incomplete:</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+    } else if (res.status === 'fail') {
+      passState[key] = false;
+      statusEl.className = 'exercise-status fail';
+      statusEl.textContent = 'FAIL';
+      outEl.innerHTML = `<span class="fail-text">FAIL:</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+    } else {
+      passState[key] = false;
+      statusEl.className = 'exercise-status fail';
+      statusEl.textContent = 'error';
+      outEl.innerHTML = `<span class="fail-text">error:</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+    }
+  } catch (e) {
+    passState[key] = false;
+    statusEl.className = 'exercise-status fail';
+    statusEl.textContent = 'error';
+    outEl.innerHTML = `<span class="fail-text">error:</span> ${escapeHtml(e.message || String(e))}`;
+  } finally {
+    engineBusy = false;
+    updateScore();
+  }
+}
+
+async function runAll() {
+  for (const k of Object.keys(STARTER)) {
+    await runExercise(k);
+  }
+}
+
+function assembleFullScript() {
+  const blocks = Object.keys(STARTER).map(k => getCodeValue(k).trimEnd());
+  return '"""CS 61A Week 15 exercises: software tracing, memoization profiling, k-anonymity, and fairness auditing."""\n\n\n' + blocks.join('\n\n\n') + '\n';
+}
+
+document.querySelectorAll('.btn-run').forEach(b => {
+  b.addEventListener('click', () => runExercise(b.dataset.target));
+});
+
+document.querySelectorAll('.btn-reset').forEach(b => {
+  b.addEventListener('click', () => {
+    const k = b.dataset.target;
+    localStorage.removeItem(STORAGE_PREFIX + k);
+    setCodeValue(k, STARTER[k]);
+    document.getElementById('status-' + k).className = 'exercise-status';
+    document.getElementById('status-' + k).textContent = '';
+    document.getElementById('output-' + k).style.display = 'none';
+    passState[k] = false;
+    updateScore();
+  });
+});
+
+document.getElementById('btn-run-all').addEventListener('click', runAll);
+
+document.getElementById('btn-restart-py').addEventListener('click', async () => {
+  if (engineBusy) return;
+  Object.keys(STARTER).forEach(k => {
+    invalidateExercise(k);
+    document.getElementById('output-' + k).style.display = 'none';
+  });
+  await initPyodideRuntime();
+});
+
+document.getElementById('btn-reset-all').addEventListener('click', () => {
+  if (!confirm('Reset all exercises?')) return;
+  Object.keys(STARTER).forEach(k => {
+    localStorage.removeItem(STORAGE_PREFIX + k);
+    setCodeValue(k, STARTER[k]);
+    document.getElementById('status-' + k).className = 'exercise-status';
+    document.getElementById('status-' + k).textContent = '';
+    document.getElementById('output-' + k).style.display = 'none';
+    passState[k] = false;
+  });
+  updateScore();
+});
+
+document.getElementById('btn-download-py').addEventListener('click', () => {
+  const blob = new Blob([assembleFullScript()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'week15.py';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+window.addEventListener('DOMContentLoaded', async () => {
+  loadSaved();
+  if (window.hljs) {
+    hljs.highlightAll();
+  }
+  await initPyodideRuntime();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Packet Audit: STAT 20 Week 15 — Observational Studies & Impromptu Science (`2026-11-30-observational-studies-impromptu-science`)
+
+- **Scope:** `handout.tex` (8 pages), `solutions.tex` (3 pages), `exercises.html`, `exercises/{README.md,PROMPTS.md,exercises.R,tests.R,data/*.csv}`, `solutions/solutions.R`, `exercises.zip`.
+- **Source Alignment:** Online notes on `stat20.berkeley.edu` ("Observational Studies", "Matching", "Impromptu Science") were referenced by topic summary (`Course Web search`, not full local note PDFs). Cross-week links point to Week 13 (`2026-11-16-causation-experiments`) and Review 9--12 (`review-weeks-9-12`).
+- **Datasets & Provenance:** All three CSV datasets (`clinic_observational.csv`, $n=72$; `mentorship_match.csv`, $n=32$; `study_habits_obs.csv`, $n=50$) are simulated teaching datasets created via Python for this packet. All handout problems (`P1`--`P7`) and programming tasks (`w1a`--`w4`) are original teaching problems. Under `publish_solutions: false`, `exercises.zip` omits `solutions/solutions.R`.
+- **Objectives & Curriculum Mapping:**
+  - *Conditional exchangeability, positivity, and ATT stratification:* Subsection 2.1 + `thm-att-id` + Clinic worked example -> `P1`, `w1a`, `w1b`, `Q1.1`--`Q1.2`.
+  - *Post-treatment mediators and colliders:* Subsection 2.1 + Figure 1(a) -> `P3`, `P7`, `w3a`, `Q3.1`.
+  - *1-to-1 matching, $|\mathrm{SMD}| < 0.1$, and Love plots:* Subsection 2.2 + Figure 2 -> `P2`, `P4`, `w2a`, `w2b`, `Q2.1`--`Q2.2`.
+  - *Omitted binary confounder sensitivity:* Subsection 2.2 + `thm-sensitivity` -> `P5`, `w3b`, `Q3.2`.
+  - *Impromptu Science 4-question rapid critique:* Subsection 2.3 + Sleep/Alumni worked critiques -> `P6`, `w4` self-review.
+  - *Independent transfer:* `w4` (`study_habits_obs.csv`: student selects common-support adjustment/matching without method disclosure).
+- **Acceptance Record (2026-11-30):**
+  - **Mathematical & Dataset Verification:** Python verification script (`generate_and_verify.py`, `verify_handout_math.py`, `dump_summary.py`) confirmed all dataset means, stratified ATTs (`+6.1971`), SMDs (`+0.8770`, `+0.5790`, `-0.8544` -> `-0.0028`, `+0.3315` -> `0.0000`, `-0.6960` -> `-0.0573`), 1-to-1 matched ATT (`+0.3275`), OLS slopes (`+6.5762`, `+0.3259`, `+0.1974`, `+5.0045`), sensitivity tipping point (`gamma_star = 1.31`), and hand problems `P1`--`P7`.
+  - **LaTeX & Visual QC:** Two-pass `pdflatex` exited `0` with `0` `Overfull \hbox` and `0` undefined references on both `handout.tex` and `solutions.tex`; PyMuPDF page-break check confirmed zero trailing-colon cutoffs; all pages and 240 DPI figure renders visually inspected.
+  - **JS & Parity Checks:** `node --check` exited `0` on the extracted `<script type="module">` from `exercises.html`; byte-for-byte parity verified between `exercises.zip` and `exercises/`; `EDITORS`/`CHECKS` keys and no-boilerplate header verified on `exercises.html`.
+  - **Misconception Checks in `tests.R`:** Rejects non-pooled SMD formulas (`w1b`), duplicate/out-of-stratum matches (`w2b`), omitting `office_hours` in the trap comparison (`w3a`), and naive negative unadjusted difference `-2.01` in `w4`.
+  - **Untested / Blocked Locally:** Local `Rscript tests.R exercises.R` / `Rscript tests.R ../solutions/solutions.R` (`not tested` — `Rscript` not installed on this Windows host) and live browser WebR / DOM / `localStorage` execution (`not tested` — no local WebR npm/browser runner executed).

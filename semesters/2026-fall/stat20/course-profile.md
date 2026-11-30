@@ -9,6 +9,7 @@
 - **Covered Packets:**
   - `2026-11-16-causation-experiments` (Simpson's paradox, randomization balance, permutation testing, difference-in-differences, independent transfer)
   - `review-weeks-9-12` (OLS, nonlinearity, interaction vs high-degree regression, percentile bootstrap, logistic regression, threshold selection transfer)
+  - `2026-11-30-observational-studies-impromptu-science` (conditional exchangeability, positivity/common support, stratification vs 1-to-1 matching, SMDs and Love plots, mediator/collider bias, omitted-confounder sensitivity, 4-question Impromptu Science critique)
 
 ## Publication Settings
 `publish_solutions: false`

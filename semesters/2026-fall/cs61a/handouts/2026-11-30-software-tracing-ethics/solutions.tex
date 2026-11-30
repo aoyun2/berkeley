@@ -1,0 +1,103 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\title{CS 61A --- Week 15}
+\subtitle{Solutions to the handout problems (code for the exercises is in \texttt{solutions/})}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{P1.}
+\begin{steps}
+  \ii \textbf{(a) Unmemoized \cd{ways(3)}:} $5$ calls in depth-first order:
+  \cd{enter ways(3)} $\to$ \cd{enter ways(2)} $\to$ \cd{enter ways(1)} $\to$ \cd{exit 1} $\to$ \cd{enter ways(0)} $\to$ \cd{exit 1} $\to$ \cd{exit ways(2)=2} $\to$ \cd{enter ways(1)} $\to$ \cd{exit 1} $\to$ \cd{exit ways(3)=3}.
+  \ii \textbf{(b) Memoized \cd{ways(4)}:} Evaluating \cd{ways(4)} calls \cd{ways(3)} and \cd{ways(2)}; \cd{ways(3)} calls \cd{ways(2)} and \cd{ways(1)}; the first \cd{ways(2)} calls \cd{ways(1)} and \cd{ways(0)}, while the second \cd{ways(2)} hits the cache. That gives $7$ total wrapper invocations (\cd{calls = 7}) and $5$ distinct body executions (\cd{misses = 5}, for $n = 4, 3, 2, 1, 0$).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P2.}\ Three defects appear in \cd{broken\_trace}:
+\begin{steps}
+  \ii \cd{wrapped} omits \cd{return res}, so every decorated call returns \cd{None}.
+  \ii Decrementing \cd{depth -= 1} outside \cd{try ... finally} leaves \cd{depth} permanently elevated whenever \cd{fn(*args)} raises an exception.
+  \ii The log entries omit \cd{fn.\_\_name\_\_}, making traces ambiguous when multiple functions share the same \cd{log}.
+\end{steps}
+\begin{py}
+def fixed_trace(fn, log):
+    depth = 0
+    def wrapped(*args):
+        nonlocal depth
+        my_depth = depth
+        log.append(("enter", my_depth, fn.__name__, args))
+        depth += 1
+        try:
+            res = fn(*args)
+        finally:
+            depth -= 1
+        log.append(("exit", my_depth, fn.__name__, res))
+        return res
+    return wrapped
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P3.}\ The first \cd{'exit'} entry is \cd{('exit', 3, 'prod\_digits', 0)} from \cd{prod\_digits(0)}. The function decremented all the way to \cd{n == 0} and returned the additive identity \cd{0} instead of using \cd{if n < 10: return n} (or returning \cd{1} at \cd{n == 0} when \cd{n} was originally positive). Multiplying by \cd{0} at depth $3$ propagated \cd{0} back to depths $2, 1, 0$. Fix:
+\begin{py}
+def prod_digits(n):
+    if n < 10:
+        return n
+    return (n % 10) * prod_digits(n // 10)
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P4.}\ Joint counts on \cd{(zip, age)}: \cd{("94704", 21)} appears $2$ times; \cd{("94709", 24)}, \cd{("94110", 33)}, and \cd{("94114", 38)} each appear once and therefore violate $2$-anonymity. Checking \cd{zip} alone or \cd{age} alone misses cases where two rows share a zip code at different ages (or share an age in different zip codes). After generalizing to \cd{(zip[:3] + "**", decade\_band)}:
+\begin{itemize}
+  \ii \cd{("947**", "20-29")} contains $3$ rows (\cd{21, 21, 24}).
+  \ii \cd{("941**", "30-39")} contains $2$ rows (\cd{33, 38}).
+\end{itemize}
+Every equivalence class has size at least $2$, so $2$-anonymity is satisfied.
+\end{prob}
+
+\begin{prob}\textbf{P5.}\ Compute the rates directly from the confusion matrices ($N_X = N_Y = 100$):
+\begin{itemize}
+  \ii \textbf{Group X} ($p_X = 40/100 = 0.40$): $\mathrm{PPR}_X = \frac{40}{100} = 0.40$, $\mathrm{FPR}_X = \frac{10}{60} = \frac{1}{6} \approx 0.1667$, $\mathrm{FNR}_X = \frac{10}{40} = 0.25$, $\mathrm{PPV}_X = \frac{30}{40} = 0.75$.
+  \ii \textbf{Group Y} ($p_Y = 24/100 = 0.24$): $\mathrm{PPR}_Y = \frac{24}{100} = 0.24$, $\mathrm{FPR}_Y = \frac{6}{76} = \frac{3}{38} \approx 0.0789$, $\mathrm{FNR}_Y = \frac{6}{24} = 0.25$, $\mathrm{PPV}_Y = \frac{18}{24} = 0.75$.
+  \ii \textbf{Disparate impact ratio:} $\frac{\mathrm{PPR}_Y}{\mathrm{PPR}_X} = \frac{0.24}{0.40} = 0.60 < 0.80$.
+  \ii \textbf{Identity check for Group Y:}
+  \[
+    \frac{p_Y}{1 - p_Y} \cdot \frac{1 - \mathrm{PPV}_Y}{\mathrm{PPV}_Y} \cdot (1 - \mathrm{FNR}_Y)
+    = \frac{0.24}{0.76} \cdot \frac{0.25}{0.75} \cdot 0.75
+    = \frac{6}{19} \cdot \frac{1}{3} \cdot \frac{3}{4}
+    = \frac{3}{38} = \mathrm{FPR}_Y.
+  \]
+\end{itemize}
+\end{prob}
+
+\begin{prob}\textbf{P6.}\ Place \cd{@memoize} outside \cd{@require\_nonnegative} so the non-negativity check executes only on cache misses:
+\begin{py}
+def require_nonnegative(fn):
+    def wrapped(*args):
+        val = fn(*args)
+        if val < 0:
+            raise ValueError(f"negative output: {val}")
+        return val
+    return wrapped
+
+def memoize(fn):
+    cache = {}
+    def wrapped(*args):
+        if args not in cache:
+            cache[args] = fn(*args)
+        return cache[args]
+    return wrapped
+
+@memoize
+@require_nonnegative
+def climb(n):
+    if n < 0:
+        return 0
+    if n == 0:
+        return 1
+    return climb(n - 1) + climb(n - 2)
+\end{py}
+\end{prob}
+
+\end{document}

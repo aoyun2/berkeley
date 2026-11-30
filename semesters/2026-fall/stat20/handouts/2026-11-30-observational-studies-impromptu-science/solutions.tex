@@ -1,0 +1,115 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{booktabs}
+\title{STAT 20 --- Week 15}
+\subtitle{Solutions to the handout problems (R code solutions are in \texttt{solutions/solutions.R})}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{P1.}
+\begin{steps}
+  \ii Across all $40$ treated patients, the pooled mean is $\bar y_t = (10\cdot 84 + 30\cdot 62)/40 = 2700/40 = 67.5$. Across all $40$ control patients, the pooled mean is $\bar y_c = (30\cdot 80 + 10\cdot 56)/40 = 2960/40 = 74.0$. The naive difference is $67.5 - 74.0 = -6.5$.
+  \ii Within strata, the treatment effect is $84 - 80 = +4$ in Low risk and $62 - 56 = +6$ in High risk. Weighting by treated counts ($10$ Low, $30$ High) gives
+  \[
+    \mathrm{ATT} = \frac{10}{40}(4) + \frac{30}{40}(6) = 1.0 + 4.5 = +5.5.
+  \]
+  Weighting by total stratum counts ($40$ Low, $40$ High out of $80$) gives
+  \[
+    \mathrm{ATE} = \frac{40}{80}(4) + \frac{40}{80}(6) = +5.0.
+  \]
+  The naive sign reverses (Simpson's paradox) because $75\%$ of treated patients belong to the High-risk stratum (where baseline recovery is much lower, around $56$--$62$), whereas $75\%$ of control patients belong to the Low-risk stratum ($80$--$84$).
+  \ii Positivity (common support) fails in the Extreme-risk stratum because $\mathbb P(X = 1 \mid \text{Extreme}) = 1$, leaving zero control counterparts. Without extrapolation, no empirical counterfactual control mean exists for those $8$ patients, so the analyst should restrict the causal estimate to the Low- and High-risk common-support strata and state explicitly that the $8$ Extreme-risk treated patients are excluded from the target population.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P2.}
+\begin{steps}
+  \ii The treated values $2, 4, 6, 8$ have mean $\bar x_t = 5$ and sample variance
+  \[
+    \hat\sigma_t^2 = \frac{(2-5)^2 + (4-5)^2 + (6-5)^2 + (8-5)^2}{4 - 1} = \frac{9 + 1 + 1 + 9}{3} = \frac{20}{3} \approx 6.667.
+  \]
+  Before matching, control values $5, 7, 9, 11$ have $\bar x_c = 8$ and $\hat\sigma_c^2 = 20/3$, giving
+  \[
+    \mathrm{SMD}_{\text{pre}} = \frac{5 - 8}{\sqrt{\tfrac{1}{2}(20/3 + 20/3)}} = \frac{-3}{\sqrt{20/3}} \approx -1.162.
+  \]
+  After matching, control values $2, 4, 6, 9$ have $\bar x_c = 21/4 = 5.25$ and sample variance
+  \[
+    \hat\sigma_c^2 = \frac{(-3.25)^2 + (-1.25)^2 + (0.75)^2 + (3.75)^2}{3} = \frac{10.5625 + 1.5625 + 0.5625 + 14.0625}{3} = \frac{26.75}{3} \approx 8.917.
+  \]
+  Therefore
+  \[
+    \mathrm{SMD}_{\text{post}} = \frac{5 - 5.25}{\sqrt{\tfrac{1}{2}(20/3 + 26.75/3)}} = \frac{-0.25}{\sqrt{46.75/6}} = \frac{-0.25}{2.791} \approx -0.090.
+  \]
+  Because $|\mathrm{SMD}_{\text{post}}| = 0.090 < 0.1$, post-matching balance satisfies the rule of thumb.
+  \ii Dropping $85$ control units shrinks the control sample size from $100$ to $15$, which inflates the standard error of the difference in means. A two-sample $p$-value can increase from $0.03$ to $0.35$ purely because statistical power dropped, even if the mean difference and SMD remained large. Balance is a property of the observed matched sample, not a population hypothesis test, so it must be assessed using SMDs instead of $p$-values.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P3.}
+\begin{steps}
+  \ii \textbf{Prior-year earnings:} \emph{Pre-treatment confounder.} It is determined before enrollment ($X$) and likely affects both who applies for training and subsequent annual earnings ($Y$). Adjust or match on it.
+  \ii \textbf{Earning a training certificate:} \emph{Post-treatment mediator.} Only enrollees can earn the certificate ($X \to M \to Y$). Adjusting for it removes part of the causal effect of training that works through credential completion, so do not adjust for it.
+  \ii \textbf{Appearing in the alumni spotlight:} \emph{Collider.} Both training completion ($X$) and high earnings ($Y$) drive selection into the spotlight ($X \to C \leftarrow Y$). Conditioning on spotlight appearance induces a spurious negative association between training and earnings among featured alumni, so do not adjust for or restrict to it.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P4.}
+\begin{steps}
+  \ii Tenure fails the balance threshold because $|\mathrm{SMD}(\text{tenure})| = 0.19 > 0.1$ (whereas age at $0.04$ and prior rating at $0.03$ pass). The analyst should refine the matching specification—for instance by matching directly on Mahalanobis distance across all three covariates, requiring exact tenure-band matches or a tighter propensity-score caliper, or adding interaction/polynomial terms for tenure in the propensity model—before estimating the outcome difference.
+  \ii Because the $8$ treated employees older than $62$ have no control peers and are dropped, the matched sample represents only the $42$ treated employees aged $62$ or younger inside common support. The resulting estimate is a trimmed ATT for that overlapping younger treated subgroup instead of the overall ATT for all $50$ treated employees or the ATE for all $170$ employees.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P5.}
+\begin{steps}
+  \ii Applying $\mathrm{ATT}_{\text{adj}} = \hat\tau_{\text{matched}} - \gamma \Delta_p$ with $\hat\tau_{\text{matched}} = 4.2$, $\gamma = 6$, and $\Delta_p = 0.30$ yields
+  \[
+    \mathrm{ATT}_{\text{adj}} = 4.2 - 6(0.30) = 4.2 - 1.8 = +2.4 \text{ points.}
+  \]
+  Setting $\mathrm{ATT}_{\text{adj}} = 0$ gives the tipping point $\gamma^* = 4.2 / 0.30 = 14.0$ exam points.
+  \ii For the second study with $\hat\tau_{\text{matched}} = 1.2$ and $\Delta_p = 0.30$, the tipping point drops to $\gamma^* = 1.2 / 0.30 = 4.0$ exam points. The first study ($+4.2$) is substantially more robust because an unmeasured confounder would need a massive $14$-point score effect (beyond observed predictors) to erase the estimate, whereas the $+1.2$ finding is fragile and vanishes under a modest $4$-point omitted confounder.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P6.}
+\begin{steps}
+  \ii \textbf{High-volume vs.\ rural hospitals:}
+  \begin{enumerate}[1.]
+    \ii \emph{Claim type and estimand:} Causal claim that routing patients to high-volume hospitals lowers $30$-day surgical mortality.
+    \ii \emph{Data-generating mechanism:} Observational hospital administrative records; patients and emergency transfers self-select or are routed non-randomly.
+    \ii \emph{Principal threat:} Confounding by case severity, emergency vs.\ elective status, and patient frailty (or reverse referral selection—stable patients vs.\ acute transfers), plus positivity gaps if rural hospitals lack specialized procedures performed at high-volume centers.
+    \ii \emph{Observable check:} Compare baseline patient acuity (e.g.\ emergency admission share, comorbidity scores, age SMDs) across hospital types, stratify or match within procedure type and acuity on common support, and test a negative-control outcome unrelated to surgical volume.
+  \end{enumerate}
+  \ii \textbf{Language-app $90$-day streak survey:}
+  \begin{enumerate}[1.]
+    \ii \emph{Claim type and estimand:} Mixes a generalization to new subscribers with a causal claim that $90$ days of app usage produces fluency.
+    \ii \emph{Data-generating mechanism:} Survey restricted exclusively to users who survived to a $90$-day streak and answered the survey.
+    \ii \emph{Principal threat:} Severe survivorship and self-selection bias: frustrated learners or novices who made little progress quit long before day $90$, and streak holders may already have had prior language exposure or high motivation.
+    \ii \emph{Observable check:} Track the full cohort of new sign-ups from day $1$ (retention rate at day $90$), compare baseline placement scores of $90$-day streak survivors against dropouts, and compute worst-case non-survivor bounds.
+  \end{enumerate}
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P7.}
+\begin{steps}
+  \ii Across all $100$ applicants, $25$ lie in each $(S,E)$ cell, so $50$ have $S=1$ and $50$ have $S=0$. Thus
+  \[
+    \mathbb P(E = 1 \mid S = 1) = \frac{25}{50} = 0.50, \qquad \mathbb P(E = 1 \mid S = 0) = \frac{25}{50} = 0.50,
+  \]
+  confirming independence ($r(S,E) = 0$).
+  \ii Conditioning on admission ($C = 1 \iff S + E \ge 1$) removes the $25$ applicants with $(S, E) = (0, 0)$, leaving $75$ admitted fellows: $25$ at $(1,1)$, $25$ at $(1,0)$, and $25$ at $(0,1)$. Among admitted fellows with $S=1$ ($50$ fellows), $25$ have $E=1$, so $\mathbb P(E=1 \mid S=1, C=1) = 25/50 = 0.50$. Among admitted fellows with $S=0$ ($25$ fellows), all $25$ have $E=1$, so $\mathbb P(E=1 \mid S=0, C=1) = 25/25 = 1.00$.
+  \ii Inside the $75$ admitted fellows, $\bar S = 50/75 = 2/3$ and $\bar E = 50/75 = 2/3$, giving sums of squares
+  \[
+    S_{SS} = 75 \cdot \frac{2}{3}\left(1 - \frac{2}{3}\right) = \frac{50}{3}, \qquad S_{EE} = \frac{50}{3},
+  \]
+  and cross-product sum
+  \[
+    S_{SE} = 25\left(\frac{1}{3}\right)\left(\frac{1}{3}\right) + 25\left(\frac{1}{3}\right)\left(-\frac{2}{3}\right) + 25\left(-\frac{2}{3}\right)\left(\frac{1}{3}\right) = \frac{25}{9}(1 - 2 - 2) = -\frac{25}{3}.
+  \]
+  Hence the induced collider correlation is $r(S, E \mid C = 1) = \frac{-25/3}{\sqrt{(50/3)(50/3)}} = -0.50$.
+\end{steps}
+\end{prob}
+
+\end{document}

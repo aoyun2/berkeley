@@ -1,0 +1,347 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\title{CS 61A --- Week 15}
+\subtitle{Software tracing, ethics, and conclusion (Lectures 38--40)}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Facts used from Weeks 1--14}
+\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
+  \ii \textbf{Higher-order functions and decorators (Week 2).} Writing \cd{@dec} above \cd{def f(...)} rebinds \cd{f = dec(f)}, allowing a wrapper function to intercept arguments, call \cd{f}, and inspect or log the return value.
+  \ii \textbf{Tree recursion (Week 4).} Functions such as \cd{fib(n)} make multiple recursive calls per frame, forming an exponential tree of repeated subproblems unless cached.
+  \ii \textbf{Dictionaries and \cd{nonlocal} state (Weeks 5--7).} A dictionary provides $O(1)$ lookup for memoizing argument tuples, and \cd{nonlocal} allows an inner wrapper to update a counter or depth bound in its enclosing frame.
+  \ii \textbf{SQL grouping and \cd{HAVING} (Week 13).} Partitioning rows by key columns with \cd{GROUP BY} and filtering group sizes with \cd{HAVING COUNT(*) < k} identifies undersized equivalence classes directly.
+\end{enumerate}
+
+\section{This week}
+
+\subsection{Software execution tracing and memoization profiling (Lecture 38)}
+
+\begin{qbox}
+  Calling \cd{print} inside a recursive function mixes debugging lines into standard output and fails to restore indentation if a call raises an error. How can a reusable decorator trace call depth, localize the first failing recursive call, and measure memoization savings cleanly?
+\end{qbox}
+
+An \vocab{execution trace} records function entry and exit events as a program runs. Putting tracing logic inside a decorator separates debugging instrumentation from the function's core algorithm and records structured tuples in a \cd{log} list for automated inspection.
+
+\Needspace{18\baselineskip}
+\begin{py}
+def make_tracer():
+    log = []
+    depth = 0
+
+    def trace(fn):
+        def wrapped(*args):
+            nonlocal depth
+            my_depth = depth
+            log.append(("enter", my_depth, fn.__name__, args))
+            depth += 1
+            try:
+                result = fn(*args)
+            finally:
+                depth -= 1
+            log.append(("exit", my_depth, fn.__name__, result))
+            return result
+        wrapped.__name__ = fn.__name__
+        return wrapped
+
+    return trace, log
+\end{py}
+
+\Needspace{16\baselineskip}
+\medskip\noindent\textbf{Piece-by-piece breakdown of \cd{make\_tracer}.} Each statement inside \cd{wrapped} preserves the wrapped function's behavior while maintaining exact depth accounting:
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Python piece} & \textbf{State / Value} & \textbf{Mechanism and invariant} \\
+\midrule
+\cd{log = []; depth = 0} & Shared tracer state & Allows multiple decorated functions to share one chronological call tree (W3). \\
+\cmidrule{1-3}
+\cd{my\_depth = depth; depth += 1} & Local snapshot + increment & Captures this frame's depth before nested calls increment \cd{depth}. \\
+\cmidrule{1-3}
+\cd{try: result = fn(*args)} & Underlying execution & Runs the target function while forwarding arbitrary positional arguments. \\
+\cmidrule{1-3}
+\cd{finally: depth -= 1} & Exception-safe cleanup & Guarantees \cd{depth} decrements back even if \cd{fn} raises an exception. \\
+\cmidrule{1-3}
+\cd{log.append(("exit", ...)); return result} & Post-order event + return & Records the exit value in bottom-up completion order and returns \cd{result} unchanged (W1). \\
+\bottomrule
+\end{tabularx}}
+
+\medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an oracle isolates the deepest failing call first, before outer callers propagate the wrong value upward.
+
+\medskip\noindent\textbf{Call counting and decorator order with \cd{memoize}.} Wrapping a recursive function with both a call counter and a cache exposes two distinct quantities:
+\begin{itemize}
+  \ii \textbf{Total invocations (\cd{calls}):} Every entry into the decorated wrapper, including cache hits. For \cd{fib(n)} with \cd{n = 5}, a memoized recursive \cd{fib} enters the wrapper $9$ times ($1$ top-level call plus $2$ recursive calls for each of \cd{n = 5, 4, 3, 2}).
+  \ii \textbf{Cache misses (\cd{misses}):} Actual executions of the underlying body when \cd{args} is absent from the cache. For \cd{fib(5)}, only $6$ distinct subproblems (\cd{5, 4, 3, 2, 1, 0}) execute the body, compared with $15$ calls without memoization.
+\end{itemize}
+
+\Needspace{20\baselineskip}
+\begin{fig}
+\begin{minipage}[c]{0.47\linewidth}\centering
+\begin{tikzpicture}[font=\ttfamily\scriptsize,
+  firstbar/.style={fill=white,postaction={ink grain=inkblue},ink v3 stroke,draw=inkblue!90!black,line width=0.55pt},
+  repbar/.style={fill=white,postaction={ink grain=inkamber},ink v3 stroke,draw=inkamber!90!black,line width=0.55pt}]
+  % Depth guides
+  \foreach \x/\d in {0.0/0, 0.85/1, 1.70/2, 2.55/3} {
+    \draw[ink guide,draw=black!35] (\x,0.1) -- (\x,4.45);
+    \node[font=\rmfamily\scriptsize,text=black!65] at (\x,4.70) {\InkLabel{$d=\d$}};
+  }
+  % 9 calls of fib(4): fib(4), fib(3), fib(2), fib(1), fib(0), fib(1)*, fib(2)*, fib(1)*, fib(0)*
+  \path[firstbar] (0.00,3.90) rectangle (2.65,4.24);
+  \node[anchor=west] at (0.10,4.07) {\InkLabel{fib(4) -> 3}};
+
+  \path[firstbar] (0.85,3.42) rectangle (3.25,3.76);
+  \node[anchor=west] at (0.95,3.59) {\InkLabel{fib(3) -> 2}};
+
+  \path[firstbar] (1.70,2.94) rectangle (3.90,3.28);
+  \node[anchor=west] at (1.80,3.11) {\InkLabel{fib(2) -> 1}};
+
+  \path[firstbar] (2.55,2.46) rectangle (4.55,2.80);
+  \node[anchor=west] at (2.65,2.63) {\InkLabel{fib(1) -> 1}};
+
+  \path[firstbar] (2.55,1.98) rectangle (4.55,2.32);
+  \node[anchor=west] at (2.65,2.15) {\InkLabel{fib(0) -> 0}};
+
+  \path[repbar]   (1.70,1.50) rectangle (3.90,1.84);
+  \node[anchor=west] at (1.80,1.67) {\InkLabel{fib(1) [repeat]}};
+
+  \path[repbar]   (0.85,1.02) rectangle (3.25,1.36);
+  \node[anchor=west] at (0.95,1.19) {\InkLabel{fib(2) [repeat]}};
+
+  \path[repbar]   (1.70,0.54) rectangle (3.90,0.88);
+  \node[anchor=west] at (1.80,0.71) {\InkLabel{fib(1) [repeat]}};
+
+  \path[repbar]   (1.70,0.06) rectangle (3.90,0.40);
+  \node[anchor=west] at (1.80,0.23) {\InkLabel{fib(0) [repeat]}};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.50\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar shift=0pt,
+  width=7.4cm, height=5.1cm,
+  ymin=0, ymax=28,
+  xmin=-0.6, xmax=6.6,
+  xtick={0,1,2,3,4,5,6},
+  ytick={0,5,10,15,20,25},
+  xlabel={$n$},
+  ylabel={Calls for \cd{fib(n)}},
+  ylabel style={rotate=-90, at={(axis description cs:0,1.03)}, anchor=south west},
+  axis lines*=left,
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+  legend style={at={(0.04,0.94)},anchor=north west,draw=none,fill=none,font=\scriptsize},
+  bar width=9pt
+]
+  \addplot[ink v3 stroke,ink grain=inkamber,draw=inkamber!90!black] coordinates {(0,1) (1,1) (2,3) (3,5) (4,9) (5,15) (6,25)};
+  \addlegendentry{Unmemoized calls}
+  \addplot[ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black] coordinates {(0,1) (1,2) (2,3) (3,4) (4,5) (5,6) (6,7)};
+  \addlegendentry{Memoized misses ($n+1$)}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\figcap{Left: indented depth trace of \cd{fib(4)} showing $5$ first-time evaluations (blue) and $4$ repeated calls (amber). Right: total unmemoized calls ($1, 1, 3, 5, 9, 15, 25$, amber) grow rapidly, whereas memoized body executions grow linearly as $n + 1$ (blue).}
+\end{fig}
+
+\medskip\noindent\textbf{Invariant-checking wrappers.} A wrapper can also verify structural invariants at every call boundary during debugging, such as confirming a sorted container stays sorted or raising \cd{AssertionError} immediately if a list shrinks unexpectedly.
+
+\subsection{Algorithmic ethics: fairness metrics, tradeoffs, and anonymity (Lecture 39)}
+
+\begin{qbox}
+  A loan classifier omits the applicant's demographic group attribute from its inputs, yet approves Group~A at $60\%$ and Group~B at $20\%$. Why does omitting a sensitive column fail to guarantee fairness, and why can equalizing precision across groups force false-positive rates to diverge?
+\end{qbox}
+
+\medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces and amplifies the historical disparity.
+
+\medskip\noindent\textbf{Four confusion-matrix fairness metrics.} For a binary classifier predicting $\hat{Y} \in \{0, 1\}$ with true outcome $Y \in \{0, 1\}$ inside group $g$ of size $N_g = \mathrm{TP}_g + \mathrm{FP}_g + \mathrm{FN}_g + \mathrm{TN}_g$ and base rate $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$:
+\begin{itemize}
+  \ii \textbf{Positive Prediction Rate ($\mathrm{PPR}_g$):} $\frac{\mathrm{TP}_g + \mathrm{FP}_g}{N_g}$. The \vocab{disparate impact ratio} compares the lowest selection rate to the highest across groups, $\frac{\min_g \mathrm{PPR}_g}{\max_g \mathrm{PPR}_g}$ (regulatory guidelines often flag ratios below $0.80$).
+  \ii \textbf{False Positive Rate ($\mathrm{FPR}_g$):} $\frac{\mathrm{FP}_g}{\mathrm{FP}_g + \mathrm{TN}_g}$, the share of true negatives wrongly flagged positive.
+  \ii \textbf{False Negative Rate ($\mathrm{FNR}_g$):} $\frac{\mathrm{FN}_g}{\mathrm{TP}_g + \mathrm{FN}_g}$, the share of true positives wrongly rejected.
+  \ii \textbf{Positive Predictive Value ($\mathrm{PPV}_g$, calibration/precision):} $\frac{\mathrm{TP}_g}{\mathrm{TP}_g + \mathrm{FP}_g}$, the share of positive predictions that are truly positive.
+\end{itemize}
+
+\Needspace{14\baselineskip}
+\begin{proposition*}[Incompatibility of equalized $\mathrm{PPV}$, $\mathrm{FPR}$, and $\mathrm{FNR}$ under unequal base rates]
+In any group $g$ with $0 < p_g < 1$ and $0 < \mathrm{PPV}_g < 1$, the four rates satisfy the identity
+\[
+  \mathrm{FPR}_g = \frac{p_g}{1 - p_g} \cdot \frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} \cdot (1 - \mathrm{FNR}_g).
+\]
+Consequently, if two groups have different base rates ($p_A \neq p_B$) and the classifier is imperfect ($0 < \mathrm{PPV} < 1$), equalizing $\mathrm{PPV}_A = \mathrm{PPV}_B$ mathematically prevents equalizing both $\mathrm{FPR}$ and $\mathrm{FNR}$ simultaneously.
+\end{proposition*}
+
+\Needspace{8\baselineskip}
+\begin{proof}
+Express $\mathrm{TP}_g$ and $\mathrm{FP}_g$ in terms of $N_g$, $p_g$, $\mathrm{FNR}_g$, and $\mathrm{FPR}_g$:
+\begin{align*}
+  \mathrm{TP}_g &= (\mathrm{TP}_g + \mathrm{FN}_g)(1 - \mathrm{FNR}_g) = p_g N_g (1 - \mathrm{FNR}_g), \\*
+  \mathrm{FP}_g &= (\mathrm{FP}_g + \mathrm{TN}_g)\mathrm{FPR}_g = (1 - p_g) N_g \mathrm{FPR}_g.
+\end{align*}
+By definition of $\mathrm{PPV}_g$, we have $\frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} = \frac{\mathrm{FP}_g}{\mathrm{TP}_g}$. Substituting the two expressions above cancels $N_g$ and gives $\frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} = \frac{(1 - p_g)\mathrm{FPR}_g}{p_g(1 - \mathrm{FNR}_g)}$, and multiplying both sides by $\frac{p_g}{1 - p_g}(1 - \mathrm{FNR}_g)$ yields the stated identity. When $p_A \neq p_B$, equal $\mathrm{PPV}$ and equal $\mathrm{FNR}$ force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$.
+\end{proof}
+
+\medskip\noindent\textbf{Data anonymization and $k$-anonymity.} Removing names or ID numbers leaves \vocab{quasi-identifiers} (attributes such as postal code, birth year, or job title whose combination often uniquely identifies a person). A table satisfies \vocab{$k$-anonymity} with respect to quasi-identifiers $Q$ when every distinct tuple of values in $Q$ appears in at least $k$ rows (W4). When $k$-anonymity fails, \vocab{generalization} coarsens values into broader prefixes or intervals, and \vocab{suppression} removes outlier records.
+
+\Needspace{20\baselineskip}
+\begin{fig}
+\begin{minipage}[c]{0.50\linewidth}\centering
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  % Raw table (top)
+  \node[font=\rmfamily\footnotesize\bfseries] at (1.9,3.55) {\InkLabel{Raw quasi-identifiers ($k=1$ risk)}};
+  \InkRegion[inkslate]{(0,2.85) rectangle (3.8,3.25)}
+  \InkRegion[inkblue]{(0,2.05) rectangle (3.8,2.85)}
+  \InkRegion[inkred]{(0,1.25) rectangle (3.8,2.05)}
+  \InkStroke[black!80,line width=0.45pt]{(0,1.25) rectangle (3.8,3.25)}
+  \InkStroke[black!45,line width=0.35pt]{(0,2.85) -- (3.8,2.85)}
+  \InkStroke[black!25,line width=0.25pt]{(0,2.45) -- (3.8,2.45) (0,2.05) -- (3.8,2.05) (0,1.65) -- (3.8,1.65)}
+  \node[anchor=west] at (0.12,3.05) {\InkLabel{zip\ \ \ age\ \ grade}};
+  \node[anchor=west] at (0.12,2.65) {\InkLabel{94704\ \ 20\ \ \ A}};
+  \node[anchor=west] at (0.12,2.25) {\InkLabel{94704\ \ 20\ \ \ B}};
+  \node[anchor=west] at (0.12,1.85) {\InkLabel{94704\ \ 25\ \ \ A\ \ (n=1)}};
+  \node[anchor=west] at (0.12,1.45) {\InkLabel{94110\ \ 31\ \ \ C\ \ (n=1)}};
+
+  % Arrow downward
+  \InkStroke[->,black!80,line width=0.6pt]{(1.9,1.18) -- (1.9,0.52)}
+  \node[anchor=west,font=\rmfamily\scriptsize] at (2.02,0.85) {\InkLabel{Generalize}};
+
+  % Generalized table (bottom, 2-anon)
+  \node[font=\rmfamily\footnotesize\bfseries] at (1.9,0.22) {\InkLabel{Level 1 ($k=2$ satisfied)}};
+  \InkRegion[inkblue]{(0,-1.20) rectangle (3.8,-0.02)}
+  \InkStroke[black!80,line width=0.45pt]{(0,-1.20) rectangle (3.8,-0.02)}
+  \InkStroke[black!25,line width=0.25pt]{(0,-0.41) -- (3.8,-0.41) (0,-0.80) -- (3.8,-0.80)}
+  \node[anchor=west] at (0.12,-0.21) {\InkLabel{947**\ 20-29\ (n=3)}};
+  \node[anchor=west] at (0.12,-0.61) {\InkLabel{941**\ 30-39\ (n=1?)}};
+  \node[anchor=west] at (0.12,-1.01) {\InkLabel{suppress or Level 2}};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.47\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar shift=0pt,
+  width=6.9cm, height=5.0cm,
+  ymin=0, ymax=0.90,
+  xmin=0.4, xmax=4.6,
+  xtick={1,2,3,4},
+  xticklabels={$\mathrm{PPV}$, $\mathrm{FNR}$, $\mathrm{FPR}$, $\mathrm{PPR}$},
+  ytick={0,0.2,0.4,0.6,0.8},
+  ylabel={Rate},
+  ylabel style={rotate=-90, at={(axis description cs:0,1.03)}, anchor=south west},
+  axis lines*=left,
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+  legend style={at={(0.98,0.96)},anchor=north east,draw=none,fill=none,font=\scriptsize},
+  bar width=10pt
+]
+  \addplot[ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black,bar shift=-6pt] coordinates {(1,0.75) (2,0.25) (3,0.375) (4,0.60)};
+  \addlegendentry{Group A ($p_A=0.60$)}
+  \addplot[ink v3 stroke,ink grain=inkred,draw=inkred!90!black,bar shift=6pt] coordinates {(1,0.75) (2,0.25) (3,0.0625) (4,0.20)};
+  \addlegendentry{Group B ($p_B=0.20$)}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\figcap{Left: $k$-anonymity equivalence classes on \cd{(zip, age)}; two singleton rows (red) remain uniquely identifiable until generalized, and a singleton \cd{941**} row still requires suppression or Level~2 coarsening. Right: with equal $\mathrm{PPV}=0.75$ and $\mathrm{FNR}=0.25$, unequal base rates force $\mathrm{FPR}_A = 0.375$ against $\mathrm{FPR}_B = 0.0625$ and disparate impact $0.20/0.60 = 0.333$.}
+\end{fig}
+
+\subsection{Course synthesis and accountable engineering (Lecture 40)}
+
+Software correctness and social accountability rest on the same discipline across every layer of CS~61A:
+\begin{enumerate}[(1)]
+  \ii \textbf{Abstraction barriers and contracts:} Functions, classes, and SQL schemas hide representation details behind explicit preconditions, return types, and mutation guarantees.
+  \ii \textbf{Recursive decomposition and efficiency:} Tree recursion decomposes choices cleanly, while memoization converts exponential recomputation into linear work.
+  \ii \textbf{Verification and tracing:} Specification tests, test doubles, mutation checks, and structured execution traces verify behavior before deployment and localize failures rapidly afterward.
+  \ii \textbf{Fail-loud error handling and fairness:} Raising explicit errors when invariants fail prevents silent corruption, while fairness and $k$-anonymity audits measure downstream harm before systems ship.
+\end{enumerate}
+
+\begin{shortcuts}
+  \ii \textbf{Root cause from a trace log:} Scan \cd{"exit"} entries in chronological order; the first exit violating the oracle is the deepest root-cause failure.
+  \ii \textbf{Checking $k$-anonymity in SQL or Python:} Group by the joint tuple of all quasi-identifier columns simultaneously (\cd{GROUP BY q1, q2 HAVING COUNT(*) < k}), never one column at a time.
+  \ii \textbf{Safe confusion-matrix metrics:} Guard every rate denominator against zero before dividing, returning \cd{None} when a group has zero predicted positives or zero true negatives.
+\end{shortcuts}
+
+\begin{trapbox}
+  \ii \textbf{Forgetting \cd{return} or \cd{try ... finally} in a decorator:} Omitting \cd{return result} makes every decorated function return \cd{None}; decrementing \cd{depth} outside \cd{finally} leaves \cd{depth} permanently shifted after any exception.
+  \ii \textbf{Evaluating $k$-anonymity column by column:} A table can have at least $k$ occurrences of every \cd{zip} and every \cd{age} separately while still containing a unique \cd{(zip, age)} pair of size $1$.
+  \ii \textbf{Assuming omitted sensitive columns remove bias:} Correlated proxy variables can yield a disparate impact ratio well below $0.80$ even when the sensitive attribute is absent from model inputs.
+\end{trapbox}
+
+\section{Problem set}
+All problems below are original practice questions aligned with Lectures 38--40. Executable coding exercises are in \cd{exercises/} and \cd{exercises.html}.
+
+\begin{prob}\textbf{P1 (tracing calls and memoization counts).}\ Let \cd{ways(n)} return \cd{1} if \cd{n <= 1}, else \cd{ways(n - 1) + ways(n - 2)}.
+\begin{enumerate}[(a)]
+  \ii List the exact call-and-return trace of \cd{ways(3)} without memoization.
+  \ii Now wrap \cd{ways} with \cd{count\_and\_memo}. How many total wrapper invocations (\cd{calls}) and how many underlying body executions (\cd{misses}) occur during \cd{ways(4)}?
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (fixing a broken tracing decorator).}\ Find two distinct defects in the decorator below and write the corrected version:
+\begin{py}
+def broken_trace(fn, log):
+    depth = 0
+    def wrapped(*args):
+        nonlocal depth
+        log.append(("enter", depth, args))
+        depth += 1
+        res = fn(*args)
+        depth -= 1
+        log.append(("exit", depth, res))
+    return wrapped
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P3 (localizing a bug from a trace log).}\ A traced recursive function \cd{prod\_digits(n)} should return the product of the base-10 digits of positive integer \cd{n}, yet \cd{prod\_digits(234)} returns \cd{0}. Given the log below, identify the exact root-cause call and fix the bug:
+\begin{plain}
+('enter', 0, 'prod_digits', (234,))
+('enter', 1, 'prod_digits', (23,))
+('enter', 2, 'prod_digits', (2,))
+('enter', 3, 'prod_digits', (0,))
+('exit',  3, 'prod_digits', 0)
+('exit',  2, 'prod_digits', 0)
+('exit',  1, 'prod_digits', 0)
+('exit',  0, 'prod_digits', 0)
+\end{plain}
+\end{prob}
+
+\begin{prob}\textbf{P4 ($k$-anonymity audit).}\ Consider the table with quasi-identifiers \cd{(zip, age)} and sensitive attribute \cd{score}:
+\begin{center}\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+\textbf{\cd{zip}} & \textbf{\cd{age}} & \textbf{\cd{score}} \\
+\midrule
+\cd{94704} & \cd{21} & \cd{88} \\
+\cd{94704} & \cd{21} & \cd{92} \\
+\cd{94709} & \cd{24} & \cd{75} \\
+\cd{94110} & \cd{33} & \cd{81} \\
+\cd{94114} & \cd{38} & \cd{90} \\
+\bottomrule
+\end{tabular}
+\end{center}
+List every equivalence class violating $2$-anonymity, explain why checking \cd{zip} and \cd{age} separately is insufficient, and determine whether generalizing to 3-digit zip prefixes (\cd{947**}, \cd{941**}) and 10-year age bands (\cd{20-29}, \cd{30-39}) satisfies $2$-anonymity.
+\end{prob}
+
+\begin{prob}\textbf{P5 (confusion-matrix fairness audit).}\ On a test set of $100$ applicants per group, Group~X has $(\mathrm{TP}, \mathrm{FP}, \mathrm{FN}, \mathrm{TN}) = (30, 10, 10, 50)$ and Group~Y has $(18, 6, 6, 70)$. Compute $\mathrm{PPR}$, $\mathrm{FPR}$, $\mathrm{FNR}$, and $\mathrm{PPV}$ for both groups, compute the disparate impact ratio, and verify that the identity linking $\mathrm{FPR}$, $\mathrm{PPV}$, $\mathrm{FNR}$, and base rate $p$ holds numerically for Group~Y.
+\end{prob}
+
+\begin{prob}\textbf{P6 (synthesis: memoized solver with invariant guard).}\ Write a decorator \cd{require\_nonnegative(fn)} that raises \cd{ValueError} if \cd{fn(*args)} returns a negative number, and combine it with \cd{memoize} on \cd{climb(n)} (ways to climb \cd{n} stairs taking $1$ or $2$ steps, returning \cd{1} for \cd{n == 0} and \cd{0} for \cd{n < 0}). Explain which decorator order avoids re-checking the invariant on cache hits.
+\end{prob}
+
+\subsection*{Hints}
+\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.2em,itemsep=2pt]
+  \ii For \cd{ways(3)}, draw the 5-call tree; with memoization on \cd{ways(4)}, compute subproblems $4 \to 3,2$, $3 \to 2,1$, $2 \to 1,0$.
+  \ii Check what happens to the return value of \cd{wrapped} and what happens to \cd{depth} if \cd{fn(*args)} raises an error (and notice the logged exit depth).
+  \ii Look at the very first \cd{'exit'} entry in the log and what base case produced it.
+  \ii Count joint pairs \cd{(zip, age)} first; then recompute counts after mapping each row to \cd{(zip[:3] + "**", decade\_band)}.
+  \ii For Group~Y, check $N_Y = 100$ and $p_Y = (18 + 6)/100 = 0.24$.
+  \ii Placing \cd{@memoize} outside \cd{@require\_nonnegative} runs the invariant check once per distinct uncached input.
+\end{enumerate}
+
+\end{document}
