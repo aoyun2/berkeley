@@ -34,3 +34,13 @@ Review correctness, coverage, instructional sequence, independent practice, and 
 Record commands, runtime versions, results, visual checks, and limitations. For a missing tool or source, record the blocked check and the exact remaining action. Critical correctness defects and misleading correctness feedback prevent a packet from being marked verified.
 
 Inspect the files actually made public, including HTML source, JavaScript, ZIP members, PDFs, and repository-hosting rules. Follow handout-standard section 5b for course restrictions. `publish_solutions` defaults to false; an explicit recorded authorization is required to change it. Removing a link or collapsing a solution does not remove it from publication. Do not silently remove existing public content during an audit; report it and handle remediation within the user's scope.
+
+## Website layout
+
+All course index pages share `assets/site.css` (`Palatino` serif typography, `60rem` max-width, light and dark mode rules, offset hairline link underlines) instead of duplicating inline styles:
+
+- Give schedule tables explicit `<colgroup>` column proportions (`col-week`, `col-dates` where applicable, `col-topic`, and `col-mat-wide` / `col-mat-med` / `col-mat-short`) so long topic descriptions never crush the `Materials` column or misalign stacked tables (such as `stat20` `Handouts` and `Review`).
+- Format multi-item rows with dates or metadata (such as `putnam-course` weekly notes, problem sets, solutions, and quiz schedules) as a structured vertical `.mat-list`, keeping date/time spans non-breaking (`.nw`) rather than comma-separated run-on prose.
+- Format compact link rows with `.mat-links` using muted middle-dot separators (`<span class="sep">&middot;</span>`) and non-breaking `Exercises (zip)` tokens, and style textbook/lecture parentheticals with muted `.ref`.
+- Stack `.schedule` rows cleanly on narrow viewports (`<= 720px`), and keep code-anatomy first columns wrappable in `assets/exercises.css` so no desktop, split-screen, or mobile page overflows horizontally.
+- Verify HTML/CSS changes visually in a real browser across desktop (`1280px`), split-screen (`768px`), and mobile (`390px`) in both light and dark color schemes, confirming zero horizontal overflow (`scrollWidth <= innerWidth`) and zero 404 assets.
