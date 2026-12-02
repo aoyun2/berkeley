@@ -170,22 +170,22 @@ def test_sliding_limiter_expiration():
 \medskip\noindent\textbf{Piece-by-piece breakdown of a structured test harness.} Every line in a deterministic test isolates state, controls time, and tests an exact boundary:
 
 \medskip
-{\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Test piece} & \textbf{What it controls} & \textbf{Mechanism and bug caught} \\
+\textbf{Python Construct / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& pitfalls caught} \\
 \midrule
-\cd{now = [100.0]; fake\_clock = lambda: now[0]} & Mutable single-element clock box & Replaces real wall-clock \cd{time.time} with an instant deterministic zero-argument callable (W3). \\
-\cmidrule{1-3}
-\cd{limiter.allow() is False} & Quota rejection inside window & Confirms \cd{allow} returns exact boolean \cd{False} and leaves quota unconsumed on rejection. \\
-\cmidrule{1-3}
-\cd{now[0] = 110.0; assert limiter.allow() is True} & Exact half-open window boundary & Catches off-by-one \cd{now - t <= window} vs.\ \cd{now - t < window} and catches rejected calls erroneously stored at \cd{109.9}. \\
-\cmidrule{1-3}
-\cd{snap = list(xs); fn(xs); assert xs == snap} & Caller-owned container state & Guarantees pure functions copy or build new outputs without aliasing or mutating inputs (W1). \\
-\cmidrule{1-3}
-\cd{try: fn(bad); except ValueError: ...} & Explicit error-path verification & Ensures invalid inputs raise the documented exception instead of returning a wrong fallback (W2). \\
+\pycd@assert cond, msg@ & Boolean condition \pycd@cond@; optional failure detail \pycd@msg@ & Raises \pycd@AssertionError@ when \pycd@cond@ is falsy; never wrap in outer parentheses \pycd@assert (c, msg)@ (a non-empty tuple is always truthy). \\
+\coderowsep
+\pycd@x is True@ vs.\ \pycd@x == True@ & Identity (\pycd@is@) vs.\ value equality (\pycd@==@) & \pycd@is True@ rejects truthy non-booleans like integer \pycd@1@; always use \pycd@is None@, \pycd@is True@, or \pycd@is False@ for strict singleton checks. \\
+\coderowsep
+\pycd@clock = lambda: state[0]@ & Zero-arg closure injected via parameter & Replaces real wall-clock time or randomness with deterministic state so exact boundaries (e.g., \pycd@now - t < w@ vs.\ \pycd@<=@) run instantaneously. \\
+\coderowsep
+\pycd@snap = list(xs)@;\newline\pycd@fn(xs); assert xs == snap@ & Shallow copy (\pycd@list()@, \pycd@dict()@, \pycd@set()@) before call & Verifies pure functions build fresh return values instead of mutating or aliasing caller-owned inputs. \\
+\coderowsep
+\pycd@try: fn(bad)@\newline\pycd@except ExcType:@ & Expected exception class (e.g., \pycd@ValueError@, \pycd@ZeroDivisionError@) & Confirms invalid inputs fail loudly; place \pycd@assert False@ right after \pycd@fn(bad)@ inside \pycd@try@ so silent wrong returns fail the test. \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \subsection{Mutation testing: measuring test strength}
 

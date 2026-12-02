@@ -57,22 +57,22 @@ def make_tracer():
 \medskip\noindent\textbf{Piece-by-piece breakdown of \cd{make\_tracer}.} Each statement inside \cd{wrapped} preserves the wrapped function's behavior while maintaining exact depth accounting:
 
 \medskip
-{\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Python piece} & \textbf{State / Value} & \textbf{Mechanism and invariant} \\
+\textbf{Python Construct / Syntax} & \textbf{Parameters \& scope rules} & \textbf{General behavior \& key invariant} \\
 \midrule
-\cd{log = []; depth = 0} & Shared tracer state & Allows multiple decorated functions to share one chronological call tree (W3). \\
-\cmidrule{1-3}
-\cd{my\_depth = depth; depth += 1} & Local snapshot + increment & Captures this frame's depth before nested calls increment \cd{depth}. \\
-\cmidrule{1-3}
-\cd{try: result = fn(*args)} & Underlying execution & Runs the target function while forwarding arbitrary positional arguments. \\
-\cmidrule{1-3}
-\cd{finally: depth -= 1} & Exception-safe cleanup & Guarantees \cd{depth} decrements back even if \cd{fn} raises an exception. \\
-\cmidrule{1-3}
-\cd{log.append(("exit", ...)); return result} & Post-order event + return & Records the exit value in bottom-up completion order and returns \cd{result} unchanged (W1). \\
+\pycd@nonlocal depth@ & Name bound in nearest enclosing function frame (not module global) & Allows the inner wrapper closure to rebind shared counter state across recursive calls; omitting \pycd@nonlocal@ makes \pycd@depth += 1@ raise \pycd@UnboundLocalError@. \\
+\coderowsep
+\pycd@def wrapped(*args, **kwargs):@ & Arbitrary positional tuple \pycd@args@ and keyword dict \pycd@kwargs@ & Lets one decorator wrap any function arity transparently; forward both as \pycd@fn(*args, **kwargs)@. \\
+\coderowsep
+\pycd@my_depth = depth@\newline\pycd@depth += 1@ & Per-call local variable vs.\ shared enclosing counter & Snapshots this frame's depth before nested recursive calls mutate \pycd@depth@ so exit events pair at the matching indentation level. \\
+\coderowsep
+\pycd@try: res = fn(*args)@\newline\pycd@finally: depth -= 1@ & Cleanup block always executed on return or exception & Guarantees recursion depth restores cleanly even when \pycd@fn@ raises an error mid-trace. \\
+\coderowsep
+\pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name rather than \pycd@"wrapped"@. \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an oracle isolates the deepest failing call first, before outer callers propagate the wrong value upward.
 

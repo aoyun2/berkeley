@@ -8,7 +8,6 @@
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
 \mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
 \newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
-\lstnewenvironment{sql}[1][]{\endgraf\smallskip\Needspace{7\baselineskip}\noindent\minipage{\linewidth}\lstset{style=hcode,language=SQL,#1}}{\endminipage\endgraf\smallskip}
 \title{CS 61A --- Week 13}
 \subtitle{Tables, SQL, and aggregation (Lectures 34--36, Composing Programs 4.3)}
 \author{}\date{}\ihead{}
@@ -66,22 +65,20 @@ SQLite prints one row per line using vertical bars (\cd{|}) between column value
 \medskip\noindent\textbf{Piece-by-piece breakdown of table creation.} Every clause in the query above performs one specific structural operation:
 
 \medskip
-{\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Piece} & \textbf{What it names or accepts} & \textbf{What SQLite produces} \\
+\textbf{SQL Clause / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{CREATE TABLE cities AS} & New permanent table identifier & Binds \cd{cities} in the database to the table returned by the query below. \\
-\cmidrule{1-3}
-\cd{SELECT 38 AS latitude, ...} & Three literal expressions + column aliases & A 1-row, 3-column table whose column headers are \cd{latitude}, \cd{longitude}, and \cd{name}. \\
-\cmidrule{1-3}
-\cd{UNION} & Another \cd{SELECT} with 3 columns & Stacks rows vertically and removes exact duplicate rows (\cd{UNION ALL} keeps duplicates). \\
-\cmidrule{1-3}
-\cd{SELECT 42, 71, "Cambridge"} & Positional column values & Second row appended under the first query's headers; any \cd{AS} aliases here would be ignored. \\
-\cmidrule{1-3}
-\cd{SELECT * FROM cities;} & Table name; \cd{*} selects all columns & Returns all 3 rows and 3 columns; row order is arbitrary unless \cd{ORDER BY} is given. \\
+\sqlcd@CREATE TABLE t AS query@;\newline\sqlcd@CREATE TABLE t(c1, c2)@; & New table name \sqlcd@t@, initializing \sqlcd@SELECT@ query or schema column list & Saves a persistent named table; query results supply headers/types, whereas an empty schema takes rows via \sqlcd@INSERT INTO@. \\
+\coderowsep
+\sqlcd@SELECT expr AS alias, ...@ & Column names, constants, scalar expressions, optional \sqlcd@AS alias@ & Produces a $1$-row table when no \sqlcd@FROM@ clause is given; \sqlcd@AS@ names output columns in that query block. \\
+\coderowsep
+\sqlcd@query1 UNION query2@\newline\sqlcd@query1 UNION ALL query2@ & Two \sqlcd@SELECT@ branches with equal column count & Stacks rows vertically under \sqlcd@query1@'s column names; \sqlcd@UNION@ removes duplicates, whereas \sqlcd@UNION ALL@ keeps them. \\
+\coderowsep
+\sqlcd@SELECT cols FROM t@;\newline\sqlcd@SELECT DISTINCT cols FROM t@; & Explicit column list or \sqlcd@*@; optional \sqlcd@DISTINCT@ & Reads columns from \sqlcd@t@ (\sqlcd@*@ prints all columns); row order is unspecified without \sqlcd@ORDER BY@. \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \Needspace{6\baselineskip}
 \medskip\noindent\textbf{Mutating an existing table.} When a schema is known in advance, you can declare an empty table with \cd{CREATE TABLE name(col1, col2)}, append rows with \cd{INSERT INTO}, modify matching rows with \cd{UPDATE ... SET ... WHERE}, remove matching rows with \cd{DELETE FROM ... WHERE}, or discard the entire table with \cd{DROP TABLE}.
@@ -260,18 +257,18 @@ Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six
 \medskip\noindent\textbf{Piece-by-piece breakdown of the self-join query.} Notice how each piece narrows or transforms the working table:
 
 \medskip
-{\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{SQL Piece} & \textbf{Input $\to$ Output shape} & \textbf{Mechanism} \\
+\textbf{SQL Clause / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{FROM temps AS a, temps AS b} & Two 3-row tables $\to$ 9 pairs & Binds aliases \cd{a} and \cd{b} so both copies have distinct column prefixes \cd{a.city}, \cd{a.temp}, \cd{b.city}, \cd{b.temp}. \\
-\cmidrule{1-3}
-\cd{WHERE a.city < b.city} & 9 pairs $\to$ 3 unordered pairs & Drops self-pairs (\cd{"Berkeley" < "Berkeley"} is false) and reverses (\cd{"Chicago" < "Berkeley"} is false). \\
-\cmidrule{1-3}
-\cd{SELECT a.city, b.city, ...} & 3 rows $\to$ 3 formatted rows & Evaluates \cd{a.temp - b.temp} for each surviving pair and names the third column \cd{diff}. \\
+\sqlcd@FROM t1 AS a, t2 AS b@\newline\sqlcd@FROM t1 AS a JOIN t2 AS b@ & Table names + optional aliases; comma join, \sqlcd@INNER JOIN@, or \sqlcd@LEFT JOIN@ & Forms all $(r_1, r_2)$ row pairs (Cartesian product); aliases are required on self-joins and any shared column uses \sqlcd@alias.col@. \\
+\coderowsep
+\sqlcd@ON cond@ / \sqlcd@WHERE cond@ & Pair predicates (\sqlcd@=@, \sqlcd@<@, \sqlcd@!=@) combined with \sqlcd@AND@ / \sqlcd@OR@ & Filters pairs: \sqlcd@a.key = b.key@ matches related rows, while \sqlcd@a.col < b.col@ eliminates self-pairs and reversed duplicates. \\
+\coderowsep
+\sqlcd@SELECT expr AS alias, ...@ & Qualified column names, arithmetic, aliases & Evaluates columns on each surviving pair (\sqlcd@DISTINCT@ deduplicates identical output rows). \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \medskip
 Three copies multiply to $3 \times 3 \times 3 = 27$ triples (\ilink{W2}{W2}), and \cd{WHERE a.city < b.city AND b.city < c.city} selects the single strictly increasing triple \cd{Berkeley|Chicago|Minneapolis}.
@@ -502,24 +499,30 @@ ORDER BY total_w DESC;
 \end{sql}
 
 \medskip
-{\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Stage / Clause} & \textbf{Working set after clause} & \textbf{Role and legality rule} \\
+\textbf{Stage / SQL Clause} & \textbf{Parameters \& valid options} & \textbf{General behavior \& legality rule} \\
 \midrule
-\cd{1. FROM animals} & 6 rows & Loads the base table \cd{animals}. \\
-\cmidrule{1-3}
-\cd{2. WHERE weight >= 10} & 5 rows (\cd{bird} removed) & Filters individual rows \emph{before} grouping; aggregate calls are forbidden here. \\
-\cmidrule{1-3}
-\cd{3. GROUP BY legs} & 2 buckets (\cd{2} has 2 rows; \cd{4} has 3 rows) & Collapses rows sharing the same \cd{legs} key into separate buckets. \\
-\cmidrule{1-3}
-\cd{4. HAVING COUNT(*) >= 2} & Both buckets remain & Filters whole groups; aggregate calls are legal here because groups already exist. \\
-\cmidrule{1-3}
-\cd{5. SELECT legs, SUM(weight) ...} & \cd{(2, 12010)}, \cd{(4, 40)} & Evaluates one output row per surviving group and binds alias \cd{total\_w}. \\
-\cmidrule{1-3}
-\cd{6. ORDER BY total\_w DESC} & \cd{2|12010} then \cd{4|40} & Sorts the final grouped output using the computed column alias. \\
+\endfirsthead
+\toprule
+\textbf{Stage / SQL Clause} & \textbf{Parameters \& valid options} & \textbf{General behavior \& legality rule} \\
+\midrule
+\endhead
 \bottomrule
-\end{tabularx}}
+\endfoot
+\sqlcd@1. FROM t1 [JOIN t2 ON ...]@ & Base table or joined pair stream & Assembles all candidate rows before filtering or grouping occurs. \\
+\coderowsep
+\sqlcd@2. WHERE row_cond@ & Per-row predicates (comparisons, \sqlcd@AND@, \sqlcd@OR@, \sqlcd@IN@, \sqlcd@LIKE@) & Keeps qualifying individual rows \emph{before} groups exist; aggregate functions (\sqlcd@COUNT@, \sqlcd@SUM@) are illegal here. \\
+\coderowsep
+\sqlcd@3. GROUP BY col1, col2, ...@ & Grouping keys or column expressions & Partitions surviving rows into one bucket per distinct tuple of grouping values. \\
+\coderowsep
+\sqlcd@4. HAVING group_cond@ & Group predicates over aggregates & Filters entire buckets after aggregation; aggregate calls are legal here and groups failing \sqlcd@HAVING@ are dropped. \\
+\coderowsep
+\sqlcd@5. SELECT keys, AGG(expr) AS al@ & \sqlcd@COUNT(*)@, \sqlcd@COUNT(col)@, \sqlcd@SUM@, \sqlcd@AVG@, \sqlcd@MIN@, \sqlcd@MAX@ & Emits one row per surviving bucket (\sqlcd@COUNT(*)@ counts rows; \sqlcd@COUNT(col)@ skips \sqlcd@NULL@); bare ungrouped columns need single \sqlcd@MIN@/\sqlcd@MAX@. \\
+\coderowsep
+\sqlcd@6. ORDER BY k1 [ASC|DESC]@,\newline\sqlcd@   LIMIT n [OFFSET m]@ & Sort keys (\sqlcd@ASC@ default vs.\ \sqlcd@DESC@) and row counts \sqlcd@n@, \sqlcd@m@ & Sorts final rows (aliases from \sqlcd@SELECT@ are visible here), then keeps at most \sqlcd@n@ rows after skipping \sqlcd@m@. \\
+\end{longtable}}
 
 \medskip\noindent\textbf{Bare columns alongside aggregates.} In SQLite, selecting a column that is neither grouped nor wrapped in an aggregate function follows two distinct rules:
 \begin{itemize}

@@ -401,31 +401,36 @@ null_dist <- format_data |>
 null_dist |> get_p_value(obs_stat = obs_stat, direction = "both")
 \end{rcode}
 
-\Needspace{18\baselineskip}
-{\small\renewcommand{\arraystretch}{1.15}%
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{R Function / Verb} & \textbf{Key arguments} & \textbf{Input $\to$ Output and exact meaning} \\
+\textbf{Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{group\_by(group)} & Grouping column & Attaches group metadata (\cd{pdf}, \cd{website}) to rows of \cd{format\_data}. \\
-\cmidrule{1-3}
-\cd{summarize(...)} & Named summary formulas & Collapses $6$ rows to $2$ rows (one per group) with \cd{mean\_gpa} and \cd{n}. \\
-\cmidrule{1-3}
-\cd{mutate(is\_website = ...)} & Logical comparison & Appends a \cd{TRUE}/\cd{FALSE} column because \cd{bal.tab} requires a $0/1$ or logical treatment. \\
-\cmidrule{1-3}
-\cd{bal.tab(is\_website \textasciitilde{} ..., data = \_)} & Formula, \cd{s.d.denom}, \cd{binary} & Formula has treatment on the left and covariates on the right; \cd{data = \_} pipes the mutated table into the second argument; \cd{plot()} renders the Love plot. \\
-\cmidrule{1-3}
-\cd{specify(response, explanatory)} & \cd{GPA}, \cd{group} & Declares roles without altering values (place the covariate in \cd{response} for a balance test). \\
-\cmidrule{1-3}
-\cd{hypothesize(null = "independence")} & \cd{null = "independence"} & Declares the random-assignment null that \cd{GPA} does not depend on \cd{group}. \\
-\cmidrule{1-3}
-\cd{generate(reps = 500, type = "permute")} & \cd{reps}, \cd{"permute"} & Shuffles \cd{group} labels $500$ times across the $6$ rows, producing $500 \times 6 = 3000$ stacked rows. \\
-\cmidrule{1-3}
-\cd{calculate(stat, order)} & \cd{"diff in means"}, \cd{c("website","pdf")} & Returns $500$ differences $\bar x_{\text{website}} - \bar x_{\text{pdf}}$ (one row per replicate). \\
-\cmidrule{1-3}
-\cd{get\_p\_value(obs\_stat, direction)} & Observed tibble, \cd{"both"} & Proportion of null statistics at least as extreme as \cd{obs\_stat} in the observed tail, doubled and capped at $1$. \\
+\endfirsthead
+\toprule
+\textbf{Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endhead
 \bottomrule
-\end{tabularx}}
+\endfoot
+\rcd@group_by(col1, ...)@ & Grouping column(s); pair with \rcd@ungroup()@ afterward & Groups rows by every combination of keys (e.g., \rcd@group_by(dept, group)@) without changing values or row order. \\
+\coderowsep
+\rcd@summarize(name = f(x), ...)@ & Named summaries: \rcd@mean()@, \rcd@median()@, \rcd@sd()@, \rcd@var()@, \rcd@sum()@, \rcd@n()@; \rcd@na.rm = TRUE@, \rcd@.groups = "drop"@ & Collapses each group to one row; without grouping, collapses the entire table to a single summary row. \\
+\coderowsep
+\rcd@mutate(new = expr, ...)@ & Column expressions, \rcd@ifelse(cond, yes, no)@, logical comparisons & Adds or overwrites columns while keeping the same number of rows and all existing columns. \\
+\coderowsep
+\rcd@bal.tab(treat ~ covs, data = _)@ & Formula (\rcd@LHS@ binary $0/1$ or logical); \rcd@data = _@ pipe target; \rcd@s.d.denom@ (\rcd@"pooled"@, \rcd@"treated"@, \rcd@"control"@, \rcd@"all"@); \rcd@binary@ (\rcd@"std"@, \rcd@"raw"@) & Computes pre-treatment covariate SMDs (\rcd@cobalt@); pipe into \rcd@plot()@ or \rcd@love.plot()@ to graph balance. \\
+\coderowsep
+\rcd@specify(y ~ x, success)@\newline\rcd@specify(response, explanatory)@ & Formula or named columns; omit \rcd@explanatory@ for one-sample tasks; \rcd@success = "label"@ (\rcd@"TRUE"@ if logical) & Declares variable roles and automatically drops rows with \rcd@NA@; put a covariate in \rcd@response@ for a balance test. \\
+\coderowsep
+\rcd@hypothesize(null, ...)@ & \rcd@null = "independence"@ or \rcd@"point"@; point params: \rcd@p = ...@ (scalar or named vector), \rcd@mu@, \rcd@med@, \rcd@sigma@ & Fixes the chance null $H_0$; use \rcd@"independence"@ for two-group tests, \rcd@"point"@ for single-sample nulls, and omit for bootstrap CIs. \\
+\coderowsep
+\rcd@generate(reps, type)@ & \rcd@reps = R@; \rcd@type = "permute"@, \rcd@"draw"@, or \rcd@"bootstrap"@ & Simulates $R$ replicates: \rcd@"permute"@ shuffles labels, \rcd@"draw"@ samples from the point-null \rcd@p@ box, \rcd@"bootstrap"@ resamples with replacement. \\
+\coderowsep
+\rcd@calculate(stat, order)@ & \rcd@stat@: \rcd@"mean"@, \rcd@"median"@, \rcd@"prop"@, \rcd@"diff in means"@, \rcd@"diff in props"@, \rcd@"slope"@, \rcd@"Chisq"@, \rcd@"t"@, \rcd@"z"@, \rcd@"F"@; \rcd@order = c("g1", "g2")@ & Summarizes each replicate; \rcd@order@ fixes subtraction as $\bar x_{\text{g1}} - \bar x_{\text{g2}}$ (omitting it falls back to alphabetical order). \\
+\coderowsep
+\rcd@get_p_value(obs_stat, direction)@ & Observed statistic tibble; \rcd@direction@: \mbox{\rcd@"both"@ (\rcd@"two-sided"@)}, \mbox{\rcd@"greater"@ (\rcd@"right"@)}, \mbox{\rcd@"less"@ (\rcd@"left"@)} & Returns tail proportion at or beyond \rcd@obs_stat@; \rcd@"both"@ doubles the smaller tail and caps at $1$. Pair with \mbox{\rcd@visualize() +@} \rcd@shade_p_value()@. \\
+\end{longtable}}
 
 \begin{howto}{How to find the probability that $k$ special units all land in the same group}
 \begin{steps}

@@ -181,25 +181,32 @@ boot_means <- replicate(500, mean(sample(x, size = length(x), replace = TRUE)))
 quantile(boot_means, probs = c(0.025, 0.975))
 \end{rcode}
 
-\Needspace{16\baselineskip}
-{\small\renewcommand{\arraystretch}{1.15}%
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{R Function / Stage} & \textbf{What it takes} & \textbf{Output structure and exact role} \\
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{1. specify(response, success)} & Column name + target level & Drops \cd{NA} rows and tags metadata; for logical columns set \cd{success = "TRUE"}. \\
-\cmidrule{1-3}
-\cd{2. generate(reps, type = "bootstrap")} & \cd{reps = 500}, replacement flag & Draws $500$ size-$n$ row resamples with replacement and stacks them with a \cd{replicate} ID column. \\
-\cmidrule{1-3}
-\cd{3a. calculate(stat = "prop")} & Statistic name (\cd{"mean"}, \cd{"median"}, \cd{"prop"}, \cd{"diff in means"}) & Collapses each replicate into one number, returning a $500 \times 2$ data frame (\cd{replicate}, \cd{stat}). \\
-\cmidrule{1-3}
-\cd{3b. fit()} & Replaces \cd{calculate()} after a multi-predictor formula in \cd{specify()} & Fits the linear model inside every replicate, returning one row per coefficient per replicate (\cd{replicate}, \cd{term}, \cd{estimate}). \\
-\cmidrule{1-3}
-\cd{4. get\_ci(level = 0.95)} & Confidence level in $(0,1)$ & Computes percentile endpoints via R's \cd{quantile()} and outputs \cd{lower\_ci}, \cd{upper\_ci}. \\
-\cmidrule{1-3}
-\cd{sample(x, size = length(x), replace = TRUE)} & Base R numeric vector \cd{x}, \cd{replace = TRUE} & Safe for $\text{length}(x) > 1$; if length can be $1$, use \cd{x[sample.int(length(x), replace = TRUE)]} so R does not draw from \cd{1:x}. \\
+\endfirsthead
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endhead
 \bottomrule
-\end{tabularx}}
+\endfoot
+\rcd@specify(y ~ x, success)@\newline\rcd@specify(response, explanatory)@ & Formula or column names; \rcd@success = "label"@ (\rcd@"TRUE"@ for logical) & Declares target/predictor columns and drops \rcd@NA@ rows automatically; omit \rcd@explanatory@ for one-variable summaries. \\
+\coderowsep
+\rcd@generate(reps, type)@ & \rcd@reps = R@; \rcd@type = "bootstrap"@ (or \rcd@"permute"@, \rcd@"draw"@) & Draws $R$ size-$n$ resamples with replacement and stacks them with a \rcd@replicate@ ID column. \\
+\coderowsep
+\rcd@calculate(stat, order)@ & \rcd@stat@: \rcd@"mean"@, \rcd@"median"@, \rcd@"sd"@, \rcd@"prop"@, \rcd@"diff in means"@, \rcd@"diff in props"@, \rcd@"slope"@; \rcd@order@ & Summarizes each replicate into one scalar (\rcd@replicate@, \rcd@stat@); set \rcd@order = c("g1", "g2")@ for two-group differences. \\
+\coderowsep
+\rcd@fit()@ & No extra arguments (follows multi-predictor \rcd@specify()@) & Replaces \rcd@calculate()@ to fit an \rcd@lm@/\rcd@glm@ inside every replicate, returning (\rcd@replicate@, \rcd@term@, \rcd@estimate@). \\
+\coderowsep
+\rcd@get_ci(level, type)@ & \rcd@level@ in $(0,1)$ (default \rcd@0.95@); \rcd@type = "percentile"@ (or \rcd@"se"@, \rcd@"bias-corrected"@) & Computes confidence bounds (\rcd@lower_ci@, \rcd@upper_ci@); raising \rcd@level@ widens endpoints outward. \\
+\coderowsep
+\rcd@replicate(n, expr)@ & Repetition count \rcd@n@; any R expression \rcd@expr@ & Re-evaluates \rcd@expr@ independently $n$ times; pair with \rcd@quantile(v, probs = c(0.025, 0.975))@ for base-R percentile CIs. \\
+\coderowsep
+\rcd@sample(x, size, replace)@\newline\rcd@sample.int(n, size, replace)@ & Vector \rcd@x@, count \rcd@size@, \rcd@replace = TRUE@ or \rcd@FALSE@, optional \rcd@prob@ & Bootstrap uses \rcd@replace = TRUE@; if \rcd@length(x)@ may equal $1$, use \rcd@x[sample.int(length(x), replace = TRUE)]@ so R does not draw from \rcd@1:x@. \\
+\end{longtable}}
 
 \revisit The lower endpoint $0$ is completely valid: $7.8\%$ of all size-$5$ resamples contain zero Chinstraps, which exceeds $2.5\%$. Using $10{,}000$ resamples keeps the $95\%$ interval near $[0, 0.8]$ rather than narrowing it, because interval width shrinks only as $n$ increases.
 
@@ -329,25 +336,26 @@ rolls |> mutate(face = as.character(face)) |>
   calculate(stat = "Chisq")
 \end{rcode}
 
-\Needspace{24\baselineskip}
-{\small\renewcommand{\arraystretch}{1.15}%
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Pipeline Stage / Argument} & \textbf{Valid options} & \textbf{What \cd{infer} does at this step} \\
+\textbf{Function / Stage} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{0. mutate(face = as.character(face))} & Numeric category column & Run \emph{before} \cd{specify()} when categories are stored as numbers ($1$--$6$ on a die) so \cd{calculate(stat = "Chisq")} treats them as $k \ge 3$ categories. \\
-\cmidrule{1-3}
-\cd{1. specify(response, explanatory, success)} & One variable or \cd{y \textasciitilde{} x}, plus \cd{success = "..."} & Declares variable roles and target category; omit \cd{explanatory} for one-sample point-null tests (coin tosses or die rolls). \\
-\cmidrule{1-3}
-\cd{2. hypothesize(null = ...)} & \cd{"independence"} or \cd{"point"} & Declares $H_0$: use \cd{"independence"} for two variables, or \cd{"point"} with \cd{p = ...} (proportions) or \cd{mu = ...} (mean). \\
-\cmidrule{1-3}
-\cd{3. generate(reps, type = ...)} & \cd{"permute"}, \cd{"draw"}, \cd{"bootstrap"} & Simulates $500$ datasets under $H_0$: \cd{"permute"} shuffles \cd{response} against \cd{explanatory}; \cd{"draw"} samples from the null \cd{p} box; \cd{"bootstrap"} resamples shifted data ($x_i - \bar x + \mu_0$). \\
-\cmidrule{1-3}
-\cd{4. calculate(stat = ..., order = ...)} & \cd{"diff in props"}, \cd{"prop"}, \cd{"Chisq"}, plus \cd{order = c(g1, g2)} & Summarizes each simulated dataset into one statistic; \cd{order = c("stimulus", "no stimulus")} fixes $\hat p_{\text{stim}} - \hat p_{\text{no}}$ (omitting it uses alphabetical order and flips the sign). \\
-\cmidrule{1-3}
-\cd{5. get\_p\_value(obs\_stat, direction)} & \cd{"greater"}, \cd{"less"}, \cd{"both"} & Computes the tail proportion at or beyond \cd{obs\_stat} ($\ge$ or $\le$); \cd{"both"} doubles the smaller one-sided tail and caps at $1$. \\
+\rcd@mutate(col = as.character(col))@ & Numeric/integer category column converted to character or factor & Required before \rcd@specify()@ for numeric category labels (e.g., faces $1$--$6$) so \rcd@calculate(stat = "Chisq")@ treats them as $k \ge 3$ categories. \\
+\coderowsep
+\rcd@specify(y ~ x, success)@\newline\rcd@specify(response, explanatory)@ & One variable or formula; \rcd@success = "..."@ & Declares response/explanatory roles and drops \rcd@NA@ rows; omit \rcd@explanatory@ for one-sample proportion, mean, or $\chi^2$ tests. \\
+\coderowsep
+\rcd@hypothesize(null, ...)@ & \rcd@null = "independence"@ or \rcd@"point"@; point params \rcd@p@, \rcd@mu@, \rcd@med@, \rcd@sigma@ & Fixes $H_0$: use \rcd@"independence"@ for two-variable tests, \rcd@"point"@ with scalar \rcd@p@, named probability vector \rcd@p = c(...)@, or numeric \rcd@mu@. \\
+\coderowsep
+\rcd@generate(reps, type)@ & \rcd@reps = R@; \rcd@type@: \rcd@"permute"@, \rcd@"draw"@, \rcd@"bootstrap"@ & Simulates $R$ null datasets: \rcd@"permute"@ shuffles labels, \rcd@"draw"@ draws with replacement from the \rcd@p@ box, \rcd@"bootstrap"@ shifts data to center at \rcd@mu@. \\
+\coderowsep
+\rcd@calculate(stat, order)@ & \rcd@stat@: \rcd@"prop"@, \rcd@"mean"@, \rcd@"diff in props"@, \rcd@"diff in means"@, \rcd@"Chisq"@, \rcd@"t"@, \rcd@"z"@; \rcd@order@ & Maps each simulated dataset to one statistic; pass \rcd@order = c("g1", "g2")@ to lock $\hat p_1 - \hat p_2$ or $\bar x_1 - \bar x_2$ direction. \\
+\coderowsep
+\rcd@get_p_value(obs_stat, direction)@ & \rcd@obs_stat@; \rcd@direction@: \mbox{\rcd@"both"@ (\rcd@"two-sided"@)}, \mbox{\rcd@"greater"@ (\rcd@"right"@)}, \mbox{\rcd@"less"@ (\rcd@"left"@)} & Computes tail proportion beyond \rcd@obs_stat@; \rcd@"both"@ doubles the smaller one-sided tail and caps at $1$. \\
+\coderowsep
+\rcd@pbinom(q, size, prob, lower.tail)@\newline\rcd@pnorm(q, mean, sd, lower.tail)@ & Cutoff \rcd@q@, trials \rcd@size@, \rcd@prob@ / \rcd@mean@ / \rcd@sd@; \rcd@lower.tail = TRUE@ or \rcd@FALSE@ & Exact binomial and normal CDFs; for right tails $\mathbb P(X \ge k)$ on discrete counts, use \rcd@1 - pbinom(k - 1, n, p)@ or \rcd@pbinom(k - 1, n, p, lower.tail = FALSE)@. \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 
 
@@ -688,20 +696,22 @@ bio_test |>
   mutate(Rsq = 1 - MSE / MSE_baseline, RMSE = sqrt(MSE))
 \end{rcode}
 
-{\small\renewcommand{\arraystretch}{1.15}%
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Piece} & \textbf{Purpose} & \textbf{Critical behavior and pitfalls} \\
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{poly(x, 3, raw = TRUE)} & Adds $x, x^2, x^3$ features & \cd{raw = TRUE} prints standard monomial coefficients $c_1, c_2, c_3$; \cd{I(x\^{}2)} adds $x^2$ alone (without \cd{I()}, R collapses \cd{x\^{}2} back to \cd{x}). \\
-\cmidrule{1-3}
-\cd{slice\_sample(..., replace = FALSE)} & Randomly reorders rows & Sampling \cd{n = nrow} without replacement shuffles rows before \cd{slice(train\_rows)} vs.\ \cd{slice(-train\_rows)} split cleanly with zero overlap. \\
-\cmidrule{1-3}
-\cd{predict(model, newdata)} & Evaluates model on new rows & \cd{newdata} must carry exact feature names; unseen categorical factor levels or missing covariates throw errors. \\
-\cmidrule{1-3}
-\cd{mean(e\_hat\^{}2)} vs.\ \cd{sum()} & Test MSE calculation & Dividing by $n_{\text{test}}$ (\cd{mean()}) matches $\mathrm{MSE}_{\text{baseline}}$; accidentally using \cd{sum()} scales test MSE up by $n_{\text{test}}$ and produces absurd negative $R^2$. \\
+\rcd@lm(y ~ x1 + x2, data)@ & Formula (\rcd@+@ additive, \rcd@*@ interaction, \rcd@.@ all predictors); \rcd@data@ frame & Fits OLS minimizing sum of squared residuals; inspect with \rcd@tidy()@ (coefficients) or \rcd@glance()@ ($R^2$, adjusted $R^2$). \\
+\coderowsep
+\rcd@poly(x, degree = d, raw = TRUE)@\newline\rcd@I(x^d)@ & Integer \rcd@degree = d@; \rcd@raw = TRUE@ (monomials) vs.\ \rcd@FALSE@ (orthogonal); \rcd@I()@ preserves arithmetic & Adds polynomial terms $x, x^2, \dots, x^d$ without building columns by hand; omitting \rcd@I()@ collapses \rcd@x^2@ back to \rcd@x@ inside formulas. \\
+\coderowsep
+\rcd@slice_sample(df, n, replace)@\newline\rcd@slice(df, idx)@ vs.\ \rcd@slice(df, -idx)@ & Count \rcd@n@ or fraction \rcd@prop@, \rcd@replace = FALSE@; positive or negative row indices & Shuffles rows cleanly before partitioning into disjoint training (\rcd@idx@) and held-out test (\rcd@-idx@) sets after \rcd@set.seed()@. \\
+\coderowsep
+\rcd@predict(model, newdata)@ & Fitted \rcd@lm@/\rcd@glm@ object; data frame \rcd@newdata@ & Evaluates predictions on new cases; column names in \rcd@newdata@ must match model predictors (unseen factor levels error). \\
+\coderowsep
+\rcd@mean(e^2)@ vs.\ \rcd@sum(e^2)@ & Residual vector \rcd@e = y - y_hat@ & Divides SSE by $n$ (\rcd@mean()@) for MSE and $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{base}}$; accidentally calling \rcd@sum()@ scales MSE by $n$ and corrupts $R^2$. \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \section{Logistic regression and classification workflow}
 
@@ -790,22 +800,22 @@ email_scored |> filter(y_hat == 1)   |> summarize(Precision = mean(is_spam == 1)
 email_scored |> filter(is_spam == 1) |> summarize(Recall    = mean(y_hat == 1))
 \end{rcode}
 
-{\small\renewcommand{\arraystretch}{1.15}%
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Piece} & \textbf{Argument / Role} & \textbf{What happens and critical pitfalls} \\
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{glm(..., family = "binomial")} & Fits logistic regression & Target must be $0/1$, logical, or two-level factor (for factors, \cd{glm} models the \emph{second} alphabetical level); character columns fail. \\
-\cmidrule{1-3}
-\cd{predict(m1, ..., type = "response")} & Returns probability $\hat p$ in $(0,1)$ & Omitting \cd{type = "response"} defaults to \cd{type = "link"}, returning unbounded log-odds $h$ instead of probabilities. \\
-\cmidrule{1-3}
-\cd{ifelse(p\_hat > 0.5, 1, 0)} & Classification rule & Thresholds probabilities to $0/1$ labels (notes write $\ge 0.5$; exact $h = 0$ is rare on real data). \\
-\cmidrule{1-3}
-\cd{mean(is\_spam != y\_hat)} & Misclassification rate & Averages logical values ($1$ for error, $0$ for match) cleanly into $\mathrm{MCR}$. \\
-\cmidrule{1-3}
-\cd{filter(y\_hat == 1) |> summarize(mean(...))} & Positive predictions subset & Computes Precision directly from definition; returns \cd{NaN} if zero rows have \cd{y\_hat == 1}. \\
+\rcd@glm(y ~ covs, data, family)@ & \rcd@family = "binomial"@ (logistic) or \rcd@"gaussian"@ (linear); $0/1$, logical, or $2$-level factor response & Fits coefficients by minimizing cross-entropy; for factors, models probability of the \emph{second} alphabetical level (character targets fail). \\
+\coderowsep
+\rcd@predict(m, newdata, type)@ & Fitted \rcd@glm@, \rcd@newdata@; \rcd@type = "response"@ ($\hat p \in (0,1)$) or \rcd@"link"@ ($h \in \mathbb{R}$) & Omitting \rcd@type = "response"@ defaults to \rcd@"link"@, returning unbounded log-odds $h$ rather than probabilities $\hat p$. \\
+\coderowsep
+\rcd@ifelse(cond, yes, no)@ & Logical vector \rcd@cond@, branch values \rcd@yes@, \rcd@no@ & Converts predicted probabilities $\hat p$ to class labels (e.g., \rcd@ifelse(p_hat >= 0.5, 1, 0)@); keep \rcd@yes@ and \rcd@no@ the same type. \\
+\coderowsep
+\rcd@mean(y != y_hat)@ & Logical comparison vector (\rcd@TRUE@ counts as $1$, \rcd@FALSE@ as $0$) & Computes misclassification rate $\mathrm{MCR} = (\mathrm{FP}+\mathrm{FN})/n$; always benchmark against the majority-class baseline MCR. \\
+\coderowsep
+\rcd@filter(cond) |> summarize(mean(...))@ & Condition selecting denominator rows (\rcd@y_hat == 1@ or \rcd@y == 1@) & Restricting to predicted positives yields Precision; restricting to actual positives yields Recall (\rcd@NaN@ if denominator subset is empty). \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \revisit The model flags an email when $h \ge 0$, that is, only emails shorter than about $42$ characters (\cd{num\_char} is in thousands of characters). An MCR of $0.0956$ is not good: classifying every email as not spam has MCR $367/3921 = 0.094$, which is lower, and the model's recall is only $5/367 = 0.014$.
 

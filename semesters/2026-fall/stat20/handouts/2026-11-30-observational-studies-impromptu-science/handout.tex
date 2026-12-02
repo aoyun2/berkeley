@@ -302,20 +302,26 @@ matched_c <- control_df[match(matched_c_ids, control_df$student_id), ]
 matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \end{rcode}
 
-{\small\renewcommand{\arraystretch}{1.15}%
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{R expression} & \textbf{Input $\to$ Output} & \textbf{Exact role in the matching pipeline} \\
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\cd{var(x\_t)} & Numeric vector $\to$ scalar & Computes sample variance $\hat\sigma^2$ with $n-1$ in the denominator (W3). \\
-\cmidrule{1-3}
-\cd{!(student\_id \%in\% used\_ids)} & Logical mask & Enforces matching \emph{without replacement} so each control student is paired at most once. \\
-\cmidrule{1-3}
-\cd{which.min(abs(...))} & Distance vector $\to$ index & Selects the single control peer inside the same \cd{first\_gen} stratum with smallest prior-GPA gap. \\
-\cmidrule{1-3}
-\cd{match(matched\_c\_ids, ...)} & ID vector $\to$ aligned rows & Reorders matched controls into exact $1$-to-$1$ pair alignment with \cd{treated\_df} before subtracting \cd{term\_gpa}. \\
+\rcd@filter(cond1, cond2, ...)@ & Logical predicates separated by comma (\rcd@&@) or \rcd@|@ & Keeps rows where every predicate is \rcd@TRUE@; rows evaluating to \rcd@NA@ are dropped automatically. \\
+\coderowsep
+\rcd@var(x, na.rm = FALSE)@\newline\rcd@sd(x, na.rm = FALSE)@ & Numeric vector \rcd@x@; \rcd@na.rm = TRUE@ drops missing entries & Divides by $n-1$ (sample variance and SD); returns \rcd@NA@ if any value is \rcd@NA@ unless \rcd@na.rm = TRUE@. \\
+\coderowsep
+\rcd@x %in% set@,\quad \rcd@!mask@ & Vector \rcd@x@, lookup vector \rcd@set@, boolean \rcd@mask@ & Returns a \rcd@TRUE@/\rcd@FALSE@ mask checking membership cleanly (\rcd@x == NA@ yields \rcd@NA@, whereas \rcd@x %in% NA@ returns logical); \rcd@!@ negates to enforce exclusion without replacement. \\
+\coderowsep
+\rcd@which.min(v)@\newline\rcd@which.max(v)@ & Numeric or logical vector \rcd@v@ & Returns the $1$-based index of the \emph{first} minimum or maximum (ignoring \rcd@NA@); use inside \rcd@[]@ to select a matched neighbor. \\
+\coderowsep
+\rcd@match(x, table, nomatch)@ & Lookup keys \rcd@x@, reference vector \rcd@table@; \rcd@nomatch = NA@ & Returns positions of \rcd@x@'s first match in \rcd@table@, aligning control rows $1$-to-$1$ in exact treated order (preserves repeated IDs if matched with replacement). \\
+\coderowsep
+\rcd@df[rows, cols]@ & Row mask/indices and column names/indices & Subsets base data frames; keep comma even when selecting all columns (\rcd@df[rows, ]@). \\
+\coderowsep
+\rcd@lm(y ~ treat + x1 + x2, data)@ & Response LHS, additive RHS (\rcd@+@) or interaction (\rcd@*@), \rcd@data@ frame & Adjusts linearly for pre-treatment confounders; never include post-treatment mediators or colliders on the RHS. \\
 \bottomrule
-\end{tabularx}}
+\end{tabular}}
 
 \medskip\noindent\textbf{The question answered.} Matching each of the $12$ mentored students $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and yields $\hat\tau_{\text{matched}} = +0.328$ term-GPA points. If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.328$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points (far larger than the effect of \cd{first\_gen}), indicating strong robustness to moderate unobserved confounding.
 
