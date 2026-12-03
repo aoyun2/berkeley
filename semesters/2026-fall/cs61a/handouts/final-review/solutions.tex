@@ -1,0 +1,168 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\title{CS 61A --- Final Review}
+\subtitle{Solutions to the final practice set (code for the hands-on exercises is in \texttt{solutions/})}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{P1.}
+The code prints \cd{18 18}.
+\begin{steps}
+  \ii Calling \cd{make\_acc(2)} creates frame \cd{f1} with \cd{x = 2} and returns \cd{step [parent=f1]}.
+  \ii Calling \cd{a(3)} creates a \cd{step} frame with \cd{y = 3}, rebinds \cd{f1}'s \cd{x} to \cd{2 + 3 = 5} via \cd{nonlocal x}, and binds \cd{f} to \cd{lambda z: x * z [parent=f1]}.
+  \ii Calling \cd{a(4)} runs in a second \cd{step} frame whose parent is also \cd{f1}, rebinding the \emph{same} \cd{f1.x} to \cd{5 + 4 = 9} and binding \cd{g} to \cd{lambda z: x * z [parent=f1]}.
+  \ii When \cd{f(2)} and \cd{g(2)} execute later, both look up \cd{x} in \cd{f1} at call time, reading \cd{9} and returning \cd{9 * 2 = 18}.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P2.}
+\begin{steps}
+  \ii \textbf{(a)} On \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}, \cd{rem = 20 - 100 = -80}. The recursive call \cd{prune\_below(Tree(-95), -80)} returns \cd{-95 >= -80}, which is \cd{False}, so \cd{t.branches} becomes \cd{[]}. The buggy code then tests \cd{t.is\_leaf()}, which is now \cd{True}, and returns \cd{100 >= 20} (\cd{True}) even though \cd{t} originally had a branch and none of its root-to-leaf paths survived. Fix: check \cd{t.is\_leaf()} \emph{before} mutating \cd{t.branches}:
+  \begin{py}
+def prune_below(t, min_sum):
+    if t.is_leaf():
+        return t.label >= min_sum
+    rem = min_sum - t.label
+    t.branches = [b for b in t.branches if prune_below(b, rem)]
+    return bool(t.branches)
+  \end{py}
+  \ii \textbf{(b)} If the last retained node \cd{tail} came from the middle of \cd{a} or \cd{b} and had subsequent skipped duplicate nodes behind it, leaving \cd{tail.rest} un-cleared keeps those skipped nodes attached to the end of the returned chain. Setting \cd{node.rest = Link.empty} on attachment guarantees clean termination.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P3.}
+The output is:
+\begin{plain}
+[50]
+[]
+\end{plain}
+\begin{steps}
+  \ii \cd{c = FastCounter(3)} creates an instance with \cd{c.val = 3}.
+  \ii The first \cd{c.bump()} calls \cd{FastCounter.bump}, which invokes \cd{super().bump()}, i.e., \cd{Counter.bump(c)}. Inside \cd{Counter.bump}, \cd{self.step} looks up \cd{step} on \cd{c}, finds \cd{FastCounter.step = 2}, sets \cd{c.val = 3 + 2 = 5}, and returns \cd{5}; multiplying by \cd{10} yields \cd{50}.
+  \ii The second \cd{c.bump()} updates \cd{c.val = 5 + 2 = 7} and returns \cd{7 * 10 = 70}.
+  \ii Evaluating the first \cd{list(evens)} filters \cd{[50, 70]} by \cd{x \% 25 == 0}, keeping \cd{50} and dropping \cd{70}, so it prints \cd{[50]}. Because a generator yields each item once and is then exhausted, the second \cd{list(evens)} prints \cd{[]}.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P4.}
+\begin{gleam}
+pub fn longest_step_up(xs: List(Int), max_gap: Int) -> List(Int) {
+  step_helper(xs, None, max_gap)
+}
+
+fn step_helper(xs: List(Int), prev: Option(Int), max_gap: Int) -> List(Int) {
+  case xs {
+    [] -> []
+    [first, ..rest] -> {
+      let skip = step_helper(rest, prev, max_gap)
+      let can_take = case prev {
+        None -> True
+        Some(p) -> first > p && first - p <= max_gap
+      }
+      case can_take {
+        False -> skip
+        True -> {
+          let take = [first, ..step_helper(rest, Some(first), max_gap)]
+          case list.length(take) >= list.length(skip) {
+            True -> take
+            False -> skip
+          }
+        }
+      }
+    }
+  }
+}
+\end{gleam}
+On \cd{[2, 10, 4, 6, 9, 11, 15]} with \cd{max\_gap = 3}: picking \cd{2} skips \cd{10} ($10 - 2 = 8 > 3$), takes \cd{4} (gap $2$), \cd{6} (gap $2$), \cd{9} (gap $3$), \cd{11} (gap $2$), and skips \cd{15} (gap $4 > 3$), giving \cd{[2, 4, 6, 9, 11]}.
+\end{prob}
+
+\begin{prob}\textbf{P5.}
+Two bugs occur on \cd{Let("x", Var("x"), BinOp(Add, Var("x"), Var("y")))} with \cd{target = "x", val = 5}:
+\begin{steps}
+  \ii \textbf{Pattern shadowing:} Writing \gleamcd@Var(target)@ binds a fresh local variable named \cd{target} that matches \emph{every} \cd{Var}, turning \cd{Var("y")} into \cd{Num(5)} as well. Fix: bind \gleamcd@Var(name)@ with guard \gleamcd@if name == target@.
+  \ii \textbf{Ignoring \cd{Let} scope shadowing:} Inside \cd{Let("x", val\_e, body)}, \cd{"x"} in \cd{body} refers to the inner \cd{Let} binding, not the outer \cd{target = "x"}. Only \cd{val\_e} should be substituted when \cd{bound == target}.
+\end{steps}
+\begin{gleam}
+pub fn subst(expr: Expr, target: String, val: Int) -> Expr {
+  case expr {
+    Num(_) -> expr
+    Var(name) if name == target -> Num(val)
+    Var(_) -> expr
+    BinOp(op, l, r) -> BinOp(op, subst(l, target, val), subst(r, target, val))
+    Let(bound, v, body) -> {
+      let new_v = subst(v, target, val)
+      let new_body = case bound == target {
+        True -> body
+        False -> subst(body, target, val)
+      }
+      Let(bound, new_v, new_body)
+    }
+  }
+}
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P6.}
+\begin{steps}
+  \ii \textbf{(a)} Inside \cd{eval\_env(expr, env)}:
+  \begin{gleam}
+IfZero(cond, then_e, else_e) -> {
+  use c <- result.try(eval_env(cond, env))
+  case c == 0 {
+    True -> eval_env(then_e, env)
+    False -> eval_env(else_e, env)
+  }
+}
+  \end{gleam}
+  \ii \textbf{(b)} \cd{cond = Num(0)} evaluates to \cd{Ok(0)}, so \cd{c == 0} is \cd{True} and only \cd{then\_e = Num(7)} runs, returning \cd{Ok(7)}. Evaluating both \cd{then\_e} and \cd{else\_e} eagerly before checking \cd{c == 0} would evaluate \cd{BinOp(Div, Num(1), Num(0))} and return \cd{Error("division by zero")} even though the \cd{else} branch is never taken.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P7.}
+\begin{steps}
+  \ii \textbf{(a)} Because one student has \cd{mentor\_sid IS NULL}, the subquery includes \cd{NULL}, so for every \cd{sid}, \sqlcd@sid NOT IN (..., NULL)@ evaluates to \cd{UNKNOWN} and matches zero rows. Use \cd{NOT EXISTS}:
+  \begin{sql}
+SELECT s.name
+FROM students AS s
+WHERE NOT EXISTS (
+  SELECT 1 FROM students AS m WHERE m.mentor_sid = s.sid
+);
+  \end{sql}
+  \ii \textbf{(b)} Join all three tables, filter to non-null \cd{'lab'} scores, group by \cd{st.sid, st.name}, and filter groups with \cd{HAVING}:
+  \begin{sql}
+SELECT st.name AS name,
+       COUNT(sub.score) AS graded_count,
+       SUM(sub.score) AS total_score
+FROM students AS st
+JOIN submissions AS sub ON st.sid = sub.sid
+JOIN assignments AS a ON sub.aid = a.aid
+WHERE a.category = 'lab' AND sub.score IS NOT NULL
+GROUP BY st.sid, st.name
+HAVING COUNT(sub.score) >= 2
+ORDER BY total_score DESC, st.name ASC;
+  \end{sql}
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P8.}
+\begin{steps}
+  \ii \textbf{(a) Group A} ($N_A = 80$): $p_A = \frac{24+16}{80} = 0.50$, $\mathrm{PPR}_A = \frac{32}{80} = 0.40$, $\mathrm{FPR}_A = \frac{8}{40} = 0.20$, $\mathrm{FNR}_A = \frac{16}{40} = 0.40$, $\mathrm{PPV}_A = \frac{24}{32} = 0.75$.\\
+  \textbf{Group B} ($N_B = 80$): $p_B = \frac{12+8}{80} = 0.25$, $\mathrm{PPR}_B = \frac{16}{80} = 0.20$, $\mathrm{FPR}_B = \frac{4}{60} = \frac{1}{15} \approx 0.0667$, $\mathrm{FNR}_B = \frac{8}{20} = 0.40$, $\mathrm{PPV}_B = \frac{12}{16} = 0.75$.
+  The disparate impact ratio is
+  \[
+    \frac{\mathrm{PPR}_B}{\mathrm{PPR}_A} = \frac{0.20}{0.40} = 0.50 < 0.80.
+  \]
+  \ii \textbf{(b)} Identity check for Group~B:
+  \[
+    \frac{p_B}{1 - p_B}\cdot\frac{1 - \mathrm{PPV}_B}{\mathrm{PPV}_B}\cdot(1 - \mathrm{FNR}_B)
+    = \frac{0.25}{0.75}\cdot\frac{0.25}{0.75}\cdot 0.60
+    = \frac{1}{3}\cdot\frac{1}{3}\cdot\frac{3}{5}
+    = \frac{1}{15} = \mathrm{FPR}_B.
+  \]
+  Precision ($\mathrm{PPV} = 0.75$) and false-negative rate ($\mathrm{FNR} = 0.40$) are equalized, forcing $\mathrm{FPR}_A \ne \mathrm{FPR}_B$ and $\mathrm{PPR}_A \ne \mathrm{PPR}_B$ because $p_A \ne p_B$.
+\end{steps}
+\end{prob}
+
+\end{document}

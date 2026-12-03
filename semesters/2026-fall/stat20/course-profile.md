@@ -12,7 +12,6 @@
   - `2026-11-30-observational-studies-impromptu-science` (conditional exchangeability, positivity/common support, stratification vs 1-to-1 matching, SMDs and Love plots, mediator/collider bias, omitted-confounder sensitivity, 4-question Impromptu Science critique)
 
 ## Publication Settings
-`publish_solutions: false`
+`publish_solutions: true` (authorized by Aaron on 2026-12-03 for STAT 20 finals prep, Final Review packet, hands-on implementation exercises, and Mock Finals on the course site).
 
-- **Default rule:** Do not expose new unapproved solution bundles automatically.
-- **Observed existing state:** `semesters/2026-fall/stat20/index.html` and the existing `exercises.html` / `exercises.zip` / `solutions.pdf` artifacts predate this profile and remain intact with their disclosures and added behavioral tests; self-review solutions inside `exercises.html` remain gated behind explicit `<details>` disclosures (`Show solution`).
+- **Observed existing state:** `semesters/2026-fall/stat20/index.html` links Weeks 13 and 15, Quiz 4 Review, and Final Exam Prep (`handout.pdf`, `solutions.pdf`, `exercises.html`, `exercises.zip`, plus Mock Finals 1--2 and official past final PDFs); self-review solutions inside `exercises.html` remain gated behind explicit `<details>` disclosures (`Show solution`).

@@ -1,0 +1,661 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{array}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
+\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
+\title{STAT 20 --- Final Exam Review}
+\subtitle{Synthesis across Weeks 1--15: Data, Probability, Inference, Prediction, and Causation}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Claims, variable taxonomy, and data wrangling (Weeks 1--4)}
+
+\begin{qbox}
+  An enrollment dataset records $100$ students with columns \cd{course\_id} (codes \cd{101}, \cd{102}, \cd{204}), \cd{track} (\cd{"DS"} or \cd{"Econ"}), \cd{study\_hrs}, \cd{attended\_oh} (\cd{TRUE}/\cd{FALSE}), and \cd{exam\_score}. Is \cd{course\_id} numerical, what kind of claim is ``Students who attend office hours earn higher scores across Berkeley,'' and how do conditional proportions differ from joint proportions?
+\end{qbox}
+
+Statistical questions fall into four distinct claim types determined by whether the statement restricts attention to the observed rows, extrapolates to an unobserved population, forecasts an individual unit, or asserts what happens under an intervention.
+
+\begin{definition*}[Four claim types and variable taxonomy]\target{def-claims-vars}
+  \begin{itemize}
+    \ii \textbf{Summarization:} Describes a pattern inside the observed dataset only, without generalizing or intervening.
+    \ii \textbf{Generalization:} Extends a summary from a sample to a broader target population.
+    \ii \textbf{Prediction:} Uses known features of an individual unit to forecast an unknown outcome for that unit.
+    \ii \textbf{Causal claim:} States that intervening to change an explanatory variable $X$ changes the distribution of a response variable $Y$ in a counterfactual world.
+    \ii \textbf{Variable types:} \vocab{Nominal categorical} variables record unordered labels (including numeric identifiers such as zip codes, section numbers, and \cd{course\_id}); \vocab{ordinal categorical} variables carry an ordered ranking; \vocab{discrete numerical} variables take isolated counts; \vocab{continuous numerical} variables vary along a measurement interval.
+  \end{itemize}
+\end{definition*}
+
+\medskip\noindent\textbf{Contingency tables and stacked bar charts.} Given two categorical variables with cell counts $n_{ij}$, row totals $n_{i\cdot}$, column totals $n_{\cdot j}$, and grand total $n$:
+\begin{itemize}
+  \ii \textbf{Joint proportion:} $\frac{n_{ij}}{n}$ (both attributes hold out of the full table).
+  \ii \textbf{Marginal proportion:} $\frac{n_{i\cdot}}{n}$ or $\frac{n_{\cdot j}}{n}$ (a single row or column total divided by $n$).
+  \ii \textbf{Conditional proportion:} $\frac{n_{ij}}{n_{i\cdot}}$ or $\frac{n_{ij}}{n_{\cdot j}}$ (restricts the denominator to one row or column subgroup). In \cd{ggplot2}, \cd{geom\_bar(position = "fill")} scales every bar to height $1$, displaying \textbf{conditional} proportions within each $x$-axis category.
+\end{itemize}
+
+\begin{example*}[Enrollment contingency table ($n=100$)]
+  Suppose $60$ students are in \cd{DS} ($36$ attended office hours, $24$ did not) and $40$ are in \cd{Econ} ($14$ attended, $26$ did not), giving $50$ total attendees.
+  \begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrrr@{}}
+  \toprule
+  Track & Attended OH & Did not attend & Total \\
+  \midrule
+  \cd{DS}   & $36$ & $24$ & $60$ \\
+  \cd{Econ} & $14$ & $26$ & $40$ \\
+  \midrule
+  Total     & $50$ & $50$ & $100$ \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \ii Joint proportion of \cd{DS} students who attended OH: $36/100 = 0.36$.
+    \ii Marginal proportion who attended OH: $50/100 = 0.50$.
+    \ii Conditional proportion attending OH \emph{among} \cd{DS} students: $36/60 = 0.60$.
+    \ii Conditional proportion in \cd{DS} \emph{among} OH attendees: $36/50 = 0.72$.
+  \end{itemize}
+\end{example*}
+
+\begin{howto}{How to choose plots and build valid \cd{dplyr}/\cd{ggplot2} pipelines}
+\begin{steps}
+  \ii Match the plot to variable types: two categorical variables use a stacked normalized bar chart (\cd{geom\_bar(position = "fill")}); one numerical and one categorical variable use side-by-side box plots (\cd{geom\_boxplot()}) or violin plots; two numerical variables use a scatter plot (\cd{geom\_point()}).
+  \ii Filter rows with \cd{filter(cond)} using \cd{==} for equality and quotes around character values (\cd{track == "DS"}); select columns with \cd{select(col1, col2)}. Never use \cd{select()} to subset rows or \cd{=} inside \cd{filter()}.
+  \ii Call \cd{group\_by(cat)} \emph{before} \cd{summarize(avg = mean(col))}, and pass bare column names (\cd{mean(exam\_score)}, never \cd{mean("exam\_score")}).
+  \ii In \cd{ggplot(df, aes(x = ..., y = ...))}, make sure \cd{labs(x = "...", y = "...")} matches the variables mapped inside \cd{aes()}.
+\end{steps}
+\end{howto}
+
+\Needspace{18\baselineskip}
+\medskip\noindent\textbf{General R API reference: wrangling and visualization.}
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\rcd@filter(df, cond)@ & Logical tests with \rcd@==@, \rcd@>=@, \rcd@&@, \rcd@|@ & Keeps rows where \rcd@cond@ is \rcd@TRUE@; quote string values (\rcd@type == "cargo"@) and use \rcd@==@ instead of \rcd@=@. \\
+\coderowsep
+\rcd@select(df, cols)@ & Unquoted column names or \rcd@-col@ & Keeps or drops columns without changing row count; loses columns omitted before a downstream \rcd@filter()@. \\
+\coderowsep
+\rcd@mutate(df, new = expr)@ & Name-expression pairs on columns & Adds or overwrites columns while keeping all rows; unlike \rcd@summarize()@, it does not collapse groups. \\
+\coderowsep
+\rcd@group_by(df, cat)@ \newline \rcd@summarize(df, name = f(x))@ & Grouping columns; summary calls such as \rcd@mean(x)@, \rcd@n()@ & Splits data by \rcd@cat@ and collapses each group to one row; pass unquoted column names inside \rcd@mean()@. \\
+\coderowsep
+\rcd@arrange(df, desc(x))@ \newline \rcd@slice(df, 1:k)@ & Column names (wrap \rcd@desc()@ for descending); integer indices & Sorts rows and takes positional row slices; \rcd@arrange(x)@ alone sorts ascending, so \rcd@desc(x)@ is required for top values. \\
+\coderowsep
+\rcd@ggplot(df, aes(x, y))@ \newline \rcd@+ geom_*() + labs()@ & Aesthetics (\rcd@x@, \rcd@y@, \rcd@color@, \rcd@shape@); layers joined by \rcd@+@ & Maps columns to visual attributes; \rcd@geom_bar(position = "fill")@ shows conditional shares; \rcd@labs()@ labels axes without swapping mappings. \\
+\end{longtable}}
+
+\revisit Even though \cd{course\_id} uses digits, it is \textbf{nominal categorical} because averaging IDs is meaningless. The quoted statement generalizes beyond the sample (to ``across Berkeley'') and uses causal phrasing (``who attend... earn higher''); without random assignment, observational OH data only summarize an association. A joint share divides by $n=100$, whereas a conditional share restricts the denominator to one track or attendance row.
+
+\begin{trapbox}
+  \ii \textbf{Numeric ID trap:} Zip codes, player numbers, and \cd{course\_id} are nominal labels; \cd{mean(course\_id)} has no quantitative meaning.
+  \ii \textbf{Quoted column in \cd{summarize}:} \cd{mean("exam\_score")} attempts to average a length-$1$ character string and returns \cd{NA}.
+  \ii \textbf{Swapping \cd{group\_by} and \cd{summarize}:} Calling \cd{summarize()} before \cd{group\_by()} collapses the table to one row and drops the grouping variable.
+\end{trapbox}
+
+\section{Probability, box models, discrete CDFs, and expectation (Weeks 5--7)}
+
+\begin{qbox}
+  A box holds $30$ batteries ($18$ charged, $12$ discharged), and $10$ are drawn without replacement. How does the model change if draws are made with replacement? Given $E(X) = \operatorname{Var}(X) = 4$, what are $E(3X - 2)$ and $\operatorname{Var}(3X - 2)$, and how do we read $P(X=1)$ and $E(X)$ from a step-function CDF?
+\end{qbox}
+
+\medskip\noindent\textbf{Event bounds, conditional probability, and independence.} For any events $A, B$ in a sample space $\Omega$:
+\begin{itemize}
+  \ii \textbf{Complement and union:} $P(A^c) = 1 - P(A)$ and $P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+  \ii \textbf{Fr\'echet intersection bounds:} Since $0 \le P(A \cup B) \le 1$ and $A \cap B \subseteq A, B$,
+  \[
+    \max\bigl(0,\, P(A) + P(B) - 1\bigr) \le P(A \cap B) \le \min\bigl(P(A),\, P(B)\bigr).
+  \]
+  For example, if $P(A)=0.8$ and $P(B)=0.5$, the smallest $P(A\cap B)$ is $0.8 + 0.5 - 1 = 0.3$ and the largest is $0.5$.
+  \ii \textbf{Independence vs.\ mutual exclusivity:} $A$ and $B$ are \vocab{independent} when $P(A \cap B) = P(A)P(B)$ (equivalently $P(A \mid B) = P(A)$ when $P(B)>0$), and \vocab{mutually exclusive} when $P(A \cap B) = 0$. Two events with positive probabilities can never be both independent and mutually exclusive.
+\end{itemize}
+
+\medskip\noindent\textbf{Box models: Binomial vs.\ Hypergeometric vs.\ Geometric.}
+\begin{itemize}
+  \ii \textbf{Binomial$(n, p)$ (draws \emph{with} replacement):} $n$ independent trials with constant success probability $p$:
+  \[
+    P(X = k) = \binom{n}{k} p^k (1 - p)^{n-k}, \qquad E(X) = np, \qquad \operatorname{Var}(X) = np(1-p).
+  \]
+  \ii \textbf{Hypergeometric$(N, G, n)$ (draws \emph{without} replacement):} $n$ draws from a finite population of $N$ tickets containing $G$ successes:
+  \[
+    P(X = k) = \frac{\binom{G}{k}\binom{N-G}{n-k}}{\binom{N}{n}}, \qquad E(X) = n\frac{G}{N}, \qquad \operatorname{Var}(X) = n\frac{G}{N}\left(1 - \frac{G}{N}\right)\frac{N-n}{N-1}.
+  \]
+  \ii \textbf{Geometric$(p)$:} Number of independent trials up to (or failures before) the first success with success chance $p$.
+  \ii \textbf{Simulation rule in R:} Calling \cd{sample(box, size, replace = FALSE)} throws an error whenever \cd{size > length(box)}. Whenever simulating repeated independent draws from a box (such as rolling $3$ dice with \cd{1:6} or resampling), set \cd{replace = TRUE}. To simulate the sum of $3$ dice, draw each die separately via \cd{sum(sample(1:6, size = 3, replace = TRUE))}, never \cd{sample(3:18, size = 1)} (sums $3$ through $18$ are not equally likely).
+\end{itemize}
+
+\begin{theorem*}[Linearity of expectation and variance scaling]\target{thm-exp-var}
+  For any random variable $X$ with finite mean $E(X)$ and variance $\operatorname{Var}(X)$, and any constants $a, b \in \mathbb{R}$,
+  \[
+    E(aX + b) = a E(X) + b, \qquad \operatorname{Var}(aX + b) = a^2 \operatorname{Var}(X), \qquad \mathrm{SD}(aX + b) = |a|\,\mathrm{SD}(X).
+  \]
+  Moreover, for any two random variables $X, Y$ (even if dependent), $E(X + Y) = E(X) + E(Y)$; when $X$ and $Y$ are independent, $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$.
+\end{theorem*}
+
+\begin{proof}
+  Let $X$ take values $x_i$ with probabilities $p_i$.
+  \begin{steps}
+    \ii By definition of expectation, since $\sum_i p_i = 1$,
+    \[
+      E(aX + b) = \sum_i (ax_i + b)p_i = a\sum_i x_i p_i + b\sum_i p_i = aE(X) + b.
+    \]
+    \ii Subtracting the shifted mean cancels $b$: $(aX + b) - E(aX + b) = a(X - E(X))$. Squaring and taking expectation gives
+    \[
+      \operatorname{Var}(aX + b) = E\bigl[a^2(X - E(X))^2\bigr] = a^2\operatorname{Var}(X),
+    \]
+    and taking square roots yields $\mathrm{SD}(aX+b) = |a|\mathrm{SD}(X)$.
+    \ii Summing over marginal probabilities without requiring independence gives
+    \[
+      E(X+Y) = \sum_{x,y} (x+y)P(X=x, Y=y) = \sum_x x P(X=x) + \sum_y y P(Y=y) = E(X) + E(Y).
+    \]
+  \end{steps}
+\end{proof}
+
+\medskip\noindent\textbf{Discrete CDF step functions.} For a discrete random variable $X$, the cumulative distribution function $F(x) = P(X \le x)$ is a right-continuous step function. At each support value $x_k$, $F(x)$ jumps upward by $P(X = x_k) = F(x_k) - F(x_k^-)$, shown by a closed dot at the upper height and an open circle at the lower height. Along any flat segment where $F(x)$ has no jump, $P(X = x) = 0$.
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    name=pmf,
+    width=6.4cm,height=4.4cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    ybar,bar width=13pt,bar shift=0pt,
+    xmin=-2.8,xmax=3.8,ymin=0,ymax=0.40,
+    xtick={-2,-1,0,1,2,3},
+    ytick={0,0.1,0.2,0.3,0.4},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$x$},
+    ylabel={$P(X=x)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink plot,fill=white,pattern=inkgrain,pattern color=inkblue,draw=figblue!85!black,line width=0.48pt] coordinates {
+      (-2,0.2) (0,0.3) (2,0.3) (3,0.2)
+    };
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:-2,0.2) {\InkLabel{$0.2$}};
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:0,0.3) {\InkLabel{$0.3$}};
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:2,0.3) {\InkLabel{$0.3$}};
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:3,0.2) {\InkLabel{$0.2$}};
+    \node[font=\footnotesize,text=black] at (axis description cs:0.5,-0.38) {\InkLabel{(a) PMF}};
+  \end{axis}
+
+  \begin{axis}[
+    at={(7.5cm,0cm)},anchor=south west,
+    width=7.2cm,height=4.4cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.1,xmax=4.1,ymin=-0.06,ymax=1.12,
+    xtick={-2,-1,0,1,2,3,4},
+    ytick={0,0.2,0.5,0.8,1.0},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$x$},
+    ylabel={$F(x) = P(X \le x)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    % Horizontal step segments
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:-3.0,0.0) -- (axis cs:-2.0,0.0)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:-2.0,0.2) -- (axis cs:0.0,0.2)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:0.0,0.5) -- (axis cs:2.0,0.5)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:2.0,0.8) -- (axis cs:3.0,0.8)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:3.0,1.0) -- (axis cs:4.0,1.0)}
+    % Vertical jump guides
+    \InkStroke[ink guide,draw=black!45]{(axis cs:-2.0,0.0) -- (axis cs:-2.0,0.2)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:0.0,0.2) -- (axis cs:0.0,0.5)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:2.0,0.5) -- (axis cs:2.0,0.8)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:3.0,0.8) -- (axis cs:3.0,1.0)}
+    % Closed upper endpoints and open lower endpoints
+    \addplot[only marks,mark=inkdot,mark size=1.9pt,inkblue] coordinates {(-2,0.2) (0,0.5) (2,0.8) (3,1.0)};
+    \addplot[only marks,mark=inkring,mark options={draw=inkblue,fill=white,line width=0.7pt},mark size=1.9pt] coordinates {(-2,0.0) (0,0.2) (2,0.5) (3,0.8)};
+    \node[font=\scriptsize,text=inkred,align=center] at (axis cs:1.12,0.36) {\InkLabel{$P(X=1)=0$}};
+    \node[font=\footnotesize,text=black] at (axis description cs:0.5,-0.38) {\InkLabel{(b) Step-function CDF}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{\textbf{(a)} Discrete probability mass function for $X \in \{-2, 0, 2, 3\}$. \textbf{(b)} Right-continuous CDF $F(x)$: each jump height equals $P(X=x_k)$, while flat regions such as $x=1$ carry zero point mass ($E(X) = (-2)(0.2)+0(0.3)+2(0.3)+3(0.2) = 0.8$).}
+\end{fig}
+
+\revisit Drawing $10$ batteries \emph{without} replacement follows $\mathrm{Hypergeometric}(N=30, G=18, n=10)$; drawing \emph{with} replacement turns the count into $\mathrm{Binomial}(n=10, p=18/30)$. By the linearity theorem (\ilink{thm-exp-var}{Thm.\ above}), $E(3X - 2) = 3(4) - 2 = 10$ and $\operatorname{Var}(3X - 2) = 3^2(4) = 36$. In the step CDF above, $F(x)$ is flat at $x=1$ so $P(X=1)=0$, and multiplying each support point by its jump gives $E(X)=0.8$.
+
+\section{Sampling, bootstrap intervals, and hypothesis testing (Weeks 7--10)}
+
+\begin{qbox}
+  Claims data for $400$ sampled members come from a strongly right-skewed population with sample mean $1107$ and SD $160$. What shapes do the empirical sample and sampling distribution take, how do we build a $95\%$ bootstrap CI, and how does changing $\alpha$ from $0.05$ to $0.10$ affect Type I error, Type II error, power, and the $p$-value?
+\end{qbox}
+
+\medskip\noindent\textbf{Three distributions and $1/\sqrt{n}$ precision scaling.}
+\begin{enumerate}
+  \ii \textbf{Population distribution:} The fixed (usually unknown) distribution across all units; it may be skewed.
+  \ii \textbf{Empirical sample distribution:} The histogram of one large SRS; it mimics the \emph{shape of the population} (remaining skewed if the population is skewed).
+  \ii \textbf{Sampling distribution of $\bar X$ or $\hat p$:} The distribution of the sample statistic across repeated SRSs of size $n$. By the Central Limit Theorem, for large $n$ it is approximately Normal centered at $\mu$ (or $p$) with standard error $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ (or $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$). To improve precision (halve, third, or quarter CI width) by a factor of $k$, sample size must multiply by $k^2$: increasing precision by $4\times$ requires $16n$ observations.
+\end{enumerate}
+
+\medskip\noindent\textbf{Sampling biases vs.\ sampling variability.} Selection bias arises when the sampling frame systematically excludes or overweights subgroups; non-response bias arises when contacted units decline to respond; measurement bias arises when responses or instruments systematically shift values. Random sampling error (\vocab{sampling variability}) shrinks as $n$ grows; systematic bias does not.
+
+\medskip\noindent\textbf{Bootstrap percentile confidence intervals.}
+\begin{itemize}
+  \ii A valid bootstrap resample draws \textbf{exactly $n$ observations with replacement} from the original sample of size $n$, preserving every row's paired $(x_i, y_i)$ values.
+  \ii The bootstrap distribution centers at the \textbf{sample statistic} ($\bar x$ or $\hat p$), \emph{not} the population parameter. Increasing the number of replicates $B$ stabilizes Monte Carlo noise; only increasing sample size $n$ narrows the CI.
+  \ii \textbf{$95\%$ bootstrap percentile interval:} Take the \textbf{$2.5$th and $97.5$th percentiles} (\cd{quantile(boot\_stats, probs = c(0.025, 0.975))}), \emph{not} the $5$th and $95$th percentiles ($90\%$) and not $\bar x \pm 1.96 s$ unless constructing a Normal-theory SE interval.
+  \ii \textbf{CI interpretation:} About $95\%$ of intervals built by this procedure across repeated samples cover the fixed parameter; it is incorrect to claim $95\%$ of population units lie inside the interval or that the fixed parameter has a $95\%$ probability of moving into it.
+\end{itemize}
+
+\medskip\noindent\textbf{Hypothesis testing, tail direction, and Type I / Type II trade-offs.}
+\begin{itemize}
+  \ii State $H_0$ and $H_A$ in terms of population parameters ($p = 0.5$, $\mu = \mu_0$), never sample statistics ($\hat p$, $\bar x$).
+  \ii Simulate $H_0$ by matching its chance model: e.g.\ for $H_0\colon p = 0.99$ vs.\ $H_A\colon p < 0.99$ across $n=20$ pairs, draw $20$ times \emph{with replacement} from a box with $99$ Authentic and $1$ Fake ticket (or $\mathrm{Binomial}(20, 0.99)$). For comparing two groups under $H_0\colon \mu_1 = \mu_2$, permute group labels without replacement.
+  \ii \textbf{One-sided vs.\ two-sided tail wording:} Match the inequality to $H_A$ and the observed statistic's side. For a two-sided test with observed proportion $\hat p_{\text{obs}} = 0.46$ under $H_0\colon p = 0.50$, the observed statistic falls below $0.50$, so the manual R $p$-value doubles the left tail: \cd{summarize(null\_dist, p = 2 * mean(stat <= obs\_stat))}, capped at $1$.
+  \ii \textbf{Decision rule:} Reject $H_0$ when $p \le \alpha$ (data are unlikely under $H_0$); \textbf{fail to reject $H_0$} when $p > \alpha$ (never say ``accept $H_0$'' or ``prove $H_0$ true'').
+  \ii \textbf{Type I error} ($\alpha = P(\text{reject } H_0 \mid H_0 \text{ true})$) and \textbf{Type II error} ($\beta = P(\text{fail to reject } H_0 \mid H_A \text{ true})$), with $\text{Power} = 1 - \beta$: raising $\alpha$ (e.g.\ $0.05 \to 0.10$) widens the rejection region, which \textbf{increases Type I error}, \textbf{increases Power}, and \textbf{decreases Type II error}. Changing $\alpha$ does \emph{not} move the $H_0$/$H_A$ curves or change the data's $p$-value.
+\end{itemize}
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=11.4cm,height=4.5cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.2,xmax=6.2,ymin=0,ymax=0.46,
+    xtick={0,1.645,2.80},
+    xticklabels={$\mu_0=0$,$c$,$\mu_A=2.8$},
+    ytick={0,0.2,0.4},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Test statistic},
+    ylabel={Density},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    legend style={at={(0.58,1.06)},anchor=south,legend columns=2,draw=none,fill=none,font=\scriptsize,legend cell align=left,/tikz/every even column/.append style={column sep=18pt}},
+    clip=false
+  ]
+    \addplot[forget plot,domain=1.645:5.9,samples=60,fill=white,pattern=inkgrain,pattern color=inkblue,draw=none] {exp(-0.5*(x-2.8)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=-1.0:1.645,samples=50,fill=white,pattern=inkgrain,pattern color=inkslate,draw=none] {exp(-0.5*(x-2.8)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=1.645:4.2,samples=45,fill=white,pattern=inkgrain,pattern color=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[ink plot,domain=-3.1:4.1,samples=100,black,line width=0.68pt] {exp(-0.5*x^2)/sqrt(2*pi)};
+    \addlegendentry{Null distribution ($H_0$)}
+    \addplot[ink plot,domain=-1.0:6.0,samples=100,inkblue,line width=0.68pt] {exp(-0.5*(x-2.8)^2)/sqrt(2*pi)};
+    \addlegendentry{Alternative distribution ($H_A$)}
+    \InkStroke[ink guide,draw=black!75]{(axis cs:1.645,0) -- (axis cs:1.645,0.42)}
+    \node[font=\scriptsize,text=inkblue,align=center] at (axis cs:2.95,0.25) {\InkLabel{\shortstack[c]{Power\\$1-\beta=0.876$}}};
+    \node[font=\scriptsize,text=black,anchor=east,align=right] at (axis cs:0.42,0.13) {\InkLabel{\shortstack[c]{$\beta=0.124$\\[-1pt]{\scriptsize(Type II)}}}};
+    \InkStroke[ink arrow,draw=black!75,line width=0.45pt]{(axis cs:0.46,0.115) -- (axis cs:1.26,0.078)}
+    \node[font=\scriptsize,text=inkred,anchor=west,align=left] at (axis cs:4.45,0.13) {\InkLabel{\shortstack[c]{$\alpha=0.05$\\[-1pt]{\scriptsize(Type I)}}}};
+    \InkStroke[ink arrow,draw=inkred,line width=0.45pt]{(axis cs:4.40,0.115) -- (axis cs:2.05,0.025)}
+  \end{axis}
+\end{tikzpicture}
+\figcap{Rejection cutoff $c = 1.645$ ($\alpha = 0.05$) for $H_0 \sim \mathcal{N}(0,1)$ versus $H_A \sim \mathcal{N}(2.8,1)$. Shifting $c$ leftward to $\alpha = 0.10$ expands both the red $\alpha$ tail and blue power ($1-\beta$) while shrinking the gray Type II area $\beta$, without moving either curve.}
+\end{fig}
+
+\Needspace{16\baselineskip}
+\medskip\noindent\textbf{General R API reference: probability, bootstrap, and hypothesis tests.}
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\rcd@sample(box, size, replace)@ & Vector \rcd@box@, count \rcd@size@, \rcd@replace = TRUE/FALSE@ & Set \rcd@replace = TRUE@ for bootstrapping and whenever \rcd@size > length(box)@; use \rcd@replace = FALSE@ for permutations. \\
+\coderowsep
+\rcd@replicate(B, expr)@ \newline \rcd@quantile(v, probs)@ & Replicates \rcd@B@; probability vector \rcd@c(0.025, 0.975)@ & Runs \rcd@expr@ $B$ times to build a bootstrap/null vector; $95\%$ percentile CI uses \rcd@0.025@ and \rcd@0.975@ quantiles. \\
+\coderowsep
+\rcd@dbinom(k, size, prob)@ \newline \rcd@pbinom(q, size, prob)@ & Count \rcd@k@ or cutoff \rcd@q@, trials \rcd@size@, success prob \rcd@prob@ & Exact binomial PMF $P(X=k)$ and CDF $P(X \le q)$; for $P(X \ge 3)$, compute \rcd@1 - pbinom(2, size, prob)@. \\
+\coderowsep
+\rcd@dhyper(k, m, n, k_draw)@ \newline \rcd@phyper(q, m, n, k_draw)@ & Successes \rcd@m@, failures \rcd@n@, sample size \rcd@k_draw@ & Hypergeometric PMF and CDF for draws \emph{without} replacement from $N = m+n$ tickets. \\
+\coderowsep
+\rcd@pnorm(z)@, \rcd@qnorm(p)@ & Cutoff \rcd@z@ or cumulative prob \rcd@p@ (optional \rcd@mean@, \rcd@sd@) & Standard normal CDF $P(Z \le z)$ and inverse quantile; \rcd@qnorm(0.975)@ $\approx 1.96$. \\
+\coderowsep
+\rcd@specify() |> hypothesize()@ \newline \rcd@|> generate() |> calculate()@ & \rcd@null = "point"@ or \rcd@"independence"@; \rcd@type = "draw"@/\rcd@"permute"@/\rcd@"bootstrap"@ & Tidyverse \rcd@infer@ pipeline; pair with \rcd@get_p_value(obs_stat, direction)@ or \rcd@get_ci(level = 0.95)@. \\
+\end{longtable}}
+
+\revisit The empirical sample of $400$ claims mirrors the right-skewed population, whereas the sampling distribution of $\bar X$ is approximately Normal with $\mathrm{SE} = 160/\sqrt{400} = 8$ (for instance, $1091 = 1107 - 2\cdot 8$ marks the lower $2.5\%$ tail). A $95\%$ bootstrap CI uses the $2.5$th and $97.5$th quantiles of $n$-sized resamples drawn with replacement. Raising $\alpha$ from $0.05$ to $0.10$ raises Type I error and power, lowers Type II error, and leaves the $p$-value and both curves unchanged.
+
+\section{Prediction, least squares, overfitting, and classification (Weeks 11--12)}
+
+\begin{qbox}
+  An analyst splits $100$ homes $80\%/20\%$ using \cd{slice\_sample(replace = FALSE)}, fits OLS and logistic models, and considers doubling the test set. How many rows remain in training, why is residual sign \cd{obs - pred}, why can MSE drop on training while climbing on test, and how do misclassification rate, precision, and recall differ?
+\end{qbox}
+
+\medskip\noindent\textbf{OLS coefficients, directionality, residuals, and unit conversions.}
+\begin{itemize}
+  \ii \textbf{Number of coefficients in \cd{lm}:} An intercept ($1$), plus $1$ slope per numerical predictor, plus $k-1$ dummy indicators for a $k$-level categorical predictor (against its alphabetically first reference baseline), plus $d$ terms for \cd{poly(x, degree = d, raw = TRUE)}. For example, \cd{y \textasciitilde{} unisex + target\_audience} (with $2$ levels for \cd{unisex} and $3$ levels for \cd{target\_audience}) fits $1 + 1 + 2 = 4$ coefficients.
+  \ii \textbf{Slope directionality ($X \to Y$):} In \cd{lm(y \textasciitilde{} x + cat)}, the coefficient $b_1$ gives the expected change in $Y$ per $1$-unit increase in $X$ \emph{holding \cd{cat} fixed}. Reversing \cd{lm(x \textasciitilde{} y)} yields a different line unless $|r|=1$.
+  \ii \textbf{Residual sign:} Always \textbf{observed minus predicted}:
+  \[
+    \hat e_i = y_i - \hat y_i \qquad (\text{in R: }\cd{obs - pred}\text{ or }\cd{residuals(model)}).
+  \]
+  Positive residuals mean the actual value lies \emph{above} the model prediction; negative residuals mean it lies \emph{below}.
+  \ii \textbf{Unit conversions:} Rescaling $X$ (e.g.\ $\text{ft}^2 \to \text{m}^2$) or $Y$ (USD $\to$ EUR) scales slopes and $\mathrm{MSE}$ (in squared units of $Y$), while dimensionless $R^2$ remains unchanged.
+\end{itemize}
+
+\medskip\noindent\textbf{Train/test splitting, MSE, $R^2$, and overfitting.}
+\begin{itemize}
+  \ii \textbf{Splitting with \cd{slice\_sample}:} Partitioning requires sampling \textbf{without replacement} (\cd{slice\_sample(prop = 0.80, replace = FALSE)} or \cd{n = ...}). Doubling the test set from $20\%$ to $40\%$ reduces the training set from \textbf{$80\%$ to $60\%$}.
+  \ii \textbf{Mean squared error (MSE):}
+  \[
+    \mathrm{MSE} = \frac{1}{n}\sum_{i=1}^n (y_i - \hat y_i)^2, \qquad R^2 = 1 - \frac{\mathrm{MSE}_{\text{model}}}{\mathrm{MSE}_{\text{baseline}}}, \qquad \mathrm{MSE}_{\text{baseline}} = \frac{1}{n}\sum_{i=1}^n (y_i - \bar y)^2.
+  \]
+  \textbf{Lower MSE is better}, and MSE carries squared units of $Y$ (so raw MSE cannot be compared across datasets using different response currencies or scales without $R^2$).
+  \ii \textbf{Causes and signature of overfitting:} Adding high-degree polynomial terms or too many predictors relative to sample size lets the model chase random noise in the training set. Training MSE decreases monotonically with flexibility, whereas test MSE forms a U-curve: dropping until true structure is captured, then rising sharply as noise-fitting hurts out-of-sample generalization.
+\end{itemize}
+
+\begin{example*}[Computing residual, MSE, baseline MSE, and $R^2$]
+  Suppose three test homes have actual prices $(8, 24, 31)$ (mean $\bar y = 21$) and model predictions $(10, 20, 30)$. Residuals ($y_i - \hat y_i$) are $8 - 10 = -2$, $24 - 20 = +4$, and $31 - 30 = +1$, giving
+  \[
+    \mathrm{MSE} = \frac{(-2)^2 + 4^2 + 1^2}{3} = 7, \qquad
+    \mathrm{MSE}_{\text{base}} = \frac{(8-21)^2 + (24-21)^2 + (31-21)^2}{3} = \frac{278}{3} \approx 92.67,
+  \]
+  and hence
+  \[
+    R^2 = 1 - \frac{7}{278/3} = 1 - \frac{21}{278} = \frac{257}{278} \approx 0.9245.
+  \]
+\end{example*}
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=10.8cm,height=4.5cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.6,xmax=12.4,ymin=0,ymax=72,
+    xtick={1,3,6,9,12},
+    ytick={0,20,40,60},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Model complexity (polynomial degree $d$)},
+    ylabel={MSE},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    legend style={at={(0.58,1.06)},anchor=south,legend columns=2,draw=none,fill=none,font=\scriptsize,legend cell align=left,/tikz/every even column/.append style={column sep=18pt}},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:5.5,0) rectangle (axis cs:12.4,72)}
+    \InkStroke[ink guide,draw=black!50]{(axis cs:3,0) -- (axis cs:3,72)}
+    \addplot[ink plot,inkblue,line width=0.80pt] coordinates {
+      (1,28) (2,17) (3,12.5) (4,11.0) (5,9.5) (6,8.0) (7,6.5) (8,5.2) (9,4.1) (10,3.2) (11,2.5) (12,2.0)
+    };
+    \addlegendentry{Training MSE}
+    \addplot[only marks,mark=inkdot,mark size=1.6pt,inkblue,forget plot] coordinates {
+      (1,28) (3,12.5) (6,8.0) (9,4.1) (12,2.0)
+    };
+    \addplot[ink plot,inkred,line width=0.80pt] coordinates {
+      (1,29) (2,18.5) (3,14.0) (4,15.5) (5,18.5) (6,23) (7,29) (8,36) (9,43) (10,50) (11,57) (12,64)
+    };
+    \addlegendentry{Test MSE}
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.7pt},mark size=1.8pt,forget plot] coordinates {
+      (1,29) (3,14.0) (6,23) (9,43) (12,64)
+    };
+    \node[font=\scriptsize,text=inkgreen,anchor=west,align=left] at (axis cs:3.25,45) {\InkLabel{\shortstack[l]{Best test MSE\\($d=3$)}}};
+    \node[font=\scriptsize,text=inkred,align=center] at (axis cs:9.0,61) {\InkLabel{Overfitting regime}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Training MSE (blue) declines steadily as polynomial degree $d$ grows, whereas held-out Test MSE (red) reaches its minimum at $d=3$ before climbing in the shaded overfitting zone.}
+\end{fig}
+
+\medskip\noindent\textbf{Logistic regression and confusion matrix metrics.} A logistic model fits linear log-odds $\eta = b_0 + b_1 x_1 + \dots + b_q x_q$ and converts them via the sigmoid link:
+\[
+  \hat p = \frac{1}{1 + e^{-\eta}}.
+\]
+Predicting class $1$ when $\hat p \ge \tau$ (default $\tau = 0.5$, equivalently $\eta \ge 0$) produces four confusion-matrix counts on held-out test data: True Positives ($TP$), False Positives ($FP$), False Negatives ($FN$), and True Negatives ($TN$), summing to $n$:
+\[
+  \text{Misclassification rate} = \frac{FP + FN}{n}, \qquad \text{Precision} = \frac{TP}{TP + FP}, \qquad \text{Recall} = \frac{TP}{TP + FN}.
+\]
+
+\Needspace{16\baselineskip}
+\medskip\noindent\textbf{General R API reference: splitting, regression, and classification.}
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{R Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\rcd@slice_sample(df, n, replace)@ & Count \rcd@n@ or \rcd@prop@; \rcd@replace = FALSE@ & Train/test split uses \rcd@replace = FALSE@ so rows are never duplicated; subtract split rows to form the test set. \\
+\coderowsep
+\rcd@lm(y ~ x1 + x2, data = train)@ & Formula (use \rcd@poly(x, d, raw = TRUE)@ for degree-$d$); training frame & Fits OLS minimizing training MSE; categorical predictors enter as $k-1$ dummy indicators against the baseline level. \\
+\coderowsep
+\rcd@glm(y ~ x1 + x2, data = train,@ \newline \rcd@family = "binomial")@ & Binary $0/1$ response; \rcd@family = "binomial"@ & Fits logistic regression on log-odds scale; exponentiating slopes gives odds multipliers. \\
+\coderowsep
+\rcd@predict(mod, newdata = test,@ \newline \rcd@type = "response")@ & Fitted \rcd@lm@/\rcd@glm@; held-out frame \rcd@newdata@; \rcd@type@ for \rcd@glm@ & Always pass \rcd@newdata = test@ for held-out evaluation; omit \rcd@type = "response"@ on \rcd@glm@ returns log-odds $\eta$ instead of probabilities $\hat p$. \\
+\end{longtable}}
+
+\revisit Doubling the test set from $20\%$ to $40\%$ drops training size from $80\%$ to $60\%$. Residuals are always $y_i - \hat y_i$ (\cd{obs - pred}) so positive values indicate actual outcomes above predictions. Overly flexible models memorize training noise, lowering training MSE while inflating test MSE. Finally, misclassification rate divides all errors $(FP+FN)$ by $n$, precision conditions on predicted positives ($TP/(TP+FP)$), and recall conditions on actual positives ($TP/(TP+FN)$).
+
+\section{Causation, experiments, and observational studies (Weeks 13 \& 15)}
+
+\begin{qbox}
+  In an observational tutoring dataset, treated students average $2.5$ points \emph{lower} than controls overall, yet score $+4.3$ points \emph{higher} inside every baseline score band. Why does the sign flip, how does $1$-to-$1$ matching fix imbalance without relying on $p$-values, and why must we exclude post-treatment study hours from the regression?
+\end{qbox}
+
+\medskip\noindent\textbf{Potential outcomes, RCTs, and observational identification.} Each unit carries potential outcomes $(Y_c, Y_t) = (Y(0), Y(1))$, of which only one is observed. Randomized controlled trials (built on control, random assignment, replication, and blinding) guarantee $(Y(0), Y(1)) \perp X$, making $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$ (proof in \ilink{proofs}{Section~7}). In observational studies, causal identification of the $\mathrm{ATT} = E(Y(1) - Y(0) \mid X = 1)$ requires:
+\begin{enumerate}
+  \ii \textbf{Conditional exchangeability (unconfoundedness):} $(Y(0), Y(1)) \perp X \mid Z$ given measured pre-treatment covariates $Z$ (no unmeasured confounders).
+  \ii \textbf{Positivity (common support):} $0 < P(X = 1 \mid Z = z) < 1$ across the covariate range of interest so treated units have genuine control peers without extrapolation.
+\end{enumerate}
+
+\medskip\noindent\textbf{Simpson's reversal, $1$-to-$1$ matching, and SMDs.} When sicker or lower-scoring units disproportionately choose treatment, pooled comparisons mix baseline risk with treatment and can reverse the effect sign (\vocab{Simpson's paradox}). Stratification or \textbf{$1$-to-$1$ nearest-neighbor matching without replacement} pairs $m$ treated units with $m$ closest control peers inside common support (producing $2m$ analyzed rows) and estimates the trimmed \textbf{ATT}. Balance is verified using the pooled standardized mean difference:
+\[
+  \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{\tfrac{1}{2}\hat\sigma_t^2 + \tfrac{1}{2}\hat\sigma_c^2}}, \qquad |\mathrm{SMD}(Z)| < 0.1.
+\]
+Two-sample $p$-values must \emph{not} be used to check balance because discarding unmatched controls lowers $n$, inflating $p$-values even when large imbalance remains.
+
+\medskip\noindent\textbf{Confounders vs.\ mediators vs.\ colliders.}
+\begin{itemize}
+  \ii \textbf{Pre-treatment confounder $Z$ ($Z \to X$, $Z \to Y$):} Adjust or match on $Z$ to close the backdoor path.
+  \ii \textbf{Post-treatment mediator $M$ ($X \to M \to Y$):} Never adjust for $M$ when estimating the total causal effect; conditioning on $M$ blocks the indirect pathway through $M$.
+  \ii \textbf{Collider $C$ ($X \to C \leftarrow Y$):} Never condition on a shared consequence $C$; restricting to $C=1$ creates spurious correlation between $X$ and $Y$.
+\end{itemize}
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small,node distance=1.35cm]
+  \tikzset{
+    dagnd/.style={align=center,font=\footnotesize,inner sep=3.5pt}
+  }
+  % (a) Confounder, Mediator, Collider
+  \node[ink v3 stroke,dagnd,draw=inkblue,line width=0.55pt] (z) at (2.3,2.2) {\InkLabel[inkblue]{$Z$ (confounder)}};
+  \node[dagnd] (x1) at (0.0,0.75) {\InkLabel{$X$}};
+  \node[dagnd] (y1) at (4.6,0.75) {\InkLabel{$Y$}};
+  \InkStroke[ink arrow,draw=inkblue,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(z) -- (x1)}
+  \InkStroke[ink arrow,draw=inkblue,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(z) -- (y1)}
+  \InkStroke[ink arrow,draw=black!85,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(x1) -- (y1)}
+  \node[font=\scriptsize,text=inkblue] at (2.3,2.72) {\InkLabel{Adjust on $Z$}};
+
+  \node[dagnd] (x2) at (0.0,-0.45) {\InkLabel{$X$}};
+  \node[ink v3 stroke,dagnd,draw=inkred,line width=0.55pt] (m2) at (2.3,-0.45) {\InkLabel[inkred]{$M$ (mediator)}};
+  \node[dagnd] (y2) at (4.6,-0.45) {\InkLabel{$Y$}};
+  \InkStroke[ink arrow,draw=inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(x2) -- (m2)}
+  \InkStroke[ink arrow,draw=inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(m2) -- (y2)}
+
+  \node[dagnd] (x3) at (0.0,-1.45) {\InkLabel{$X$}};
+  \node[ink v3 stroke,dagnd,draw=inkred,line width=0.55pt] (c3) at (2.3,-1.45) {\InkLabel[inkred]{$C$ (collider)}};
+  \node[dagnd] (y3) at (4.6,-1.45) {\InkLabel{$Y$}};
+  \InkStroke[ink arrow,draw=inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(x3) -- (c3)}
+  \InkStroke[ink arrow,draw=inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt]{(y3) -- (c3)}
+  \node[font=\scriptsize,text=inkred] at (2.3,-1.95) {\InkLabel{Do not adjust on $M$ or $C$}};
+  \node[font=\footnotesize,text=black] at (2.3,-2.45) {\InkLabel{(a) Causal DAG roles}};
+
+  \InkStroke[ink v3 stroke,black!18,line width=0.35pt]{(5.35,-2.5) -- (5.35,2.85)}
+
+  % (b) Love plot
+  \begin{axis}[
+    at={(7.1cm,-1.45cm)},anchor=south west,
+    width=7.1cm,height=4.1cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-0.75,xmax=0.95,ymin=0.5,ymax=2.5,
+    xtick={-0.6,-0.3,0,0.3,0.6,0.9},
+    ytick={1,2},
+    yticklabels={Work hours,Pre-score},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$\mathrm{SMD}$ (treated $-$ control)},
+    legend style={at={(0.5,1.14)},anchor=south,legend columns=2,column sep=12pt,draw=none,fill=none,font=\scriptsize},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:-0.1,0.5) rectangle (axis cs:0.1,2.5)}
+    \InkStroke[ink guide,draw=black!50]{(axis cs:-0.1,0.5) -- (axis cs:-0.1,2.5)}
+    \InkStroke[ink guide,draw=black!50]{(axis cs:0.1,0.5) -- (axis cs:0.1,2.5)}
+    \InkStroke[ink v3 stroke,black!22,line width=0.35pt]{(axis cs:0,0.5) -- (axis cs:0,2.5)}
+    \InkStroke[ink v3 stroke,black!45,line width=0.55pt]{(axis cs:-0.56,2) -- (axis cs:0.03,2)}
+    \InkStroke[ink v3 stroke,black!45,line width=0.55pt]{(axis cs:0.78,1) -- (axis cs:0.08,1)}
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.75pt},mark size=2.2pt] coordinates {
+      (0.78,1) (-0.56,2)
+    };
+    \addlegendentry{Before match}
+    \addplot[only marks,mark=inkdot,mark size=2.2pt,inkblue] coordinates {
+      (0.08,1) (0.03,2)
+    };
+    \addlegendentry{After $1$-to-$1$ match}
+    \node[font=\scriptsize,text=black,above=1pt] at (axis cs:0,2.52) {\InkLabel{$|\mathrm{SMD}|<0.1$}};
+  \end{axis}
+  \node[font=\footnotesize,text=black] at (10.65,-2.45) {\InkLabel{(b) Covariate balance}};
+\end{tikzpicture}
+\figcap{\textbf{(a)} Pre-treatment confounders $Z$ must be controlled, whereas conditioning on post-treatment mediators $M$ or colliders $C$ introduces bias. \textbf{(b)} $1$-to-$1$ nearest-neighbor matching brings both covariates inside the $|\mathrm{SMD}| < 0.1$ balance band.}
+\end{fig}
+
+\revisit The naive difference flips negative because struggling students enrolled at much higher rates while top-scoring non-attenders lay outside common support. Matching $1$-to-$1$ within overlap pairs treated units with comparable controls (verified by $|\mathrm{SMD}| < 0.1$ rather than sample-size-sensitive $p$-values), and excluding post-treatment study hours avoids blocking the program's causal mechanism.
+
+\section{PrairieLearn Quizzes 1--4 Trap Bank}
+
+\begin{trapbox}
+  \ii \textbf{Claim types (Q1):} ``Will likely earn above \$3M'' for a new individual is \emph{Prediction}; ``on all ships'' from a sample is \emph{Generalization}; ``causes/because'' is \emph{Causal}; ``in our dataset'' is \emph{Summarization}.
+  \ii \textbf{Nominal numeric IDs (Q1):} \cd{student\_id}, \cd{zip\_code}, and \cd{flight\_num} are nominal categorical variables, never numerical.
+  \ii \textbf{Contingency denominators (Q1):} ``Of the shooting guards, proportion on SAC'' is \emph{conditional} ($/n_{\text{SG}}$); ``proportion who are both SG and SAC'' is \emph{joint} ($/N$). Stacked normalized bars (\cd{position = "fill"}) always show \emph{conditional} proportions.
+  \ii \textbf{\cd{dplyr} \& \cd{ggplot2} syntax (Q1):} Use \cd{mean(col)} without quotes; \cd{==} not \cd{=} inside \cd{filter()}; quote character values (\cd{"cargo"}); place \cd{group\_by()} before \cd{summarize()}; verify \cd{labs(x, y)} matches \cd{aes(x, y)}.
+  \ii \textbf{Box models \& sampling (Q2):} Without replacement from a finite box is \emph{Hypergeometric}; with replacement is \emph{Binomial}. Always pass \cd{replace = TRUE} when \cd{size > length(box)}, and never sample directly from \cd{3:18} to simulate a $3$-die sum.
+  \ii \textbf{Discrete CDF \& linearity (Q2):} $P(X=c)=0$ on flat CDF segments; $E(aX+b) = aE(X)+b$, while $\operatorname{Var}(aX+b) = a^2\operatorname{Var}(X)$.
+  \ii \textbf{Distributions \& CI scaling (Q3):} Large SRSs mimic the \emph{population} shape (skewed if population is skewed), whereas the \emph{sampling distribution} of $\bar X$ is symmetric/Normal for large $n$ with $\mathrm{SE} \propto 1/\sqrt{n}$. To cut CI width by $4\times$, multiply $n$ by $16$.
+  \ii \textbf{95\% Bootstrap CI (Q3):} Use the \textbf{$2.5$th and $97.5$th percentiles} of resamples of size $n$ drawn \emph{with replacement}. Bootstrap distributions center at the sample statistic, and increasing $B$ never narrows the CI.
+  \ii \textbf{Tail wording \& Type I/II errors (Q3):} Check whether \cd{obs\_stat} sits left or right of the null center before doubling (\cd{2 * mean(stat <= obs\_stat)} when left). When $p > \alpha$, \emph{fail to reject $H_0$} (never accept). Raising $\alpha$ increases Power and Type I error, decreases Type II error, and leaves $H_0$/$H_A$ distributions and the $p$-value unchanged.
+  \ii \textbf{OLS, splitting, MSE \& confusion matrix (Q4):} Residual is \cd{obs - pred} ($y - \hat y$); slope predicts $Y$ from $X$; \cd{slice\_sample(..., replace = FALSE)} splits without duplicating rows, and doubling a $20\%$ test set leaves $60\%$ for training. Lower MSE is better (units squared). Misclassification is $(FP+FN)/n$, Precision is $TP/(TP+FP)$, Recall is $TP/(TP+FN)$.
+  \ii \textbf{Causation (Q4):} Check Simpson's reversal, positivity/common support, $2m$ rows after $1$-to-$1$ matching (ATT), $|\mathrm{SMD}| < 0.1$ instead of $p$-values, and exclude mediators and colliders.
+\end{trapbox}
+
+\Needspace{22\baselineskip}
+\section{Proofs of key facts and cumulative problem set}\target{proofs}
+
+\begin{theorem*}[Unbiasedness of RCT mean difference and OLS zero-sum residuals]\target{thm-proofs-bank}
+  \begin{enumerate}
+    \ii In a completely randomized experiment assigning $m$ of $n$ units uniformly to treatment ($I_i = 1$) and $n-m$ to control,
+    \[
+      E(\bar y_t - \bar y_c) = \mathrm{ATE} = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}).
+    \]
+    \ii Whenever an OLS linear model includes an intercept $b_0$, its residuals satisfy $\sum_{i=1}^n \hat e_i = 0$, and $0 \le R^2 \le 1$ on the training data.
+  \end{enumerate}
+\end{theorem*}
+
+\begin{proof}
+  \begin{steps}
+    \ii Because all $\binom{n}{m}$ subsets are equally likely, $P(I_i = 1) = \binom{n-1}{m-1}/\binom{n}{m} = m/n$. By linearity of expectation (\ilink{thm-exp-var}{Thm.\ above}),
+    \[
+      E(\bar y_t) = \frac{1}{m}\sum_{i=1}^n E(I_i)Y_{t,i} = \frac{1}{n}\sum_{i=1}^n Y_{t,i}, \qquad
+      E(\bar y_c) = \frac{1}{n-m}\sum_{i=1}^n \frac{n-m}{n}Y_{c,i} = \frac{1}{n}\sum_{i=1}^n Y_{c,i},
+    \]
+    so $E(\bar y_t - \bar y_c) = \mathrm{ATE}$.
+    \ii Holding slopes fixed, minimizing $\sum_{i=1}^n ((y_i - \mathbf{x}_i^\top \mathbf{b}) - b_0)^2$ sets $b_0$ to the sample mean of $(y_i - \mathbf{x}_i^\top \mathbf{b})$, forcing $\sum_{i=1}^n \hat e_i = 0$. Since the constant baseline $\hat y = \bar y$ is a special case of OLS with zero slopes, optimal training MSE satisfies $0 \le \mathrm{MSE}_{\text{OLS}} \le \mathrm{MSE}_{\text{baseline}}$, giving $0 \le R^2 = 1 - \mathrm{MSE}_{\text{OLS}}/\mathrm{MSE}_{\text{baseline}} \le 1$.
+  \end{steps}
+\end{proof}
+
+\subsection*{Cumulative problems}
+
+\begin{prob}\textbf{P1 (Taxonomy, contingency shares, and pipelines).}
+  A transit study records $120$ commuters with columns \cd{badge\_id} ($5001$--$5120$), \cd{mode} (\cd{"Bike"} vs.\ \cd{"Bus"}), \cd{commute\_min}, and \cd{late} (\cd{"Yes"} vs.\ \cd{"No"}). Among $70$ bus riders, $28$ were late; among $50$ cyclists, $8$ were late.
+  \begin{enumerate}[(a)]
+    \ii Classify \cd{badge\_id}, \cd{mode}, and \cd{commute\_min} by variable type, and classify the claim: ``A newly hired cyclist with a $4$-mile route has a low chance of arriving late.''
+    \ii Compute the joint proportion of late bus riders, the marginal proportion of late commuters, and the conditional proportion of bus riders among late commuters.
+    \ii Fix the three errors in: \cd{df |> select(mode == Bus) |> summarize(avg = mean("commute\_min")) |> group\_by(mode)}.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Probability bounds, box models, and R simulation).}
+  Let $P(A) = 0.72$ and $P(B) = 0.45$. Separately, a crate holds $25$ sensors, of which $15$ pass calibration and $10$ fail.
+  \begin{enumerate}[(a)]
+    \ii Find the minimum and maximum possible values of $P(A \cap B)$.
+    \ii You draw $8$ sensors without replacement. Name the exact distribution of the number of passing sensors, write its PMF at $k=5$, and explain why \cd{sample(x = 1:25, size = 30)} errors while \cd{sample(x = 1:6, size = 2, replace = TRUE)} works for rolling two dice.
+    \ii Suppose a discrete RV $X$ has CDF jumps of $0.25$ at $x=-1$, $0.45$ at $x=2$, and $0.30$ at $x=5$. Find $P(X = 3)$, $E(X)$, and $\operatorname{Var}(2X + 7)$ given $\operatorname{Var}(X) = 4.9275$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Sampling distributions, CI width, and bootstrap percentiles).}
+  Waiting times at a clinic have population distribution skewed right with mean $24$ min and SD $12$ min. A random sample of $n = 144$ patients has sample mean $25.2$ min.
+  \begin{enumerate}[(a)]
+    \ii Describe the shape of (i) the $144$-patient empirical sample histogram and (ii) the sampling distribution of $\bar X$ across repeated size-$144$ samples.
+    \ii Using the Normal approximation, estimate the probability that a new SRS of $144$ patients averages more than $26$ min.
+    \ii How many patients would be needed to cut the $95\%$ CI width to one-third of its size at $n=144$?
+    \ii An analyst draws $5{,}000$ bootstrap resamples of size $144$ with replacement and uses the $5$th and $95$th percentiles for a $95\%$ CI. Identify two flaws in the analyst's belief that this gives a $95\%$ CI centered at $24$ min.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Hypothesis testing, tail direction, and error trade-offs).}
+  A coffee roaster claims $80\%$ of tasters prefer Blend~A ($H_0\colon p = 0.80$). In a random sample of $50$ tasters, $34$ prefer Blend~A ($\hat p = 0.68$).
+  \begin{enumerate}[(a)]
+    \ii Describe how to simulate one draw under $H_0$ using an index-card box model.
+    \ii For a two-sided test ($H_A\colon p \neq 0.80$), write the \cd{summarize()} call on \cd{null\_dist} that computes the $p$-value using \cd{obs\_stat = 0.68}.
+    \ii Suppose the $p$-value is $0.042$ at $\alpha = 0.05$, and someone instead raises $\alpha$ to $0.10$. State the decision at $\alpha = 0.05$, and state what happens to Type I error, Type II error, power, and the $p$-value when $\alpha$ rises to $0.10$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (OLS regression, train/test split, MSE, and overfitting).}
+  An analyst splits $100$ apartments into $80$ training rows and $20$ test rows via \cd{slice\_sample(n = 80, replace = FALSE)} and fits \cd{lm(rent \textasciitilde{} sqft + transit\_min + district, data = train\_df)} where \cd{district} has $4$ levels.
+  \begin{enumerate}[(a)]
+    \ii How many coefficients does the model estimate? If the analyst doubles the test set to $40$ apartments, what share remains for training?
+    \ii On three test units, actual rents (in \$100s) are $(26, 30, 34)$ and predicted rents are $(28, 27, 36)$. Compute each residual (\cd{obs - pred}), the test MSE, the baseline MSE, and $R^2$.
+    \ii A degree-$14$ polynomial yields training MSE $1.2$ and test MSE $19.8$, versus linear training MSE $4.9$ and test MSE $5.4$. Identify which model overfits and state two causes of overfitting.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Logistic regression and confusion matrix).}
+  A logistic model predicting churn ($1=$ churned, $0=$ retained) outputs intercept $-2.0$, \cd{months\_active} slope $-0.15$, and \cd{support\_tickets} slope $0.60$. Evaluated on $100$ test customers at threshold $0.5$, the confusion matrix has $TP=24$, $FP=6$, $FN=16$, and $TN=54$.
+  \begin{enumerate}[(a)]
+    \ii Write an unsimplified mathematical expression for the predicted churn probability of a customer with $10$ active months and $5$ support tickets, and state the predicted class at cutoff $0.5$.
+    \ii Compute the misclassification rate, precision, and recall.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P7 (Causation, matching, SMDs, and DAG traps).}
+  In an observational wellness study of $90$ employees ($30$ joined the fitness program, $60$ did not), participants have lower baseline fitness ($\mathrm{SMD} = -0.78$) and higher age ($\mathrm{SMD} = +0.52$), and $6$ non-participants aged $66$--$70$ exceed the maximum participant age of $62$.
+  \begin{enumerate}[(a)]
+    \ii Which causal identification assumption fails above age $62$, and how many total rows remain after $1$-to-$1$ matching without replacement inside common support if all $30$ participants find unique matches?
+    \ii After matching, SMDs are $-0.04$ (fitness) and $+0.06$ (age), yet a two-sample $t$-test on age gives $p = 0.72$. Why do we rely on $|\mathrm{SMD}| < 0.1$ rather than $p$-values?
+    \ii Classify \cd{prior\_fitness}, post-program \cd{weekly\_steps}, and end-of-year \cd{award\_winner} (given to high performers or active enrollees) as confounder, mediator, or collider.
+  \end{enumerate}
+\end{prob}
+
+\end{document}

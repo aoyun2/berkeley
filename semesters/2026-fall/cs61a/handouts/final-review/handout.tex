@@ -1,0 +1,559 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
+\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
+\title{CS 61A --- Final Review}
+\subtitle{Cumulative Python, Gleam ADTs and interpreters, SQL, testing, and ethics (Fall 2026)}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Python Core Synthesis (Weeks 1--9, 14--15)}
+
+\subsection{Environment diagrams, higher-order closures, and \cd{nonlocal}}
+
+\begin{qbox}
+  When a function returns an inner function that later runs inside a different caller, which frame supplies its free names, and how does \cd{nonlocal} allow repeated calls to share and update state without global variables?
+\end{qbox}
+
+Every function value remembers the frame in which its \cd{def} or \cd{lambda} expression was evaluated as its \vocab{parent frame}. When a call executes, Python opens a new local frame whose parent pointer copies the called function's parent, binds formal parameters to arguments, and looks up any name along the chain \emph{local frame $\to$ parent $\to$ \dots\ $\to$ global $\to$ built-ins}. The caller's frame is never part of that chain.
+
+\begin{howto}{How to trace an environment diagram with \cd{nonlocal}}
+\begin{steps}
+  \ii Draw each function object with a parent label \cd{[parent=fN]} equal to the frame active when its \cd{def} or \cd{lambda} ran.
+  \ii For each call, create a new frame whose parent matches that function's \cd{[parent=...]}, bind parameters, and run the body.
+  \ii For an assignment \cd{x = expr}, bind \cd{x} in the \emph{local} frame unless \cd{nonlocal x} was declared, in which case rebind \cd{x} in the nearest enclosing function frame that already defines \cd{x}.
+  \ii Whenever an inner function executes later, evaluate free names using the \emph{current} bindings in its parent chain at call time, not at definition time.
+\end{steps}
+\end{howto}
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize,
+  node distance=9mm and 11mm,
+  envframe/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=6pt,align=left,minimum width=3.15cm},
+  hlframe/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.7pt,inner sep=6pt,align=left,minimum width=3.15cm},
+  callerframe/.style={ink v3 stroke,fill=white,postaction={ink grain=inkamber},draw=inkamber!90!black,line width=0.6pt,inner sep=6pt,align=left,minimum width=3.15cm}]
+  \node[envframe] (g) {\InkLabel{\textbf{Global}}\\[2pt]\InkLabel{make\_gate: func}\\[1pt]\InkLabel{gate: func f1}\\[1pt]\InkLabel{n = 99}};
+  \node[hlframe, right=of g] (f1) {\InkLabel{\textbf{f1: make\_gate [parent=Global]}}\\[2pt]\InkLabel{n = 2 $\to$ 1 $\to$ 0}\\[1pt]\InkLabel{gate: func [parent=f1]}};
+  \node[envframe, right=of f1] (f2) {\InkLabel{\textbf{f2: gate [parent=f1]}}\\[2pt]\InkLabel{nonlocal n}\\[1pt]\InkLabel{returns True}};
+  \node[callerframe, below=8mm of f1] (caller) {\InkLabel{\textbf{f3: run\_later [parent=Global]}}\\[2pt]\InkLabel{n = 500}\\[1pt]\InkLabel{calls gate()}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (f1.west) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{parent}} (g.east);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (f2.west) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{parent}} (f1.east);
+  \draw[ink v3 arrow,->,inkamber,line width=0.65pt,shorten <=3pt,shorten >=3pt] (caller.north) -- node[right=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkamber]{calls}} (f1.south);
+  \draw[ink guide arrow,->,black!65,line width=0.65pt,shorten <=3pt,shorten >=3pt] (caller.east) -| node[pos=0.25,below=2pt,font=\rmfamily\scriptsize]{\InkLabel{not in f2's chain}} (f2.south);
+\end{tikzpicture}
+\figcap{Lexical parent chain (blue) versus dynamic caller (amber). Inside \cd{f2}, \cd{nonlocal n} updates \cd{n} in \cd{f1}, ignoring both \cd{n = 99} in Global and \cd{n = 500} in the caller \cd{f3}.}
+\end{fig}
+
+\begin{example*}[Sliding-window rate limiter with \cd{nonlocal} list rebinding]
+Each call to \cd{make\_rate\_limiter(limit, window)} opens a fresh enclosing frame holding \cd{accepted = []}. Inside \cd{allow(timestamp)}, filtering out expired timestamps with a list comprehension assigns to \cd{accepted}, so \cd{nonlocal accepted} is required to rebind the enclosing list rather than creating a local name or mutating another limiter's state:
+\begin{py}
+def make_rate_limiter(limit, window):
+    accepted = []
+    def allow(timestamp):
+        nonlocal accepted
+        cutoff = timestamp - window
+        accepted = [t for t in accepted if t > cutoff]
+        if len(accepted) < limit:
+            accepted.append(timestamp)
+            return True
+        return False
+    return allow
+\end{py}
+\end{example*}
+
+\begin{trapbox}
+  \ii \textbf{Assigning without \cd{nonlocal}:} Writing \pycd@x = x + 1@ inside an inner function marks \pycd@x@ as local throughout the whole body and raises \pycd@UnboundLocalError@ before reading the outer \pycd@x@.
+  \ii \textbf{Loop-variable late binding:} Writing \pycd@[lambda: i for i in range(3)]@ creates three closures sharing the same enclosing \pycd@i@, so all three return \cd{2}. Capture the current value with a factory call or default parameter \pycd@lambda i=i: i@.
+\end{trapbox}
+
+\revisit Free names are supplied by the function's lexical parent chain established at definition time, never the caller's frame. Declaring \cd{nonlocal} lets an inner closure rebind a variable in its enclosing frame, giving each factory call isolated persistent state.
+
+\subsection{Tree recursion, memoization, and \cd{Link} / \cd{Tree} mutation}
+
+\begin{qbox}
+  How does adding a parameter to a recursive function enforce path constraints while keeping subproblems cacheable, and why do in-place \cd{Link} and \cd{Tree} mutations fail when nodes are recreated or branches are inspected in the wrong order?
+\end{qbox}
+
+When a tree-recursive problem constrains consecutive choices, add a parameter encoding only the history that restricts future moves (such as \cd{last\_step}), and memoize on the tuple \pycd@(remaining, last_step)@. Each unique state runs its body once (a cache miss), collapsing exponential branching into $O(n \cdot |\text{steps}|)$ subproblems.
+
+\begin{example*}[Memoized constrained step counting]
+Count ordered sequences from \cd{steps = (1, 2)} summing to \cd{n = 4} with no two equal adjacent steps. Without constraint, \cd{n = 4} has $5$ sequences; forbidding adjacent repeats leaves only \cd{[1, 2, 1]} ($1$ sequence). Memoizing \pycd@(rem, last_step)@ evaluates \cd{n = 40, steps = (1, 2, 3)} in microseconds ($1{,}100{,}098$ ways).
+\end{example*}
+
+\medskip\noindent\textbf{In-place \cd{Link} rewiring vs.\ allocating new nodes.} A linked list node \cd{Link(first, rest)} terminates at \cd{Link.empty}. Rewiring \cd{tail.rest = node} updates existing pointers in $O(1)$ space without calling \cd{Link(...)} again, whereas allocating \cd{Link(node.first, ...)} leaves the original chain untouched and duplicates memory.
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize,
+  node distance=8mm,
+  lnode/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,minimum width=1.15cm,minimum height=0.62cm,align=center},
+  skipnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkred},draw=inkred!90!black,line width=0.6pt,minimum width=1.15cm,minimum height=0.62cm,align=center},
+  keepnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,minimum width=1.15cm,minimum height=0.62cm,align=center}]
+  \node[keepnode] (a1) {\InkLabel{1}};
+  \node[keepnode, right=of a1] (a2) {\InkLabel{2}};
+  \node[skipnode, right=of a2] (a3) {\InkLabel{2 [skip]}};
+  \node[keepnode, right=of a3] (a4) {\InkLabel{3}};
+  \node[lnode, right=of a4] (emp) {\InkLabel{empty}};
+
+  \draw[ink guide arrow,->,inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a2.east) -- (a3.west);
+  \draw[ink guide arrow,->,inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a3.east) -- (a4.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (a1.east) -- (a2.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (a2.north) to[out=35,in=145] node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{rewire \cd{.rest}}} (a4.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (a4.east) -- (emp.west);
+\end{tikzpicture}
+\figcap{In-place \cd{Link} deduplication: the blue pointer bypasses the duplicate node (red) by setting \cd{node.rest} directly to the next unseen node, terminating at \cd{Link.empty}.}
+\end{fig}
+
+\medskip\noindent\textbf{Tree path pruning order.} In \cd{Tree(label, branches)}, a node is a leaf iff \cd{t.branches} is empty. When pruning branches that lack a valid root-to-leaf path, always record \pycd@was_leaf = t.is_leaf()@ \emph{before} rebuilding \pycd@t.branches = [b for b in t.branches if ...]@. Otherwise, a non-leaf whose branches were all pruned appears to have \pycd@t.branches == []@ and falsely looks like a surviving leaf.
+
+\begin{trapbox}
+  \ii \textbf{Mutating a list during \cd{for} iteration:} Calling \pycd@t.branches.remove(b)@ inside \pycd@for b in t.branches:@ shifts indices left and skips the next branch. Always rebuild with a list comprehension \pycd@t.branches = [...]@.
+  \ii \textbf{Post-prune leaf check:} Checking \pycd@t.is_leaf()@ after pruning \pycd@t.branches@ turns a dead internal node into a leaf. Test \pycd@t.is_leaf()@ first.
+\end{trapbox}
+
+\revisit Encoding minimal constraint history in extra parameters keeps memoized keys small and exact, while rewiring \cd{.rest} directly and checking \cd{t.is\_leaf()} before filtering \cd{t.branches} prevents node allocation leaks and false surviving leaves.
+
+\subsection{OOP inheritance, MRO, iterators, generators, and decorators}
+
+\begin{qbox}
+  How do Python's attribute lookup chain, lazy generator state machines, and exception-safe decorators compose cleanly without mutating classes or exhausting iterators prematurely?
+\end{qbox}
+
+Attribute lookup on \cd{obj.attr} checks the instance dictionary \cd{obj.\_\_dict\_\_} first, then walks the class Method Resolution Order (\cd{type(obj).mro()}) left-to-right, and binds any function found on a class to \cd{obj} as a bound method (passing \cd{obj} as \cd{self}). Calling \cd{super().method(...)} continues lookup in the next class in \cd{mro()} after the current class, ensuring each ancestor runs once in multiple inheritance.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
+\toprule
+\textbf{Python Construct} & \textbf{Mechanism / Protocol} & \textbf{General Behavior \& Pitfall} \\
+\midrule
+\pycd@super().__init__(...)@ & Delegates to next class in \pycd@mro()@ & Initializes base attributes (e.g., \pycd@Stream._it@) before subclass state; never hardcode parent class name in diamonds. \\
+\coderowsep
+\pycd@iter(x)@ / \pycd@next(it)@ & \pycd@__iter__@ returns iterator; \pycd@__next__@ advances or raises \pycd@StopIteration@ & Single-pass consumption: once exhausted, further \pycd@next@ calls always raise \pycd@StopIteration@. \\
+\coderowsep
+\pycd@yield val@ / \pycd@yield from g@ & Suspends frame between \pycd@next@ calls & Produces lazy streams that work on infinite sequences; calling \pycd@list(g)@ or \pycd@len(g)@ forces full materialization. \\
+\coderowsep
+\pycd@try: ... except: ... finally:@ & Guaranteed cleanup block on return or exception & Inside decorators, restore shared \pycd@depth@ in \pycd@finally@ and log errors in \pycd@except@ before re-raising with bare \pycd@raise@. \\
+\bottomrule
+\end{tabular}}
+
+\begin{shortcuts}
+  \ii \textbf{Buffered \cd{peek()} on any iterator:} Store a unique sentinel \pycd@_EMPTY = object()@ in \pycd@self._buf@ so \pycd@None@ or \pycd@0@ in the stream is never confused with an empty buffer. Calling \pycd@peek()@ fills \pycd@self._buf@ once without consuming it, while \pycd@__next__()@ returns and clears \pycd@self._buf@.
+  \ii \textbf{Lazy merge of infinite sorted streams:} Wrap each input iterable in a peekable \cd{Stream}, yield the minimum current \cd{peek()} across active streams (skipping consecutive duplicates), and advance only the streams matching that minimum.
+\end{shortcuts}
+
+\revisit Lookup follows instance $\to$ \cd{mro()} with \cd{super()} advancing cleanly; sentinel-buffered streams and \cd{yield} generators preserve laziness on infinite inputs; and \cd{try ... except ... finally} inside decorators guarantees stack-depth cleanup even when inner calls fail.
+
+\section{Gleam, Algebraic Data Types, and Interpreters (Fall 2026)}
+
+\subsection{List pattern matching, guards, pipelines, and \cd{use}}
+
+\begin{qbox}
+  Without \cd{while} loops or mutable variables, how do Gleam programs destructure lists, guard pattern branches, chain transformations, and flatten nested \cd{Result} callbacks?
+\end{qbox}
+
+Every Gleam binding is immutable, and loops are written via tail or structural recursion with \cd{case}. List patterns match either the empty list \gleamcd@[]@ or a head-tail pair \gleamcd@[first, ..rest]@ (or multiple leading elements \gleamcd@[a, b, ..rest]@). A branch may attach an \gleamcd@if@ guard expression that must evaluate to \gleamcd@True@ for the branch to succeed.
+
+\medskip\noindent\textbf{Pipelines and \cd{use} desugaring.} The pipeline operator \gleamcd@x |> f(a, b)@ passes \gleamcd@x@ as the \emph{first} argument to \gleamcd@f@, yielding \gleamcd@f(x, a, b)@. To place \gleamcd@x@ in another position, use an explicit function capture \gleamcd@f(a, _, b)@ or an anonymous function \gleamcd@fn(x) { ... }@. The \gleamcd@use@ expression eliminates nested callback indentation by turning everything after it in the current block into the trailing callback argument:
+\begin{gleam}
+use l <- result.try(eval_env(left, env))
+use r <- result.try(eval_env(right, env))
+Ok(l + r)
+// Desugars identically to:
+// result.try(eval_env(left, env), fn(l) {
+//   result.try(eval_env(right, env), fn(r) { Ok(l + r) })
+// })
+\end{gleam}
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.34\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.36\linewidth-7pt\relax}@{}}
+\toprule
+\textbf{Gleam Module / API} & \textbf{Signature / Pattern} & \textbf{Behavior \& Key Rule} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Gleam Module / API} & \textbf{Signature / Pattern} & \textbf{Behavior \& Key Rule} \\
+\midrule
+\endhead
+\gleamcd@list.map(xs, f)@ & \gleamcd@(List(a), fn(a) -> b) -> List(b)@ & Applies \gleamcd@f@ to every element preserving order. \\
+\coderowsep
+\gleamcd@list.filter(xs, pred)@ & \gleamcd@(List(a), fn(a) -> Bool) -> List(a)@ & Keeps elements where \gleamcd@pred(x)@ is \gleamcd@True@. \\
+\coderowsep
+\gleamcd@list.fold(xs, init, f)@ & \gleamcd@(List(a), b, fn(b, a) -> b) -> b@ & Left fold: accumulator \gleamcd@b@ is the first argument of \gleamcd@f@. \\
+\coderowsep
+\gleamcd@list.flatten(xss)@ & \gleamcd@List(List(a)) -> List(a)@ & Concatenates nested lists in one pass. \\
+\coderowsep
+\gleamcd@dict.from_list(pairs)@ & \gleamcd@List(#(k, v)) -> Dict(k, v)@ & Builds an immutable hash map from 2-tuples \gleamcd@#(...)@. \\
+\coderowsep
+\gleamcd@dict.get(d, k)@ & \gleamcd@(Dict(k, v), k) -> Result(v, Nil)@ & Returns \gleamcd@Ok(v)@ if present, or \gleamcd@Error(Nil)@. \\
+\coderowsep
+\gleamcd@dict.insert(d, k, v)@ & \gleamcd@(Dict(k, v), k, v) -> Dict(k, v)@ & Returns a \emph{new} dictionary with \gleamcd@k -> v@; caller's \gleamcd@d@ is unchanged. \\
+\coderowsep
+\gleamcd@result.try(res, f)@ & \gleamcd@(Result(a, e), fn(a) -> Result(b, e))@ & Applies \gleamcd@f@ on \gleamcd@Ok(v)@; short-circuits \gleamcd@Error(e)@. \\
+\coderowsep
+\gleamcd@result.replace_error(r, e2)@ & \gleamcd@(Result(a, e1), e2) -> Result(a, e2)@ & Converts \gleamcd@dict.get@'s \gleamcd@Error(Nil)@ into a descriptive error string. \\
+\bottomrule
+\end{longtable}}
+
+\revisit Pattern matching destructures immutable lists cleanly, guards filter matches before entering a branch, \cd{|>} threads values through pipelines, and \cd{use} flattens chained \cd{result.try} steps into straight-line code.
+
+\subsection{Q6 pattern: longest increasing subsequence with guards}
+
+\begin{qbox}
+  When computing the longest strictly increasing subsequence of a list, why does matching only adjacent elements miss non-contiguous subsequences, and how does an \cd{Option(Int)} tracker solve both filtering and tie-breaking?
+\end{qbox}
+
+\begin{ideabox}
+An element \cd{first} can join a subsequence even when intermediate elements were skipped, so comparing \cd{first} against its immediate list neighbor fails on \cd{[5, 1, 8]}. Passing \cd{prev: Option(Int)} into a helper tracks the last \emph{chosen} value (\cd{None} at the start, \cd{Some(p)} after picking \cd{p}) without inventing sentinel integers.
+\end{ideabox}
+
+\Needspace{14\baselineskip}
+\medskip\noindent\textbf{Worked example: filtered longest strictly increasing subsequence.}
+Keep only elements \cd{>= min\_val}, preferring the earlier element on equal lengths:
+\begin{gleam}
+pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {
+  longest_helper(xs, None, min_val)
+}
+
+fn longest_helper(xs: List(Int), prev: Option(Int), min_val: Int) -> List(Int) {
+  case xs {
+    [] -> []
+    [first, ..rest] if first < min_val -> longest_helper(rest, prev, min_val)
+    [first, ..rest] -> {
+      let skip = longest_helper(rest, prev, min_val)
+      let can_take = case prev { None -> True Some(p) -> first > p }
+      case can_take {
+        False -> skip
+        True -> {
+          let take = [first, ..longest_helper(rest, Some(first), min_val)]
+          case list.length(take) >= list.length(skip) { True -> take False -> skip }
+        }
+      }
+    }
+  }
+}
+\end{gleam}
+Tracing \cd{longest\_filtered\_increasing([5, 1, 8, 2, 10, 9, 12], 4)}: \cd{1} and \cd{2} trigger the guard \cd{first < 4} and are skipped immediately. At \cd{10} vs.\ \cd{9}, both yield suffix \cd{[10, 12]} vs.\ \cd{[9, 12]} of length $2$, so \cd{>=} prefers the earlier element \cd{10}, returning \cd{[5, 8, 10, 12]}.
+
+\begin{trapbox}
+  \ii \textbf{Strict \cd{>} vs.\ non-decreasing \cd{>=}:} Checking \gleamcd@first >= p@ allows duplicates like \cd{[4, 4, 5]} inside a strictly increasing subsequence.
+  \ii \textbf{Tie-breaking direction:} Writing \gleamcd@list.length(take) > list.length(skip)@ prefers skipping early elements when branches tie; use \gleamcd@>=@ to prefer including the earlier element.
+\end{trapbox}
+
+\revisit Tracking \cd{prev: Option(Int)} lets the helper decide independently whether to include or skip \cd{first}, handling non-contiguous gaps, threshold guards, and deterministic tie-breaking in one structural recursion.
+
+\subsection{Q7 pattern: \cd{Expr} / \cd{Operator} ADTs and shadow-safe guards}
+
+\begin{qbox}
+  Why does writing an existing variable name inside a Gleam \cd{case} pattern silently match \emph{every} value instead of testing equality, and how do guards and \cd{Let} scope rules prevent variable-renaming bugs?
+\end{qbox}
+
+Algebraic data types (ADTs) model abstract syntax trees as closed sums of typed constructors:
+\begin{gleam}
+pub type Operator { Add Sub Mul Div }
+pub type Expr {
+  Num(Int)
+  Var(String)
+  BinOp(Operator, Expr, Expr)
+  Let(String, Expr, Expr)
+}
+\end{gleam}
+Gleam's compiler checks exhaustiveness across all four \cd{Expr} variants. Writing a higher-order traversal such as \cd{count\_matching(expr, pred)} applies \cd{pred(expr)} at the current node and recurses into child expressions of \cd{BinOp} and \cd{Let}.
+
+\medskip\noindent\textbf{The pattern-variable rebinding trap (shadow-safe guards).} Inside \gleamcd@case expr { ... }@, any lowercase identifier in a pattern \emph{binds a fresh local variable} and hides any outer parameter of the same name. Writing \gleamcd@Var(old_name) -> Var(new_name)@ therefore matches \emph{every} \cd{Var} node regardless of its string. To compare against an outer variable \cd{old\_name}, bind a fresh pattern name \cd{name} and test it with an \cd{if} guard:
+\begin{gleam}
+pub fn rename_var(expr: Expr, old_name: String, new_name: String) -> Expr {
+  case expr {
+    Num(_) -> expr
+    Var(name) if name == old_name -> Var(new_name)
+    Var(_) -> expr
+    BinOp(op, left, right) ->
+      BinOp(op, rename_var(left, old_name, new_name), rename_var(right, old_name, new_name))
+    Let(bound, val_expr, body) -> {
+      let new_val = rename_var(val_expr, old_name, new_name)
+      let new_body = case bound == old_name {
+        True -> body
+        False -> rename_var(body, old_name, new_name)
+      }
+      Let(bound, new_val, new_body)
+    }
+  }
+}
+\end{gleam}
+Notice how \cd{Let(bound, val\_expr, body)} scopes names: \cd{val\_expr} is evaluated in the outer scope before \cd{bound} exists, so \cd{old\_name} is always renamed inside \cd{val\_expr}, whereas \cd{body} stops renaming if \cd{bound == old\_name} hides the outer binding.
+
+\revisit Always bind a fresh pattern identifier and compare it with an \cd{if} guard (\gleamcd@Var(name) if name == old_name@), and respect lexical scope boundaries at \cd{Let} by transforming the value expression before checking whether \cd{bound} hides the name in the body.
+
+\subsection{Expression evaluator and \cd{Dict} environments (\cd{eval\_env})}
+
+\begin{qbox}
+  How does an interpreter evaluate \cd{Expr} trees with \cd{Let} bindings and runtime errors using an immutable \cd{Dict(String, Int)} without corrupting outer variable bindings?
+\end{qbox}
+
+\begin{ideabox}
+Because \cd{dict.insert(env, name, val)} returns a new dictionary without modifying \cd{env}, passing \cd{dict.insert(env, name, val)} into the recursive call for \cd{body} automatically creates a child scope that disappears when \cd{Let} returns. Wrapping evaluations in \cd{use ... <- result.try(...)} propagates the first error immediately without evaluating downstream operands.
+\end{ideabox}
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize,
+  node distance=8mm and 10mm,
+  astnode/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,align=center},
+  letnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,inner sep=4.5pt,align=center},
+  envnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkgreen},draw=inkgreen!90!black,line width=0.6pt,inner sep=4.5pt,align=left}]
+  \node[astnode] (root) {\InkLabel{BinOp(Add, ..., ...)}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut returns $12 + 10 = 22$}};
+  \node[letnode, below left=10mm and 4mm of root] (letn) {\InkLabel{Let("x", Num(4), ...)}};
+  \node[astnode, below right=10mm and 6mm of root] (varx) {\InkLabel{Var("x")}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut reads outer $x=10$}};
+  \node[astnode, below left=9mm and -2mm of letn] (num4) {\InkLabel{Num(4)}};
+  \node[astnode, below right=9mm and -2mm of letn] (mul) {\InkLabel{BinOp(Mul, Var("x"), Var("y"))}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut reads $x=4, y=3 \Rightarrow 12$}};
+  \node[envnode, right=14mm of root] (env0) {\InkLabel{\textbf{env0}}\\[1pt]\InkLabel{\{"x": 10, "y": 3\}}};
+  \node[envnode, below=11mm of env0] (env1) {\InkLabel{\textbf{env1 = dict.insert(env0, "x", 4)}}\\[1pt]\InkLabel{\{"x": 4, "y": 3\}}};
+
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (root.south west) -- (letn.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (root.south east) -- (varx.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (letn.south west) -- (num4.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (letn.south east) -- (mul.north);
+  \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=3pt,shorten >=3pt] (env0.south) -- node[right=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkgreen]{immutable extend}} (env1.north);
+  \draw[ink guide arrow,->,inkgreen!90!black,line width=0.6pt,shorten <=3pt,shorten >=3pt] (env1.west) -- (mul.east);
+  \draw[ink guide arrow,->,inkgreen!90!black,line width=0.6pt,shorten <=3pt,shorten >=3pt] (env0.south west) -- (varx.north east);
+\end{tikzpicture}
+\figcap{Immutable environment extension in \cd{eval\_env}: \cd{Let("x", Num(4), ...)} creates \cd{env1} for its body (\cd{4 * 3 = 12}), leaving \cd{env0} intact so the sibling \cd{Var("x")} still evaluates to \cd{10}.}
+\end{fig}
+
+\begin{gleam}
+pub fn eval_env(expr: Expr, env: Dict(String, Int)) -> Result(Int, String) {
+  case expr {
+    Num(n) -> Ok(n)
+    Var(name) ->
+      dict.get(env, name) |> result.replace_error("unbound variable: " <> name)
+    BinOp(op, left, right) -> {
+      use l <- result.try(eval_env(left, env))
+      use r <- result.try(eval_env(right, env))
+      case op {
+        Add -> Ok(l + r)
+        Sub -> Ok(l - r)
+        Mul -> Ok(l * r)
+        Div -> case r == 0 { True -> Error("division by zero") False -> Ok(l / r) }
+      }
+    }
+    Let(name, val_expr, body) -> {
+      use val <- result.try(eval_env(val_expr, env))
+      eval_env(body, dict.insert(env, name, val))
+    }
+  }
+}
+\end{gleam}
+
+\begin{trapbox}
+  \ii \textbf{Gleam division by zero returns \cd{0}:} In Gleam, \gleamcd@10 / 0@ evaluates to \cd{0} rather than raising an error. An interpreter must check \gleamcd@r == 0@ explicitly before dividing.
+  \ii \textbf{Evaluating \cd{right} after \cd{left} fails:} Evaluating both operands in a tuple before matching \cd{Result} can mask a left unbound-variable error behind a right error. Always sequence \cd{use l <- result.try(...)} before \cd{use r <- result.try(...)}.
+\end{trapbox}
+
+\revisit Using \cd{dict.insert} for \cd{Let} scopes guarantees outer bindings remain unchanged, while sequential \cd{result.try} bindings plus an explicit \cd{r == 0} guard propagate the first error cleanly.
+
+\section{SQL Queries, Multi-Joins, Aggregation, and Subqueries (Week 13)}
+
+\subsection{Logical execution order, multi-joins, and \cd{GROUP BY} / \cd{HAVING}}
+
+\begin{qbox}
+  Why can a query select an alias in \cd{ORDER BY} yet fail if it uses that alias in \cd{WHERE}, and why does \cd{COUNT(*)} produce a wrong group size when rows contain \cd{NULL}?
+\end{qbox}
+
+SQLite executes a \cd{SELECT} query in six logical stages. Clauses written later in the pipeline cannot be referenced by earlier stages:
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize,
+  node distance=7.5mm,
+  stage/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,align=center,minimum height=0.95cm},
+  grp/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,inner sep=4.5pt,align=center,minimum height=0.95cm}]
+  \node[stage] (s1) {\InkLabel{\textbf{1. FROM / JOIN}}\\[1pt]\InkLabel{pair rows on \cd{ON}}};
+  \node[stage, right=of s1] (s2) {\InkLabel{\textbf{2. WHERE}}\\[1pt]\InkLabel{filter rows}};
+  \node[grp, right=of s2] (s3) {\InkLabel{\textbf{3. GROUP BY}}\\[1pt]\InkLabel{bucket rows}};
+  \node[grp, right=of s3] (s4) {\InkLabel{\textbf{4. HAVING}}\\[1pt]\InkLabel{filter groups}};
+  \node[stage, right=of s4] (s5) {\InkLabel{\textbf{5. SELECT}}\\[1pt]\InkLabel{bind \cd{AS} aliases}};
+  \node[stage, right=of s5] (s6) {\InkLabel{\textbf{6. ORDER BY}}\\[1pt]\InkLabel{sort \& \cd{LIMIT}}};
+
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (s1.east) -- (s2.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (s2.east) -- (s3.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (s3.east) -- (s4.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (s4.east) -- (s5.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (s5.east) -- (s6.west);
+\end{tikzpicture}
+\figcap{Logical SQL evaluation order: \cd{WHERE} filters individual rows before grouping (stages 1--2), \cd{GROUP BY} and \cd{HAVING} aggregate and filter buckets (stages 3--4, blue), and \cd{SELECT} binds output aliases before \cd{ORDER BY} sorts.}
+\end{fig}
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
+\toprule
+\textbf{SQL Clause / Function} & \textbf{Input $\to$ Output} & \textbf{Rule \& Common Pitfall} \\
+\midrule
+\sqlcd@JOIN t2 ON a.k = b.k@ & Cartesian pairs $\to$ matched rows & Multi-table joins multiply rows when keys repeat; always qualify shared column names (\sqlcd@st.sid@). \\
+\coderowsep
+\sqlcd@COUNT(*)@ vs.\ \sqlcd@COUNT(col)@ & Group rows $\to$ integer count & \sqlcd@COUNT(*)@ counts rows even if \sqlcd@col@ is \sqlcd@NULL@; \sqlcd@COUNT(col)@ skips \sqlcd@NULL@ values. \\
+\coderowsep
+\sqlcd@GROUP BY st.sid, st.name@ & Rows $\to$ one bucket per key & Grouping only by \sqlcd@name@ merges distinct students who happen to share a name; always include the primary key \sqlcd@sid@. \\
+\coderowsep
+\sqlcd@HAVING COUNT(score) >= 2@ & Buckets $\to$ surviving buckets & Filters whole groups using aggregates; \sqlcd@WHERE@ cannot use \sqlcd@COUNT@/\sqlcd@SUM@/\sqlcd@MAX@. \\
+\coderowsep
+\sqlcd@WHERE NOT EXISTS (...)@ & Correlated boolean test & Safe when the subquery table contains \sqlcd@NULL@s, unlike \sqlcd@NOT IN (...)@. \\
+\bottomrule
+\end{tabular}}
+
+\subsection{Self-joins and the \cd{NOT IN} versus \cd{NOT EXISTS} \cd{NULL} trap}
+
+\begin{qbox}
+  How do we compare a student against their own mentor in the same table, and why does \cd{NOT IN (SELECT ...)} silently return zero rows whenever one subquery row is \cd{NULL}?
+\end{qbox}
+
+A \vocab{self-join} aliases the same table twice (for example, \sqlcd@FROM students AS m JOIN students AS r ON m.mentor_sid = r.sid@) so one row acts as the mentee \cd{m} and the matched row acts as the mentor \cd{r}. For unordered distinct pairs of peers, write \sqlcd@a.sid < b.sid@ to eliminate self-pairs and duplicate swaps.
+
+\medskip\noindent\textbf{Why \cd{NOT IN} breaks on \cd{NULL}.} In SQL three-valued logic, \sqlcd@3 NOT IN (1, NULL)@ expands to \sqlcd@3 != 1 AND 3 != NULL@, which evaluates to \sqlcd@TRUE AND UNKNOWN = UNKNOWN@ (falsy). Thus a single \cd{NULL} in the subquery makes \cd{NOT IN} reject \emph{every} outer row. Either filter \sqlcd@WHERE col IS NOT NULL@ inside the subquery or write \sqlcd@WHERE NOT EXISTS (SELECT 1 FROM ... WHERE ...)@.
+
+\revisit Because \cd{SELECT} aliases bind at stage~5, \cd{ORDER BY} (stage~6) sees them while \cd{WHERE} (stage~2) does not; counting non-null scores requires \cd{COUNT(col)} or \cd{WHERE col IS NOT NULL}; self-joins compare rows within one table; and \cd{NOT EXISTS} avoids the \cd{NULL} trap of \cd{NOT IN}.
+
+\section{Software Testing and Algorithmic Ethics (Weeks 14--15)}
+
+\begin{qbox}
+  Why do boundary tests and specification-based equivalence partitions catch bugs that high line coverage misses, and why can an algorithm that equalizes precision across groups still produce disparate false-positive rates?
+\end{qbox}
+
+\medskip\noindent\textbf{Testing principles.} Partition inputs into equivalence classes (empty, single-element, normal, boundary, invalid), verify return values separately from side effects or raised exceptions, use deterministic stubs for external dependencies, and write regression tests before fixing a bug so it cannot silently recur.
+
+\medskip\noindent\textbf{Privacy ($k$-anonymity) and fairness metrics.} A table satisfies \vocab{$k$-anonymity} on quasi-identifier columns $(c_1, \dots, c_m)$ if every joint tuple $(r[c_1], \dots, r[c_m])$ appears at least $k$ times; checking columns one at a time misses unique combinations. For a binary classifier on group $g$ with base rate $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$,
+\[
+  \mathrm{PPR}_g = \frac{\mathrm{TP}_g + \mathrm{FP}_g}{N_g}, \qquad
+  \mathrm{FPR}_g = \frac{\mathrm{FP}_g}{\mathrm{FP}_g + \mathrm{TN}_g}, \qquad
+  \mathrm{FNR}_g = \frac{\mathrm{FN}_g}{\mathrm{TP}_g + \mathrm{FN}_g}, \qquad
+  \mathrm{PPV}_g = \frac{\mathrm{TP}_g}{\mathrm{TP}_g + \mathrm{FP}_g}.
+\]
+The \vocab{disparate impact ratio} is $\min_g \mathrm{PPR}_g / \max_g \mathrm{PPR}_g$. Whenever two groups have different base rates $p_A \ne p_B$ and an imperfect classifier ($\mathrm{FPR}, \mathrm{FNR} > 0$), this algebraic identity
+\[
+  \mathrm{FPR}_g = \frac{p_g}{1 - p_g} \cdot \frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} \cdot (1 - \mathrm{FNR}_g)
+\]
+proves that equalizing precision ($\mathrm{PPV}_A = \mathrm{PPV}_B$) and false-negative rate ($\mathrm{FNR}_A = \mathrm{FNR}_B$) forces $\mathrm{FPR}_A \ne \mathrm{FPR}_B$.
+
+\revisit Line coverage alone never tests missing branches or boundary transitions, and this calibration-versus-FPR identity forces calibration ($\mathrm{PPV}$) and error-rate balance ($\mathrm{FPR}, \mathrm{FNR}$) to diverge whenever groups differ in prevalence $p_g$.
+
+\section{Mixed Final Practice Set (60-minute timed set)}
+
+Solve all eight problems without looking at the hints first; keyed hints (\ilink{H1}{H1}--\ilink{H8}{H8}) appear in Section~\ref{sec:hints}.
+
+\begin{prob}\textbf{P1 (Environment diagram and \cd{nonlocal}, 6 min).}
+Trace the code below.
+\begin{py}
+def make_acc(x):
+    def step(y):
+        nonlocal x
+        x = x + y
+        return lambda z: x * z
+    return step
+
+a = make_acc(2)
+f = a(3)
+g = a(4)
+print(f(2), g(2))
+\end{py}
+State what the final line prints, which frame owns \cd{x}, and why \cd{f(2)} does not use the value \cd{5}.
+\end{prob}
+
+\begin{prob}\textbf{P2 (In-place \cd{Link} and \cd{Tree} mutation, 8 min).}
+\textbf{(a)} Explain why the buggy \cd{prune\_below} below returns \cd{True} on \cd{Tree(100, [Tree(-95)])} for \cd{min\_sum = 20}, and fix it in two lines.
+\begin{py}
+def prune_below(t, min_sum):
+    rem = min_sum - t.label
+    t.branches = [b for b in t.branches if prune_below(b, rem)]
+    if t.is_leaf():
+        return t.label >= min_sum
+    return True
+\end{py}
+\textbf{(b)} When merging two \cd{Link} chains \cd{a} and \cd{b} in place without creating new \cd{Link} objects, why must you set \cd{node.rest = Link.empty} as each node is attached to \cd{tail}?
+\end{prob}
+
+\begin{prob}\textbf{P3 (OOP inheritance and lazy generators, 7 min).}
+Trace the exact output of the snippet below, and explain why the second \cd{list(evens)} is empty.
+\begin{py}
+class Counter:
+    step = 1
+    def __init__(self, start):
+        self.val = start
+    def bump(self):
+        self.val += self.step
+        return self.val
+
+class FastCounter(Counter):
+    step = 2
+    def bump(self):
+        return super().bump() * 10
+
+c = FastCounter(3)
+evens = (x for x in [c.bump(), c.bump()] if x % 25 == 0)
+print(list(evens))
+print(list(evens))
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Gleam Q6-style recursive list selection with guards, 8 min).}
+Write a Gleam function \gleamcd@longest_step_up(xs: List(Int), max_gap: Int) -> List(Int)@ that returns the longest strictly increasing subsequence of \cd{xs} where every consecutive pair \cd{(p, first)} satisfies \gleamcd@first > p && first - p <= max_gap@. Break equal-length ties by preferring the earlier element. Trace \gleamcd@longest_step_up([2, 10, 4, 6, 9, 11, 15], 3)@.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Gleam Q7-style ADT traversal and shadow-safe guards, 8 min).}
+A student wrote the following Gleam helper to replace every \cd{Var(target)} with \cd{Num(val)} inside an \cd{Expr} (using \cd{Operator} and \cd{Expr} from Section~2.3):
+\begin{gleam}
+pub fn subst_buggy(expr: Expr, target: String, val: Int) -> Expr {
+  case expr {
+    Num(_) -> expr
+    Var(target) -> Num(val)
+    BinOp(op, l, r) -> BinOp(op, subst_buggy(l, target, val), subst_buggy(r, target, val))
+    Let(bound, v, body) -> Let(bound, subst_buggy(v, target, val), subst_buggy(body, target, val))
+  }
+}
+\end{gleam}
+Identify the two semantic bugs on \cd{Let("x", Var("x"), BinOp(Add, Var("x"), Var("y")))} with \cd{target = "x", val = 5}, and write the corrected \cd{subst} function.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Gleam interpreter \cd{eval\_env} extension, 8 min).}
+Suppose we add \gleamcd@IfZero(Expr, Expr, Expr)@ to \cd{Expr}: evaluate the condition expression; if its value is \cd{0}, evaluate and return the second expression; otherwise evaluate and return the third expression.
+\textbf{(a)} Write the \cd{case} branch for \cd{IfZero(cond, then\_e, else\_e)} inside \cd{eval\_env}.
+\textbf{(b)} Trace \cd{eval\_env(IfZero(Num(0), Num(7), BinOp(Div, Num(1), Num(0))), dict.new())} and explain why evaluating both branches before branching on \cd{cond} fails.
+\end{prob}
+
+\begin{prob}\textbf{P7 (SQL multi-join, self-join, and \cd{NULL} trap, 8 min).}
+Using the tables \cd{students(sid, name, track, mentor\_sid)}, \cd{assignments(aid, title, category, max\_pts)}, and \cd{submissions(sub\_id, sid, aid, score)}:
+\textbf{(a)} Why does \sqlcd@SELECT name FROM students WHERE sid NOT IN (SELECT mentor_sid FROM students);@ return zero rows when at least one student has \cd{mentor\_sid IS NULL}? Write the corrected query using \cd{NOT EXISTS}.
+\textbf{(b)} Write a query returning \cd{name, graded\_count, total\_score} for every student with at least $2$ non-null \cd{'lab'} submissions, ordered by \cd{total\_score DESC, name ASC}.
+\end{prob}
+
+\begin{prob}\textbf{P8 (Testing and algorithmic fairness, 7 min).}
+A model produces confusion-matrix counts for two groups of size $N_A = N_B = 80$:
+Group~A has $(\mathrm{TP}=24, \mathrm{FP}=8, \mathrm{FN}=16, \mathrm{TN}=32)$, and Group~B has $(\mathrm{TP}=12, \mathrm{FP}=4, \mathrm{FN}=8, \mathrm{TN}=56)$.
+\textbf{(a)} Compute $p$, $\mathrm{PPR}$, $\mathrm{FPR}$, $\mathrm{FNR}$, and $\mathrm{PPV}$ for both groups, plus the disparate impact ratio.
+\textbf{(b)} Verify the Group~B identity
+\[
+  \mathrm{FPR}_B = \frac{p_B}{1 - p_B}\cdot\frac{1 - \mathrm{PPV}_B}{\mathrm{PPV}_B}\cdot(1 - \mathrm{FNR}_B)
+\]
+and state which fairness criteria can and cannot hold simultaneously here.
+\end{prob}
+
+\section{Keyed Hints}
+\label{sec:hints}
+
+\begin{itemize}[leftmargin=2.4em,itemsep=3pt]
+  \ii[\target{H1}\textbf{H1}] \cd{a(3)} and \cd{a(4)} mutate the same enclosing \cd{x} inside \cd{make\_acc}'s frame; \cd{f} looks up \cd{x} when \cd{f(2)} runs.
+  \ii[\target{H2}\textbf{H2}] For \textbf{(a)}, test \cd{t.is\_leaf()} before reassigning \cd{t.branches}. For \textbf{(b)}, consider what \cd{tail.rest} still points to if the final node came from the middle of \cd{a} or \cd{b}.
+  \ii[\target{H3}\textbf{H3}] \cd{FastCounter.step} shadows \cd{Counter.step} when \cd{self.step} is looked up inside \cd{Counter.bump}.
+  \ii[\target{H4}\textbf{H4}] Use a helper \cd{helper(xs, prev: Option(Int), max\_gap)} and guard \cd{can\_take} on \gleamcd@first > p && first - p <= max_gap@.
+  \ii[\target{H5}\textbf{H5}] Look closely at \cd{Var(target)} (pattern variable rebinding) and at whether \cd{bound == target} shadows \cd{target} inside \cd{body}.
+  \ii[\target{H6}\textbf{H6}] Sequence \cd{use c <- result.try(eval\_env(cond, env))} first, then branch with \cd{case c == 0} so only the chosen branch runs.
+  \ii[\target{H7}\textbf{H7}] For \textbf{(a)}, check \cd{mentor\_sid = outer.sid} inside \cd{NOT EXISTS}. For \textbf{(b)}, filter \cd{a.category = 'lab' AND sub.score IS NOT NULL} and group by \cd{st.sid, st.name}.
+  \ii[\target{H8}\textbf{H8}] Both groups share $\mathrm{PPV} = 0.75$ and $\mathrm{FNR} = 0.40$, while $p_A = 0.50 \ne p_B = 0.25$.
+\end{itemize}
+
+\end{document}

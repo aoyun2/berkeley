@@ -1,0 +1,562 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\title{CS 61A --- Fall 2026 Practice Final (Challenge Exam)}
+\subtitle{\textbf{Older Harder Challenge Exam --- Hilfinger, Spring 2016} (Scheme converted to Fall 2026 Gleam)}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Note.} \textbf{Older Harder Challenge Exam --- Hilfinger, Spring 2016.} This exam is substantially denser and trickier than recent DeNero finals and is intended as an extra challenge. Scheme problems have been converted to idiomatic Fall 2026 Gleam and marked \textbf{[Converted from Scheme to Fall 2026 Gleam]}.
+
+\medskip
+\Needspace{22\baselineskip}
+\noindent\textbf{Reference.} Several questions use the definitions below. Note that \cd{Link.empty} is a special \cd{EmptyLink} instance (a subclass of \cd{Link}), and \cd{Tree} uses \cd{children} rather than \cd{branches}.
+\begin{py}
+class Link:
+    def __init__(self, first, rest=None):
+        if rest is None:
+            rest = Link.empty
+        self.first, self.rest = first, rest
+class EmptyLink(Link):
+    def __init__(self): pass
+Link.empty = EmptyLink()
+
+class Tree:
+    def __init__(self, label, children=()):
+        self.label, self.children = label, list(children)
+    def is_leaf(self): return not self.children
+
+class BinTree:
+    empty = ()
+    def __init__(self, label, left=empty, right=empty):
+        self.label, self.left, self.right = label, left, right
+
+class Stream:
+    class empty: pass
+    empty = empty()
+    def __init__(self, first, compute_rest=lambda: Stream.empty):
+        self.first, self._compute_rest = first, compute_rest
+    @property
+    def rest(self):
+        if self._compute_rest is not None:
+            self._rest, self._compute_rest = self._compute_rest(), None
+        return self._rest
+\end{py}
+
+\section*{1. (8 points) Silence of the Lambdas}
+For each expression below, write the output displayed by the interactive Python interpreter. Statements in the table are cumulative (all preceding statements have been executed). Write \cd{Error} if an error occurs, or \cd{<Function>} if an expression yields a function.
+
+\medskip
+\noindent\begin{minipage}[t]{0.45\linewidth}
+\vspace{0pt}
+\begin{py}
+foster = 1
+def f(foster):
+    hopkins = foster + 1
+    def g(glenn):
+        nonlocal foster
+        foster = glenn
+        hopkins = 2 * glenn
+    return (g, lambda: [foster, hopkins])
+\end{py}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.52\linewidth}
+\vspace{0pt}\small
+\begin{tabular}{@{}ll@{}}\toprule
+\textbf{Expression} & \textbf{Interactive Output} \\\midrule
+\pycd@pow(2, 3)@ & \cd{8} \\
+\pycd@print(4, 5) + 1@ & \cd{4 5} / \cd{Error} \\ \coderowsep
+\pycd@levine, demme = f(5)@ & \emph{(statement)} \\
+\pycd@foster@ & \rule{2.8cm}{0.4pt} \\
+\pycd@demme@ & \rule{2.8cm}{0.4pt} \\ \coderowsep
+\pycd@tally = demme()@ & \emph{(statement)} \\
+\pycd@tally[0]@ & \rule{2.8cm}{0.4pt} \\
+\pycd@tally[1]@ & \rule{2.8cm}{0.4pt} \\ \coderowsep
+\pycd@print(levine(9))@ & \rule{2.8cm}{0.4pt} \\
+\pycd@foster@ & \rule{2.8cm}{0.4pt} \\ \coderowsep
+\pycd@tally = demme()@ & \emph{(statement)} \\
+\pycd@tally[0]@ & \rule{2.8cm}{0.4pt} \\
+\pycd@tally[1]@ & \rule{2.8cm}{0.4pt} \\\bottomrule
+\end{tabular}
+\end{minipage}
+
+\section*{2. (8 points) Point(er) of Order}
+\Needspace{18\baselineskip}
+\noindent\textbf{(a) (3 pt)} Fill in the Python statements on the left so that executing them produces the pointer structure on the right (all objects shown are Python \cd{list}s; the labeled box \cd{P:} is a variable).
+
+\medskip
+\noindent\begin{minipage}[c]{0.48\linewidth}
+\begin{py}
+P = _________________________________
+P________________ = _________________
+P________________ = _________________
+P________________ = _________________
+\end{py}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}\centering
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  \node[anchor=east] (plbl) at (0,0) {\InkLabel{P:}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (pvar) at (0.1,0) {};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (p0) at (1.5,0) {};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (p1) at (2.05,0) {};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (p2) at (2.60,0) {};
+
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (a0) at (0.1,-1.55) {\InkLabel{1}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (a1) at (0.65,-1.55) {\InkLabel{2}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (a2) at (1.20,-1.55) {};
+
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (b0) at (2.9,-1.55) {\InkLabel{3}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (b1) at (3.45,-1.55) {\InkLabel{4}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (b2) at (4.00,-1.55) {};
+
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(pvar.east) -- (p0.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(p0.south west) -- (a0.north)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(p1.south) -- (b0.north west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(p2.east) -| (4.7,-0.75) -| (b0.north east)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(a2.north) -- (p0.south east)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(b2.south) -- ++(0,-0.45) -| (a0.south)}
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent\textbf{(b) (1 pt)} Why cannot the structure in part (a) be built from Python tuples, no matter what program is written? Give a brief answer in a few sentences.
+
+\vspace{1.2cm}
+
+\Needspace{10\baselineskip}
+\noindent\textbf{(c) (4 pt)} In the diagram below, the two-slot objects are \cd{Link}s. There are \cd{N} \cd{Link} objects altogether, with each \cd{.first} field pointing to the second \cd{Link} following it (except the last two, whose \cd{.first} fields are \cd{Link.empty}). Fill in the blanks to build this structure for any non-negative \cd{N}.
+
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  \node[anchor=east] at (-0.1,0) {\InkLabel{r:}};
+  \node[figbox, minimum width=0.46cm, minimum height=0.40cm, anchor=west] (rvar) at (0,0) {};
+
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L1f) at (1.1,0) {};
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L1r) at (1.54,0) {};
+
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L2f) at (2.7,0) {};
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L2r) at (3.14,0) {};
+
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L3f) at (4.3,0) {};
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L3r) at (4.74,0) {};
+
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L4f) at (5.9,0) {};
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (L4r) at (6.34,0) {};
+
+  \node[anchor=center] (dots) at (7.45,0) {\InkLabel{\dots}};
+
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (Lnf) at (8.1,0) {\InkLabel{/}};
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (Lnr) at (8.54,0) {};
+
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (Llf) at (9.7,0) {\InkLabel{/}};
+  \node[figbox, minimum width=0.44cm, minimum height=0.40cm, anchor=west] (Llr) at (10.14,0) {\InkLabel{/}};
+
+  % rest pointers
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(rvar.east) -- (L1f.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(L1r.east) -- (L2f.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(L2r.east) -- (L3f.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(L3r.east) -- (L4f.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(Lnr.east) -- (Llf.west)}
+  % skip pointers
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(L1f.north) -- ++(0,0.45) -| (L3f.north)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(L2f.south) -- ++(0,-0.45) -| (L4f.south)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(L3f.north) -- ++(0,0.45) -- (7.45,0.65)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(L4f.south) -- ++(0,-0.45) -- (7.45,-0.65)}
+\end{tikzpicture}
+\end{fig}
+\begin{py}
+r = Link.empty
+p = Link.empty
+while ___________________________:
+    t = Link____________________________________
+    p, r, N = _________, __________, ___________
+\end{py}
+
+\section*{3. (9 points) Environmentally Sound}
+\Needspace{24\baselineskip}
+\noindent\textbf{(a) (6 pt)} Complete the environment diagram below for executing the program until it finishes. Fill in all function values (\cd{func ... [parent=...]}), bindings, and return values for the frames shown (some intermediate frames are omitted from the numbered sequence).
+
+\medskip
+\noindent\begin{minipage}[t]{0.36\linewidth}
+\vspace{0pt}
+\begin{py}
+def g(x):
+    def h():
+        return lambda: x
+    def f(x):
+        return g(h)
+    if x == 1:
+        return f(5)
+    else:
+        return x
+p = g(1)()
+x = p()
+\end{py}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.62\linewidth}
+\vspace{0pt}\centering
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  \node[figpanel, minimum width=4.1cm, minimum height=1.55cm, anchor=north west] at (0,0) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-0.07) {\InkLabel{Global}};
+  \node[anchor=east] at (1.7,-0.45) {\InkLabel{g}};
+  \node[figbox, minimum width=1.4cm, minimum height=0.33cm, anchor=west] (gg) at (1.9,-0.45) {};
+  \node[anchor=east] at (1.7,-0.85) {\InkLabel{\_\_\_\_}};
+  \node[figbox, minimum width=1.4cm, minimum height=0.33cm, anchor=west] at (1.9,-0.85) {};
+  \node[anchor=east] at (1.7,-1.25) {\InkLabel{\_\_\_\_}};
+  \node[figbox, minimum width=1.4cm, minimum height=0.33cm, anchor=west] at (1.9,-1.25) {};
+
+  \node[anchor=west] (fg) at (4.8,-0.45) {\InkLabel{func g(x) [Global]}};
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(gg.east) -- (fg.west)}
+
+  \node[figpanel, minimum width=4.1cm, minimum height=1.80cm, anchor=north west] at (0,-1.70) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-1.77) {\InkLabel{f1: g [parent=\_\_\_\_]}};
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-2.25) -- (3.6,-2.25)}
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-2.60) -- (3.6,-2.60)}
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-2.95) -- (3.6,-2.95)}
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (1.2,-3.12) {\InkLabel{Return value: \_\_\_\_}};
+
+  \node[figpanel, minimum width=4.1cm, minimum height=1.80cm, anchor=north west] at (0,-3.65) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-3.72) {\InkLabel{f3: g [parent=\_\_\_\_]}};
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-4.20) -- (3.6,-4.20)}
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-4.55) -- (3.6,-4.55)}
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-4.90) -- (3.6,-4.90)}
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (1.2,-5.07) {\InkLabel{Return value: \_\_\_\_}};
+
+  \node[figpanel, minimum width=4.1cm, minimum height=0.95cm, anchor=north west] at (0,-5.60) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-5.67) {\InkLabel{f4: h [parent=\_\_\_\_]}};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (1.2,-6.10) {\InkLabel{Return value: \_\_\_\_}};
+
+  \node[anchor=west] at (4.8,-1.55) {\InkLabel{func \_\_\_\_ [parent=\_\_\_\_]}};
+  \node[anchor=west] at (4.8,-2.45) {\InkLabel{func \_\_\_\_ [parent=\_\_\_\_]}};
+  \node[anchor=west] at (4.8,-3.35) {\InkLabel{func \_\_\_\_ [parent=\_\_\_\_]}};
+  \node[anchor=west] at (4.8,-4.25) {\InkLabel{func \_\_\_\_ [parent=\_\_\_\_]}};
+  \node[anchor=west] at (4.8,-5.15) {\InkLabel{$\lambda$ () <line 3> [parent=\_\_\_\_]}};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\Needspace{20\baselineskip}
+\noindent\textbf{(b) (3 pt)} The diagram below shows \emph{part} of an environment diagram (some labels and arrows are omitted). Fill in the blanks in the program on the left to produce a situation consistent with the diagram. Assume every variable or function is assigned/defined once, and \cd{func} values come from \cd{def}.
+
+\medskip
+\noindent\begin{minipage}[t]{0.38\linewidth}
+\vspace{0pt}
+\begin{py}
+def f():
+    ______________________
+    ______________________
+    ______________________
+    ______________________
+    return p()
+q = f()
+x = q()
+\end{py}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.60\linewidth}
+\vspace{0pt}\centering
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  \node[figpanel, minimum width=3.8cm, minimum height=1.50cm, anchor=north west] at (0,0) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-0.07) {\InkLabel{Global}};
+  \node[anchor=east] at (1.5,-0.45) {\InkLabel{f}};
+  \node[figbox, minimum width=1.2cm, minimum height=0.32cm, anchor=west] (gf) at (1.7,-0.45) {};
+  \node[anchor=east] at (1.5,-0.83) {\InkLabel{q}};
+  \node[figbox, minimum width=1.2cm, minimum height=0.32cm, anchor=west] (gq) at (1.7,-0.83) {};
+  \node[anchor=east] at (1.5,-1.21) {\InkLabel{x}};
+  \node[figbox, minimum width=1.2cm, minimum height=0.32cm, anchor=west] (gx) at (1.7,-1.21) {};
+
+  \node[anchor=west] (ff) at (4.9,-0.45) {\InkLabel{func f() [Global]}};
+  \node[anchor=west] (fa) at (4.9,-1.25) {\InkLabel{func \_\_\_\_ [parent=f1]}};
+  \node[anchor=west] (fb) at (4.9,-2.00) {\InkLabel{func \_\_\_\_ [parent=f1]}};
+  \node[anchor=west] (l1) at (4.9,-2.75) {\InkLabel{$\lambda$ () [parent=f2]}};
+  \node[anchor=west] (l2) at (4.9,-3.45) {\InkLabel{$\lambda$ () [parent=f3]}};
+
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(gf.east) -- (ff.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(gq.east) -- ++(0.95,0) |- (l1.west)}
+  \InkStroke[ink arrow, draw=inkgreen, shorten <=3pt, shorten >=3pt]{(gx.east) -- ++(0.75,0) |- (l2.west)}
+
+  \node[figpanel, minimum width=3.8cm, minimum height=1.10cm, anchor=north west] at (0,-1.70) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-1.77) {\InkLabel{f1: \_\_\_\_ [parent=\_\_\_\_]}};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.8,-2.40) {\InkLabel{Return value: \_\_\_\_}};
+
+  \node[figpanel, minimum width=3.8cm, minimum height=0.80cm, anchor=north west] at (0,-2.95) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-3.02) {\InkLabel{f2: \_\_\_\_ [parent=f1]}};
+
+  \node[figpanel, minimum width=3.8cm, minimum height=0.80cm, anchor=north west] at (0,-3.90) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-3.97) {\InkLabel{f3: \_\_\_\_ [parent=f2]}};
+\end{tikzpicture}
+\end{minipage}
+
+\section*{4. (10 points) Tiptoe through the Links}
+Suppose we add \cd{\_\_getitem\_\_} to the \cd{Link} class:
+\begin{py}
+def __getitem__(self, k):
+    if self is Link.empty:
+        raise IndexError
+    elif k == 0:
+        return self.first
+    else:
+        return self.rest[k - 1]
+\end{py}
+Python's \cd{iter} creates an iterator calling \pycd@__getitem__@ with \cd{k = 0, 1, 2, ...} until \cd{IndexError}.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (1 pt) With this \cd{\_\_getitem\_\_}, what is the running time of \pycd@for i in L: print(i)@ when \cd{L} has length $N$?
+  $\bigcirc$ $\Theta(1)$ \quad $\bigcirc$ $\Theta(\log N)$ \quad $\bigcirc$ $\Theta(\sqrt{N})$ \quad $\bigcirc$ $\Theta(N)$ \quad $\bigcirc$ $\Theta(N^2)$ \quad $\bigcirc$ $\Theta(2^N)$
+  \ii (5 pt) Instead of \cd{\_\_getitem\_\_}, implement \cd{ListIter} and \cd{Link.\_\_iter\_\_} so that each \cd{\_\_next\_\_} call runs in $\Theta(1)$ time (note \cd{len} is not defined on \cd{Link}).
+\begin{py}
+class ListIter:
+    def __init__(self, lst):
+        _______________________________________
+    def __next__(self):
+        _______________________________________
+        _______________________________________
+        _______________________________________
+        _______________________________________
+        return ________________________________
+
+class Link:
+    ...
+    def __iter__(self):
+        return ________________________________
+\end{py}
+  \ii (1 pt) For the revised \cd{Link} class in part (b), what is the running time of \pycd@for i in L: print(i)@?
+  $\bigcirc$ $\Theta(1)$ \quad $\bigcirc$ $\Theta(\log N)$ \quad $\bigcirc$ $\Theta(\sqrt{N})$ \quad $\bigcirc$ $\Theta(N)$ \quad $\bigcirc$ $\Theta(N^2)$ \quad $\bigcirc$ $\Theta(2^N)$
+  \ii (3 pt) Re-implement \cd{Link.\_\_iter\_\_} as a generator function without a helper class.
+\begin{py}
+class Link:
+    ...
+    def __iter__(self):
+        _______________________________________
+        while _________________________________:
+            ___________________________________
+            ___________________________________
+\end{py}
+\end{enumerate}
+
+\section*{5. (12 points) Triangular!}
+In a lower-triangular array \cd{tri} (list of lists where row $r$ has length $r + 1$), we select one item from each row so that if item $k$ is selected from row $r$, either item $k$ or item $k + 1$ is selected from row $r + 1$. For example, in \cd{tri1 = [[1], [2, 1], [-2, -1, 1], [3, 3, 1, 1]]}, selecting indices $0 \to 0 \to 1 \to 1$ gives $1 + 2 + (-1) + 3 = 5$, which is maximal.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (5 pt) Fill in the blanks in the recursive \cd{triangle\_sum(tri)}:
+\begin{py}
+def triangle_sum(tri):
+    rows = len(tri)
+    def partial_sum(r, k):
+        """Maximum partial sum from rows r, r+1, ... starting at tri[r][k]."""
+        if ____________________________________:
+            return ____________________________
+        else:
+            return ____________________________________________________
+    return partial_sum(____________________)
+\end{py}
+  \ii (1 pt) In terms of the number of rows $R$, what is the running time of part (a)?
+  $\bigcirc$ $\Theta(R)$ \quad $\bigcirc$ $\Theta(R^2)$ \quad $\bigcirc$ $\Theta(\sqrt{R})$ \quad $\bigcirc$ $\Theta(\log R)$ \quad $\bigcirc$ $\Theta(2^R)$
+  \Needspace{12\baselineskip}
+  \ii (5 pt) Write a faster iterative bottom-up version without modifying the caller's \cd{tri}:
+\begin{py}
+def triangle_sum(tri):
+    tri = [list(row) for row in tri]
+    rows = len(tri)
+    r = rows - 2
+    while ____________________________________:
+        for k in ____________________________________:
+            ______________ += ________________________________________
+        ________________________________________
+    return ________________________________________
+\end{py}
+  \ii (1 pt) In terms of $R$, what is the running time of part (c)?
+  $\bigcirc$ $\Theta(R)$ \quad $\bigcirc$ $\Theta(R^2)$ \quad $\bigcirc$ $\Theta(\sqrt{R})$ \quad $\bigcirc$ $\Theta(\log R)$ \quad $\bigcirc$ $\Theta(2^R)$
+\end{enumerate}
+
+\section*{6. (8 points) Six Degrees of Separation}
+The SQL table \cd{friends(F1, F2)} stores symmetric friendship pairs (both \cd{(A, B)} and \cd{(B, A)} appear). Write a SQL statement creating a two-column table \cd{linked} of all pairs of distinct people separated by \cd{N} or fewer degrees of separation (use the literal identifier \cd{N} in your query so it works for any integer $N \ge 1$). Each pair must appear once, with the alphabetically earlier name first, and no person paired with themselves. Example for \cd{N = 2}:
+
+\medskip
+\noindent\begin{minipage}[t]{0.42\linewidth}\centering\small
+\textbf{\cd{friends}}\\
+\begin{tabular}{ll|ll}\toprule
+\cd{F1} & \cd{F2} & \cd{F1} & \cd{F2} \\\midrule
+\cd{Peter} & \cd{Paul} & \cd{Paul} & \cd{Peter} \\
+\cd{Jack} & \cd{Paul} & \cd{Paul} & \cd{Jack} \\
+\cd{Rose} & \cd{Jack} & \cd{Jack} & \cd{Rose} \\
+\cd{Paul} & \cd{Sam} & \cd{Sam} & \cd{Paul} \\
+\cd{Cindy} & \cd{Rose} & \cd{Rose} & \cd{Cindy} \\\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.52\linewidth}\centering\small
+\textbf{Expected \cd{linked} ($N = 2$)}\\
+\begin{tabular}{ll|ll}\toprule
+\cd{S1} & \cd{S2} & \cd{S1} & \cd{S2} \\\midrule
+\cd{Cindy} & \cd{Rose} & \cd{Jack} & \cd{Sam} \\
+\cd{Cindy} & \cd{Jack} & \cd{Paul} & \cd{Peter} \\
+\cd{Jack} & \cd{Paul} & \cd{Paul} & \cd{Sam} \\
+\cd{Jack} & \cd{Rose} & \cd{Paul} & \cd{Rose} \\
+\cd{Jack} & \cd{Peter} & \cd{Peter} & \cd{Sam} \\\bottomrule
+\end{tabular}
+\end{minipage}
+
+\medskip
+\begin{sql}
+CREATE TABLE linked AS
+  WITH sep(S1, S2, degrees) AS (
+    SELECT _________________________________________________ UNION
+    SELECT _________________________________________________
+      FROM friends, sep
+      WHERE _________________________________________________
+  )
+  SELECT ________________ FROM ___________ WHERE _________________________;
+\end{sql}
+
+\section*{7. (4 points) Tail Recursing the Dog \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}}
+Complete \gleamcd@iota@ so that \gleamcd@iota(n)@ produces \gleamcd@[1, 2, ..., n]@ (or \gleamcd@[]@ if \cd{n <= 0}). The helper \gleamcd@add_iota@ must be tail-recursive.
+\begin{gleam}
+// iota(5) == [1, 2, 3, 4, 5],  iota(0) == [],  iota(-5) == []
+pub fn iota(n: Int) -> List(Int) {
+  add_iota([], _______)
+}
+
+fn add_iota(lst: List(Int), m: Int) -> List(Int) {
+  case m < 1 {
+    True -> _______
+    False -> add_iota(_______, _______)
+  }
+}
+\end{gleam}
+
+\section*{8. (1 point) Sum of Human Knowledge}
+What may be recognized by: a meager and hollow, but crisp, taste; a habit of getting up late; a slowness in taking a jest; a fondness for bathing machines; and ambition? \qquad \rule{4.0cm}{0.4pt}
+
+\section*{9. (8 points) In the Trees}
+\Needspace{22\baselineskip}
+\noindent Designate the column containing the root of a \cd{BinTree} as column $0$. For any node in column $k$, its left child lies in column $k - 1$ and its right child lies in column $k + 1$. Write \cd{print\_column(tree, col)} to print all labels in column \cd{col} (in any order, one per line), handling \cd{BinTree.empty} cleanly.
+
+\medskip
+\noindent\begin{minipage}[c]{0.60\linewidth}
+\begin{py}
+def print_column(tree, col):
+    """Print labels in column col of BinTree tree.
+    >>> e = BinTree.empty
+    >>> tree = BinTree(6,
+    ...     BinTree(3,
+    ...         BinTree(5, BinTree(9), BinTree(2, e, BinTree(7))),
+    ...         BinTree(1)),
+    ...     BinTree(4, e, BinTree(0, BinTree(8))))
+    >>> print_column(tree, -1)
+    3
+    2
+    >>> print_column(tree, 2)
+    0
+    """
+\end{py}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.37\linewidth}\centering
+\begin{tikzpicture}[scale=0.68, font=\scriptsize,
+  inktreenode/.style={circle, draw=inkblue, fill=white, ink v3 stroke, inner sep=1.4pt}]
+  \foreach \x/\lbl in {-3/-3,-2/-2,-1/-1,0/0,1/1,2/2} {
+    \draw[ink guide, draw=inkslate] (\x,-4.5) -- (\x,0.45);
+    \node at (\x,0.75) {\InkLabel{\lbl}};
+  }
+  \node[inktreenode] (n6) at (0,0) {\InkLabel{6}};
+  \node[inktreenode] (n3) at (-1,-1.0) {\InkLabel{3}};
+  \node[inktreenode] (n4) at (1,-1.0) {\InkLabel{4}};
+  \node[inktreenode] (n5) at (-2,-2.0) {\InkLabel{5}};
+  \node[inktreenode] (n1) at (0,-2.0) {\InkLabel{1}};
+  \node[inktreenode] (n0) at (2,-2.0) {\InkLabel{0}};
+  \node[inktreenode] (n9) at (-3,-3.0) {\InkLabel{9}};
+  \node[inktreenode] (n2) at (-1,-3.0) {\InkLabel{2}};
+  \node[inktreenode] (n8) at (1,-3.0) {\InkLabel{8}};
+  \node[inktreenode] (n7) at (0,-4.0) {\InkLabel{7}};
+
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n6) -- (n3)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n6) -- (n4)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n3) -- (n5)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n3) -- (n1)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n4) -- (n0)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n5) -- (n9)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n5) -- (n2)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n0) -- (n8)}
+  \InkStroke[draw=inkblue, shorten <=3pt, shorten >=3pt]{(n2) -- (n7)}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{py}
+    # Fill in print_column body:
+    ___________________________________________________________
+    ___________________________________________________________
+    ___________________________________________________________
+    ___________________________________________________________
+    ___________________________________________________________
+    ___________________________________________________________
+\end{py}
+
+\section*{10. (10 points) Treebeard's Revenge}
+\Needspace{14\baselineskip}
+\noindent\textbf{(a) (5 pt)} Implement \cd{tree\_search(tr, pred)} to return a \cd{Link} of all labels in \cd{Tree tr} satisfying \cd{pred} (in any order).
+\begin{py}
+def tree_search(tr, pred):
+    """Return a Link of labels in Tree tr that satisfy pred.
+    >>> t = Tree(4, [Tree(5, [Tree(6, [Tree(5)])]), Tree(1, [])])
+    >>> tree_search(t, lambda x: x % 2 == 1)
+    Link(5, Link(5, Link(1)))
+    """
+    L = _______________________________________________________
+    def subtree_search(subtr):
+        _______________________________________________________
+        if ____________________________________________________:
+            L = _______________________________________________
+        for ___________________________________________________:
+            ___________________________________________________
+    ___________________________________________________________
+    return L   # returns the linked list of matches
+\end{py}
+Note: the returned \cd{Link} may list matching labels in any order.
+
+\medskip
+\Needspace{12\baselineskip}
+\noindent\textbf{(b) (5 pt)} An \cd{Organizer} partitions the labels of a \cd{Tree} into a list of disjoint \cd{Link}s, one per predicate in \cd{categories}. Each distinct label value may appear at most once in the entire returned structure (in the first category it satisfies).
+\begin{py}
+class Organizer:
+    def __init__(self, categories):
+        self._categories = categories
+    def categorize(self, tr):
+        """
+        >>> tr = Tree(6, [Tree(3, [Tree(5, [Tree(9), Tree(2, [Tree(9)])]), Tree(1)]),
+        ...               Tree(4, [Tree(0, [Tree(4)])])])
+        >>> Organizer([lambda x: x > 4, lambda x: x % 2 == 0]).categorize(tr)
+        [Link(6, Link(5, Link(9))), Link(4, Link(0, Link(2)))]
+        """
+        result = []
+        labels_seen = _________________________________________
+        def take_it(x):
+            if ________________________________________________:
+                _______________________________________________
+                return True
+            return False
+        for pred in ___________________________________________:
+            result.append(tree_search(tr, take_it))
+        return result
+\end{py}
+
+\section*{11. (4 points) Exstream!}
+Using the \cd{Stream} class from the Reference section, complete \cd{e2x(x)} to produce the infinite stream of partial sums of $e^x = \sum_{k \ge 0} \frac{x^k}{k!}$: $1,\ 1 + x,\ 1 + x + \frac{x^2}{2!},\ \dots$. Do not introduce any additional \cd{lambda} or \cd{def} statements beyond those already shown.
+\begin{py}
+def const_stream(x):
+    r = Stream(x, lambda: r)
+    return r
+def add_streams(s0, s1):
+    return Stream(s0.first + s1.first, lambda: add_streams(s0.rest, s1.rest))
+def mul_streams(s0, s1):
+    return Stream(s0.first * s1.first, lambda: mul_streams(s0.rest, s1.rest))
+def div_streams(s0, s1):
+    return Stream(s0.first / s1.first, lambda: div_streams(s0.rest, s1.rest))
+
+positives = Stream(1, lambda: add_streams(positives, const_stream(1)))
+
+def e2x(x):
+    powers_of_x = Stream(x, lambda: __________________________________________)
+    factorials  = Stream(1, lambda: __________________________________________)
+    r           = Stream(1, lambda: __________________________________________)
+    return r
+\end{py}
+
+\end{document}

@@ -1,0 +1,217 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+
+\newcommand{\mc}{\mbox{$\bigcirc$}\ }
+\newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
+\newcommand{\cb}{\mbox{$\square$}\ }
+\newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{12\baselineskip}\section*{#1}}
+
+\title{CS 61A --- Fall 2026 Practice Final 1 (Solutions)}
+\subtitle{Adapted from John DeNero's Fall 2025 Final (Scheme converted to Fall 2026 Gleam)}
+\author{}\date{}\ihead{}
+
+\begin{document}
+\maketitle
+
+\examsec{1. What Would Python Display?}
+\begin{prob}\textbf{1(a).} \textbf{Answer:} \pycd@300@.
+\begin{steps}
+  \ii In \pycd@times(2, 3, 10)@, \cd{x} is initially \pycd@2@, and \pycd@f = lambda y: x * y@ captures the frame of \cd{times} (it looks up \cd{x} when called, not when defined).
+  \ii \cd{x} is rebound to \pycd@3@. Calling \pycd@(lambda q: lambda r: q * r)(x)@ creates a frame with \cd{q = 3}, so \cd{g} is \pycd@lambda r: 3 * r@.
+  \ii \cd{x} is rebound to \pycd@10@. Calling \cd{g(10)} returns \pycd@30@. Then \cd{f(30)} looks up \cd{x} in the frame of \cd{times}, finding \cd{10}, and returns \pycd@10 * 30 = 300@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{1(b).} \textbf{Answer:}
+\begin{plain}
+-2
+4
+2
+\end{plain}
+\begin{steps}
+  \ii \cd{map} evaluates lazily as \cd{delay} pulls elements one at a time.
+  \ii First iteration: \pycd@print(-2)@ displays \cd{-2} and returns \pycd@None@; \cd{last} remains falsy (\pycd@None@).
+  \ii Second iteration: \pycd@abs(-2)@ returns \pycd@2@; \cd{last} becomes \cd{2} (truthy).
+  \ii Third iteration: \pycd@square(-2)@ returns \pycd@4@; since \cd{last} is truthy, \cd{delay} prints \cd{4} and returns \cd{last} (\cd{2}). The outer \pycd@print@ displays \cd{2}. The final \pycd@print@ in \cd{w} is never called.
+\end{steps}
+\end{prob}
+
+\examsec{2. Do You Copy?}
+\textbf{Answers:} (a) \mcsel \pycd@[5, [6, 7]]@; \quad (b) \mcsel \pycd@[6, 7]@; \quad (c) \mcsel quadratic.
+
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize, node distance=9mm]
+  \node[figbox, anchor=north west, align=left] (g) at (0,0) {\textbf{Global}\\
+    inner $\rightarrow$ L1\\
+    first $\rightarrow$ L2\\
+    second $\rightarrow$ L3};
+  \node[figbox, right=14mm of g.north east, anchor=north west, align=left] (innerbox) {\textbf{L1 (inner)}\\ {[7, L3, 7]}};
+  \node[figbox, below=4mm of innerbox.south west, anchor=north west, align=left] (firstbox) {\textbf{L2 (first)}\\ {[5, L3]}};
+  \node[figbox, right=12mm of firstbox.east, anchor=west, align=left] (shared) {\textbf{L3 (shared)}\\ {[6, 7]}};
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east |- innerbox.west) -- (innerbox.west)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east |- firstbox.west) -- (firstbox.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(firstbox.east) -- (shared.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(innerbox.south east) -- (shared.north)}
+\end{tikzpicture}
+\figcap{Shallow-copy aliasing in \cd{copy(inner)}: \cd{first} (\cd{L2}) holds its own outer list \cd{[5, L3]} while sharing \cd{L3 = [6, 7]} with \cd{second}. Rebinding \cd{inner[1] = 8} replaces only \cd{inner}'s slot 1 in \cd{L1}, leaving \cd{first} and \cd{second} referencing \cd{[6, 7]}.}
+\end{fig}
+
+\begin{steps}
+  \ii \pycd@copy(inner)@ slices \cd{inner[:1] + inner[1:]}, creating a new outer list \cd{[5, L3]} sharing \cd{L3 = [6]}.
+  \ii \cd{second = inner[1]} binds \cd{second} to \cd{L3}.
+  \ii \cd{inner[0] = 7} and \cd{inner.append(7)} mutate only \cd{inner}, not \cd{first}.
+  \ii \cd{inner[1].append(7)} mutates the shared inner list \cd{L3} to \cd{[6, 7]}, updating both \cd{first[1]} and \cd{second}.
+  \ii \cd{inner[1] = 8} rebinds slot 1 of \cd{inner} to \cd{8}, leaving \cd{first} as \cd{[5, [6, 7]]} and \cd{second} as \cd{[6, 7]}.
+  \ii For (c), each iteration $i\in\{0,\dots,n-1\}$ slices and sums $i$ elements, taking $\Theta(i)$ work; summing over $i$ gives $\sum_{i=0}^{n-1} i = \Theta(n^2)$ (quadratic).
+\end{steps}
+
+\examsec{3. Math Placement Exam}
+\begin{prob}\textbf{3(a) \cd{is\_equation}.}
+\begin{steps}
+  \ii \textbf{i (a):} \mcsel \pycd@isinstance(x, int) or x == '?'@. A valid number token is either an \pycd@int@ or the placeholder \pycd@'?'@.
+  \ii \textbf{ii (b):} \pycd@not number and x in@. When expecting an operator (\cd{not number}), \cd{x} must be in \pycd@['+', '-', '=']@.
+  \ii \textbf{iii (c):} \pycd@not number and equals == 1@. After alternating numbers and operators, ending on a number leaves \cd{number} equal to \pycd@False@ (\cd{not number}), and there must be exactly one \pycd@'='@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{3(b) \cd{tally}.}
+\begin{steps}
+  \ii \textbf{i (d):} \mcsel \pycd@number@. Alternates handling number tokens vs.\ operator tokens.
+  \ii \textbf{ii (e):} \pycd@x = next(ans)@. Pulls the next answer from the \cd{ans} iterator to replace \pycd@'?'@.
+  \ii \textbf{iii (f):} \mcsel \pycd@return total@. Stopping at \pycd@'='@ returns the left-hand side sum so the second call to \pycd@tally@ evaluates the right-hand side from the same \cd{eq} iterator.
+  \ii \textbf{iv (g):} \pycd@{'+': 1, '-': -1}@. Maps each arithmetic operator to the sign of the next term.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{3(c) \cd{feasible}.}
+\begin{steps}
+  \ii \textbf{i (h):} \pycd@evaluate(eq, [])@. When no \pycd@'?'@ remains, evaluate directly with an empty answer list.
+  \ii \textbf{ii (i):} \mcsel \pycd@eq[i] == '?'@. Finds the smallest index holding \pycd@'?'@.
+  \ii \textbf{iii (j):} \pycd@feasible(eq[:n] + [x] + eq[n+1:], allowed)@. Builds a new list with index \cd{n} replaced by \cd{x} and recurses on the remaining placeholders.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{3(d) \cd{solve}.}
+\begin{steps}
+  \ii \textbf{i (k):} \mcsel \pycd@candidates(n-1)@.
+  \ii \textbf{ii (l):} \mcsel \pycd@[first] + rest@. Prepends \cd{first} to each recursive candidate list of length $n-1$.
+  \ii \textbf{iii (m):} \mcsel \pycd@filter@.
+  \ii \textbf{iv (n):} \pycd@lambda a: evaluate(equation, a)@. Filters the lazy stream of candidate lists, keeping only those that satisfy \cd{equation}.
+\end{steps}
+\end{prob}
+
+\examsec{4. Trim the Tree}
+\begin{prob}\textbf{4(a) \cd{sums}.}
+\begin{steps}
+  \ii \textbf{i (a):} \mcsel \pycd@insert(b)@. Populates \cd{result} for every descendant branch in post-order before computing \cd{result[t]}.
+  \ii \textbf{ii (b):} \pycd@t.label + sum([result[b] for b in t.branches])@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{4(b) \cd{one\_cut}.}
+\begin{steps}
+  \ii \textbf{i (c):} \pycd@abs(n - (total - d[node]))@. Removing \cd{node} leaves label sum \cd{total - d[node]}; minimizing its distance to \cd{n} selects the best non-root subtree to cut.
+  \ii \textbf{ii (d):} \mcsel \pycd@return Tree(t.label, [cut(b) for b in t.branches if b is not target])@. Constructs a fresh \pycd@Tree@ without mutating \cd{t}, skipping \cd{target} by object identity (\cd{is not target}).
+  \ii \textbf{iii (e):} \mcsel \pycd@return cut(t)@.
+\end{steps}
+\end{prob}
+
+\examsec{5. Downloads}
+\begin{prob}\textbf{5(a)--(b).}
+\textbf{Answers (a):}
+\begin{itemize}
+  \ii \cbsel The function \pycd@download@ will be called exactly 4 times.
+  \ii \cbsel The function \pycd@download@ will be called on each file exactly once.
+\end{itemize}
+\textbf{Answer (b):} \textbf{2 seconds.}
+\begin{steps}
+  \ii In \pycd@download_files@, reading \cd{self.filenames[self.current\_index]} and incrementing \cd{self.current\_index += 1} occur synchronously \emph{before} \pycd@await download(filename)@, so the two coroutines never interleave between the bounds check and index increment.
+  \ii Thus each of the 4 files is claimed and downloaded once, with two coroutines running concurrently: 4 one-second downloads across 2 concurrent workers take 2 seconds.
+\end{steps}
+\end{prob}
+
+\examsec{6. Python vs.\ Gleam}
+\begin{prob}\textbf{6(a) Python \cd{match}.}
+\begin{steps}
+  \ii \textbf{i (a):} \mcsel \pycd@for x in range(k)@. Advances pointer \cd{t} by \cd{k} steps ahead of \cd{s}.
+  \ii \textbf{ii (b):} \pycd@t = t.rest@.
+  \ii \textbf{iii (c):} \pycd@s.first == t.first@.
+  \ii \textbf{iv (d):} \pycd@s, t = s.rest, t.rest@. Advances both pointers in lockstep until \cd{t} reaches \pycd@Link.empty@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{6(b) Gleam \cd{zip\_map} [Converted from Scheme to Fall 2026 Gleam].}
+\begin{steps}
+  \ii \textbf{i (e):} \mcsel \gleamcd@[], _ | _, []@. Multi-subject \cd{case s, t} stops as soon as either list is empty.
+  \ii \textbf{ii (f):} \mcsel \gleamcd@f(first_s, first_t)@. Applies two-argument function \cd{f} to the head elements.
+  \ii \textbf{iii (g):} \gleamcd@zip_map(f, rest_s, rest_t)@. Recurses on the two tails.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{6(c) Gleam \cd{match\_list} [Converted from Scheme to Fall 2026 Gleam].}
+\begin{steps}
+  \ii \textbf{i (h):} \mcsel \gleamcd@zip_map@.
+  \ii \textbf{ii (i):} \gleamcd@case a == b { True -> 1  False -> 0 }@. Emits \cd{1} for each equal pair at distance \cd{k} and \cd{0} otherwise.
+  \ii \textbf{iii (j):} \mcsel \gleamcd@advance(s, k)@. Aligns \cd{s} against \cd{s} shifted left by \cd{k} positions.
+  \ii \textbf{iv (k):} \mcsel \gleamcd@int.sum@. Sums the indicator list via the pipe operator \gleamcd@|>@.
+\end{steps}
+\end{prob}
+
+\examsec{7. Students}
+\begin{prob}\textbf{7(a)--(g).}
+\begin{steps}
+  \ii \textbf{(a):} \mcsel \pycd@None@.
+  \ii \textbf{(b):} \pycd@DiscGroup.groups@. Loops over all existing \pycd@DiscGroup@ instances.
+  \ii \textbf{(c):} \mcsel \pycd@group@.
+  \ii \textbf{(d):} \mcsel \pycd@DiscGroup(keyword)@. Creates a new group when no matching group has fewer than 6 students.
+  \ii \textbf{(e):} \pycd@self.group.students.append(self)@. Registers the student in their assigned group's roster.
+  \ii \textbf{(f):} \pycd@len(DiscGroup.groups)@ (or \pycd@len(self.groups)@). Assigns sequential IDs starting at \cd{0} before appending \cd{self}.
+  \ii \textbf{(g):} \pycd@DiscGroup.groups.append(self)@ (or \pycd@self.groups.append(self)@).
+\end{steps}
+\end{prob}
+
+\examsec{8. Students in SQL}
+\begin{prob}\textbf{8(a)--(b).}
+\begin{steps}
+  \ii \textbf{8(a) i (a):} \mcsel \sqlcd@COUNT(*)@.
+  \ii \textbf{8(a) ii (b):} \mcsel \sqlcd@GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1;@. Groups rows by \cd{keyword}, sorts groups from largest count to smallest, and keeps the top row.
+  \ii \textbf{8(b) i (c):} \sqlcd@ON discussion_id = id GROUP BY id HAVING COUNT(*) > 20@. Joins each student with their discussion on \cd{discussion\_id = id}, groups by discussion \cd{id}, and retains discussions with strictly more than 20 students.
+\end{steps}
+\end{prob}
+
+\examsec{9. Final Boss (A+ Questions)}
+\begin{prob}\textbf{9(a) Gleam \cd{preorder} [Converted from Scheme to Fall 2026 Gleam].}
+\textbf{Answer:}
+\begin{gleam}
+Add({
+  use h, s <- process(tokens)
+  case s {
+    [Minus, Num(n), ..rest] -> [Neg(Lit(n)), ..h(rest)]
+    _ -> []
+  }
+})
+\end{gleam}
+(Equivalently without \gleamcd@use@, pass \gleamcd@fn(h, s) { case s { [Minus, Num(n), ..rest] -> [Neg(Lit(n)), ..h(rest)]  _ -> [] } }@ directly as the second argument to \gleamcd@process@.)
+\begin{steps}
+  \ii \gleamcd@process@ skips \gleamcd@Plus@, emits \gleamcd@Lit(n)@ for positive terms, and delegates any \gleamcd@Minus@ token to callback \cd{f(h, s)}, where \cd{h} resumes \gleamcd@process@ on a remainder list.
+  \ii When \cd{s} starts with \gleamcd@[Minus, Num(n), ..rest]@, the callback emits \gleamcd@Neg(Lit(n))@ and calls \cd{h(rest)} to skip both the \gleamcd@Minus@ and the consumed \gleamcd@Num(n)@.
+  \ii Wrapping the resulting \gleamcd@List(Expr)@ in \gleamcd@Add(...)@ gives a prefix AST whose sum equals the original infix expression.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{9(b) Python \cd{two\_cut}.}
+\textbf{Answer:}
+\begin{py}
+min([one_cut(one_cut(t, k), n) for k in range(g(t))], key=lambda t: abs(n - g(t)))
+\end{py}
+\begin{steps}
+  \ii Let $S_1$ be the sum of the tree after the optimal first cut (which is a non-negative integer strictly less than \pycd@g(t)@, because every node label is positive).
+  \ii Calling \pycd@one_cut(t, k)@ for every \cd{k} in \pycd@range(g(t))@ produces every possible first-cut tree achievable as a closest-sum target \cd{k}, including the optimal intermediate tree.
+  \ii Applying \pycd@one_cut(..., n)@ to each such intermediate tree finds the best second cut toward \cd{n}, and \pycd@min(..., key=lambda t: abs(n - g(t)))@ selects the tree whose sum is closest to \cd{n}.
+\end{steps}
+\end{prob}
+
+\end{document}

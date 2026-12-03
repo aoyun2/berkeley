@@ -4,8 +4,9 @@
 - **Course:** COMPSCI 61A — Structure and Interpretation of Computer Programs
 - **Text / Reference:** *Composing Programs* (3rd ed.); original instructional packets and original coding exercises only (official homework, lab, and project questions are excluded per `handout-standard.md` Section 5b).
 - **Runtimes & Permitted Libraries:**
-  - Python packets (Weeks 1--4, 14--15): Python 3 standard library only (`io`, `contextlib`, `math` in test suites; browser Pyodide `v0.26.4` CDN for Weeks 14--15).
-  - SQL packet (Week 13): SQLite 3 (offline Python `sqlite3`; browser `sql.js 1.12.0` CDN).
+  - Python packets (Weeks 1--4, 14--15, Final Review): Python 3 standard library only (`io`, `contextlib`, `math` in test suites; browser Pyodide `v0.26.4` CDN).
+  - SQL packet (Week 13, Final Review): SQLite 3 (offline Python `sqlite3`; browser `sql.js 1.12.0` CDN).
+  - Gleam packets (Fall 2026 Finals 1--6 & Final Review hands-on exercises): Gleam compiler (`gleam test --target javascript` with Node.js and `gleam_stdlib`), following Fall 2026 `gleam_subset.html` and `gleam_stdlib.html`.
 - **Topic Sequence in Repo:**
   - Week 1 (`2026-08-24-functions`): expressions, names, functions, `return` vs `print`
   - Week 2 (`2026-08-31-control-higher-order`): boolean control, `while` digit loops, higher-order closures
@@ -17,7 +18,6 @@
   - Weeks 5--12: not authored in this checkout (`index.html` lists them as `not yet posted`).
 
 ## Publication Settings
-`publish_solutions: false`
+`publish_solutions: true` (authorized by Aaron on 2026-12-03 for CS 61A finals prep, Gleam-converted past finals, Final Review packet, and hands-on implementation exercises on the course site).
 
-- **Default rule:** Do not expose new solution files or add solution links automatically.
-- **Observed existing state:** `semesters/2026-fall/cs61a/index.html` links Weeks 13, 14, and 15 (`handout.pdf`, `solutions.pdf`, `exercises.html`, `exercises.zip` for original non-homework practice only per explicit task scope); `index.html` marks Weeks 1--12 as `not yet posted`. Weeks 1--4 `solutions.pdf` and `exercises.zip` exist on disk for local review only.
+- **Policy rule:** Only original instructional packets, non-homework exercises, and public CS 61A past-exam study conversions/solutions are published; official Fall 2026 homework/project questions remain excluded per `handout-standard.md` Section 5b.

@@ -1,0 +1,635 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\title{CS 61A --- Fall 2026 Practice Final}
+\subtitle{Fall 2023 Adaptation (John DeNero) --- Scheme converted to Fall 2026 Gleam}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Instructions.} Complete all questions without an interpreter. Multiple-choice items with $\bigcirc$ require exactly one selection; items with $\square$ allow multiple selections. Questions marked \textbf{[Converted from Scheme to Fall 2026 Gleam]} replace Scheme lists, streams, macros, and evaluators with Fall 2026 Gleam algebraic data types, pattern matching, thunked streams, and AST evaluators.
+
+\medskip
+\Needspace{18\baselineskip}
+\noindent\textbf{Reference: Python \cd{Link} and \cd{Tree} Classes.}
+\begin{py}
+class Link:
+    empty = ()
+    def __init__(self, first, rest=empty):
+        assert rest is Link.empty or isinstance(rest, Link)
+        self.first = first
+        self.rest = rest
+
+class Tree:
+    def __init__(self, label, branches=[]):
+        for b in branches:
+            assert isinstance(b, Tree)
+        self.label = label
+        self.branches = list(branches)
+    def is_leaf(self):
+        return not self.branches
+\end{py}
+
+\section*{1. (5.0 points) Copying Copies}
+Draw the environment diagram that results from running all of the code below until it is fully executed, an error occurs, or you run out of frames, then answer the questions that follow.
+
+\medskip
+\Needspace{24\baselineskip}
+\noindent\begin{minipage}[t]{0.36\linewidth}
+\vspace{0pt}
+\begin{py}
+def chain(g):
+    g(True, g)
+
+def add_copy(p, then):
+    copy = result
+    if p:
+        copy.append(1)
+        result.append(list(copy))
+        return then(not p, add_copy)
+    else:
+        copy.append(2)
+
+result = [5]
+chain(add_copy)
+print(result)
+\end{py}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.61\linewidth}
+\vspace{0pt}\centering
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  % Global frame
+  \node[figpanel, minimum width=4.3cm, minimum height=1.75cm, anchor=north west] (glob) at (0,0) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-0.08) {\InkLabel{Global}};
+  \node[anchor=east] (g_ch_l) at (1.9,-0.45) {\InkLabel{chain}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.38cm, anchor=west] (g_ch_v) at (2.1,-0.45) {};
+  \node[anchor=east] (g_ac_l) at (1.9,-0.92) {\InkLabel{add\_copy}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.38cm, anchor=west] (g_ac_v) at (2.1,-0.92) {};
+  \node[anchor=east] (g_res_l) at (1.9,-1.40) {\InkLabel{result}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.38cm, anchor=west] (g_res_v) at (2.1,-1.40) {\InkLabel{(a)}};
+
+  \node[anchor=west] (fchain) at (5.0,-0.45) {\InkLabel{func chain(g) [Global]}};
+  \node[anchor=west] (fac) at (5.0,-0.92) {\InkLabel{func add\_copy(p, then) [Global]}};
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g_ch_v.east) -- (fchain.west)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g_ac_v.east) -- (fac.west)}
+
+  % f1
+  \node[figpanel, minimum width=4.3cm, minimum height=1.25cm, anchor=north west] (f1) at (0,-1.95) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-2.03) {\InkLabel{f1: chain [parent=Global]}};
+  \node[anchor=east] at (1.9,-2.48) {\InkLabel{g}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.36cm, anchor=west] at (2.1,-2.48) {};
+  \node[anchor=east, font=\rmfamily\scriptsize] at (1.9,-2.90) {\InkLabel{Return value}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.36cm, anchor=west] at (2.1,-2.90) {\InkLabel{None}};
+
+  % f2
+  \node[figpanel, minimum width=4.3cm, minimum height=2.15cm, anchor=north west] (f2) at (0,-3.40) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-3.48) {\InkLabel{f2: add\_copy [parent=Global]}};
+  \node[anchor=east] at (1.9,-3.92) {\InkLabel{p}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.36cm, anchor=west] at (2.1,-3.92) {\InkLabel{True}};
+  \node[anchor=east] at (1.9,-4.34) {\InkLabel{then}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.36cm, anchor=west] at (2.1,-4.34) {};
+  \node[anchor=east] at (1.9,-4.76) {\InkLabel{copy}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.36cm, anchor=west] at (2.1,-4.76) {\InkLabel{(b)}};
+  \node[anchor=east, font=\rmfamily\scriptsize] at (1.9,-5.20) {\InkLabel{Return value}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.36cm, anchor=west] at (2.1,-5.20) {\InkLabel{None}};
+
+  % f3
+  \node[figpanel, minimum width=4.3cm, minimum height=1.55cm, anchor=north west] (f3) at (0,-5.75) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-5.83) {\InkLabel{f3: \_\_\_\_ [parent=\_\_\_\_]}};
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-6.35) -- (3.8,-6.35)}
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-6.72) -- (3.8,-6.72)}
+  \InkStroke[ink guide, draw=inkslate]{(0.4,-7.09) -- (3.8,-7.09)}
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (1.0 pt) Which is true about the blanks labeled \cd{(a)} and \cd{(b)}?
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\bigcirc$ They contain arrows to the same list.
+    \ii $\bigcirc$ They contain arrows to different lists with the same contents.
+    \ii $\bigcirc$ They contain arrows to different lists with different contents.
+  \end{itemize}
+  \ii (1.0 pt) What error occurs during execution, if any?
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\bigcirc$ \cd{NameError} because a name is referenced before assignment
+    \ii $\bigcirc$ \cd{TypeError} because a function was called with the wrong number of arguments
+    \ii $\bigcirc$ \cd{TypeError} because a built-in function is called on the wrong argument type(s)
+    \ii $\bigcirc$ \cd{RecursionError} because of too many recursive calls
+    \ii $\bigcirc$ No error occurs
+  \end{itemize}
+  \Needspace{4\baselineskip}
+  \ii (3.0 pt) What would be displayed by evaluating \pycd@print(result)@ in the global frame? \quad \rule{3.6cm}{0.4pt}
+\end{enumerate}
+
+\section*{2. (6.0 points) Path Math}
+Implement \cd{bounds}, which takes a \cd{Tree} instance \cd{t} and numbers \cd{low} and \cd{high}, and returns the number of root-to-leaf paths in \cd{t} whose label sum is at least \cd{low} and at most \cd{high}.
+\begin{py}
+def bounds(t, low, high):
+    """Return the number of root-to-leaf paths in t whose sum is between low and high (inclusive).
+    >>> t = Tree(3, [Tree(4), Tree(5, [Tree(1), Tree(2)]), Tree(7)])
+    >>> bounds(t, 7, 10)   # 3+4=7, 3+5+1=9, 3+5+2=10, 3+7=10
+    4
+    >>> bounds(t, 9, 10)
+    3
+    >>> bounds(t, 9, 9)
+    1
+    """
+    count = 0
+    if _______:                                 # (a)
+        count = 1
+    return count + _______([_______ for b in t.branches])
+    #                (b)      (c)
+\end{py}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (2.0 pt) Fill in blank (a):
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\bigcirc$ \pycd@low <= t and t <= high@ \qquad\qquad\qquad $\bigcirc$ \pycd@low <= t.label and t.label <= high@
+    \ii $\bigcirc$ \pycd@t and low <= t and t <= high@ \qquad\qquad $\bigcirc$ \pycd@t and low <= t.label and t.label <= high@
+    \ii $\bigcirc$ \pycd@t.branches and low <= t and t <= high@ \quad $\bigcirc$ \pycd@t.branches and low <= t.label and t.label <= high@
+    \ii $\bigcirc$ \pycd@t.is_leaf() and low <= t and t <= high@ \quad $\bigcirc$ \pycd@t.is_leaf() and low <= t.label and t.label <= high@
+  \end{itemize}
+  \ii (1.0 pt) Fill in blank (b): $\bigcirc$ \pycd@bounds@ \quad $\bigcirc$ \pycd@max@ \quad $\bigcirc$ \pycd@sum@ \quad $\bigcirc$ \pycd@lambda t:@
+  \ii (3.0 pt) Fill in blank (c): \qquad \rule{7.5cm}{0.4pt}
+\end{enumerate}
+
+\section*{3. (10.0 points) Talk Like a Pirate Day}
+Pirate expressions reverse their words and substitute certain words (such as \cd{'aye'} for \cd{'yes'}) according to a pirate dialect.
+\begin{itemize}[leftmargin=1.8em]
+  \ii An \cd{Expression} instance is constructed from a non-empty list of strings and has a dictionary attribute \cd{dialect} and a \cd{Word} attribute \cd{first} representing the first word of the reversed sequence.
+  \ii A \cd{Word} instance is constructed from a string \cd{w}, an \cd{Expression} instance \cd{exp}, and a \cd{Word} instance \cd{then} representing the next word in the reversed sequence (or \cd{None} if none).
+  \ii A \cd{Word}'s \cd{say} method returns \cd{w} or its substitute if \cd{w} is a key in \cd{exp.dialect}. Converting a \cd{Word} or \cd{Expression} to a string formats all words from that point onward in pirate dialect separated by spaces. (Recall \pycd@d.get(key, default)@ returns \pycd@d[key]@ if present, else \pycd@default@.)
+\end{itemize}
+\begin{py}
+class Expression:
+    """A pirate expression is reversed and substitutes some words using a dialect.
+    >>> str(Expression(['I', 'said', 'hi']))
+    'ahoy says I'
+    >>> e = Expression(['there', 'you', 'are'])
+    >>> print(e)
+    arrrr you there
+    >>> e.dialect['you'] = 'ye'
+    >>> print(e)
+    arrrr ye there
+    """
+    def __init__(self, original):
+        assert len(original) > 0
+        self.dialect = {'yes': 'aye', 'hi': 'ahoy', 'said': 'says', 'are': 'arrrr'}
+        previous = None
+        for w in original:
+            current = _______          # (a)
+            _______                    # (b)
+        self.first = _______           # (c)
+    def __str__(self):
+        return _______                 # (d)
+
+class Word:
+    def __init__(self, w, exp, then):
+        self.w = w
+        self.exp = exp
+        self.then = then
+    def say(self):
+        return _______                 # (e)
+    def __str__(self):
+        first = _______                # (f)
+        if self.then:
+            return first + ' ' + str(self.then)
+        else:
+            return first
+\end{py}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (3.0 pt) Fill in blank (a) \rule{5.5cm}{0.4pt}.
+  \ii (1.0 pt) Fill in blank (b) \rule{5.5cm}{0.4pt}.
+  \ii (1.0 pt) Fill in blank (c): $\bigcirc$ \pycd@current@ \quad $\bigcirc$ \pycd@self.current@ \quad $\bigcirc$ \pycd@current.then@ \quad $\bigcirc$ \pycd@self.current.then@
+  \ii (1.0 pt) Fill in blank (d): $\bigcirc$ \pycd@self@ \quad $\bigcirc$ \pycd@self.first@ \quad $\bigcirc$ \pycd@str(self)@ \quad $\bigcirc$ \pycd@str(self.first)@ \quad $\bigcirc$ \pycd@print(self)@ \quad $\bigcirc$ \pycd@print(self.first)@
+  \ii (3.0 pt) Fill in blank (e) \rule{7.5cm}{0.4pt}.
+  \ii (1.0 pt) Fill in blank (f): $\bigcirc$ \pycd@self.w@ \quad $\bigcirc$ \pycd@self.exp[w]@ \quad $\bigcirc$ \pycd@self.say@ \quad $\bigcirc$ \pycd@self.say()@ \quad $\bigcirc$ \pycd@self.say(self)@ \quad $\bigcirc$ \pycd@self.say(self.w)@
+\end{enumerate}
+
+\section*{4. (29.0 points) Six Pages of Pairings}
+\textbf{Definition.} A \emph{pairing} of a sequence \cd{s} is a list of two-element tuples (\emph{pairs}) containing adjacent elements of \cd{s}, in the same order as in \cd{s}, with at least one element of \cd{s} between any two consecutive pairs. For \cd{[4, 5, 6, 1, 2, 3, 7, 8]}, valid pairings include \cd{[(6, 1), (3, 7)]}, \cd{[(4, 5), (1, 2), (7, 8)]}, and \cd{[]}; invalid examples are \cd{[(5, 1), (3, 7)]} (non-adjacent), \cd{[(5, 6), (1, 2)]} (no gap element), and \cd{[(1, 2), (4, 5)]} (wrong order).
+
+\medskip
+\Needspace{16\baselineskip}
+\noindent\textbf{(a) (6.0 points)} Implement \cd{longest\_pairing}, which takes a list \cd{s} of length $3n - 1$ for some positive integer $n$, and returns the longest pairing of \cd{s}.
+\begin{py}
+def longest_pairing(s):
+    """Return the longest pairing for list s that has length 3*n-1 for some positive integer n.
+    >>> longest_pairing([1, 2, 3, 4, 5, 6, 7, 8])
+    [(1, 2), (4, 5), (7, 8)]
+    """
+    assert len(s) > 0 and _______, 's must have length 3*n-1 for a positive integer n'  # (a)
+    result, pair, skip = [], [], False
+    for x in s:
+        if _______:          # (b)
+            pair.append(x)
+        else:
+            _______          # (c)
+        if _______:          # (d)
+            result._______   # (e)
+            pair, skip = [], True
+    return result
+\end{py}
+\begin{enumerate}[label=\roman*.,leftmargin=2em]
+  \ii (1.0 pt) Blank (a): $\bigcirc$ \pycd@len(s) == 3 * n - 1@ \quad $\bigcirc$ \pycd@(len(s) - 1) / 3@ \quad $\bigcirc$ \pycd@(len(s) - 1) % 3 == 0@ \quad $\bigcirc$ \pycd@len(s) % 3 == 2@
+  \ii (1.0 pt) Blank (b): $\bigcirc$ \pycd@skip@ \quad $\bigcirc$ \pycd@not skip@ \quad $\bigcirc$ \pycd@result@ \quad $\bigcirc$ \pycd@not result@ \quad $\bigcirc$ \pycd@pair@ \quad $\bigcirc$ \pycd@not pair@ \quad $\bigcirc$ \pycd@len(pair) < 2@ \quad $\bigcirc$ \pycd@len(pair) == 2@
+  \ii (1.0 pt) Blank (c): $\bigcirc$ \pycd@skip = False@ \quad $\bigcirc$ \pycd@skip = True@ \quad $\bigcirc$ \pycd@pair = []@ \quad $\bigcirc$ \pycd@pair.remove(x)@ \quad $\bigcirc$ \pycd@result.append(x)@ \quad $\bigcirc$ \pycd@result.append(pair)@
+  \ii (1.0 pt) Blank (d): $\bigcirc$ \pycd@skip@ \quad $\bigcirc$ \pycd@not skip@ \quad $\bigcirc$ \pycd@result@ \quad $\bigcirc$ \pycd@not result@ \quad $\bigcirc$ \pycd@pair@ \quad $\bigcirc$ \pycd@not pair@ \quad $\bigcirc$ \pycd@len(pair) < 2@ \quad $\bigcirc$ \pycd@len(pair) == 2@
+  \ii (2.0 pt) Blank (e). Select all that apply.
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\square$ \pycd@append(pair)@ \qquad\qquad $\square$ \pycd@extend(pair)@ \qquad\qquad $\square$ \pycd@append((pair[0], pair[1]))@ \quad $\square$ \pycd@extend((pair[0], pair[1]))@
+    \ii $\square$ \pycd@append(tuple(pair))@ \quad $\square$ \pycd@extend(tuple(pair))@ \quad $\square$ \pycd@append(tuple(pair[0], pair[1]))@ \quad $\square$ \pycd@extend(tuple(pair[0], pair[1]))@
+  \end{itemize}
+\end{enumerate}
+
+\medskip
+\Needspace{14\baselineskip}
+\noindent\textbf{(b) (4.0 points)} Implement \cd{is\_pair\_sequence}, which takes a list \cd{s} and returns whether it contains only two-element tuples.
+\begin{py}
+def is_pair_sequence(s):
+    """Return whether list s contains only pairs (which are tuples with two elements).
+    >>> is_pair_sequence([(1, 2), (3, 4)])
+    True
+    >>> is_pair_sequence([(1, 2), (3, 4, 5)])
+    False
+    >>> is_pair_sequence([(1, 2), "not a tuple"])
+    False
+    >>> is_pair_sequence([(1, 2), (3, (4, 5, 6))])
+    True
+    >>> is_pair_sequence([])
+    True
+    """
+    return all([_______ for x in s]) and all(map(_______, s))
+    #             (f)                              (g)
+\end{py}
+\begin{enumerate}[label=\roman*.,leftmargin=2em]
+  \ii (2.0 pt) Blank (f). Select all that apply (assume \cd{tuple} has no subclasses):
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\square$ \pycd@tuple(x)@ \quad $\square$ \pycd@x == tuple@ \quad $\square$ \pycd@x is tuple@ \quad $\square$ \pycd@type(x) == tuple@
+    \ii $\square$ \pycd@x == type(tuple)@ \quad $\square$ \pycd@isinstance(x, tuple)@ \quad $\square$ \pycd@isinstance(x, type(tuple))@ \quad $\square$ \pycd@isinstance(type(x), tuple)@
+  \end{itemize}
+  \ii (2.0 pt) Blank (g): $\bigcirc$ \pycd@len(s) == 2@ \quad $\bigcirc$ \pycd@len(x) == 2@ \quad $\bigcirc$ \pycd@lambda x: len(s) == 2@ \quad $\bigcirc$ \pycd@lambda x: len(x) == 2@ \quad $\bigcirc$ \pycd@lambda s: lambda x: len(x) == 2@
+\end{enumerate}
+
+\medskip
+\Needspace{14\baselineskip}
+\noindent\textbf{(c) (6.0 points)} Implement \cd{is\_pairing}, which returns whether \cd{pairs} is a pairing of \cd{s}.
+\begin{py}
+def is_pairing(s, pairs):
+    """Return whether the list of pairs is a pairing for the list s.
+    >>> pairs = [(3, 4), (5, 6), (7, 7)]
+    >>> is_pairing([3, 3, 4, 5, 4, 5, 6, 0, 7, 7, 7], pairs)
+    True
+    >>> is_pairing([3, 3, 4, 5, 6, 0, 7, 7, 7], pairs)       # Need an element between pairs
+    False
+    >>> is_pairing([3, 2, 4, 0, 5, 6, 0, 7, 7], pairs)       # Elements must be adjacent
+    False
+    >>> is_pairing([7, 7, 3, 3, 4, 5, 4, 5, 6], pairs)       # Wrong order
+    False
+    """
+    assert is_pair_sequence(pairs)
+    if not pairs:
+        return True
+    if _______:                          # (h)
+        return False
+    if _______ == tuple(s[:2]):          # (i)
+        return is_pairing(s[3:], _______)# (j)  Note: [0, 1][3:] is []
+    return _______                       # (k)
+\end{py}
+\begin{enumerate}[label=\roman*.,leftmargin=2em]
+  \ii (1.0 pt) Blank (h): $\bigcirc$ \pycd@pairs not in s@ \quad $\bigcirc$ \pycd@pairs[0] not in s@ \quad $\bigcirc$ \pycd@len(s) < 2@ \quad $\bigcirc$ \pycd@not is_pairing(s, pairs)@
+  \ii (1.0 pt) Blank (i) \rule{4.5cm}{0.4pt}.
+  \ii (1.0 pt) Blank (j): $\bigcirc$ \pycd@pairs@ \quad $\bigcirc$ \pycd@pairs[1]@ \quad $\bigcirc$ \pycd@pairs[1:]@ \quad $\bigcirc$ \pycd@pairs[:1]@
+  \Needspace{4\baselineskip}
+  \ii (3.0 pt) Blank (k) \rule{5.5cm}{0.4pt}.
+\end{enumerate}
+
+\medskip
+\Needspace{14\baselineskip}
+\noindent\textbf{(d) (7.0 points)} Implement \cd{unequal\_pairs}, a generator yielding all non-empty pairings of \cd{s} in which no pair has two equal elements.
+\begin{py}
+def unequal_pairs(s):
+    """Yield all non-empty pairings for a list s in which each pair's values are unequal.
+    >>> sorted(unequal_pairs([4, 2, 2, 4, 4, 1, 1]))
+    [[(2, 4)], [(4, 1)], [(4, 2)], [(4, 2), (4, 1)]]
+    >>> max(unequal_pairs([4, 2, 2, 4, 5, 4, 4, 1, 5, 5, 6]), key=len)
+    [(4, 2), (4, 5), (4, 1), (5, 6)]
+    """
+    if len(s) >= 2:
+        yield from _______              # (l)
+        if _______:                     # (m)
+            pair = (s[0], s[1])
+            _______                     # (n)
+            for rest in unequal_pairs(s[3:]):
+                yield _______           # (o)
+\end{py}
+\begin{enumerate}[label=\roman*.,leftmargin=2em]
+  \ii (2.0 pt) Blank (l): \qquad \rule{5.0cm}{0.4pt}
+  \ii (1.0 pt) Blank (m): $\bigcirc$ \pycd@s[0] == s[1]@ \quad $\bigcirc$ \pycd@s[0] != s[1]@ \quad $\bigcirc$ \pycd@pair[0] == pair[1]@ \quad $\bigcirc$ \pycd@pair[0] != pair[1]@
+  \ii (2.0 pt) Blank (n): \qquad \rule{5.0cm}{0.4pt}
+  \ii (2.0 pt) Blank (o): \qquad \rule{5.0cm}{0.4pt}
+\end{enumerate}
+
+\medskip
+\Needspace{14\baselineskip}
+\noindent\textbf{(e) (6.0 points)} Implement \cd{max\_pair\_sum}, which takes a \cd{Link} (or \cd{Link.empty}) of positive numbers \cd{s} and returns the largest sum of values in a pairing of \cd{s}.
+\begin{py}
+def max_pair_sum(s):
+    """Return the largest sum of values in a pairing for a linked list of positive numbers s.
+    >>> L = Link
+    >>> max_pair_sum(L(3, L(4, L(5, L(3, L(4, L(5, L(6))))))))        # 4+5 + 5+6
+    20
+    >>> max_pair_sum(L(3, L(4, L(5, L(3, L(4, L(5, L(6, L(3)))))))))  # 3+4 + 3+4 + 6+3
+    23
+    """
+    if _______:                           # (p)
+        return 0
+    n = _______                           # (q)
+    if s.rest.rest is Link.empty:
+        return n
+    else:
+        return max(n + max_pair_sum(_______), max_pair_sum(_______))
+        #                             (r)                    (s)
+\end{py}
+\begin{enumerate}[label=\roman*.,leftmargin=2em]
+  \ii (2.0 pt) Blank (p). Select all that apply.
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\square$ \pycd@s is Link.empty@ \qquad\qquad\qquad $\square$ \pycd@s.rest is Link.empty@
+    \ii $\square$ \pycd@s is Link.empty or s.rest is Link.empty@ \quad $\square$ \pycd@s.rest is Link.empty or s is Link.empty@
+  \end{itemize}
+  \ii (2.0 pt) Blank (q): \qquad \rule{5.5cm}{0.4pt}
+  \ii (1.0 pt) Blank (r): $\bigcirc$ \pycd@s@ \quad $\bigcirc$ \pycd@s.rest@ \quad $\bigcirc$ \pycd@s.rest.rest@ \quad $\bigcirc$ \pycd@s.rest.rest.rest@
+  \ii (1.0 pt) Blank (s): $\bigcirc$ \pycd@s@ \quad $\bigcirc$ \pycd@s.rest@ \quad $\bigcirc$ \pycd@s.rest.rest@ \quad $\bigcirc$ \pycd@s.rest.rest.rest@
+\end{enumerate}
+
+\section*{5. (6.0 points) What Would Gleam Do? \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}}
+Assume the following Gleam module definitions are in scope.
+\begin{gleam}
+pub fn shrink(k: Int, t: List(Int)) -> fn(List(Int)) -> List(Int) {
+  fn(s) {
+    case s {
+      [] -> t
+      [first, ..rest] ->
+        case first == k {
+          True -> shrink(k + 1, t)(rest)
+          False -> shrink(k, [first, ..t])(rest)
+        }
+    }
+  }
+}
+
+pub type WaitList {
+  Empty
+  Cell(Int, fn() -> WaitList)
+}
+
+pub fn head(wl: WaitList) -> Int {
+  case wl {
+    Cell(first, _) -> first
+    Empty -> panic as "empty WaitList"
+  }
+}
+
+pub fn tail(wl: WaitList) -> fn() -> WaitList {
+  case wl {
+    Cell(_, rest) -> rest
+    Empty -> panic as "empty WaitList"
+  }
+}
+
+pub fn double(wl: WaitList) -> WaitList {
+  case wl {
+    Empty -> Empty
+    Cell(first, rest) -> Cell(2 * first, fn() { double(rest()) })
+  }
+}
+
+pub fn twos() -> WaitList {
+  Cell(2, fn() { double(twos()) })
+}
+\end{gleam}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (2.0 pt) What value does \gleamcd@shrink(3, [])([3, 1, 4, 1, 5, 9, 2, 6])@ evaluate to? \qquad \rule{5.0cm}{0.4pt}
+  \ii (1.0 pt) What is the order of growth of the run time of \gleamcd@shrink(1, [])(s)@ in terms of the length of list \gleamcd@s@?
+  $\bigcirc$ constant \quad $\bigcirc$ linear \quad $\bigcirc$ quadratic \quad $\bigcirc$ exponential
+  \ii (1.0 pt) Which well-typed expression evaluates to \gleamcd@4@?
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\bigcirc$ \gleamcd@tail(twos())@ \qquad $\bigcirc$ \gleamcd@tail(twos())()@ \qquad $\bigcirc$ \gleamcd@head(tail(twos()))@
+    \ii $\bigcirc$ \gleamcd@head(tail(twos()))()@ \qquad $\bigcirc$ \gleamcd@head(tail(twos())())@ \qquad $\bigcirc$ \gleamcd@head(tail(twos())())()@
+  \end{itemize}
+  \ii (2.0 pt) Which well-typed expression evaluates to \gleamcd@8@?
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\bigcirc$ \gleamcd@tail(tail(twos()))@ \qquad $\bigcirc$ \gleamcd@tail(tail(twos())())@ \qquad $\bigcirc$ \gleamcd@head(tail(tail(twos())))@
+    \ii $\bigcirc$ \gleamcd@head(tail(tail(twos())()))@ \qquad $\bigcirc$ \gleamcd@head(tail(tail(twos())())())@ \qquad $\bigcirc$ \gleamcd@head(tail(tail(twos()))())()@
+  \end{itemize}
+\end{enumerate}
+
+\section*{6. (5.0 points) How to Get Promoted \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}}
+Implement \gleamcd@promote@, which takes a predicate \gleamcd@f: fn(a) -> Bool@ and a list \gleamcd@s: List(a)@, and returns a list beginning with all elements of \gleamcd@s@ for which \gleamcd@f@ returns \gleamcd@True@, followed by all elements for which \gleamcd@f@ returns \gleamcd@False@, preserving relative order within each group.
+\begin{gleam}
+// Examples:
+// promote(fn(x) { x % 2 == 0 }, [1, 2, 3, 4, 5, 6, 7]) == [2, 4, 6, 1, 3, 5, 7]
+// promote(fn(x) { x % 2 != 0 }, [1, 2, 3, 4, 5, 6, 7]) == [1, 3, 5, 7, 2, 4, 6]
+
+pub fn promote(f: fn(a) -> Bool, s: List(a)) -> List(a) {
+  _______(_______, list.filter(s, _______))
+  // (a)     (b)                     (c)
+}
+\end{gleam}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (1.0 pt) Fill in blank (a): $\bigcirc$ \gleamcd@list.append@ \quad $\bigcirc$ \gleamcd@list.prepend@ \quad $\bigcirc$ \gleamcd@list.flatten@ \quad $\bigcirc$ \gleamcd@promote@ \quad $\bigcirc$ \gleamcd@list.map@ \quad $\bigcirc$ \gleamcd@list.filter@
+  \ii (2.0 pt) Fill in blank (b): \qquad \rule{5.5cm}{0.4pt}
+  \ii (2.0 pt) Fill in blank (c): \qquad \rule{5.5cm}{0.4pt}
+  \ii (0.0 pt, A+ Question) Bind \gleamcd@bigger_first@ without writing any anonymous function \gleamcd@fn(...)@ or extra helper \gleamcd@pub fn@. You may use \gleamcd@promote@, \gleamcd@curry@, \gleamcd@curry_call@, \gleamcd@lt@, and \gleamcd@first_elem@:
+\begin{gleam}
+pub fn curry(f: fn(a, b) -> c) -> fn(a) -> fn(b) -> c {
+  fn(x) { fn(y) { f(x, y) } }
+}
+pub fn curry_call(f: fn(p, b) -> c) -> fn(fn(a) -> p, fn(b) -> a) -> fn(b) -> c {
+  fn(x, g) { fn(y) { f(x(g(y)), y) } }
+}
+pub fn lt(x: Int, y: Int) -> Bool { x < y }
+pub fn first_elem(s: List(Int)) -> Int {
+  case s { [first, ..] -> first  [] -> panic }
+}
+
+// bigger_first([3, 1, 4, 1, 5, 9, 2, 6]) == [4, 5, 9, 6, 3, 1, 1, 2]
+let bigger_first = _______
+\end{gleam}
+  Fill in the blank: \qquad \rule{7.5cm}{0.4pt}
+\end{enumerate}
+
+\section*{7. (8.0 points) Don't Skip This \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}}
+\textbf{Definition.} A \emph{skip-partition} of a positive integer $n$ is a strictly increasing list of positive integers that sums to $n$ and contains no consecutive integers. Implement \gleamcd@part@, which returns all skip-partitions of \gleamcd@n@ with all elements $\ge \text{\gleamcd@m@}$.
+\begin{gleam}
+pub fn cons_me(first: Int) -> fn(List(Int)) -> List(Int) {
+  fn(rest) { [first, ..rest] }
+}
+
+// part(12, 2) == [[2, 4, 6], [2, 10], [3, 9], [4, 8], [5, 7], [12]]
+pub fn part(n: Int, m: Int) -> List(List(Int)) {
+  case m == n {
+    True -> _______                                   // (a)
+    False ->
+      case m > n {
+        True -> []
+        False ->
+          list.append(
+            _______(_______, cons_me(m)),             // (b), (c)  [note: list.map(xs, f)]
+            part(n, m + 1),
+          )
+      }
+  }
+}
+\end{gleam}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (2.0 pt) Fill in blank (a): \qquad \rule{5.0cm}{0.4pt}
+  \ii (1.0 pt) Fill in blank (b): $\bigcirc$ \gleamcd@list.fold@ \quad $\bigcirc$ \gleamcd@list.filter@ \quad $\bigcirc$ \gleamcd@list.append@ \quad $\bigcirc$ \gleamcd@list.map@
+  \ii (2.0 pt) Fill in blank (c): \qquad \rule{5.0cm}{0.4pt}
+  \ii (3.0 pt) Consider the Gleam AST evaluator below. Which \gleamcd@Expr@ values are passed as the argument to \gleamcd@eval@ when evaluating \gleamcd@eval(IfExpr(Gt(IntLit(1), IntLit(2)), Add(IntLit(1), IntLit(2)), IntLit(2)))@? Check all that apply.
+\begin{gleam}
+pub type Val { VInt(Int)  VBool(Bool) }
+pub type Expr { IntLit(Int)  Gt(Expr, Expr)  Add(Expr, Expr)  IfExpr(Expr, Expr, Expr) }
+
+pub fn eval(expr: Expr) -> Result(Val, String) {
+  case expr {
+    IntLit(n) -> Ok(VInt(n))
+    Gt(a, b) -> case eval(a), eval(b) {
+      Ok(VInt(x)), Ok(VInt(y)) -> Ok(VBool(x > y))
+      _, _ -> Error("type error")
+    }
+    Add(a, b) -> case eval(a), eval(b) {
+      Ok(VInt(x)), Ok(VInt(y)) -> Ok(VInt(x + y))
+      _, _ -> Error("type error")
+    }
+    IfExpr(cond, conseq, alt) -> case eval(cond) {
+      Ok(VBool(True)) -> eval(conseq)
+      Ok(VBool(False)) -> eval(alt)
+      _ -> Error("type error")
+    }
+  }
+}
+\end{gleam}
+  \begin{itemize}[leftmargin=1.5em]
+    \ii $\square$ \gleamcd@IfExpr(Gt(IntLit(1), IntLit(2)), Add(IntLit(1), IntLit(2)), IntLit(2))@
+    \ii $\square$ \gleamcd@Gt(IntLit(1), IntLit(2))@ \qquad $\square$ \gleamcd@IntLit(1)@ \qquad $\square$ \gleamcd@IntLit(2)@ \qquad $\square$ \gleamcd@Add(IntLit(1), IntLit(2))@
+  \end{itemize}
+\end{enumerate}
+
+\section*{8. (6.0 points) Cheap Donuts}
+A database contains three tables:
+\begin{itemize}[leftmargin=1.8em]
+  \ii \cd{donuts(kind, flavor)}: one row for each menu option (dough kind and flavor).
+  \ii \cd{prices(dough, price)}: one row per kind of dough giving the unit price.
+  \ii \cd{quantity(choice, k)}: one row for each flavor \cd{choice} your friends want and the count \cd{k} they want.
+\end{itemize}
+Create a table with columns \cd{flavor} and \cd{total} containing one row per flavor in \cd{quantity}, where \cd{total} is the minimum total cost of buying \cd{k} donuts of that flavor. Example tables and expected output:
+
+\medskip
+\noindent\begin{minipage}[t]{0.26\linewidth}\centering\small
+\textbf{\cd{donuts}}\\
+\begin{tabular}{ll}\toprule
+\cd{kind} & \cd{flavor} \\\midrule
+\cd{cake} & \cd{chocolate} \\
+\cd{cake} & \cd{lemon} \\
+\cd{cake} & \cd{vanilla} \\
+\cd{raised} & \cd{cinnamon} \\
+\cd{raised} & \cd{chocolate} \\\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.22\linewidth}\centering\small
+\textbf{\cd{prices}}\\
+\begin{tabular}{lr}\toprule
+\cd{dough} & \cd{price} \\\midrule
+\cd{cake} & 2 \\
+\cd{raised} & 3 \\\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.24\linewidth}\centering\small
+\textbf{\cd{quantity}}\\
+\begin{tabular}{lr}\toprule
+\cd{choice} & \cd{k} \\\midrule
+\cd{chocolate} & 6 \\
+\cd{cinnamon} & 3 \\
+\cd{vanilla} & 3 \\\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.24\linewidth}\centering\small
+\textbf{Expected \cd{result}}\\
+\begin{tabular}{lr}\toprule
+\cd{flavor} & \cd{total} \\\midrule
+\cd{chocolate} & 12 \\
+\cd{cinnamon} & 9 \\
+\cd{vanilla} & 6 \\\bottomrule
+\end{tabular}
+\end{minipage}
+
+\medskip
+\begin{sql}
+SELECT flavor, _______ AS total FROM _______ WHERE _______ GROUP BY _______;
+--               (a)                   (b)           (c)               (d)
+\end{sql}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \ii (2.0 pt) Fill in blank (a): \qquad \rule{5.5cm}{0.4pt}
+  \ii (1.0 pt) Fill in blank (b): $\bigcirc$ \sqlcd@quantity, prices@ \quad $\bigcirc$ \sqlcd@quantity, donuts, prices@ \quad $\bigcirc$ \sqlcd@donuts, prices AS a, prices AS b@ \quad $\bigcirc$ \sqlcd@quantity, prices AS a, prices AS b@
+  \ii (2.0 pt) Fill in blank (c): \qquad \rule{6.0cm}{0.4pt}
+  \ii (1.0 pt) Fill in blank (d): $\bigcirc$ \sqlcd@quantity@ \quad $\bigcirc$ \sqlcd@dough@ \quad $\bigcirc$ \sqlcd@kind@ \quad $\bigcirc$ \sqlcd@flavor@
+\end{enumerate}
+
+\section*{9. (0.0 points) A+ Questions}
+\Needspace{14\baselineskip}
+\noindent\textbf{(a) [Converted from Scheme to Fall 2026 Gleam]} Using \gleamcd@WaitList@ and \gleamcd@tail@ from Problem 5, complete \gleamcd@fib()@ so that \gleamcd@prefix(fib(), 10)@ returns \gleamcd@[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]@. Do not define any additional functions; fill the blank using only \gleamcd@add@, \gleamcd@fib@, and \gleamcd@tail@.
+\begin{gleam}
+pub fn prefix(s: WaitList, k: Int) -> List(Int) {
+  case k == 0, s {
+    True, _ | _, Empty -> []
+    False, Cell(first, rest) -> [first, ..prefix(rest(), k - 1)]
+  }
+}
+
+pub fn add(s: WaitList, t: WaitList) -> WaitList {
+  case s, t {
+    Cell(a, ra), Cell(b, rb) -> Cell(a + b, fn() { add(ra(), rb()) })
+    _, _ -> Empty
+  }
+}
+
+pub fn fib() -> WaitList {
+  Cell(0, fn() { Cell(1, fn() { _______ }) })
+}
+\end{gleam}
+\Needspace{4\baselineskip}
+\noindent Fill in the blank \rule{6.5cm}{0.4pt}.
+
+\medskip
+\Needspace{14\baselineskip}
+\noindent\textbf{(b)} Using the pairing definitions from Problem 4, fill in blank \cd{(a)} of \cd{match}, which yields all non-empty pairings of \cd{s} that contain the pairs in \cd{pairs} in order (possibly alongside extra pairs). Only blank \cd{(a)} is scored.
+\begin{py}
+def match(s, pairs):
+    """Yield all non-empty pairings of s that contain pairs in order.
+    >>> for p in sorted(match(range(14), [(3, 4), (8, 9)])):
+    ...     print(p)
+    [(0, 1), (3, 4), (8, 9)]
+    [(0, 1), (3, 4), (8, 9), (11, 12)]
+    [(0, 1), (3, 4), (8, 9), (12, 13)]
+    [(3, 4), (8, 9)]
+    [(3, 4), (8, 9), (11, 12)]
+    [(3, 4), (8, 9), (12, 13)]
+    """
+    assert is_pair_sequence(pairs)
+    if len(s) >= 2:
+        first = tuple(s[:2])
+        if _______:          # Fill in blank (a)
+            yield [first]
+        if _______:
+            rest = pairs[1:]
+        else:
+            rest = pairs
+        for p in match(_______, rest):
+            yield _______ + p
+        yield from match(_______, pairs)
+\end{py}
+Fill in blank (a): \qquad \rule{8.0cm}{0.4pt}
+
+\end{document}

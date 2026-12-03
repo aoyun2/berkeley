@@ -1,0 +1,130 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\title{CS 61A --- Fall 2026 Practice Final Solutions}
+\subtitle{Spring 2024 Adaptation (John DeNero) --- Scheme converted to Fall 2026 Gleam}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{1. What Would Python Display?}
+\begin{steps}
+  \ii \textbf{(a) \cd{False}}: \cd{s} is \cd{[2, 4, 2, 4]} while \cd{u} is the outer list \cd{[2, 0, s]}.
+  \ii \textbf{(b) \cd{True}}: \cd{v = t[2]} ran before \cd{t[2] = [6, 7]} rebound slot \cd{2} of \cd{t}, so \cd{v} still refers to the original list \cd{s}.
+  \ii \textbf{(c) \cd{True}}: \cd{u[2]} was initialized to \cd{s} and never reassigned; \cd{u[2].extend(s)} mutated \cd{s} in place from \cd{[2, 4]} to \cd{[2, 4, 2, 4]}.
+  \ii \textbf{(d) \cd{False}}: \cd{t[2]} was rebound to a brand-new list \cd{[6, 7]}.
+  \ii \textbf{(e) \cd{[2, 0, [6, 7], 5]}}: \cd{t.append(5)} added \cd{5} at index \cd{3}, and \cd{t[2] = [6, 7]} replaced index \cd{2}.
+  \ii \textbf{(f) \cd{[2, 0, [2, 4, 2, 4]]}}: \cd{u[2]} is still \cd{s}, whose contents were doubled by \cd{u[2].extend(s)}.
+\end{steps}
+\begin{fig}
+\begin{tikzpicture}[node distance=10mm, font=\ttfamily\scriptsize]
+  \node[figbox] (sbox) {\InkLabel{s, v}};
+  \node[figbox, right=14mm of sbox] (slist) {\InkLabel{[2, 4, 2, 4]}};
+  \node[figbox, below=7mm of sbox] (ubox) {\InkLabel{u}};
+  \node[figbox, right=14mm of ubox] (ulist) {\InkLabel{[2, 0, $\bullet$]}};
+  \node[figbox, above=7mm of sbox] (tbox) {\InkLabel{t}};
+  \node[figbox, right=14mm of tbox] (tlist) {\InkLabel{[2, 0, $\bullet$, 5]}};
+  \node[figbox, right=12mm of tlist] (newl) {\InkLabel{[6, 7]}};
+
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(sbox.east) -- (slist.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(ubox.east) -- (ulist.west)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(ulist.north) -- (slist.south)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(tbox.east) -- (tlist.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(tlist.east) -- (newl.west)}
+\end{tikzpicture}
+\figcap{Final pointer state for Problem 1: \cd{s}, \cd{v}, and \cd{u[2]} share the mutated list \cd{[2, 4, 2, 4]} (blue), whereas \cd{t[2]} was rebound to \cd{[6, 7]} (red).}
+\end{fig}
+\end{prob}
+
+\begin{prob}\textbf{2. Only Up.}
+\begin{steps}
+  \ii \textbf{(a)} Start with \pycd@result = []@ (blank (a)). Include \pycd@x@ if \pycd@result@ is empty or its last accepted element is strictly smaller than \pycd@x@: \pycd@not result or result[-1] < x@ (blank (b)), using short-circuit \pycd@or@ so \pycd@result[-1]@ is never indexed when \pycd@result@ is empty. Append the single element with \pycd@append@ (blank (c)).
+  \ii \textbf{(b)} When \pycd@next(t)@ raises \pycd@StopIteration@, return the empty list \pycd@return []@ (blank (d)). Otherwise \pycd@x@ is strictly greater than everything previously kept, so prepend \pycd@[x]@ (blank (e)) and recursively call \pycd@upiter@ (blank (f)) on \pycd@filter(lambda y: y > x, t)@ (blank (g)) to discard any subsequent element $\le x$.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{3(a)--(b). Dominos: Class and \cd{drop}.}
+\begin{steps}
+  \ii \textbf{3(a):}
+  (a) \pycd@first in self.ns@ (do not write \pycd@first == self.ns[0] or self.ns[1]@, which is always truthy when \pycd@self.ns[1]@ is nonzero).
+  (b) \pycd@first != self.ns[0]@: flip only when \pycd@first@ is not already at index \cd{0}.
+  (c) \pycd@self.ns = [self.ns[1], self.ns[0]]@.
+  (d) \pycd@self@ (required by \cd{d.align(4)} returning the same \cd{Domino} instance).
+  (e) \pycd@str(self.ns[0]) + '-' + str(self.ns[1])@.
+  \ii \textbf{3(b):}
+  (f) \pycd@[x for x in ds if x is not d]@: identity comparison \pycd@is not@ removes only the exact object \cd{d}, leaving distinct \cd{Domino} objects with equal numbers (such as the other \cd{3-4} in the doctest).
+  Trace (ii): \cd{ds[1].align(4)} mutates \cd{ds[1]} to \cd{4-3} and returns it; dropping \cd{ds[1]} leaves \cd{[5-2, 5-5, 4-3]}; then dropping \cd{ds[2]} (\cd{5-5}) gives \cd{[5-2, 4-3]}.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{3(c)--(d). Dominos: \cd{longest} and SQL.}
+\begin{steps}
+  \ii \textbf{3(c):}
+  (g) \pycd@repr(first)@ formats the leading domino.
+  (h) \pycd@d.align(first.ns[1])@ flips \cd{d} so its left number matches \cd{first}'s right number, and returns \cd{d}.
+  (i) \pycd@drop(d, rest)@ removes \cd{d} from the remaining pool.
+  (j) \pycd@first.ns[1] in d.ns@ restricts candidates \cd{d} to those containing \cd{first.ns[1]}.
+  (k) \pycd@repr(first)@ is the base case when no domino in \cd{rest} can follow \cd{first}.
+  (l) and (m) \pycd@len@: because every domino number is a single digit ($0$--$9$), every domino repr has length $3$ and spaces have length $1$, so a line of $k$ dominos has string length $4k - 1$; maximizing string length maximizes domino count.
+  \ii \textbf{3(d):}
+  (o) \sqlcd@a.id != b.id@ ensures \cd{b} is a \emph{different} domino from \cd{a}.
+  (p) \sqlcd@a.n = b.m OR a.n = b.n@ checks that either number on \cd{b} equals \cd{a.n}.
+  (q) \sqlcd@a.id@ groups matching rows per domino \cd{a} (grouping by \cd{a.m} or \cd{id} would merge distinct dominos or fail as ambiguous).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{4. Merry-Go-Round.}
+\begin{steps}
+  \ii \textbf{(a) \cd{cycle(s)}:} After finding \cd{last} (the final node of \cd{s}), the simultaneous assignment \pycd@s.rest, last.rest, result = Link.empty, s, s.rest@ evaluates all three right-hand expressions before rebinding: \cd{result} captures \cd{s.rest} (the new head), \cd{last.rest} links to \cd{s} (moving the old head to the back), and \cd{s.rest} becomes \cd{Link.empty} (terminating the list). Blanks: (a) \pycd@Link.empty@, (b) \pycd@s@, (c) \pycd@s.rest@.
+  \ii \textbf{(b) \cd{repeat(s, k)}:} Loop \pycd@range(k)@ times (blank (d)), yield \pycd@s.first@ (blank (e)), and rotate the front node to the back via \pycd@s = cycle(s)@ (blank (f)).
+\end{steps}
+\begin{fig}
+\begin{tikzpicture}[node distance=8mm, font=\ttfamily\scriptsize]
+  \node[figbox] (n5) {\InkLabel{5 $\mid$ $\bullet$}};
+  \node[figbox, right=8mm of n5] (n7) {\InkLabel{7 $\mid$ $\bullet$}};
+  \node[figbox, right=8mm of n7] (n9) {\InkLabel{9 $\mid$ $\bullet$}};
+  \node[figbox, right=8mm of n9, draw=inkblue] (n3) {\InkLabel[inkblue]{3 $\mid$ /}};
+  \node[above=9mm of n5, font=\rmfamily\scriptsize] (reslbl) {\InkLabel{result}};
+  \node[above=9mm of n3, font=\rmfamily\scriptsize] (albl) {\InkLabel{a}};
+
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(n5.east) -- (n7.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(n7.east) -- (n9.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(n9.east) -- (n3.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(reslbl.south) -- (n5.north)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(albl.south) -- (n3.north)}
+\end{tikzpicture}
+\figcap{State after \cd{cycle(a)}: \cd{9}'s \cd{rest} now points to \cd{a} (red), \cd{a.rest} is \cd{Link.empty} (blue), and \cd{result} points to \cd{5}.}
+\end{fig}
+\end{prob}
+
+\begin{prob}\textbf{5. Trees.}
+\begin{steps}
+  \ii \textbf{(a) \cd{count\_ones(t)}:} Sum \pycd@count_ones(b)@ (blank (a)) across every branch without filtering out any branch, so blank (b) is \pycd@True@ (otherwise nodes with one child deeper in a multi-child branch would be skipped). Finally check \pycd@len(t.branches) == 1@ (blank (c)) to include the current node \cd{t}.
+  \ii \textbf{(b) \cd{shorten(t)}:}
+  Blank (d) must be a \cd{while} loop, \pycd@while len(t.branches) == 1@, because promoting a single child can expose another single child (as in \cd{Tree(1, [Tree(2, [Tree(3, [Tree(4)])])])}). Inside the loop, replace \pycd@t.branches@ (blank (e)) with \pycd@t.branches[0].branches@ (blank (f)).
+  \ii \textbf{(b)(iv):} \textbf{constant} ($\Theta(1)$): \cd{Tree(1, [t])} stores a single reference to \cd{t} inside a 1-element list without copying or traversing \cd{t}.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{6. Nested Lists in Gleam \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}.}
+\begin{steps}
+  \ii \textbf{(a)} When \gleamcd@first@ is \gleamcd@Leaf(_)@, return \gleamcd@1@ if \gleamcd@f(first)@ is \gleamcd@True@ and \gleamcd@0@ otherwise:
+  \begin{gleam}
+case f(first) {
+  True -> 1
+  False -> 0
+}
+  \end{gleam}
+  \ii \textbf{(b)} \gleamcd@sub@ (recursively count inside the unwrapped \gleamcd@List(NestedInt)@).
+  \ii \textbf{(c)} \gleamcd@truths(rest, f)@ (add the count from the rest of \gleamcd@s@).
+  \ii \textbf{(d) (A+):} \gleamcd@case k < truths(sub, is_leaf) { True -> 0  False -> eights(rest) }@. If \gleamcd@k@ (the leading \cd{8}s in \gleamcd@sub@) equals \gleamcd@truths(sub, is_leaf)@ (the total number of integers in \gleamcd@sub@), then every integer inside \gleamcd@sub@ was \cd{8}, so the leading streak continues into \gleamcd@rest@; otherwise a non-\cd{8} integer appeared inside \gleamcd@sub@ and stops the streak.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{7. (A+) Tree Swap.}
+Both blanks take \pycd@'t', lambda i: '.branches[' + str(i) + ']'@.
+Calling \cd{find} builds the Python path string to each node (for instance \cd{"t.branches[0].branches[0]"} and \cd{"t.branches[1]"}), and \cd{exec} swaps those two branch list slots simultaneously.
+\end{prob}
+
+\end{document}

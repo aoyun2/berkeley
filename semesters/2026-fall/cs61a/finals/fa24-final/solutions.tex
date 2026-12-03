@@ -1,0 +1,193 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+
+\newcommand{\mc}{\mbox{$\bigcirc$}\ }
+\newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
+\newcommand{\cb}{\mbox{$\square$}\ }
+\newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{12\baselineskip}\section*{#1}}
+
+\title{CS 61A --- Fall 2026 Practice Final 3 (Solutions)}
+\subtitle{Adapted from John DeNero's Fall 2024 Final (Scheme converted to Fall 2026 Gleam)}
+\author{}\date{}\ihead{}
+
+\begin{document}
+\maketitle
+
+\examsec{1. What Would Python Display?}
+\begin{prob}\textbf{1(a)--(c).}
+\textbf{Answers:} (a) \mcsel \pycd@[0, 4, 6, 8]@; \quad (b) \pycd@[-4, 0, 4]@; \quad (c) \pycd@[0, 2, 8]@.
+\begin{steps}
+  \ii For (a), \cd{this} starts at \cd{1} (truthy): on \cd{x = 0}, \cd{this} becomes \cd{0} and \cd{0} is yielded. On \cd{x = 2}, \cd{this} is \cd{0} (falsy), so the \cd{else} branch resets \cd{this = True} without yielding. Then \cd{4, 6, 8} are yielded.
+  \ii For (b), \cd{map} subtracts \cd{4} from \cd{[0, 4, 6, 8]} to produce \cd{[-4, 0, 2, 4]}. Running \cd{cut} skips the element right after \cd{0} (which is \cd{2}), yielding \cd{-4, 0, 4}.
+  \ii For (c), \cd{paste(0)} yields \cd{0}, then pulls from \cd{paste(1)} (which yields \cd{1}), doubling it to \cd{2}, then pulls \cd{2} from \cd{paste(2)} (which came from \cd{paste(1)} doubling \cd{2} from \cd{paste(2)} to \cd{4}), doubling \cd{4} to \cd{8}.
+\end{steps}
+\end{prob}
+
+\examsec{2. Line Diagram}
+\textbf{Answers:} (a) \mcsel \pycd@[[3]]@; \quad (b) \mcsel \pycd@4@.
+
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize, node distance=8mm]
+  \node[figbox, anchor=north west, align=left] (glob) at (0,0) {\textbf{Global}\\
+    b $\rightarrow$ 6\\
+    log $\rightarrow$ [[3]]\\
+    make\_line $\rightarrow$ func make\_line(a) [p=Global]\\
+    shift\_line $\rightarrow$ func shift\_line(f) [p=Global]\\
+    z $\rightarrow$ 4};
+
+  \node[figbox, right=10mm of glob.north east, anchor=north west, align=left] (f1) {\textbf{f1: make\_line [p=Global]}\\
+    a $\rightarrow$ 2, \ b $\rightarrow$ 1\\
+    Return value: func $\lambda$(x) [p=f1]};
+
+  \node[figbox, below=5mm of f1.south west, anchor=north west, align=left] (f2) {\textbf{f2: shift\_line [p=Global]}\\
+    f $\rightarrow$ func $\lambda$(x) [p=f1], \ b $\rightarrow$ 3\\
+    Return value: func $\lambda$(y) [p=f2]};
+
+  \node[figbox, below=5mm of glob.south west, anchor=north west, align=left] (f3) {\textbf{f3: $\lambda$(y) <line 12> [p=f2]}\\
+    y $\rightarrow$ 0\\
+    Return value: 4};
+
+  \node[figbox, below=5mm of f2.south west, anchor=north west, align=left] (f4) {\textbf{f4: $\lambda$(x) <line 7> [p=f1]}\\
+    x $\rightarrow$ 0\\
+    Return value: 1};
+
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(f2.south west) -- (f1.south west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(f3.east) -- (f4.west)}
+\end{tikzpicture}
+\figcap{Completed environment diagram for \cd{shift\_line(make\_line(2))(0)}. Notice \cd{list(log).append(2)} mutates a temporary copy, while \cd{log.append([3])} mutates \cd{Global}'s \cd{log}.}
+\end{fig}
+
+\begin{steps}
+  \ii Calling \cd{make\_line(2)} creates frame \cd{f1} with \cd{a = 2, b = 1}. Line 6 calls \cd{list(log).append(2)}, which mutates a discarded copy of \cd{log} and leaves \cd{Global}'s \cd{log} empty.
+  \ii Calling \cd{shift\_line(...)} creates frame \cd{f2} with \cd{b = 3} and appends \cd{[3]} directly to \cd{log}, making \cd{log == [[3]]}.
+  \ii Calling the returned \cd{lambda y: f(y) + b} with \cd{y = 0} opens \cd{f3} (parent \cd{f2}), which calls \cd{f(0)} in \cd{f4} (parent \cd{f1}): \cd{2 * 0 + 1 = 1}. Adding \cd{b = 3} from \cd{f2} gives \cd{z = 4}.
+\end{steps}
+
+\examsec{3. Make Tens}
+\begin{prob}\textbf{3(a)--(d) \cd{tens}.}
+\begin{steps}
+  \ii \textbf{(a):} \mcsel \pycd@t > 10@. If the running group sum exceeds 10 without hitting 10, that multiple of 10 was skipped as a prefix sum.
+  \ii \textbf{(b):} \cbsel \pycd@False@.
+  \ii \textbf{(c):} \mcsel \pycd@10@.
+  \ii \textbf{(d):} \pycd@0@. Resets the running group sum after completing a multiple-of-10 prefix.
+\end{steps}
+\end{prob}
+
+\examsec{4. Count Misses}
+\begin{prob}\textbf{4(a) \cd{Counter}.}
+\begin{steps}
+  \ii \textbf{i (a):} \pycd@self.count = 0@.
+  \ii \textbf{ii (b):} \mcsel \pycd@if self.parent is not None:@.
+  \ii \textbf{iii (c):} \mcsel \pycd@self.parent.inc()@. Propagates the increment recursively up the chain of ancestor counters.
+  \ii \textbf{iv (d):} \mcsel \pycd@Counter(self)@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{4(b) \cd{MissDict}.}
+\begin{steps}
+  \ii \textbf{i (e):} \cbsel \pycd@MissDict.misses.spawn()@, \quad \cbsel \pycd@Counter(MissDict.misses)@. Both create a child \pycd@Counter@ whose parent is the shared class counter \cd{MissDict.misses}.
+  \ii \textbf{ii (f):} \pycd@result.append(self.d[k])@.
+  \ii \textbf{iii (g):} \mcsel \pycd@self.misses.inc()@. Increments both \cd{self.misses} and its parent \cd{MissDict.misses}.
+  \ii \textbf{iv (h):} \mcsel \pycd@{self.misses.count} / {MissDict.misses.count}@.
+\end{steps}
+\end{prob}
+
+\examsec{5. Promotion to CS 61B}
+\begin{prob}\textbf{5(a) \cd{promote}.}
+\begin{steps}
+  \ii \textbf{i (a):} \cbsel \pycd@[s[j]]@, \quad \cbsel \pycd@s[j:j+1]@.
+  \ii \textbf{ii (b):} \mcsel \pycd@s[i:j]@.
+  \ii \textbf{iii (c):} \mcsel \pycd@j+1@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{5(b) \cd{promotions}.}
+\begin{steps}
+  \ii \textbf{i (d):} \mcsel \pycd@s[0] == t[0]@. When the first elements already match, no promotion is needed at position 0.
+  \ii \textbf{ii (e):} \pycd@promote(s, 0, j)[1:]@ (or \pycd@s[:j] + s[j+1:]@). Moves \cd{s[j]} (which equals \cd{t[0]}) to index 0 and recurses on the remaining suffix.
+  \ii \textbf{iii (f):} \mcsel \pycd@s[j] == t[0]@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{5(c) \cd{promote\_link}.}
+\begin{steps}
+  \ii \textbf{i (g):} \mcsel \pycd@promote_link(s.rest, i-1, j-1)@. Advances both indices down \cd{s.rest} without returning early so the outer call still returns \cd{s}.
+  \ii \textbf{ii (h):} \pycd@insert, tail.first = tail.first, insert@. Shifts each value forward by one node while carrying the displaced value rightward until \cd{j == 0}.
+  \ii \textbf{iii (i):} \mcsel \pycd@s.first@. Places the value originally at index \cd{j} into the head node \cd{s.first}.
+  \ii \textbf{iv (j):} \mcsel \pycd@s@.
+  \ii \textbf{v:} \mcsel \pycd@<5 7 9 3>@. Each call \cd{promote\_link(odds, 0, 3)} rotates the last element to the front (\cd{9357}, then \cd{7935}, then \cd{5793}).
+\end{steps}
+\end{prob}
+
+\examsec{6. Fresh Produce}
+\begin{prob}\textbf{6(a) \cd{products}.}
+\begin{steps}
+  \ii \textbf{i (a):} \mcsel \pycd@n == t.label@.
+  \ii \textbf{ii (b):} \mcsel \pycd@n % t.label > 0@. Ensures \cd{n // t.label} is an exact integer divisor.
+  \ii \textbf{iii (c):} \pycd@all([products(b, n // t.label) for b in t.branches])@.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{6(b) \cd{produce}.}
+\begin{steps}
+  \ii \textbf{i (d):} \mcsel \pycd@t.label + 1@. Enforces strictly increasing labels from parent to child.
+  \ii \textbf{ii (e):} \mcsel \pycd@x@.
+  \ii \textbf{iii (f):} \mcsel \pycd@grow(Tree(k), x // k)@.
+  \ii \textbf{iv (g):} \pycd@not branch.is_leaf() or x == k@. Prunes dead-end branches whose factor \cd{k} cannot be completed to \cd{x} with strictly larger factors.
+\end{steps}
+\end{prob}
+
+\examsec{7. A Pair of Gleams [Converted from Scheme to Fall 2026 Gleam]}
+\begin{prob}\textbf{7(a) \cd{all\_pairs}.}
+\begin{steps}
+  \ii \textbf{i (a):} \mcsel \gleamcd@f(x, y)@.
+  \ii \textbf{ii (b):} \mcsel \gleamcd@[y, ..rest]@. Keeps \cd{y} as the first element of the next adjacent pair.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{7(b) \cd{show\_pairs} and \cd{unpair}.}
+\begin{steps}
+  \ii \textbf{i (a):} \mcsel \gleamcd@[] | [_]@.
+  \ii \textbf{ii (b):} \gleamcd@#(x, y)@.
+  \ii \textbf{iii (c):} \mcsel \gleamcd@[y, ..rest]@.
+  \ii \textbf{iv:} \mcsel linear. Each recursive step processes one tuple in $O(1)$ time and recurses on \cd{rest}.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{7(c) \cd{all\_pairs\_exp}.}
+\begin{steps}
+  \ii \textbf{i (a):} \gleamcd@fn(pair) { Call(proc_name, [pair.0, pair.1]) }@ (or destructuring \gleamcd@let #(x, y) = pair@).
+  \ii \textbf{ii (b):} \mcsel \gleamcd@And@. Wraps the mapped \gleamcd@List(Expr)@ inside the \gleamcd@And@ constructor via the pipe operator.
+\end{steps}
+\end{prob}
+
+\examsec{8. Arcane Jobs}
+\begin{prob}\textbf{8(a)--(c).}
+\begin{steps}
+  \ii \textbf{(a):} \mcsel \sqlcd@who, gov@.
+  \ii \textbf{(b):} \mcsel \sqlcd@region = place@. Joins residents with the governing entity of their region.
+  \ii \textbf{(c):} \sqlcd@GROUP BY job HAVING COUNT(*) = 1@. Groups all council-governed residents by \cd{job} and retains only jobs held by a single resident.
+\end{steps}
+\end{prob}
+
+\examsec{9. Ape Pull Us (A+ Questions)}
+\begin{prob}\textbf{9(a) Gleam \cd{all\_next} [Converted from Scheme to Fall 2026 Gleam].}
+\textbf{Answer:}
+\begin{gleam}
+all_pairs(fn(x, y) { f(x) == y }, s)
+\end{gleam}
+Because \cd{use x <- all\_next(s)} followed by body expression \cd{e} passes \cd{fn(x) \{ e \}} as the second argument \cd{f}, checking \cd{f(x) == y} on every adjacent pair \cd{(x, y)} verifies that each element equals \cd{e} evaluated at the preceding element.
+\end{prob}
+
+\begin{prob}\textbf{9(b) Python \cd{make\_tens}.}
+\textbf{Answer:} \pycd@repromote(s[:j] + s[j+1:], k - min(1, j))@.
+\begin{steps}
+  \ii \cd{promute(s)} yields permutations in increasing order of minimum promotions \cd{k = 0, 1, 2, ...}, so the first permutation satisfying \cd{tens(t)} is optimal.
+  \ii Choosing \cd{s[j]} as the front element costs 0 promotions if \cd{j == 0} (\cd{min(1, 0) == 0}) and 1 promotion if \cd{j >= 1} (\cd{min(1, j) == 1}), leaving \cd{k - min(1, j)} promotions for the remaining list \cd{s[:j] + s[j+1:]}.
+\end{steps}
+\end{prob}
+
+\end{document}

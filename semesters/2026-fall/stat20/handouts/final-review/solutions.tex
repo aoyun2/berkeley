@@ -1,0 +1,104 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{booktabs}
+\title{STAT 20 --- Final Exam Review}
+\subtitle{Solutions to the cumulative handout problems}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{P1 (Taxonomy, contingency shares, and pipelines).}
+\begin{steps}
+  \ii \cd{badge\_id} is \textbf{nominal categorical} (a numeric identifier whose mean or difference carries no quantitative meaning); \cd{mode} is \textbf{nominal categorical}; \cd{commute\_min} is \textbf{continuous numerical}. The statement about a newly hired cyclist forecasts an unknown individual outcome from known features, so it is a \textbf{prediction} claim.
+  \ii There are $28$ late bus riders, $8$ late cyclists, $36$ total late commuters, and $120$ total commuters:
+  \begin{align*}
+    \text{Joint } P(\text{Bus and Late}) &= \frac{28}{120} = \frac{7}{30} \approx 0.233, \\*
+    \text{Marginal } P(\text{Late}) &= \frac{36}{120} = 0.30, \qquad
+    \text{Conditional } P(\text{Bus} \mid \text{Late}) = \frac{28}{36} = \frac{7}{9} \approx 0.778.
+  \end{align*}
+  \ii Three fixes: (1) use \cd{filter(mode == "Bus")} instead of \cd{select(mode == Bus)} (quotes around \cd{"Bus"}, and \cd{filter} subsets rows); (2) call \cd{group\_by(mode)} \emph{before} \cd{summarize()}, not after; (3) pass unquoted \cd{mean(commute\_min)} instead of \cd{mean("commute\_min")}. Valid pipeline (or omit \cd{filter} if summarizing both modes):
+  \begin{rcode}
+df |> filter(mode == "Bus") |> group_by(mode) |> summarize(avg = mean(commute_min))
+  \end{rcode}
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Probability bounds, box models, and R simulation).}
+\begin{steps}
+  \ii By the Fr\'echet bounds,
+  \[
+    \max(0, 0.72 + 0.45 - 1) = 0.17 \le P(A \cap B) \le \min(0.72, 0.45) = 0.45.
+  \]
+  \ii Because $8$ sensors are drawn \emph{without replacement} from a finite crate of $N=25$ containing $G=15$ passing sensors, the count $K$ follows $\mathrm{Hypergeometric}(N=25, G=15, n=8)$, with
+  \[
+    P(K = 5) = \frac{\binom{15}{5}\binom{10}{3}}{\binom{25}{8}} = \frac{3003 \times 120}{1{,}081{,}575} \approx 0.3332.
+  \]
+  Calling \cd{sample(x = 1:25, size = 30)} defaults to \cd{replace = FALSE} and fails because $30$ unique tickets cannot be drawn from a $25$-ticket box. Setting \cd{replace = TRUE} in \cd{sample(x = 1:6, size = 2, replace = TRUE)} models two independent fair die rolls.
+  \ii Between $x=2$ and $x=5$, the CDF is flat, so $P(X = 3) = 0$. The support points and jump probabilities give
+  \begin{align*}
+    E(X) &= (-1)(0.25) + 2(0.45) + 5(0.30) = -0.25 + 0.90 + 1.50 = 2.15, \\*
+    \operatorname{Var}(2X + 7) &= 2^2\operatorname{Var}(X) = 4(4.9275) = 19.71
+  \end{align*}
+  (adding $+7$ shifts the mean without changing spread).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Sampling distributions, CI width, and bootstrap percentiles).}
+\begin{steps}
+  \ii (i) A large SRS of size $n=144$ mimics the population distribution, so the empirical histogram remains \textbf{skewed right}. (ii) By the Central Limit Theorem, the sampling distribution of $\bar X$ across repeated size-$144$ samples is approximately \textbf{Normal (symmetric)} centered at $\mu = 24$ min.
+  \ii The standard error is $\mathrm{SE}(\bar X) = \sigma/\sqrt{n} = 12/\sqrt{144} = 1$ min. Thus $26$ min sits $z = (26 - 24)/1 = +2$ SEs above the mean, giving $P(\bar X > 26) \approx 0.025$ ($2.5\%$, or exact Normal tail $0.0228$).
+  \ii Because CI width scales as $1/\sqrt{n}$, reducing width by a factor of $3$ requires $3^2 = 9$ times the sample size: $9 \times 144 = 1{,}296$ patients.
+  \ii Two flaws: (1) a $95\%$ bootstrap percentile interval uses the \textbf{$2.5$th and $97.5$th percentiles}, whereas the $5$th and $95$th percentiles form a $90\%$ interval; (2) the bootstrap distribution centers at the \textbf{sample mean} ($25.2$ min), not the unknown population mean ($24$ min).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Hypothesis testing, tail direction, and error trade-offs).}
+\begin{steps}
+  \ii Place $5$ (or $100$) tickets in a box with $80\%$ labeled ``Blend A'' and $20\%$ labeled ``Other'' (e.g.\ $4$ ``Blend A'' and $1$ ``Other''), draw $50$ tickets \emph{with replacement}, and record the sample proportion of ``Blend A'' tickets.
+  \ii Because $\hat p_{\text{obs}} = 0.68$ lies below the null center $0.80$, double the lower-tail proportion (capped at $1$):
+  \begin{rcode}
+summarize(null_dist, p = min(1, 2 * mean(stat <= obs_stat)))
+  \end{rcode}
+  \ii At $\alpha = 0.05$, since $p = 0.042 \le 0.05$, \textbf{reject $H_0$} because the observed sample proportion is unlikely under the null model. Raising $\alpha$ from $0.05$ to $0.10$ widens the rejection region, which \textbf{increases Type I error}, \textbf{increases power}, \textbf{decreases Type II error}, and leaves the $p$-value ($0.042$) and null/alternative curves unchanged.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P5 (OLS regression, train/test split, MSE, and overfitting).}
+\begin{steps}
+  \ii \cd{district} has $4$ levels ($4 - 1 = 3$ indicator coefficients), so \cd{lm} estimates $1\text{ (intercept)} + 1\text{ (sqft)} + 1\text{ (transit\_min)} + 3\text{ (district)} = 6$ coefficients. Doubling the test set from $20$ to $40$ apartments leaves $100 - 40 = 60$ apartments ($60\%$) for training.
+  \ii Residuals (\cd{obs - pred}) are $26 - 28 = -2$, $30 - 27 = +3$, and $34 - 36 = -2$. Since $\bar y = (26 + 30 + 34)/3 = 30$:
+  \begin{align*}
+    \mathrm{MSE}_{\text{test}} &= \frac{(-2)^2 + 3^2 + (-2)^2}{3} = \frac{17}{3} \approx 5.67, \qquad
+    \mathrm{MSE}_{\text{base}} = \frac{(-4)^2 + 0^2 + 4^2}{3} = \frac{32}{3} \approx 10.67, \\*
+    R^2 &= 1 - \frac{17/3}{32/3} = 1 - \frac{17}{32} = \frac{15}{32} = 0.46875.
+  \end{align*}
+  \ii The \textbf{degree-$14$ polynomial} overfits: its training MSE ($1.2$) is tiny while its test MSE ($19.8$) explodes far above linear-model test MSE ($5.4$). Common causes of overfitting are high-degree polynomial terms and including too many predictors relative to the training sample size.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Logistic regression and confusion matrix).}
+\begin{steps}
+  \ii With $\eta = -2.0 - 0.15(10) + 0.60(5) = -0.5$,
+  \[
+    \hat p = \frac{1}{1 + \exp\bigl(-(-2.0 - 0.15(10) + 0.60(5))\bigr)} = \frac{1}{1 + e^{0.5}} \approx 0.3775.
+  \]
+  Because $\hat p < 0.5$ (equivalently $\eta < 0$), the model predicts class $0$ (retained).
+  \ii Out of $n = 24 + 6 + 16 + 54 = 100$ test customers:
+  \begin{align*}
+    \text{Misclassification rate} &= \frac{FP + FN}{n} = \frac{6 + 16}{100} = 0.22, \\*
+    \text{Precision} &= \frac{TP}{TP + FP} = \frac{24}{24 + 6} = 0.80, \qquad
+    \text{Recall} = \frac{TP}{TP + FN} = \frac{24}{24 + 16} = 0.60.
+  \end{align*}
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P7 (Causation, matching, SMDs, and DAG traps).}
+\begin{steps}
+  \ii \textbf{Positivity (common support)} fails above age $62$ because $\mathbb{P}(\text{program}=1 \mid \text{age} > 62) = 0$ (zero treated peers exist in the $66$--$70$ range). Matching each of the $30$ treated employees $1$-to-$1$ without replacement inside overlap yields $30$ treated + $30$ matched controls $= \mathbf{60}$ analyzed rows (and estimates the ATT).
+  \ii Discarding $30$ unmatched controls shrinks the sample size $n$, which inflates standard errors and raises $p$-values mechanically even if covariate differences remain large. Balance is a descriptive property of the matched sample in hand, so $|\mathrm{SMD}| < 0.1$ measures similarity directly without depending on $n$.
+  \ii \cd{prior\_fitness} is a \textbf{pre-treatment confounder} (adjust on it); \cd{weekly\_steps} is a \textbf{post-treatment mediator} (do not adjust when estimating the total effect); \cd{award\_winner} is a \textbf{collider} (do not condition on it).
+\end{steps}
+\end{prob}
+
+\end{document}
