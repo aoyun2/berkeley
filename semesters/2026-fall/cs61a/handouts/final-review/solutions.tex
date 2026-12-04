@@ -7,309 +7,204 @@
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{P1.}
-The code prints \cd{18 18}.
-\begin{steps}
-  \ii Calling \cd{make\_acc(2)} creates frame \cd{f1} with \cd{x = 2} and returns \cd{step [parent=f1]}.
-  \ii Calling \cd{a(3)} creates a \cd{step} frame with \cd{y = 3}, rebinds \cd{f1}'s \cd{x} to \cd{2 + 3 = 5} via \cd{nonlocal x}, and binds \cd{f} to \cd{lambda z: x * z [parent=f1]}.
-  \ii Calling \cd{a(4)} runs in a second \cd{step} frame whose parent is also \cd{f1}, rebinding the \emph{same} \cd{f1.x} to \cd{5 + 4 = 9} and binding \cd{g} to \cd{lambda z: x * z [parent=f1]}.
-  \ii When \cd{f(2)} and \cd{g(2)} execute later, both look up \cd{x} in \cd{f1} at call time, reading \cd{9} and returning \cd{9 * 2 = 18}.
-\end{steps}
-\end{prob}
+\subsection*{P1. Two closures share one list}
+The output is \cd{18 18}. The call to \cd{make\_acc(2)} creates the list. Both calls to \cd{step} reach it through their parent frame. The first changes its element to $5$ and the second changes it to $9$. Each lambda has its own defining \cd{step} frame. Both follow one more parent link to the same list and read $9$ when called.
 
-\begin{prob}\textbf{P2.}
-\begin{steps}
-  \ii \textbf{(a)} On \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}, \cd{rem = 20 - 100 = -80}. The recursive call \cd{prune\_below(Tree(-95), -80)} returns \cd{-95 >= -80}, which is \cd{False}, so \cd{t.branches} becomes \cd{[]}. The buggy code then tests \cd{t.is\_leaf()}, which is now \cd{True}, and returns \cd{100 >= 20} (\cd{True}) even though \cd{t} originally had a branch and none of its root-to-leaf paths survived. Fix: check \cd{t.is\_leaf()} \emph{before} mutating \cd{t.branches}:
-  \begin{py}
+\subsection*{P2. Keep only complete paths}
+\begin{py}
 def prune_below(t, min_sum):
     if t.is_leaf():
-        return t.label >= min_sum
-    rem = min_sum - t.label
-    t.branches = [b for b in t.branches if prune_below(b, rem)]
-    return bool(t.branches)
-  \end{py}
-  \ii \textbf{(b)} If the last retained node \cd{tail} came from the middle of \cd{a} or \cd{b} and had subsequent skipped duplicate nodes behind it, leaving \cd{tail.rest} un-cleared keeps those skipped nodes attached to the end of the returned chain. Setting \cd{node.rest = Link.empty} on attachment guarantees clean termination.
-\end{steps}
-\end{prob}
+        return Tree(t.label) if t.label >= min_sum else None
+    kept = []
+    for b in t.branches:
+        child = prune_below(b, min_sum - t.label)
+        if child is not None:
+            kept.append(child)
+    return Tree(t.label, kept) if kept else None
 
-\begin{prob}\textbf{P3.}
-The output is:
-\begin{plain}
-[50]
-[]
-\end{plain}
-\begin{steps}
-  \ii \cd{c = FastCounter(3)} creates an instance with \cd{c.val = 3}.
-  \ii The first \cd{c.bump()} calls \cd{FastCounter.bump}, which invokes \cd{super().bump()}, i.e., \cd{Counter.bump(c)}. Inside \cd{Counter.bump}, \cd{self.step} looks up \cd{step} on \cd{c}, finds \cd{FastCounter.step = 2}, sets \cd{c.val = 3 + 2 = 5}, and returns \cd{5}; multiplying by \cd{10} yields \cd{50}.
-  \ii The second \cd{c.bump()} updates \cd{c.val = 5 + 2 = 7} and returns \cd{7 * 10 = 70}.
-  \ii Evaluating the first \cd{list(evens)} filters \cd{[50, 70]} by \cd{x \% 25 == 0}, keeping \cd{50} and dropping \cd{70}, so it prints \cd{[50]}. Because a generator yields each item once and is then exhausted, the second \cd{list(evens)} prints \cd{[]}.
-\end{steps}
-\end{prob}
+def merge_links(a, b):
+    if a is Link.empty:
+        if b is Link.empty:
+            return Link.empty
+        return Link(b.first, merge_links(a, b.rest))
+    if b is Link.empty or a.first <= b.first:
+        return Link(a.first, merge_links(a.rest, b))
+    return Link(b.first, merge_links(a, b.rest))
+\end{py}
+The threshold passed to a child is the sum still needed. The only complete path in the example sums to $5$. Removing its leaf cannot turn the root into a qualifying original leaf. In the merge, even the last unconsumed suffix is copied, so every output node is new.
 
-\begin{prob}\textbf{P4.}
-\begin{gleam}
-pub fn longest_step_up(xs: List(Int), max_gap: Int) -> List(Int) {
-  step_helper(xs, None, max_gap)
-}
+\subsection*{P3. Calls inside a generator expression}
+The two lines are \cd{[50]} and \cd{[]}. Python evaluates the source list when it constructs the generator. Each call adds $2$ to the stored value, then multiplies the returned value by $10$, so the list is $[50,70]$. Only $50$ passes the filter. The first conversion exhausts the generator.
 
-fn step_helper(xs: List(Int), prev: Option(Int), max_gap: Int) -> List(Int) {
-  case xs {
-    [] -> []
-    [first, ..rest] -> {
-      let skip = step_helper(rest, prev, max_gap)
-      let can_take = case prev {
-        None -> True
-        Some(p) -> first > p && first - p <= max_gap
-      }
-      case can_take {
-        False -> skip
-        True -> {
-          let take = [first, ..step_helper(rest, Some(first), max_gap)]
-          case list.length(take) >= list.length(skip) {
-            True -> take
-            False -> skip
-          }
-        }
-      }
-    }
-  }
-}
-\end{gleam}
-On \cd{[2, 10, 4, 6, 9, 11, 15]} with \cd{max\_gap = 3}:
-\begin{steps}
-  \ii At \cd{2} (\cd{prev = None}), picking \cd{2} recurses with \cd{prev = Some(2)}.
-  \ii At \cd{10}, \cd{10 - 2 = 8 > 3}, so \cd{can\_take} is \cd{False} and \cd{10} is skipped.
-  \ii From \cd{prev = Some(2)}, \cd{4} ($4-2=2$), \cd{6} ($6-4=2$), \cd{9} ($9-6=3$), and \cd{11} ($11-9=2$) all satisfy \cd{first > p \&\& first - p <= 3}, producing \cd{[2, 4, 6, 9, 11]} of length $5$.
-  \ii At \cd{15}, \cd{15 - 11 = 4 > 3}, so \cd{15} is skipped, returning \cd{[2, 4, 6, 9, 11]} (whereas skipping \cd{2} and starting at \cd{10} yields at most \cd{[10, 11]} of length $2$).
-\end{steps}
-\end{prob}
+\subsection*{P4. Count entries and comparisons}
+Let $C(n)$ count all entries including the current call. Then $C(0)=C(1)=1$ and $C(n)=1+C(n-1)+C(n-2)$. This gives $C(2)=3$, $C(3)=5$, and $C(4)=9$. With the wrapper, the arguments in entry order are $4,3,2,1,0,1,2$. The first five are misses. The last two are hits. There are seven wrapper calls. The linked-list loop compares each pair of positions once, for $4+3+2+1=10$ comparisons.
 
-\par\bigskip\Needspace{10\baselineskip}\noindent\textbf{P5.}
-Two bugs occur on \cd{Let("x", Var("x"), BinOp(Add, Var("x"), Var("y")))} with \cd{target = "x", val = 5}:
-\begin{steps}
-  \ii \textbf{Pattern shadowing:} Writing \gleamcd@Var(target)@ binds a fresh local variable named \cd{target} that matches \emph{every} \cd{Var}, turning \cd{Var("y")} into \cd{Num(5)} as well. Fix: bind \gleamcd@Var(name)@ with guard \gleamcd@if name == target@.
-  \ii \textbf{Ignoring \cd{Let} scope shadowing:} Inside \cd{Let("x", val\_e, body)}, \cd{"x"} in \cd{body} refers to the inner \cd{Let} binding, not the outer \cd{target = "x"}. Only \cd{val\_e} should be substituted when \cd{bound == target}.
-\end{steps}
-\begin{gleam}
-pub fn subst(expr: Expr, target: String, val: Int) -> Expr {
-  case expr {
-    Num(_) -> expr
-    Var(name) if name == target -> Num(val)
-    Var(_) -> expr
-    BinOp(op, l, r) -> BinOp(op, subst(l, target, val), subst(r, target, val))
-    Let(bound, v, body) -> {
-      let new_v = subst(v, target, val)
-      let new_body = case bound == target {
-        True -> body
-        False -> subst(body, target, val)
-      }
-      Let(bound, new_v, new_body)
-    }
-  }
-}
-\end{gleam}
-
-\begin{prob}\textbf{P6.}
-\begin{steps}
-  \ii \textbf{(a)} Inside \cd{eval\_env(expr, env)}:
-  \begin{gleam}
-IfZero(cond, then_e, else_e) -> {
-  use c <- result.try(eval_env(cond, env))
-  case c == 0 {
-    True -> eval_env(then_e, env)
-    False -> eval_env(else_e, env)
-  }
-}
-  \end{gleam}
-  \ii \textbf{(b)} \cd{cond = Num(0)} evaluates to \cd{Ok(0)}, so \cd{c == 0} is \cd{True} and only \cd{then\_e = Num(7)} runs, returning \cd{Ok(7)}. Evaluating both \cd{then\_e} and \cd{else\_e} eagerly before checking \cd{c == 0} would evaluate \cd{BinOp(Div, Num(1), Num(0))} and return \cd{Error("division by zero")} even though the \cd{else} branch is never taken.
-\end{steps}
-\end{prob}
-
-\par\bigskip\Needspace{10\baselineskip}\noindent\textbf{P7.}
-\begin{steps}
-  \ii \textbf{(a)} Because one student has \cd{mentor\_sid IS NULL}, the subquery includes \cd{NULL}, so for every \cd{sid}, \sqlcd@sid NOT IN (..., NULL)@ evaluates to \cd{UNKNOWN} and matches zero rows. Use \cd{NOT EXISTS}:
-  \begin{sql}
-SELECT s.name
-FROM students AS s
-WHERE NOT EXISTS (
-  SELECT 1 FROM students AS m WHERE m.mentor_sid = s.sid
-);
-  \end{sql}
-  \ii \textbf{(b)} Join all three tables, filter to non-null \cd{'lab'} scores, group by \cd{st.sid, st.name}, and filter groups with \cd{HAVING}:
-  \begin{sql}
-SELECT st.name AS name,
-       COUNT(sub.score) AS graded_count,
-       SUM(sub.score) AS total_score
-FROM students AS st
-JOIN submissions AS sub ON st.sid = sub.sid
-JOIN assignments AS a ON sub.aid = a.aid
-WHERE a.category = 'lab' AND sub.score IS NOT NULL
-GROUP BY st.sid, st.name
-HAVING COUNT(sub.score) >= 2
-ORDER BY total_score DESC, st.name ASC;
-  \end{sql}
-\end{steps}
-
-\begin{prob}\textbf{P8.}
-\begin{steps}
-  \ii \textbf{(a) Group A} ($N_A = 80$): $p_A = \frac{24+16}{80} = 0.50$, $\mathrm{PPR}_A = \frac{32}{80} = 0.40$, $\mathrm{FPR}_A = \frac{8}{40} = 0.20$, $\mathrm{FNR}_A = \frac{16}{40} = 0.40$, $\mathrm{PPV}_A = \frac{24}{32} = 0.75$.\\
-  \textbf{Group B} ($N_B = 80$): $p_B = \frac{12+8}{80} = 0.25$, $\mathrm{PPR}_B = \frac{16}{80} = 0.20$, $\mathrm{FPR}_B = \frac{4}{60} = \frac{1}{15} \approx 0.0667$, $\mathrm{FNR}_B = \frac{8}{20} = 0.40$, $\mathrm{PPV}_B = \frac{12}{16} = 0.75$.
-  The disparate impact ratio is
-  \[
-    \frac{\mathrm{PPR}_B}{\mathrm{PPR}_A} = \frac{0.20}{0.40} = 0.50 < 0.80.
-  \]
-  \ii \textbf{(b)} Identity check for Group~B:
-  \[
-    \frac{p_B}{1 - p_B}\cdot\frac{1 - \mathrm{PPV}_B}{\mathrm{PPV}_B}\cdot(1 - \mathrm{FNR}_B)
-    = \frac{0.25}{0.75}\cdot\frac{0.25}{0.75}\cdot 0.60
-    = \frac{1}{3}\cdot\frac{1}{3}\cdot\frac{3}{5}
-    = \frac{1}{15} = \mathrm{FPR}_B.
-  \]
-  Precision ($\mathrm{PPV} = 0.75$) and false-negative rate ($\mathrm{FNR} = 0.40$) are equalized, forcing $\mathrm{FPR}_A \ne \mathrm{FPR}_B$ and $\mathrm{PPR}_A \ne \mathrm{PPR}_B$ because $p_A \ne p_B$.
-\end{steps}
-\end{prob}
-
-\begin{prob}\textbf{P9.}
-The displayed output is:
+\subsection*{P5. Rebinding and generator output}
 \begin{plain}
 [1, 1, 77] [5, 2, 2, 77] [77, 99, 99]
+\end{plain}
+Each call makes a fresh \cd{acc} with list addition. Both closures retain the original \cd{items} list. Its first element is $77$ by the time they run. The second snippet prints:
+\begin{plain}
 1
 next: 10
 3
 rest: [30]
 \end{plain}
-\begin{steps}
-  \ii \cd{f1 = outer(p)} binds \cd{acc} locally to \cd{[] + [1] = [1]} (creating a new list rather than mutating the default \cd{[]}), mutates \cd{p} to \cd{[10, 99]}, and captures \cd{acc = [1]} and \cd{items -> p}.
-  \ii \cd{f2 = outer(p, [5])} binds \cd{acc} locally to \cd{[5, 2]} (since \cd{len(p) == 2}), mutates \cd{p} to \cd{[10, 99, 99]}, and captures \cd{acc = [5, 2]} and \cd{items -> p}.
-  \ii \cd{p[0] = 77} updates \cd{p} in place to \cd{[77, 99, 99]}. Evaluating \cd{f1(1)} reads \cd{items[0] == 77}, returning \cd{[1, 1, 77]}, and \cd{f2(2)} returns \cd{[5, 2, 2, 77]}.
-  \ii On \cd{next(g)}, \cd{x = 1} passes \cd{x \% 2 == 1}; \cd{print(1)} displays \cd{1} and returns \cd{None} (falsy), so \cd{or} evaluates and yields \cd{10}, printing \cd{next: 10}.
-  \ii \cd{list(g)} skips \cd{2}, evaluates \cd{x = 3} (printing \cd{3} before yielding \cd{30}), and prints \cd{rest: [30]}.
-\end{steps}
-\end{prob}
+The generator prints each odd input before yielding its multiple of ten. Python evaluates the arguments of the surrounding print call first.
 
-\begin{prob}\textbf{P10.}
-\begin{steps}
-  \ii \textbf{(a)} \pycd@rem < 0@ (if an overshoot occurs, zero valid sequences extend that prefix).
-  \ii \textbf{(b)} \pycd@(rem, prev)@ (remaining sum and the immediately preceding step determine all valid continuations).
-  \ii \textbf{(c)} \pycd@s != prev and s + prev != 4@ (forbids both repeating the previous step and forming an adjacent pair summing to $4$).
-  \ii \textbf{(d)} \pycd@rem - s, s@ (reduces remaining sum by \cd{s} and updates \cd{prev} to \cd{s}).
-  \ii \textbf{Walkthrough on \cd{n = 5, steps = (1, 2, 3)}:} Starting from \cd{helper(5, None)}, picking \cd{1} leaves \cd{(4, 1)} where only \cd{2} is permitted ($2 \ne 1$ and $2 + 1 \ne 4$), moving to \cd{(2, 2)} where neither \cd{1} (remaining \cd{1} then forces repeat \cd{1}) nor \cd{2} nor \cd{3} succeeds. Picking \cd{2} yields \cd{[2, 1, 2]} and \cd{[2, 3]}; picking \cd{3} yields \cd{[3, 2]}. Thus \cd{count\_non\_adj\_ways(5, (1, 2, 3))} returns \cd{3}.
-\end{steps}
-\end{prob}
+\subsection*{P6. Constrained sums}
+The four blanks are \pycd@rem < 0@, \pycd@(rem, prev)@, \pycd@s != prev and s + prev != 4@, and \pycd@rem - s, s@. The same remainder can admit different next steps depending on the last step. Both values must therefore identify a cached result.
 
-\begin{prob}\textbf{P11.}
-\begin{steps}
-  \ii \textbf{(a)} \cd{Diamond.\_\_mro\_\_} is \cd{(Diamond, Left, Right, Base, object)}. Calling \cd{Diamond(4).compute()} sets \cd{self.val = 4}, reads \cd{self.tag} from \cd{Left.tag = "L"}, and invokes \cd{Diamond.compute} $\to$ \cd{Left.compute} $\to$ \cd{Right.compute} $\to$ \cd{Base.compute}, yielding $4 \to 4 \times 2 = 8 \to 8 + 10 = 18$, so it returns \cd{"L:18"}.
-  \ii \textbf{(b)} With \cd{class Diamond(Right, Left):}, the MRO becomes \cd{(Diamond, Right, Left, Base, object)}. Then \cd{self.tag} resolves to \cd{Right.tag = "R"}, and \cd{super()} runs \cd{Right.compute} around \cd{Left.compute} around \cd{Base.compute}, yielding $(4 + 10) \times 2 = 28$ and returning \cd{"R:28"}.
-\end{steps}
-\end{prob}
+\subsection*{P7. The next method in the lookup order}
+The order is \cd{Diamond, Left, Right, Base, object}. The base returns $4$. On the way back, \cd{Right} doubles it and \cd{Left} adds ten. The result is the string \cd{"L:18"}. Reversing the parents changes the order to \cd{Diamond, Right, Left, Base, object}. This gives $2(4+10)=28$ and the string \cd{"R:28"}.
 
-\begin{prob}\textbf{P12.}
-\begin{steps}
-  \ii \textbf{(a)} \gleamcd@tail(twos())@ returns a zero-argument thunk of type \gleamcd@fn() -> WaitList@, whereas \cd{head} expects a \cd{WaitList}, so \gleamcd@head(tail(twos()))@ fails type-checking. Calling the thunk first with \gleamcd@tail(twos())()@ forces \gleamcd@double(twos())@, producing \gleamcd@Cell(4, ...)@, so \gleamcd@head(tail(twos())())@ evaluates to \cd{4}.
-  \ii \textbf{(b)} Blank~(a) is \gleamcd@t@ (if \cd{s} is empty, yield the rest of \cd{t}); blank~(b) is \gleamcd@interleave_streams(t, rest())@ (forcing \cd{rest()} inside the \cd{fn() \{ ... \}} thunk and swapping \cd{t} to the front alternates elements lazily).
-\end{steps}
-\end{prob}
-
-\begin{prob}\textbf{P13.}
-\begin{steps}
-  \ii \textbf{(a)} The outer \cd{ELet("a", EInt(3), ...)} evaluates \cd{Lam("x", EAdd(EVar("x"), EVar("a")))} in \cd{\{"a": VInt(3)\}}, binding \cd{"f"} to \cd{VClosure("x", EAdd(EVar("x"), EVar("a")), \{"a": VInt(3)\})}. Inside \cd{ELet("a", EInt(100), App(EVar("f"), EInt(5)))}, \cd{App} looks up \cd{"f"} in the inner environment (getting that closure) and \cd{EInt(5)}, then evaluates \cd{EAdd(EVar("x"), EVar("a"))} in \cd{dict.insert(\{"a": VInt(3)\}, "x", VInt(5))} = \cd{\{"a": VInt(3), "x": VInt(5)\}}, returning \cd{Ok(VInt(8))}. A dynamic-scope bug using the caller's \cd{env} (\cd{"a": 100}) would return \cd{Ok(VInt(105))}.
-  \ii \textbf{(b)} Multiplication branch inside \cd{eval\_closure}:
-  \begin{gleam}
-EMul(left, right) -> {
-  use lv <- result.try(eval_closure(left, env))
-  use rv <- result.try(eval_closure(right, env))
-  case lv, rv {
-    VInt(a), VInt(b) -> Ok(VInt(a * b))
-    _, _ -> Error("expected int")
+\subsection*{P8. Records and paired lists}
+\begin{gleam}
+pub fn bump_unlocked(boxes: List(Box), delta: Int) -> List(Box) {
+  list.map(boxes, fn(b) {
+    case b.locked {
+      True -> b
+      False -> Box(..b, item: b.item + delta)
+    }
+  })
+}
+pub fn sum_paired_diffs(xs: List(Int), ys: List(Int), limit: Int) -> Int {
+  paired(xs, ys, limit, 0)
+}
+fn paired(xs: List(Int), ys: List(Int), limit: Int, acc: Int) -> Int {
+  case xs, ys {
+    [x, ..xt], [y, ..yt] -> {
+      let d = int.absolute_value(x - y)
+      case d {
+        n if n <= limit -> paired(xt, yt, limit, acc + n)
+        _ -> paired(xt, yt, limit, acc)
+      }
+    }
+    _, _ -> acc
   }
 }
-  \end{gleam}
-\end{steps}
-\end{prob}
+\end{gleam}
+The fallback covers either list ending. Each recursive call processes exactly one aligned pair.
 
-\begin{prob}\textbf{P14.}
-\begin{steps}
-  \ii \textbf{(a)} Compute per-student graded sums in a \cd{WITH} CTE and filter by correlated rank count \cd{< 2}:
-  \begin{sql}
-WITH totals AS (
-  SELECT st.sid AS sid, st.name AS name, st.track AS track,
-         SUM(sub.score) AS total_graded
-  FROM students AS st
-  JOIN submissions AS sub ON st.sid = sub.sid
+\subsection*{P9. A binding covers its body}
+A bare pattern variable matches every name. The right side of the binding is evaluated outside its new scope, but the body is inside it. On the given input only the right side changes to \cd{LiteralInt(5)}. The body still contains the original call and both variable references.
+\begin{gleam}
+pub fn subst(e: Expr, target: String, val: Int) -> Expr {
+  case e {
+    LiteralInt(_) -> e
+    Var(n) if n == target -> LiteralInt(val)
+    Var(_) -> e
+    Call(f, args) ->
+      Call(subst(f, target, val), list.map(args, fn(a) { subst(a, target, val) }))
+    Let(n, rhs, body) -> {
+      let rhs = subst(rhs, target, val)
+      case n == target {
+        True -> Let(n, rhs, body)
+        False -> Let(n, rhs, subst(body, target, val))
+      }
+    }
+  }
+}
+\end{gleam}
+
+\subsection*{P10. Lookup and list tails}
+Lookup of \cd{x} stops in the child and returns $2$. Lookup of \cd{ys} visits the child, then succeeds in the global frame with $[4,6]$. Lookup of \cd{z} visits both frames and gives an unbound-name error. The list expression gives $[2,4,6]$. Using \cd{x} as its tail gives the integer $2$ where a list is required. Lookup succeeds before the type check fails.
+
+\subsection*{P11. Lexical scope and arguments}
+The function captures the frame with $a=3$. The call from the frame with $a=100$ binds $x=5$ in a new frame whose parent is the captured frame. The body returns $8$. Dynamic scope would instead use $100$ and give $105$. In \cd{f(a)}, argument lookup happens at the call site, giving $x=100$. The body still reads $a=3$ and returns $103$. Two arguments cause an arity error before the body runs.
+
+\subsection*{P12. One source for each fact}
+Keep \cd{answers} and the answer key in the model. A stored score can become stale when an answer changes. In the view, count the submitted question IDs for which the selected choice matches the key. The pattern below replaces any earlier choice for the same question.
+\begin{gleam}
+import gleam/dict.{type Dict}
+
+pub type Msg { SubmitAnswer(String, Int) }
+
+pub type Model {
+  Model(answers: Dict(String, Int), correct: Dict(String, Int))
+}
+
+pub fn score(model: Model) -> Int {
+  dict.fold(model.answers, 0, fn(total, qid, choice) {
+    case dict.get(model.correct, qid) {
+      Ok(expected) if expected == choice -> total + 1
+      _ -> total
+    }
+  })
+}
+
+pub fn update(model: Model, msg: Msg) -> Model {
+  case msg {
+    SubmitAnswer(qid, choice) ->
+      Model(..model, answers: dict.insert(model.answers, qid, choice))
+  }
+}
+\end{gleam}
+The view displays \gleamcd@score(model)@. Changing a submitted choice replaces the prior value for that question, so submitting twice cannot add an extra point. The server advances the shared turn and draws the dice once. Both clients receive the same outcome, including when requests reach the server close together.
+
+\subsection*{P13. Missing mentors and lab titles}
+A nonmatching ID compared with a missing mentor yields unknown. A matching ID makes the exclusion false. Neither passes the filter. Test for an actual matching row:
+\begin{sql}
+SELECT s.name FROM students AS s
+WHERE NOT EXISTS (
+  SELECT 1 FROM students AS m WHERE m.mentor_sid = s.sid
+);
+SELECT st.name, COUNT(sub.score) AS graded_count,
+       SUM(sub.score) AS total_score
+FROM students AS st
+JOIN submissions AS sub ON st.sid = sub.sid
+JOIN assignments AS a ON sub.aid = a.aid
+WHERE a.title LIKE 'Lab__' AND sub.score IS NOT NULL
+GROUP BY st.sid, st.name
+HAVING COUNT(sub.score) >= 2
+ORDER BY total_score DESC, st.name ASC;
+\end{sql}
+Each underscore matches one character. Grouping by the ID preserves separate students with the same name.
+
+\subsection*{P14. Rank within each track}
+First total each eligible student's scores. Keep a student if at most one peer has a larger total or an equal total with a smaller ID.
+\begin{sql}
+SELECT t1.track, t1.sid, t1.name, t1.total_graded
+FROM (
+  SELECT st.sid AS sid, st.name AS name, st.track AS track, SUM(sub.score) AS total_graded
+  FROM students AS st JOIN submissions AS sub ON st.sid = sub.sid
   WHERE sub.score IS NOT NULL
   GROUP BY st.sid, st.name, st.track
-)
-SELECT t1.track, t1.sid, t1.name, t1.total_graded
-FROM totals AS t1
+) AS t1
 WHERE (
-  SELECT COUNT(*) FROM totals AS t2
+  SELECT COUNT(*)
+  FROM (
+    SELECT st2.sid AS sid, st2.track AS track, SUM(sub2.score) AS total_graded
+    FROM students AS st2 JOIN submissions AS sub2 ON st2.sid = sub2.sid
+    WHERE sub2.score IS NOT NULL
+    GROUP BY st2.sid, st2.track
+  ) AS t2
   WHERE t2.track = t1.track
     AND (t2.total_graded > t1.total_graded
          OR (t2.total_graded = t1.total_graded AND t2.sid < t1.sid))
 ) < 2
 ORDER BY t1.track ASC, t1.total_graded DESC, t1.sid ASC;
-  \end{sql}
-  \ii \textbf{(b)} For a student with only \cd{NULL} scores (or no submissions), \cd{LEFT JOIN} produces a group whose \cd{SUM(sub.score)} is \cd{NULL}. Inside the correlated subquery, \sqlcd@t2.total_graded > NULL@ evaluates to \cd{UNKNOWN} (falsy), so the \cd{COUNT(*)} of rows strictly above that student is \cd{0 < 2}, falsely admitting the ungraded student into the top $2$.
-  \ii \textbf{Walkthrough on a tie dataset:} If \cd{theory} has Cam (\cd{sid=3}, total \cd{166}), Dia (\cd{sid=4}, total \cd{166}), and Fay (\cd{sid=6}, total \cd{161}), then Cam has $0$ peers ahead, Dia has $1$ peer ahead (Cam, via \cd{t2.sid < t1.sid}), and Fay has $2$ peers ahead, so Cam and Dia pass \cd{COUNT(*) < 2} while Fay is excluded.
-\end{steps}
-\end{prob}
+\end{sql}
+A left join can create a group with a missing sum. Comparisons with that sum give unknown, so the count of peers ahead can become zero and admit an ineligible student. Filtering the graded rows before grouping prevents this.
 
-\par\bigskip\Needspace{14\baselineskip}\noindent\textbf{P15.}
-\begin{steps}
-  \ii \textbf{(a)}
-  \begin{py}
+\subsection*{P15. Fresh paths and shared subproblems}
+\begin{py}
 def tree_to_path_links(t):
     if t.is_leaf():
         return [Link(t.label)]
-    paths = []
-    for b in t.branches:
-        for tail_link in tree_to_path_links(b):
-            paths.append(Link(t.label, tail_link))
-    return paths
-  \end{py}
-  \ii \textbf{(b)}
-  \begin{py}
-def partition_link(s, pred):
-    yes_head = yes_tail = Link.empty
-    no_head = no_tail = Link.empty
-    while s is not Link.empty:
-        nxt = s.rest
-        s.rest = Link.empty
-        if pred(s.first):
-            if yes_head is Link.empty:
-                yes_head = yes_tail = s
-            else:
-                yes_tail.rest = s
-                yes_tail = s
-        else:
-            if no_head is Link.empty:
-                no_head = no_tail = s
-            else:
-                no_tail.rest = s
-                no_tail = s
-        s = nxt
-    return yes_head, no_head
-  \end{py}
-  \ii \textbf{(c)} Take the $3$-node DAG \cd{\{"A": ["B"], "B": [], "C": []\}}. Calling \cd{count\_paths("A", "B")} stores \cd{memo["A"] = 1}. Calling \cd{count\_paths("A", "C")} immediately afterward hits \cd{memo["A"]} and wrongly returns \cd{1} instead of \cd{0}, because \cd{target} was omitted from the cache key. Keying on \pycd@(node, target)@ isolates distinct targets while still sharing subproblems across queries that share a target.
-\end{steps}
+    return [Link(t.label, path) for b in t.branches
+            for path in tree_to_path_links(b)]
 
-\par\bigskip\Needspace{12\baselineskip}\noindent\textbf{P16.}
-\begin{steps}
-  \ii \textbf{(a)} The blank inside \cd{partial\_sums} is:
-  \begin{gleam}
-zip_add(partial_sums(wl), rest())
-  \end{gleam}
-  Checking on $x_0, x_1, x_2, \dots$: the first element is $x_0$, and adding \cd{partial\_sums(wl)} ($x_0, x_0 + x_1, \dots$) elementwise to \cd{rest()} ($x_1, x_2, \dots$) yields $x_0 + x_1, x_0 + x_1 + x_2, \dots$.
-  \ii \textbf{(b)}
-  \begin{steps}
-    \ii Evaluating \cd{Lam("a", Lam("b", EAdd(EVar("a"), EVar("b"))))} under \cd{dict.new()} binds \cd{"mk"} to \cd{VClosure("a", Lam("b", EAdd(EVar("a"), EVar("b"))), dict.new())}.
-    \ii Evaluating \cd{App(EVar("mk"), EInt(7))} runs the body \cd{Lam("b", ...)} under \cd{\{"a": VInt(7)\}}, returning the intermediate closure
-    \[
-      \cd{VClosure("b", EAdd(EVar("a"), EVar("b")), \{"a": VInt(7)\})}.
-    \]
-    \ii Applying that intermediate closure to \cd{EInt(8)} extends its captured environment to \cd{\{"a": VInt(7), "b": VInt(8)\}} and evaluates \cd{EAdd(EVar("a"), EVar("b"))}, returning \cd{Ok(VInt(15))}.
-  \end{steps}
-\end{steps}
+def iter_leaves(t):
+    if t.is_leaf():
+        yield t.label
+    else:
+        for b in t.branches:
+            yield from iter_leaves(b)
+\end{py}
+Take edges $A\to B$, $A\to C$, and $B\to C$. There is one path from $A$ to $B$ and two from $A$ to $C$. Caching only the starting node would reuse the first answer. A first call on the single node with start and target both $A$ gives one empty path, one call, one miss, and zero hits.
+
+\subsection*{P16. Field lookup and a returned function}
+For tag \cd{Book}, \cd{pages} occupies position 1 counting from zero. Position 1 contains $12$. The schema ends before a match for \cd{price}, so field access fails. Another constructor may assign position 1 to a different field. In \cd{mk(7)}, bind $a=7$ and return the inner function with that frame as its parent. Calling this function with $8$ creates a child frame with $b=8$. Only then does the sum run, finding $7$ in the parent and $8$ locally. The value is $15$.
 
 \end{document}

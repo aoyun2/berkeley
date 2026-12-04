@@ -5,27 +5,55 @@
 \mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
 \newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{CS 61A --- Final Review}
-\subtitle{Cumulative Python, Gleam ADTs, streams, and interpreters, SQL, testing, and ethics (Fall 2026)}
+\subtitle{Cumulative Python, Efficiency, Gleam \& Animator Phase 1, Browsers/MVU, and SQL (Fall 2026)}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\section{Python Core Synthesis (Weeks 1--9, 14--15)}
+\begin{howto}{Fall 2026 Final Exam Logistics \& Verified Scope (Ed \#1901)}
+\begin{itemize}[itemsep=2pt,topsep=2pt]
+  \ii \textbf{Format \& Cutoff:} Friday, December 18, 11:30\,am--2:30\,pm (170 minutes, on paper). Covers \textbf{Lectures 1--36} (through SQL Aggregation) plus \textbf{Project 4 (Animator) Phase 1}.
+  \ii \textbf{Allowed Aids:} \textbf{3 double-sided 8.5$\times$11 self-created note sheets} (printed tablet notes allowed), plus the provided MT1, MT2, MT3, and Final Study Guides.
+  \ii \textbf{Excluded from Fall 2026 Final:} \cd{nonlocal}, mutating \cd{Link}/\cd{Tree}, \cd{\_\_repr\_\_}, Big-O / $\Theta$ / orders of growth, \cd{try}/\cd{except}, SQL \cd{WITH} CTEs, \cd{WaitList} streams / Scheme, Databases (L37), Search/HTML parsing (L38), Ethics (L39), and Software Testing/Tracing.
+\end{itemize}
+\end{howto}
 
-\subsection{Environment diagrams, higher-order closures, and \cd{nonlocal}}
+\section{Python Core Synthesis (Lectures 1--25)}
 
-\begin{qbox}
-  When a function returns an inner function that later runs inside a different caller, which frame supplies its free names, and how does \cd{nonlocal} allow repeated calls to share and update state without global variables?
-\end{qbox}
+\subsection{From an expression to a return value}
+For a call, evaluate the operator first. Then evaluate the arguments from left to right. Bind them in a fresh frame and run the body. A function that reaches the end without \pycd@return@ returns \pycd@None@. In the following trace, the two printed lines have different sources.
+\begin{py}
+def add_one(x):
+    print(x)
+    return x + 1
 
-Every function value remembers the frame in which its \cd{def} or \cd{lambda} expression was evaluated as its \vocab{parent frame}. When a call executes, Python opens a new local frame whose parent pointer copies the called function's parent, binds formal parameters to arguments, and looks up any name along the chain \emph{local frame $\to$ parent $\to$ \dots\ $\to$ global $\to$ built-ins}. The caller's frame is never part of that chain.
+print(add_one(3) * 2)
+\end{py}
+The inner call displays \cd{3} and returns $4$. The outer call then displays \cd{8}. In a conditional expression, evaluate only the chosen branch. In \pycd@a and b@ and \pycd@a or b@, the first operand can determine the result before Python evaluates the second.
 
-\begin{howto}{How to trace an environment diagram with \cd{nonlocal}}
+\subsection{Build a recursive answer from a smaller input}
+For a recursive call, write what it returns for a smaller input. Then decide how to use that result. For example, to construct a fresh list of the even values in order, the empty list gives an empty answer. The recursive call handles the tail. The first value contributes either one item or none.
+\begin{py}
+def evens(s):
+    if not s:
+        return []
+    rest = evens(s[1:])
+    if s[0] % 2 == 0:
+        return [s[0]] + rest
+    return rest
+\end{py}
+For \pycd@evens([4, 3, 2])@, the lists returned while the calls unwind are \cd{[]}, \cd{[2]}, \cd{[2]}, and \cd{[4, 2]}. Each call has a shorter input. For a tree, the same idea applies to each branch: a leaf supplies the base case and the parent combines its children's answers. For an iterator, two names bound to the same iterator consume one shared sequence. A new call to \pycd@iter(s)@ on a list produces a separate iterator.
+
+\subsection{Environment diagrams, HOF closures, and \cd{list}/\cd{dict} aliasing}
+
+Every function value remembers the frame in which its \cd{def} or \cd{lambda} expression was evaluated as its \vocab{parent frame}. When a call executes, Python opens a new local frame whose parent pointer copies the called function's parent, binds formal parameters to arguments, and resolves any free name along \emph{local frame $\to$ parent $\to$ \dots\ $\to$ global $\to$ built-ins}. A call from another function does not change the parent. The caller can also be the lexical parent if the definition ran there.
+
+\begin{howto}{How to trace an environment diagram cleanly}
 \begin{steps}
-  \ii Draw each function object with a parent label \cd{[parent=fN]} equal to the frame active when its \cd{def} or \cd{lambda} ran.
-  \ii For each call, create a new frame whose parent matches that function's \cd{[parent=...]}, bind parameters, and run the body.
-  \ii For an assignment \cd{x = expr}, bind \cd{x} in the \emph{local} frame unless \cd{nonlocal x} was declared, in which case rebind \cd{x} in the nearest enclosing function frame that already defines \cd{x}.
-  \ii Whenever an inner function executes later, evaluate free names using the \emph{current} bindings in its parent chain at call time, not at definition time.
+  \ii Draw each function object with \cd{[parent=fN]} equal to the frame active when its \cd{def} or \cd{lambda} ran.
+  \ii On each call, open a new frame whose parent matches the called function's \cd{[parent=...]}, bind parameters, and run the body.
+  \ii Assignment \cd{x = expr} always binds \cd{x} in the \emph{local} frame. To share mutable state across calls without \cd{nonlocal}, mutate an existing \cd{list} or \cd{dict} bound in the parent frame (for example, \pycd@state[0] -= 1@ or \pycd@accepted[:] = [...]@).
+  \ii When a closure later executes, evaluate free names using the \emph{current} bindings and object contents in its parent chain at call time, not at definition time.
 \end{steps}
 \end{howto}
 
@@ -36,28 +64,26 @@ Every function value remembers the frame in which its \cd{def} or \cd{lambda} ex
   envframe/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=6pt,align=left,minimum width=3.15cm},
   hlframe/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.7pt,inner sep=6pt,align=left,minimum width=3.15cm},
   callerframe/.style={ink v3 stroke,fill=white,postaction={ink grain=inkamber},draw=inkamber!90!black,line width=0.6pt,inner sep=6pt,align=left,minimum width=3.15cm}]
-  \node[envframe] (g) {\InkLabel{\textbf{Global}}\\[2pt]\InkLabel{make\_gate: func}\\[1pt]\InkLabel{gate: func f1}\\[1pt]\InkLabel{n = 99}};
-  \node[hlframe, right=of g] (f1) {\InkLabel{\textbf{f1: make\_gate [parent=Global]}}\\[2pt]\InkLabel{n = 2 $\to$ 1 $\to$ 0}\\[1pt]\InkLabel{gate: func [parent=f1]}};
-  \node[envframe, right=of f1] (f2) {\InkLabel{\textbf{f2: gate [parent=f1]}}\\[2pt]\InkLabel{nonlocal n}\\[1pt]\InkLabel{returns True}};
-  \node[callerframe, below=8mm of f1] (caller) {\InkLabel{\textbf{f3: run\_later [parent=Global]}}\\[2pt]\InkLabel{n = 500}\\[1pt]\InkLabel{calls gate()}};
+  \node[envframe] (g) {\InkLabel{\textbf{Global}}\\[2pt]\InkLabel{make\_gate: func}\\[1pt]\InkLabel{gate: func f1}\\[1pt]\InkLabel{state = [99]}};
+  \node[hlframe, right=of g] (f1) {\InkLabel{\textbf{f1: make\_gate [parent=Global]}}\\[2pt]\InkLabel{state -> [2 -> 1 -> 0]}\\[1pt]\InkLabel{gate: func [parent=f1]}};
+  \node[envframe, right=of f1] (f2) {\InkLabel{\textbf{f2: gate [parent=f1]}}\\[2pt]\InkLabel{state[0] -= 1}\\[1pt]\InkLabel{returns True}};
+  \node[callerframe, below=8mm of f1] (caller) {\InkLabel{\textbf{f3: run\_later [parent=Global]}}\\[2pt]\InkLabel{state = [500]}\\[1pt]\InkLabel{calls gate()}};
 
   \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (f1.west) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{parent}} (g.east);
   \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (f2.west) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{parent}} (f1.east);
-  \draw[ink v3 arrow,->,inkamber,line width=0.65pt,shorten <=3pt,shorten >=3pt] (caller.north) -- node[right=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkamber]{calls}} (f1.south);
-  \draw[ink guide arrow,->,black!65,line width=0.65pt,shorten <=3pt,shorten >=3pt] (caller.east) -| node[pos=0.25,below=2pt,font=\rmfamily\scriptsize]{\InkLabel{not in f2's chain}} (f2.south);
+  \draw[ink v3 arrow,->,inkamber,line width=0.65pt,shorten <=3pt,shorten >=3pt] (caller.east) -| node[pos=0.25,below=2pt,font=\rmfamily\scriptsize]{\InkLabel{calls}} (f2.south);
 \end{tikzpicture}
-\figcap{Lexical parent chain (blue) versus dynamic caller (amber). Inside \cd{f2}, \cd{nonlocal n} updates \cd{n} in \cd{f1}, ignoring both \cd{n = 99} in Global and \cd{n = 500} in the caller \cd{f3}.}
+\figcap{Lexical parent chain (blue) versus dynamic caller (amber). Inside \cd{f2}, \cd{state[0] -= 1} mutates the list owned by \cd{f1}, ignoring both \cd{state = [99]} in Global and \cd{state = [500]} in caller \cd{f3}.}
 \end{fig}
 
-\begin{example*}[Sliding-window rate limiter with \cd{nonlocal} list rebinding]
-Each call to \cd{make\_rate\_limiter(limit, window)} opens a fresh enclosing frame holding \cd{accepted = []}. Inside \cd{allow(timestamp)}, filtering out expired timestamps with a list comprehension assigns to \cd{accepted}, so \cd{nonlocal accepted} is required to rebind the enclosing list rather than creating a local name or mutating another limiter's state:
+\begin{example*}[Sliding-window rate limiter using in-place slice assignment]
+Each call to \cd{make\_rate\_limiter(limit, window)} opens a fresh frame holding \cd{accepted = []}. Inside \cd{allow(timestamp)}, slice assignment \pycd@accepted[:] = [...]@ mutates the captured list object in place without rebinding the local name \cd{accepted} (so no \cd{nonlocal} is needed):
 \begin{py}
 def make_rate_limiter(limit, window):
     accepted = []
     def allow(timestamp):
-        nonlocal accepted
         cutoff = timestamp - window
-        accepted = [t for t in accepted if t > cutoff]
+        accepted[:] = [t for t in accepted if t > cutoff]
         if len(accepted) < limit:
             accepted.append(timestamp)
             return True
@@ -66,67 +92,80 @@ def make_rate_limiter(limit, window):
 \end{py}
 \end{example*}
 
+\medskip\noindent\textbf{List and dictionary mutation vs.\ rebinding.}
+Draw one box per \cd{list} or \cd{dict} object and separate arrows for variables:
+\begin{itemize}[itemsep=2pt,topsep=2pt]
+  \ii \textbf{Mutation} (\pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s[i] = v@, \pycd@s[:] = t@, \pycd@d[k] = v@) edits the existing object box so every alias sees the change.
+  \ii \textbf{Rebinding} (\pycd@s = s + [v]@, \pycd@s = s[:]@) creates a new list object and moves only the local variable's arrow. Note that slicing \pycd@s[:]@ or \pycd@list(s)@ is a \emph{shallow} copy: nested lists inside \cd{s} remain shared!
+\end{itemize}
+
 \begin{trapbox}
-  \ii \textbf{Assigning without \cd{nonlocal}:} Writing \pycd@x = x + 1@ inside an inner function marks \pycd@x@ as local throughout the whole body and raises \pycd@UnboundLocalError@ before reading the outer \pycd@x@.
-  \ii \textbf{Loop-variable late binding:} Writing \pycd@[lambda: i for i in range(3)]@ creates three closures sharing the same enclosing \pycd@i@, so all three return \cd{2}. Capture the current value with a factory call or default parameter \pycd@lambda i=i: i@.
-  \ii \textbf{Mutable default parameters:} Writing \pycd@def f(x, log=[]):@ evaluates \cd{[]} once when \cd{def} executes, so every call omitting \cd{log} mutates the same shared list object. Use \pycd@log=None@ and assign \pycd@if log is None: log = []@.
+  \ii \textbf{Reading and rebinding an outer name:} Writing \pycd@x = x + 1@ inside an inner function makes \pycd@x@ local to the inner function everywhere and raises \pycd@UnboundLocalError@ before reading the outer \pycd@x@. Use a mutable container (\cd{list}/\cd{dict}) instead.
+  \ii \textbf{Loop-variable late binding:} Writing \pycd@[lambda: i for i in range(3)]@ creates three closures sharing the same enclosing \pycd@i@, so all three return \cd{2}. Capture each iteration's value with a factory call or default parameter \pycd@lambda i=i: i@.
+  \ii \textbf{Mutable default parameters:} Writing \pycd@def f(x, log=[]):@ evaluates \cd{[]} once at \cd{def} time, so every call omitting \cd{log} shares the same list object. Use \pycd@log=None@ and \pycd@if log is None: log = []@.
 \end{trapbox}
 
-\revisit Free names are supplied by the function's lexical parent chain established at definition time, never the caller's frame. Declaring \cd{nonlocal} lets an inner closure rebind a variable in its enclosing frame, giving each factory call isolated persistent state.
+\subsection{Efficiency (exact call counting), memoization, and non-mutating \cd{Link}/\cd{Tree}}
 
-\subsection{Tree recursion, constrained memoization, and \cd{Link} / \cd{Tree} mutation}
+On the Fall 2026 Final, efficiency is measured by \textbf{counting exact function calls, loop iterations, \cd{Link} passes, and memo cache hits vs.\ misses}---not asymptotic Big-O bounds.
 
-\begin{qbox}
-  How does adding a parameter to a recursive function enforce path constraints while keeping subproblems cacheable, and why do in-place \cd{Link} and \cd{Tree} mutations fail when nodes are recreated or branches are inspected in the wrong order?
-\end{qbox}
-
-When a tree-recursive problem constrains consecutive choices, add a parameter encoding only the history that restricts future moves (such as \cd{last\_step} or remaining pick budget \cd{rem\_picks}), and memoize on the tuple of all state-determining arguments such as \pycd@(remaining, last_step)@ or \pycd@(node, target)@. Each unique state runs its body once (a cache miss), collapsing exponential branching into polynomial time in the number of distinct states.
-
-\begin{example*}[Memoized constrained step counting and DAG path caching]
-Count ordered sequences from \cd{steps = (1, 2)} summing to \cd{n = 4} with no two equal adjacent steps. Without constraint, \cd{n = 4} has $5$ sequences; forbidding adjacent repeats leaves only \cd{[1, 2, 1]} ($1$ sequence). Memoizing \pycd@(rem, last_step)@ evaluates \cd{n = 40, steps = (1, 2, 3)} in microseconds ($1{,}100{,}098$ ways). Similarly, a closure factory \cd{make\_dag\_counter(adj)} keeping \cd{memo = \{\}} across repeated queries \cd{count\_paths(start, target)} caches \pycd@(node, target)@ so a $25$-layer diamond DAG with $2^{25} = 33{,}554{,}432$ paths finishes in $76$ cache misses.
-\end{example*}
-
-\medskip\noindent\textbf{In-place \cd{Link} rewiring vs.\ allocating new nodes.} A linked list node \cd{Link(first, rest)} terminates at \cd{Link.empty}. Rewiring \cd{tail.rest = node} updates existing pointers in $O(1)$ space without calling \cd{Link(...)} again, whereas allocating \cd{Link(node.first, ...)} leaves the original chain untouched and duplicates memory. When splitting or filtering an existing chain into one or two output chains (such as \cd{partition\_link(s, pred)}), always save \pycd@nxt = s.rest@ and clear \pycd@s.rest = Link.empty@ before attaching \cd{s} to a tail, so skipped or partitioned-out nodes cannot dangle at the end of a chain.
+\begin{howto}{How to count exact calls and memo hits/misses}
+\begin{steps}
+  \ii \textbf{Iterative loops and \cd{Link} passes:} Count how many times the loop body runs for a concrete input size $n$. An outer loop of $n$ steps with an inner loop running $n - 1 - i$ steps executes
+\[
+  \sum_{i=0}^{n-1}(n-1-i) = \frac{n(n-1)}{2}
+\]
+ inner checks.
+  \ii \textbf{Unmemoized recursive trees:} Draw the call tree for a concrete input (e.g.\ \cd{n = 4}) and count every node (including base-case calls). Adding a call counter \pycd@calls += 1@ at the top of the function measures total invocations.
+  \ii \textbf{Memoized recursion (\cd{memo(f)}):} Count \textbf{cache misses} (distinct subproblem keys computed once; the body runs only on a miss) separately from \textbf{cache hits} (subsequent lookups of an already-cached key). Total calls equal $\text{misses} + \text{hits}$.
+\end{steps}
+\end{howto}
 
 \Needspace{16\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\ttfamily\scriptsize,
-  node distance=8mm,
-  lnode/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,minimum width=1.15cm,minimum height=0.62cm,align=center},
-  skipnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkred},draw=inkred!90!black,line width=0.6pt,minimum width=1.15cm,minimum height=0.62cm,align=center},
-  keepnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,minimum width=1.15cm,minimum height=0.62cm,align=center}]
-  \node[keepnode] (a1) {\InkLabel{1}};
-  \node[keepnode, right=of a1] (a2) {\InkLabel{2}};
-  \node[skipnode, right=of a2] (a3) {\InkLabel{2 [skip]}};
-  \node[keepnode, right=of a3] (a4) {\InkLabel{3}};
-  \node[lnode, right=of a4] (emp) {\InkLabel{empty}};
+  node distance=7mm and 5mm,
+  miss/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,inner sep=4pt,align=center},
+  hit/.style={ink v3 stroke,fill=white,postaction={ink grain=inkgreen},draw=inkgreen!90!black,line width=0.65pt,inner sep=4pt,align=center},
+  base/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4pt,align=center}]
+  \node[miss] (f4) {\InkLabel{f(4) [miss]}};
+  \node[miss, below left=8mm and 10mm of f4] (f3) {\InkLabel{f(3) [miss]}};
+  \node[hit, below right=8mm and 10mm of f4] (f2h) {\InkLabel{f(2) [hit]}};
+  \node[miss, below left=8mm and 4mm of f3] (f2m) {\InkLabel{f(2) [miss]}};
+  \node[hit, below right=8mm and 4mm of f3] (f1h) {\InkLabel{f(1) [hit]}};
+  \node[base, below left=8mm and 2mm of f2m] (f1m) {\InkLabel{f(1) [miss]}};
+  \node[base, below right=8mm and 2mm of f2m] (f0m) {\InkLabel{f(0) [miss]}};
 
-  \draw[ink guide arrow,->,inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a2.east) -- (a3.west);
-  \draw[ink guide arrow,->,inkred,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a3.east) -- (a4.west);
-  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (a1.east) -- (a2.west);
-  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (a2.north) to[out=35,in=145] node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{rewire \cd{.rest}}} (a4.north);
-  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (a4.east) -- (emp.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f4.south west) -- (f3.north);
+  \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f4.south east) -- (f2h.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f3.south west) -- (f2m.north);
+  \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f3.south east) -- (f1h.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (f2m.south west) -- (f1m.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (f2m.south east) -- (f0m.north);
 \end{tikzpicture}
-\figcap{In-place \cd{Link} deduplication: the blue pointer bypasses the duplicate node (red) by setting \cd{node.rest} directly to the next unseen node, terminating at \cd{Link.empty}.}
+\figcap{Memoized Fibonacci call tree for \cd{f(4)}: evaluating left-to-right produces $5$ cache misses (\cd{4, 3, 2, 1, 0}, blue/gray) and $2$ cache hits (\cd{f(1)} inside \cd{f(3)}, and \cd{f(2)} inside \cd{f(4)}, green) for $7$ total calls instead of $9$ unmemoized calls. At \cd{n = 40}, constrained step counting finishes in $O_{\text{states}}$ misses ($120$ misses vs.\ billions of unmemoized calls).}
 \end{fig}
 
-\medskip\noindent\textbf{Tree path pruning order and tree-to-link synthesis.} In \cd{Tree(label, branches)}, a node is a leaf if and only if \cd{t.branches} is empty. When pruning branches that lack a valid root-to-leaf path, always record \pycd@was_leaf = t.is_leaf()@ \emph{before} rebuilding \pycd@t.branches = [b for b in t.branches if ...]@. Otherwise, a non-leaf whose branches were all pruned appears to have \pycd@t.branches == []@ and falsely looks like a surviving leaf. Conversely, when constructing \cd{Link} chains for every root-to-leaf path in pre-order (\cd{tree\_to\_path\_links(t)}), a leaf returns \pycd@[Link(t.label)]@, and an internal node prepends \pycd@Link(t.label, path_link)@ to every path returned by its branches left-to-right.
+\begin{example*}[Constrained step counting and DAG path caching]
+Count ordered sequences from \cd{steps = (1, 2)} summing to \cd{n = 4} with no two equal adjacent steps, caching on \pycd@(rem, last_step)@. When a problem constrains consecutive moves, add a parameter encoding only the history restricting future choices (\cd{last\_step}), and store \cd{memo = \{\}} inside the outer function. Similarly, a closure factory \cd{make\_dag\_counter(adj)} keeping \cd{memo = \{\}} across repeated queries \cd{count\_paths(start, target)} caches \pycd@(node, target)@ so a $25$-layer diamond DAG ($2^{25} = 33{,}554{,}432$ paths) completes in $76$ cache misses and $150$ total calls.
+\end{example*}
+
+\medskip\noindent\textbf{Non-mutating \cd{Link} and \cd{Tree} recursion/construction.}
+On Fall 2026 exams, \cd{Link(first, rest)} and \cd{Tree(label, branches)} are treated as \textbf{immutable structures}: never reassign \cd{s.rest}, \cd{s.first}, \cd{t.label}, or \cd{t.branches}. Instead, construct and return new \cd{Link} or \cd{Tree} nodes recursively:
+\begin{itemize}[itemsep=2pt,topsep=2pt]
+  \ii \textbf{\cd{Link} construction:} Base case \cd{s is Link.empty -> return Link.empty}. For \cd{filter\_link(s, pred)}, recurse on \cd{rest = filter\_link(s.rest, pred)}; if \cd{pred(s.first)}, return \pycd@Link(s.first, rest)@, else return \cd{rest}.
+  \ii \textbf{\cd{Tree} pruning without mutation:} To prune root-to-leaf paths with sum $< \cd{min\_sum}$, return a \emph{new} \cd{Tree} or \cd{None}. At a leaf (\cd{t.is\_leaf()}), return \pycd@Tree(t.label)@ if \cd{t.label >= min\_sum} else \pycd@None@. At an internal node, recursively prune each branch, keep only non-\cd{None} results in \cd{kept}, and return \pycd@Tree(t.label, kept)@ if \cd{kept} is non-empty else \pycd@None@.
+  \ii \textbf{Tree-to-Link path synthesis:} In \cd{tree\_to\_path\_links(t)}, a leaf returns \pycd@[Link(t.label)]@, and an internal node builds \pycd@Link(t.label, path_link)@ for every \cd{path\_link} returned by each branch left-to-right.
+\end{itemize}
 
 \begin{trapbox}
-  \ii \textbf{Mutating a list during \cd{for} iteration:} Calling \pycd@t.branches.remove(b)@ inside \pycd@for b in t.branches:@ shifts indices left and skips the next branch. Always rebuild with a list comprehension \pycd@t.branches = [...]@.
-  \ii \textbf{Post-prune leaf check:} Checking \pycd@t.is_leaf()@ after pruning \pycd@t.branches@ turns a dead internal node into a leaf. Test \pycd@t.is_leaf()@ first.
-  \ii \textbf{Forgetting \cd{s.rest = Link.empty} in rewiring:} Moving a node to a new chain without severing its old \cd{.rest} pointer carries the rest of the original list behind the final retained node.
+  \ii \textbf{Constructing an empty internal \cd{Tree} on failure:} If every branch of an internal node prunes to \cd{None}, returning \pycd@Tree(t.label, [])@ creates a false leaf! Always check \pycd@if not kept: return None@.
+  \ii \textbf{Forgetting \cd{target} in DAG memo keys:} Keying only on \cd{node} when a counter supports multiple targets causes a later query \cd{count\_paths("A", "C")} to reuse the cached count for \cd{("A", "B")}. Key on \pycd@(node, target)@.
 \end{trapbox}
 
-\revisit Encoding minimal constraint history in extra parameters keeps memoized keys small and exact, while rewiring \cd{.rest} directly (after saving \cd{nxt} and clearing \cd{s.rest}) and checking \cd{t.is\_leaf()} before filtering \cd{t.branches} prevents node allocation leaks and false surviving leaves.
+\subsection{OOP inheritance, class vs.\ instance attributes, MRO, and generators}
 
-\subsection{OOP inheritance, cooperative diamond MRO, generators, and decorators}
-
-\begin{qbox}
-  How do Python's attribute lookup chain, cooperative diamond \cd{super()} resolution, lazy generator state machines, and exception-safe decorators compose cleanly without running ancestor constructors twice or exhausting iterators prematurely?
-\end{qbox}
-
-Attribute lookup on \cd{obj.attr} checks the instance dictionary \cd{obj.\_\_dict\_\_} first, then walks the class Method Resolution Order (\cd{type(obj).mro()}) left-to-right, and binds any function found on a class to \cd{obj} as a bound method (passing \cd{obj} as \cd{self}). Calling \cd{super().method(...)} continues lookup in the next class in \cd{mro()} \emph{after the class whose method is executing} (not the base class hardcoded in source), ensuring every ancestor in a multiple-inheritance diamond runs exactly once.
+Attribute lookup on \cd{obj.attr} checks \cd{obj.\_\_dict\_\_} (instance attributes) first, then walks \cd{type(obj).\_\_mro\_\_} left-to-right (class attributes and methods), binding any class function to \cd{obj} as a bound method. Calling \cd{super().method(...)} continues lookup in the next class in \cd{mro()} \emph{after the class whose method is currently running}, ensuring every ancestor in a multiple-inheritance diamond runs once.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -148,106 +187,74 @@ Attribute lookup on \cd{obj.attr} checks the instance dictionary \cd{obj.\_\_dic
   \draw[ink v3 arrow,->,inkblue,line width=0.8pt,shorten <=3pt,shorten >=3pt] (aud.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{2: \cd{super()}}} (fee.west);
   \draw[ink v3 arrow,->,inkblue,line width=0.8pt,shorten <=3pt,shorten >=3pt] (fee.north) to[out=90,in=0] node[right=3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{3: \cd{super()}}} (acc.east);
 \end{tikzpicture}
-\figcap{Cooperative diamond MRO (blue solid path) vs.\ inheritance edges (dotted guides). For \cd{CheckingAccount(AuditedMixin, FeeMixin)}, C3 linearization orders lookups \cd{CheckingAccount $\to$ AuditedMixin $\to$ FeeMixin $\to$ Account $\to$ object}, so \cd{AuditedMixin}'s \cd{super()} delegates across to \cd{FeeMixin} rather than jumping straight to \cd{Account}.}
+\figcap{Cooperative diamond MRO (blue path) vs.\ inheritance edges (dotted guides). For \cd{CheckingAccount(AuditedMixin, FeeMixin)}, C3 linearization gives \cd{CheckingAccount $\to$ AuditedMixin $\to$ FeeMixin $\to$ Account $\to$ object}, so \cd{AuditedMixin}'s \cd{super()} delegates across to \cd{FeeMixin} rather than jumping straight to \cd{Account}.}
 \end{fig}
 
-\begin{example*}[Diamond MRO with cooperative \cd{super()} and a lazy generator property]
-In \cd{CheckingAccount(AuditedMixin, FeeMixin)}, each constructor calls \pycd@super().__init__(*args, **kwargs)@ so \cd{Account.\_\_init\_\_} initializes \cd{self.\_transactions = []} once, \cd{FeeMixin.\_\_init\_\_} sets \cd{self.total\_fees = 0}, and \cd{AuditedMixin.\_\_init\_\_} sets \cd{self.audit\_log = []}. When \cd{acct.withdraw(20)} runs, \cd{AuditedMixin.withdraw} delegates to \cd{FeeMixin.withdraw}, which reads \pycd@self.withdraw_fee@ (\cd{1} on \cd{CheckingAccount}, shadowing \cd{FeeMixin.withdraw\_fee = 2}) and calls \pycd@super().withdraw(21)@ in \cd{Account}. Adding \pycd!@property def deposits(self):! with \pycd@yield amt@ returns a fresh generator object each time \cd{acct.deposits} is accessed, lazily filtering \cd{self.\_transactions} without copying a list.
+\begin{example*}[Diamond MRO with cooperative \cd{super()} and lazy generator property]
+In \cd{CheckingAccount(AuditedMixin, FeeMixin)}, each \cd{\_\_init\_\_} calls \pycd@super().__init__(*args, **kwargs)@ so \cd{Account.\_\_init\_\_} initializes \cd{self.\_transactions = []} once, \cd{FeeMixin.\_\_init\_\_} sets \cd{self.total\_fees = 0}, and \cd{AuditedMixin.\_\_init\_\_} sets \cd{self.audit\_log = []}. When \cd{acct.withdraw(20)} runs, \cd{AuditedMixin.withdraw} delegates to \cd{FeeMixin.withdraw}, which reads \pycd@self.withdraw_fee@ (\cd{1} on \cd{CheckingAccount}, shadowing \cd{FeeMixin.withdraw\_fee = 2}) and calls \pycd@super().withdraw(21)@ in \cd{Account}. A \pycd!@property def deposits(self):! with \pycd@yield amt@ returns a fresh lazy generator on each access.
 \end{example*}
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
 \noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Python Construct} & \textbf{Mechanism / Protocol} & \textbf{General Behavior \& Pitfall} \\
+\textbf{Python Construct} & \textbf{Mechanism / Protocol} & \textbf{Behavior \& Pitfall} \\
 \midrule
-\pycd@super().__init__(...)@ & Advances to next class in \pycd@mro()@ & Initializes base attributes once across diamonds; never hardcode \pycd@Parent.__init__(self, ...)@ in multiple inheritance. \\
+\pycd@super().method(...)@ & Advances past current class in \pycd@__mro__@ & Visits each diamond class once; \pycd@self.attr@ inside an ancestor still sees subclass overrides. \\
 \coderowsep
-\pycd@iter(x)@ / \pycd@next(it)@ & \pycd@__iter__@ returns iterator; \pycd@__next__@ advances or raises \pycd@StopIteration@ & Single-pass consumption: once exhausted, further \pycd@next@ calls always raise \pycd@StopIteration@. \\
+\pycd@iter(x)@ / \pycd@next(it, d)@ & \pycd@__iter__@ returns iterator; \pycd@next@ advances & Single-pass consumption: passing a default \pycd@d@ (like a unique sentinel \pycd@_EMPTY@) avoids \pycd@StopIteration@ without \pycd@try@/\pycd@except@. \\
 \coderowsep
-\pycd@yield val@ / \pycd@yield from g@ & Suspends frame between \pycd@next@ calls & Produces lazy streams that work on infinite sequences; calling \pycd@list(g)@ or \pycd@len(g)@ forces full materialization. \\
+\pycd@yield v@ / \pycd@yield from g@ & Suspends frame and delegates to sub-generator \pycd@g@ & Produces lazy streams on infinite sequences; \pycd@yield from g@ yields every item from \pycd@g@ cleanly. \\
 \coderowsep
-\pycd!@property! returning generator & Evaluates getter into fresh \pycd@GeneratorType@ & Each access \pycd@obj.prop@ creates a new single-pass generator reading current object state lazily. \\
-\coderowsep
-\pycd@try: ... except: ... finally:@ & Guaranteed cleanup block on return or exception & Inside decorators, restore shared \pycd@depth@ in \pycd@finally@ and log errors in \pycd@except@ before re-raising with bare \pycd@raise@. \\
+\pycd!@property! returning generator & Evaluates getter into fresh generator & Each access \pycd@obj.prop@ creates a new single-pass generator reading current state lazily. \\
 \bottomrule
 \end{tabular}}
 
 \begin{shortcuts}
-  \ii \textbf{Buffered \cd{peek()} on any iterator:} Store a unique sentinel \pycd@_EMPTY = object()@ in \pycd@self._buf@ so \pycd@None@ or \pycd@0@ in the stream is never confused with an empty buffer. Calling \pycd@peek()@ fills \pycd@self._buf@ once without consuming it, while \pycd@__next__()@ returns and clears \pycd@self._buf@.
-  \ii \textbf{Lazy merge of infinite sorted streams:} Wrap each input iterable in a peekable \cd{Stream}, yield the minimum current \cd{peek()} across active streams (skipping consecutive duplicates), and advance only the streams matching that minimum.
+  \ii \textbf{Buffered \cd{peek()} without \cd{try}/\cd{except}:} Store a unique sentinel \pycd@_EMPTY = object()@ in \pycd@self._buf@. Calling \pycd@self._buf = next(self._it, _EMPTY)@ refills the buffer safely without raising \pycd@StopIteration@.
+  \ii \textbf{Class vs.\ instance mutation:} Assigning \pycd@self.step = 5@ creates an instance attribute shadowing \cd{Class.step} on that instance alone; mutating a class-level list \pycd@Class.log.append(x)@ affects every instance sharing that class attribute.
 \end{shortcuts}
 
-\revisit Lookup follows instance $\to$ \cd{mro()} with cooperative \cd{super()} visiting each diamond ancestor once; sentinel-buffered streams, custom iterators, and \cd{@property} generators preserve laziness; and \cd{try ... except ... finally} inside decorators guarantees stack-depth cleanup even when inner calls fail.
+\section{Gleam Subset \& Project 4 Animator Phase 1 (Lectures 27--31)}
 
-\section{Gleam, Algebraic Data Types, Streams, and Interpreters (Fall 2026)}
+\subsection{Official Fall 2026 Gleam subset (Week 12 Reference)}
 
-\subsection{List pattern matching, guards, pipelines, and \cd{use}}
+Every Gleam binding is immutable, and repetition is expressed via recursion (often \textbf{tail recursion} using an accumulator parameter so the recursive call is the very last operation in its branch). Use \gleamcd@pub fn@ for exported functions, generic type variables like \gleamcd@List(a)@, anonymous functions \gleamcd@fn(x) { ... }@, and operators \gleamcd@+ - * / % == != < <= > >= && || ! <>@.
 
-\begin{qbox}
-  Without \cd{while} loops or mutable variables, how do Gleam programs destructure lists, guard pattern branches, chain transformations, and flatten nested \cd{Result} callbacks?
-\end{qbox}
-
-Every Gleam binding is immutable, and loops are written via tail or structural recursion with \cd{case}. List patterns match either the empty list \gleamcd@[]@ or a head-tail pair \gleamcd@[first, ..rest]@ (or multiple leading elements \gleamcd@[a, b, ..rest]@). A branch may attach an \gleamcd@if@ guard expression that must evaluate to \gleamcd@True@ for the branch to succeed.
-
-\Needspace{12\baselineskip}
-\medskip\noindent\textbf{Pipelines and \cd{use} desugaring.} The pipeline operator \gleamcd@x |> f(a, b)@ passes \gleamcd@x@ as the \emph{first} argument to \gleamcd@f@, yielding \gleamcd@f(x, a, b)@. To place \gleamcd@x@ in another position, use an explicit function capture \gleamcd@f(a, _, b)@ or an anonymous function \gleamcd@fn(x) { ... }@. The \gleamcd@use@ expression eliminates nested callback indentation by turning everything after it in the current block into the trailing callback argument:
-\begin{gleam}
-use l <- result.try(eval_env(left, env))
-use r <- result.try(eval_env(right, env))
-Ok(l + r)
-// Desugars identically to:
-// result.try(eval_env(left, env), fn(l) {
-//   result.try(eval_env(right, env), fn(r) { Ok(l + r) })
-// })
-\end{gleam}
+\begin{howto}{Fall 2026 Gleam Syntax \& Stdlib Essentials}
+\begin{steps}
+  \ii \textbf{Custom types, records, and immutable updates:} Define variants and labeled fields with \gleamcd@pub type Box { Box(label: String, item: Int) }@. Read fields via \gleamcd@b.item@ and construct a modified copy via \gleamcd@Box(..b, item: 8)@, leaving \cd{b} unchanged.
+  \ii \textbf{Multi-subject \cd{case}, guards, \cd{\_}, and \cd{..}:} Match two values at once with \gleamcd@case xs, ys { ... }@. Destructure lists with \gleamcd@[]@, \gleamcd@[first, ..rest]@, or \gleamcd@[a, b, ..tail]@, tuples with \gleamcd@#(x, y)@, and filter branches with \gleamcd@if@ guards.
+  \ii \textbf{Pipelines \cd{|>} and \cd{use}:} \gleamcd@x |> f(a)@ passes \gleamcd@x@ as the \emph{first} argument \gleamcd@f(x, a)@ (use \gleamcd@f(a, _)@ for another slot). \gleamcd@use v <- and_then(res)@ turns the remainder of the block into the callback \gleamcd@fn(v) { ... }@.
+\end{steps}
+\end{howto}
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.34\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.36\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Gleam Module / API} & \textbf{Signature / Pattern} & \textbf{Behavior \& Key Rule} \\
+\textbf{Module / Type} & \textbf{Signature / Constructors} & \textbf{Behavior \& Key Rule} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Gleam Module / API} & \textbf{Signature / Pattern} & \textbf{Behavior \& Key Rule} \\
+\textbf{Module / Type} & \textbf{Signature / Constructors} & \textbf{Behavior \& Key Rule} \\
 \midrule
 \endhead
-\gleamcd@list.map(xs, f)@ & \gleamcd@(List(a), fn(a) -> b) -> List(b)@ & Applies \gleamcd@f@ to every element preserving order. \\
+\gleamcd@gleam/list@ & \gleamcd@append, map, filter, length@ & Preserves immutability; \gleamcd@list.append(xs, ys)@ concatenates two lists. \\
 \coderowsep
-\gleamcd@list.filter(xs, pred)@ & \gleamcd@(List(a), fn(a) -> Bool) -> List(a)@ & Keeps elements where \gleamcd@pred(x)@ is \gleamcd@True@. \\
+\gleamcd@gleam/int@ & \gleamcd@absolute_value, to_string@ & \gleamcd@int.absolute_value(-5) == 5@; \gleamcd@int.to_string(42) == "42"@. \\
 \coderowsep
-\gleamcd@list.fold(xs, init, f)@ & \gleamcd@(List(a), b, fn(b, a) -> b) -> b@ & Left fold: accumulator \gleamcd@b@ is the first argument of \gleamcd@f@. \\
+\gleamcd@Option(a)@ & \gleamcd@Some(a) | None@ & Represents optional presence without sentinel integers like \cd{-1}. \\
 \coderowsep
-\gleamcd@list.flatten(xss)@ & \gleamcd@List(List(a)) -> List(a)@ & Concatenates nested lists in one pass. \\
+\gleamcd@Result(v, e)@ & \gleamcd@Ok(v) | Error(e)@ & Success or failure; failed \gleamcd@dict.get@ returns \gleamcd@Error(Nil)@. \\
 \coderowsep
-\gleamcd@dict.from_list(pairs)@ & \gleamcd@List(#(k, v)) -> Dict(k, v)@ & Builds an immutable hash map from 2-tuples \gleamcd@#(...)@. \\
-\coderowsep
-\gleamcd@dict.get(d, k)@ & \gleamcd@(Dict(k, v), k) -> Result(v, Nil)@ & Returns \gleamcd@Ok(v)@ if present, or \gleamcd@Error(Nil)@. \\
-\coderowsep
-\gleamcd@dict.insert(d, k, v)@ & \gleamcd@(Dict(k, v), k, v) -> Dict(k, v)@ & Returns a \emph{new} dictionary with \gleamcd@k -> v@; caller's \gleamcd@d@ is unchanged. \\
-\coderowsep
-\gleamcd@result.try(res, f)@ & \gleamcd@(Result(a, e), fn(a) -> Result(b, e))@ & Applies \gleamcd@f@ on \gleamcd@Ok(v)@; short-circuits \gleamcd@Error(e)@. \\
-\coderowsep
-\gleamcd@result.replace_error(r, e2)@ & \gleamcd@(Result(a, e1), e2) -> Result(a, e2)@ & Converts \gleamcd@dict.get@'s \gleamcd@Error(Nil)@ into a descriptive error string. \\
+\gleamcd@Dict(k, v)@ & \gleamcd@dict.new, dict.insert, dict.get@ & \gleamcd@dict.insert(d, k, v)@ returns a new \cd{Dict}; \cd{d} is unchanged. \\
 \bottomrule
 \end{longtable}}
 
-\revisit Pattern matching destructures immutable lists cleanly, guards filter matches before entering a branch, \cd{|>} threads values through pipelines, and \cd{use} flattens chained \cd{result.try} steps into straight-line code.
-
-\subsection{Q6 pattern: longest increasing subsequence with guards}
-
-\begin{qbox}
-  When computing the longest strictly increasing subsequence of a list, why does matching only adjacent elements miss non-contiguous subsequences, and how does an \cd{Option(Int)} tracker solve both filtering and tie-breaking?
-\end{qbox}
-
-\begin{ideabox}
-An element \cd{first} can join a subsequence even when intermediate elements were skipped, so comparing \cd{first} against its immediate list neighbor fails on \cd{[5, 1, 8]}. Passing \cd{prev: Option(Int)} into a helper tracks the last \emph{chosen} value (\cd{None} at the start, \cd{Some(p)} after picking \cd{p}) without inventing sentinel integers.
-\end{ideabox}
-
 \Needspace{14\baselineskip}
-\medskip\noindent\textbf{Worked example: filtered longest strictly increasing subsequence.}
-Keep only elements \cd{>= min\_val}, preferring the earlier element on equal lengths:
+\medskip\noindent\textbf{Worked example 1: filtered longest strictly increasing subsequence.}
+Track the last chosen element via \cd{prev: Option(Int)} (\cd{None} initially, \cd{Some(p)} after picking \cd{p}), preferring the earlier element on equal lengths (\cd{>=}):
 \begin{gleam}
 pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {
   longest_helper(xs, None, min_val)
@@ -271,232 +278,156 @@ fn longest_helper(xs: List(Int), prev: Option(Int), min_val: Int) -> List(Int) {
   }
 }
 \end{gleam}
-Tracing \cd{longest\_filtered\_increasing([5, 1, 8, 2, 10, 9, 12], 4)}: \cd{1} and \cd{2} trigger the guard \cd{first < 4} and are skipped immediately. At \cd{10} vs.\ \cd{9}, both yield suffix \cd{[10, 12]} vs.\ \cd{[9, 12]} of length $2$, so \cd{>=} prefers the earlier element \cd{10}, returning \cd{[5, 8, 10, 12]}.
-
-\begin{trapbox}
-  \ii \textbf{Strict \cd{>} vs.\ non-decreasing \cd{>=}:} Checking \gleamcd@first >= p@ allows duplicates like \cd{[4, 4, 5]} inside a strictly increasing subsequence.
-  \ii \textbf{Tie-breaking direction:} Writing \gleamcd@list.length(take) > list.length(skip)@ prefers skipping early elements when branches tie; use \gleamcd@>=@ to prefer including the earlier element.
-\end{trapbox}
-
-\revisit Tracking \cd{prev: Option(Int)} lets the helper decide independently whether to include or skip \cd{first}, handling non-contiguous gaps, threshold guards, and deterministic tie-breaking in one structural recursion.
-
-\subsection{Q7 pattern: \cd{Expr} / \cd{Operator} ADTs, generic \cd{Tree(a)}, and shadow-safe guards}
-
-\begin{qbox}
-  Why does writing an existing variable name inside a Gleam \cd{case} pattern silently match \emph{every} value instead of testing equality, and how do guards, \cd{Let} scope rules, and bottom-up \cd{Tree(a)} folds work on immutable trees?
-\end{qbox}
-
-Algebraic data types (ADTs) model abstract syntax trees and generic $n$-ary trees as closed sums of typed constructors:
-\begin{gleam}
-pub type Operator { Add Sub Mul Div }
-pub type Expr {
-  Num(Int)
-  Var(String)
-  BinOp(Operator, Expr, Expr)
-  Let(String, Expr, Expr)
-}
-pub type Tree(a) { Tree(label: a, branches: List(Tree(a))) }
-\end{gleam}
-Gleam's compiler checks exhaustiveness across all variants. Writing a higher-order traversal such as \cd{count\_matching(expr, pred)} applies \cd{pred(expr)} at the current node and recurses into child expressions of \cd{BinOp} and \cd{Let}. For generic \cd{Tree(a)}, a single bottom-up fold \cd{tree\_fold(tree, combine)} maps \cd{tree\_fold(\_, combine)} over \cd{tree.branches} and passes \cd{(tree.label, branch\_results)} to \cd{combine}, which implements pre-order flattening (\cd{[label, ..list.flatten(child\_lists)]}) and predicate counting in three lines.
 
 \Needspace{14\baselineskip}
-\medskip\noindent\textbf{The pattern-variable rebinding trap (shadow-safe guards).} Inside \gleamcd@case expr { ... }@, any lowercase identifier in a pattern \emph{binds a fresh local variable} and hides any outer parameter of the same name. Writing \gleamcd@Var(old_name) -> Var(new_name)@ therefore matches \emph{every} \cd{Var} node regardless of its string. To compare against an outer variable \cd{old\_name}, bind a fresh pattern name \cd{name} and test it with an \cd{if} guard:
+\medskip\noindent\textbf{Worked example 2: shadow-safe guards and \cd{Let} scope rules.}
+Inside \gleamcd@case expr { ... }@, any bare lowercase identifier in a pattern \emph{binds a fresh local variable} and shadows outer parameters. Writing \gleamcd@Var(target)@ therefore matches \emph{every} \cd{Var} node! Always bind a fresh name and test equality in an \cd{if} guard:
 \begin{gleam}
-pub fn rename_var(expr: Expr, old_name: String, new_name: String) -> Expr {
-  case expr {
-    Num(_) -> expr
-    Var(name) if name == old_name -> Var(new_name)
-    Var(_) -> expr
-    BinOp(op, left, right) ->
-      BinOp(op, rename_var(left, old_name, new_name), rename_var(right, old_name, new_name))
-    Let(bound, val_expr, body) -> {
-      let new_val = rename_var(val_expr, old_name, new_name)
-      let new_body = case bound == old_name {
-        True -> body
-        False -> rename_var(body, old_name, new_name)
+pub type Term {
+  Number(Int)
+  Name(String)
+  Bind(String, Term, Term)
+}
+
+pub fn replace_free(term: Term, key: String, n: Int) -> Term {
+  case term {
+    Number(_) -> term
+    Name(s) if s == key -> Number(n)
+    Name(_) -> term
+    Bind(s, value, body) -> {
+      let value = replace_free(value, key, n)
+      case s == key {
+        True -> Bind(s, value, body)
+        False -> Bind(s, value, replace_free(body, key, n))
       }
-      Let(bound, new_val, new_body)
     }
   }
 }
 \end{gleam}
-Notice how \cd{Let(bound, val\_expr, body)} scopes names: \cd{val\_expr} is evaluated in the outer scope before \cd{bound} exists, so \cd{old\_name} is always renamed inside \cd{val\_expr}, whereas \cd{body} stops renaming if \cd{bound == old\_name} hides the outer binding.
 
-\revisit Always bind a fresh pattern identifier and compare it with an \cd{if} guard (\gleamcd@Var(name) if name == old_name@), respect lexical scope boundaries at \cd{Let}, and factor generic \cd{Tree(a)} traversals through \cd{tree\_fold}.
+\begin{trapbox}
+  \ii \textbf{Gleam integer division by zero returns \cd{0}:} In Gleam, \gleamcd@10 / 0@ produces \cd{0} rather than crashing. An interpreter builtin must explicitly check \gleamcd@divisor == 0@ and return \gleamcd@Error(...)@.
+  \ii \textbf{Pattern variable shadowing:} Never write \gleamcd@Var(old_name)@ expecting an equality check; bind \gleamcd@Var(name) if name == old_name@.
+\end{trapbox}
 
-\subsection{Expression and closure evaluators (\cd{eval\_env} and Animator \cd{eval\_closure})}
+\subsection{Project 4 Animator Phase 1 Interpreter (\cd{30-Interpreters.pdf}, Ed \#1948b)}
 
-\begin{qbox}
-  How does an interpreter evaluate \cd{Expr} trees with \cd{Let} bindings using an immutable \cd{Dict}, and how does adding first-class \cd{Lam} and \cd{App} values preserve lexical rather than dynamic scope?
-\end{qbox}
+Animator evaluates syntax trees. The following reduced types give names to the parts used in the review traces.
+
+\begin{gleam}
+pub type Expr {
+  Var(String)
+  LiteralBool(Bool)
+  LiteralInt(Int)
+  LiteralList(elems: List(Expr), rest: Option(Expr))
+  Call(fn_expr: Expr, operands: List(Expr))
+  Lambda(params: List(String), body: Expr)
+  Case(subject: Expr, arms: List(Arm))
+  Let(name: String, value: Expr, body: Expr)
+  FieldAccess(record: Expr, field: String)
+}
+
+pub type Value {
+  VBool(Bool)
+  VInt(Int)
+  VList(List(Value))
+  VData(tag: String, fields: List(Value))
+  VFunc(Callable)
+}
+
+pub type Callable {
+  Builtin(name: String, num_args: Int, run: fn(List(Value)) -> Result(Value, EvalError))
+  UserFn(name: String, params: List(String), body: Expr, env: Env)
+}
+
+pub type Env {
+  Global(bindings: Dict(String, Value))
+  Local(bindings: Dict(String, Value), parent: Env)
+}
+\end{gleam}
 
 \begin{ideabox}
-Because \cd{dict.insert(env, name, val)} returns a new dictionary without modifying \cd{env}, passing \cd{dict.insert(env, name, val)} into the recursive call for \cd{body} automatically creates a child scope that disappears when \cd{Let} returns. For first-class functions, evaluating \cd{Lam(param, body)} freezes the \emph{definition-time} dictionary inside \cd{VClosure(param, body, env)}, so applying the closure later extends \cd{closure\_env} instead of the caller's environment.
+An \cd{Env} is an explicit linked chain of frames: \cd{Local(bindings, parent)} points back to its parent frame down to \cd{Global(bindings)}. Evaluating \cd{Lambda(params, body)} captures the \emph{definition-time} \cd{env} inside \cd{VFunc(UserFn("", params, body, env))}. When \cd{Call} invokes \cd{apply(f, args)}, a \cd{UserFn} opens a new \cd{Local} frame whose \cd{parent} is \cd{closure\_env} (NOT the caller's \cd{env}), preserving lexical scoping.
 \end{ideabox}
 
 \Needspace{18\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\ttfamily\scriptsize,
-  node distance=8mm and 10mm,
-  astnode/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,align=center},
-  letnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,inner sep=4.5pt,align=center},
-  envnode/.style={ink v3 stroke,fill=white,postaction={ink grain=inkgreen},draw=inkgreen!90!black,line width=0.6pt,inner sep=4.5pt,align=left}]
-  \node[astnode] (root) {\InkLabel{BinOp(Add, ..., ...)}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut returns $12 + 10 = 22$}};
-  \node[letnode, below left=10mm and 4mm of root] (letn) {\InkLabel{Let("x", Num(4), ...)}};
-  \node[astnode, below right=10mm and 6mm of root] (varx) {\InkLabel{Var("x")}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut reads outer $x=10$}};
-  \node[astnode, below left=9mm and -2mm of letn] (num4) {\InkLabel{Num(4)}};
-  \node[astnode, below right=9mm and -2mm of letn] (mul) {\InkLabel{BinOp(Mul, Var("x"), Var("y"))}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut reads $x=4, y=3 \Rightarrow 12$}};
-  \node[envnode, right=14mm of root] (env0) {\InkLabel{\textbf{env0}}\\[1pt]\InkLabel{\{"x": 10, "y": 3\}}};
-  \node[envnode, below=11mm of env0] (env1) {\InkLabel{\textbf{env1 = dict.insert(env0, "x", 4)}}\\[1pt]\InkLabel{\{"x": 4, "y": 3\}}};
+  node distance=8mm and 11mm,
+  envbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,align=left},
+  closbox/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,inner sep=4.5pt,align=left},
+  callbox/.style={ink v3 stroke,fill=white,postaction={ink grain=inkgreen},draw=inkgreen!90!black,line width=0.65pt,inner sep=4.5pt,align=left}]
+  \node[envbox] (g) {\InkLabel{\textbf{Global}}\\[1pt]\InkLabel{\{"+": VFunc(Builtin(...))\}}};
+  \node[closbox, right=of g] (e1) {\InkLabel{\textbf{e1: Local}}\\[1pt]\InkLabel{\{"x": VInt(10)\}}};
+  \node[envbox, right=of e1] (e2) {\InkLabel{\textbf{e2: Local}}\\[1pt]\InkLabel{\{"f": VFunc(UserFn("", ["y"], ..., e1))\}}};
+  \node[envbox, below=9mm of e2] (e3) {\InkLabel{\textbf{e3: Local (caller)}}\\[1pt]\InkLabel{\{"x": VInt(99)\}}};
+  \node[callbox, below=9mm of e1] (ec) {\InkLabel{\textbf{call\_env: Local}}\\[1pt]\InkLabel{\{"y": VInt(5)\} -> x+y = 15}};
 
-  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (root.south west) -- (letn.north);
-  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (root.south east) -- (varx.north);
-  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (letn.south west) -- (num4.north);
-  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (letn.south east) -- (mul.north);
-  \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=3pt,shorten >=3pt] (env0.south) -- node[right=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkgreen]{immutable extend}} (env1.north);
-  \draw[ink guide arrow,->,inkgreen!90!black,line width=0.6pt,shorten <=3pt,shorten >=3pt] (env1.west) -- (mul.east);
-  \draw[ink guide arrow,->,inkgreen!90!black,line width=0.6pt,shorten <=3pt,shorten >=3pt] (env0.south west) -- (varx.north east);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (e1.west) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel{parent}} (g.east);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (e2.west) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel{parent}} (e1.east);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (e3.north) -- node[right=2pt,font=\rmfamily\scriptsize]{\InkLabel{parent}} (e2.south);
+  \draw[ink v3 arrow,->,inkgreen,line width=0.7pt,shorten <=3pt,shorten >=3pt] (ec.north) -- node[right=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkgreen]{parent = \cd{fn.env} (\cd{e1})}} (e1.south);
+  \draw[ink guide arrow,->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt] (e3.west) -- node[below=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{Call f(5)}} (ec.east);
 \end{tikzpicture}
-\figcap{Immutable environment extension in \cd{eval\_env}: \cd{Let("x", Num(4), ...)} creates \cd{env1} for its body (\cd{4 * 3 = 12}), leaving \cd{env0} intact so the sibling \cd{Var("x")} still evaluates to \cd{10}.}
+\figcap{Animator Phase 1 lexical scoping for \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5)}. Evaluating \cd{f(5)} in \cd{e3} calls \cd{apply}, which opens \cd{call\_env} with \cd{parent = e1} (NOT \cd{e3}), so \cd{Var("x")} resolves to \cd{10} and returns \cd{Ok(VInt(15))}.}
 \end{fig}
 
-\begin{gleam}
-pub fn eval_env(expr: Expr, env: Dict(String, Int)) -> Result(Int, String) {
-  case expr {
-    Num(n) -> Ok(n)
-    Var(name) ->
-      dict.get(env, name) |> result.replace_error("unbound variable: " <> name)
-    BinOp(op, left, right) -> {
-      use l <- result.try(eval_env(left, env))
-      use r <- result.try(eval_env(right, env))
-      case op {
-        Add -> Ok(l + r)
-        Sub -> Ok(l - r)
-        Mul -> Ok(l * r)
-        Div -> case r == 0 { True -> Error("division by zero") False -> Ok(l / r) }
-      }
-    }
-    Let(name, val_expr, body) -> {
-      use val <- result.try(eval_env(val_expr, env))
-      eval_env(body, dict.insert(env, name, val))
-    }
-  }
-}
-\end{gleam}
+\begin{howto}{Evaluation and Application Rules: \cd{eval(expr, env)} \& \cd{apply(f, args)}}
+\begin{steps}
+  \ii \textbf{\cd{Var(name)}:} Search \cd{bindings} in \cd{env}; if missing in \cd{Local(b, parent)}, recurse on \cd{parent}; if missing in \cd{Global(b)}, return \gleamcd@Error(UnboundVar(name))@.
+  \ii \textbf{\cd{LiteralBool(b)} / \cd{LiteralInt(n)}:} Return \gleamcd@Ok(VBool(b))@ / \gleamcd@Ok(VInt(n))@.
+  \ii \textbf{\cd{LiteralList(elems, rest)}:} Evaluate each element in \cd{elems} left-to-right; if \cd{rest} is \cd{None}, return \cd{Ok(VList(eval\_elems))}; if \cd{Some(r)}, evaluate \cd{r}, verify it is \cd{VList(tail)}, and return \gleamcd@Ok(VList(list.append(eval_elems, tail)))@.
+  \ii \textbf{\cd{Let(name, value, body)}:} Evaluate \cd{value} in \cd{env} to \cd{v}, then evaluate \cd{body} in \gleamcd@Local(dict.insert(dict.new(), name, v), env)@.
+  \ii \textbf{\cd{Lambda(params, body)}:} Do \emph{not} evaluate \cd{body}; return \gleamcd@Ok(VFunc(UserFn("", params, body, env)))@.
+  \ii \textbf{\cd{Call(fn\_expr, operands)}:} Evaluate \cd{fn\_expr} in \cd{env} (must be \cd{VFunc(f)}), evaluate \cd{operands} left-to-right in \cd{env} to \cd{args}, and return \gleamcd@apply(f, args)@.
+  \ii \textbf{\cd{apply(f, args)}:} For \cd{Builtin(\_, n, run)}, check \cd{list.length(args) == n} and call \cd{run(args)}. For \cd{UserFn(name, params, body, fn\_env)}, check arity, bind \cd{params} to \cd{args} (and \cd{name -> VFunc(f)} if \cd{name != ""}) in a new \cd{Local(..., fn\_env)}, and evaluate \cd{body}.
+  \ii \textbf{\cd{FieldAccess(record, field)} / \cd{Case(subject, arms)}:} Evaluate \cd{record} to \cd{VData(tag, fields)} and look up \cd{field} by position; for \cd{Case}, evaluate \cd{subject} and pick the first matching \cd{Arm} whose guard (if any) evaluates to \cd{VBool(True)}.
+\end{steps}
+\end{howto}
 
-\Needspace{18\baselineskip}
-\medskip\noindent\textbf{First-class closures (\cd{Expr2} and \cd{Val}).} When expressions can produce functions as values, replace \cd{Int} results with a tagged value type \cd{Val}:
-\begin{gleam}
-pub type Expr2 {
-  EInt(Int)
-  EVar(String)
-  EAdd(Expr2, Expr2)
-  ELet(String, Expr2, Expr2)
-  Lam(String, Expr2)
-  App(Expr2, Expr2)
-}
+\section{Browsers \& Applications (Lectures 32--33, Ed \#1901ba)}
 
-pub type Val {
-  VInt(Int)
-  VClosure(param: String, body: Expr2, env: Dict(String, Val))
-}
-\end{gleam}
-In \cd{eval\_closure(expr, env)}, evaluating \gleamcd@Lam(param, body)@ returns \gleamcd@Ok(VClosure(param, body, env))@ immediately without running \cd{body}. Evaluating \gleamcd@App(fn_expr, arg_expr)@ evaluates \cd{fn\_expr} and \cd{arg\_expr} in the caller's \cd{env}, checks that \cd{fn\_val} is \gleamcd@VClosure(param, body, closure_env)@, and runs \gleamcd@eval_closure(body, dict.insert(closure_env, param, arg_val))@.
+\subsection{The web browser as interpreter, event-driven MVU, and client/server split}
 
-\begin{example*}[Lexical scope vs.\ dynamic scope in \cd{eval\_closure}]
-Consider \cd{let x = 10 in let f = (lam y -> x + y) in let x = 99 in f(5)}. When \cd{Lam("y", EAdd(EVar("x"), EVar("y")))} runs, \cd{env} holds \cd{\{"x": VInt(10)\}}, so \cd{f} binds to \cd{VClosure("y", ..., \{"x": VInt(10)\})}. Inside the inner \cd{ELet("x", EInt(99), App(EVar("f"), EInt(5)))}, calling \cd{f(5)} extends \cd{closure\_env} with \cd{"y": VInt(5)}, looking up \cd{x = 10} and returning \cd{Ok(VInt(15))}. Extending the caller's \cd{env} instead of \cd{closure\_env} would implement dynamic scoping and wrongly return \cd{Ok(VInt(104))}.
-\end{example*}
+A web browser is an \textbf{interpreter}: it parses HTML text into a tree of DOM elements, applies CSS rules to style nodes visually, and attaches event handlers (for clicks, keystrokes, timers, and network replies). Unlike batch scripts that run top-to-bottom and exit, interactive applications are \textbf{event-driven}: after initial rendering, the runtime waits for events and dispatches them one at a time.
 
-\begin{trapbox}
-  \ii \textbf{Gleam division by zero returns \cd{0}:} In Gleam, \gleamcd@10 / 0@ evaluates to \cd{0} rather than raising an error. An interpreter must check \gleamcd@r == 0@ explicitly before dividing.
-  \ii \textbf{Evaluating \cd{right} after \cd{left} fails:} Evaluating both operands in a tuple before matching \cd{Result} can mask a left unbound-variable error behind a right error. Always sequence \cd{use l <- result.try(...)} before \cd{use r <- result.try(...)}.
-  \ii \textbf{Using caller \cd{env} inside \cd{App}:} Extending \cd{env} instead of \cd{closure\_env} breaks lexical closures whenever an outer variable is shadowed between definition and call time.
-\end{trapbox}
-
-\revisit Using \cd{dict.insert} for \cd{Let} scopes guarantees outer bindings remain unchanged, storing \cd{env} inside \cd{VClosure} preserves lexical scope across \cd{App}, and sequential \cd{result.try} bindings propagate the first runtime or type error cleanly.
-
-\subsection{Lazy thunked streams (\cd{WaitList} and \cd{fn() -> WaitList})}
-
-\begin{qbox}
-  How does an eager, immutable language represent an infinite sequence without running out of stack or memory, and why does forcing vs.\ wrapping the recursive call determine whether a stream terminates?
-\end{qbox}
-
-In Gleam, a \vocab{thunk} is a zero-argument anonymous function \gleamcd@fn() { ... }@ whose body is not evaluated until called with \cd{()}. A lazy stream \cd{WaitList} pairs an eager first integer with a thunk that computes the rest on demand:
-\begin{gleam}
-pub type WaitList {
-  Empty
-  Cell(Int, fn() -> WaitList)
-}
-\end{gleam}
-Because Gleam evaluates function arguments eagerly before entering a constructor or function body, placing a recursive stream call directly as a value (without \gleamcd@fn() { ... }@) loops forever before constructing even the first \cd{Cell}. Wrapping the tail computation inside \gleamcd@fn() { ... }@ defers all remaining work until a consumer forces \cd{rest()}.
-
-\Needspace{16\baselineskip}
+\Needspace{15\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\ttfamily\scriptsize,
-  node distance=10mm and 13.5mm,
-  cell/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=center},
-  thunk/.style={ink v3 stroke,fill=white,postaction={ink grain=inkamber},draw=inkamber!90!black,line width=0.65pt,inner sep=5pt,align=center},
-  forced/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.65pt,inner sep=5pt,align=center}]
-  \node[forced] (c0) {\InkLabel{\textbf{Cell(0, r0)}}};
-  \node[forced, right=of c0] (c1) {\InkLabel{\textbf{Cell(1, r1)}}};
-  \node[thunk, right=of c1] (th) {\InkLabel{\textbf{r1 = fn() \{ zip\_add(s, rest()) \}}}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut unforced until \cd{r1()}}};
-  \node[cell, right=of th] (c2) {\InkLabel{\textbf{Cell(1, r2)}}\\[-1pt]\InkLabel{\rmfamily\scriptsize\strut produced on \cd{r1()}}};
+  node distance=10mm and 16mm,
+  mvu/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=center},
+  hlmvu/.style={ink v3 stroke,fill=white,postaction={ink grain=inkblue},draw=inkblue!90!black,line width=0.68pt,inner sep=5pt,align=center}]
+  \node[hlmvu] (model) {\InkLabel{\textbf{Model (immutable)}}\\[1pt]\InkLabel{state record}};
+  \node[mvu, right=of model] (view) {\InkLabel{\textbf{view(model)}}\\[1pt]\InkLabel{HTML + event listeners}};
+  \node[mvu, below=12mm of view] (msg) {\InkLabel{\textbf{Msg value}}\\[1pt]\InkLabel{user click / server reply}};
+  \node[hlmvu, below=12mm of model] (upd) {\InkLabel{\textbf{update(model, msg)}}\\[1pt]\InkLabel{returns new Model}};
 
-  \draw[ink v3 arrow,->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt] (c0.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{\cd{r0()}}} (c1.west);
-  \draw[ink v3 arrow,->,inkamber,line width=0.75pt,shorten <=3pt,shorten >=3pt] (c1.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkamber]{thunk}} (th.west);
-  \draw[ink guide arrow,->,black!75,line width=0.65pt,shorten <=3pt,shorten >=3pt] (th.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel{call \cd{r1()}}} (c2.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (model.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{render}} (view.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.7pt,shorten <=3pt,shorten >=3pt] (view.south) -- node[right=3pt,font=\rmfamily\scriptsize]{\InkLabel{user event}} (msg.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.7pt,shorten <=3pt,shorten >=3pt] (msg.west) -- node[below=2pt,font=\rmfamily\scriptsize]{\InkLabel{dispatch}} (upd.east);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (upd.north) -- node[left=3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{Box(..m, ...)}} (model.south);
 \end{tikzpicture}
-\figcap{Lazy \cd{WaitList} evaluation in \cd{fib\_stream()}: each \cd{Cell(first, rest)} holds an immediate \cd{Int} and an unforced thunk (amber). Only calling \cd{rest()} forces the next \cd{Cell} (blue to gray).}
+\figcap{Model--View--Update (Elm/Lustre) loop: \cd{view} turns the current immutable \cd{Model} into UI elements; events emit \cd{Msg} values; \cd{update} computes a brand-new \cd{Model} from \cd{(model, msg)}, triggering a fresh render.}
 \end{fig}
 
-\Needspace{14\baselineskip}
-\begin{example*}[Lazy stream combinators and self-referential Fibonacci \cd{WaitList}]
-Consuming \cd{k} elements forces \cd{rest()} only \cd{k} times, while \cd{map\_stream} and \cd{zip\_add} wrap their recursive tail calls inside \gleamcd@fn() { ... }@:
-\begin{gleam}
-pub fn take_stream(wl: WaitList, k: Int) -> List(Int) {
-  case k <= 0, wl {
-    True, _ | _, Empty -> []
-    False, Cell(first, rest) -> [first, ..take_stream(rest(), k - 1)]
-  }
-}
-
-pub fn zip_add(s: WaitList, t: WaitList) -> WaitList {
-  case s, t {
-    Cell(a, ra), Cell(b, rb) -> Cell(a + b, fn() { zip_add(ra(), rb()) })
-    _, _ -> Empty
-  }
-}
-
-pub fn fib_stream() -> WaitList {
-  Cell(0, fn() {
-    Cell(1, fn() {
-      let s = fib_stream()
-      case s {
-        Empty -> Empty
-        Cell(_, rest) -> zip_add(s, rest())
-      }
-    })
-  })
-}
-\end{gleam}
-\end{example*}
+\begin{howto}{Model--View--Update, Client/Server Split, and Single Source of Truth}
+\begin{steps}
+  \ii \textbf{Model--View--Update (Elm / Lustre):} Keep all state in an immutable \cd{Model} type. Write \cd{view(model)} as a pure projection from \cd{Model} to UI elements, and write \cd{update(model, msg)} using immutable record updates like \gleamcd@Model(..model, score: model.score + pts)@ to transition state without mutation.
+  \ii \textbf{Client / Server split (Hog GUI):} The \textbf{client} (browser) renders the UI and sends player actions/requests; the \textbf{server} owns the authoritative game rules, RNG/dice rolls, and persistent state, returning updated state snapshots so clients cannot cheat or desynchronize.
+  \ii \textbf{Single Source of Truth (SSOT):} Store each independent fact in \emph{exactly one place} in your data model. Derive secondary values (such as \cd{total\_score}, \cd{is\_game\_over}, or \cd{remaining}) by computing from the canonical source rather than storing redundant copies that can drift out of sync.
+\end{steps}
+\end{howto}
 
 \begin{trapbox}
-  \ii \textbf{Forgetting the thunk \cd{fn() \{ ... \}}:} Writing \gleamcd@Cell(a + b, zip_add(ra(), rb()))@ fails type-checking (expects \cd{fn() -> WaitList}) or, in self-referential helpers without \cd{fn()}, loops infinitely at construction time.
-  \ii \textbf{Calling \cd{head(tail(s))} without \cd{()}:} \cd{tail(s)} returns a function \cd{fn() -> WaitList}, not a \cd{WaitList}. Force it first with \gleamcd@tail(s)()@ before passing to \cd{head} or pattern matching.
+  \ii \textbf{Duplicating derived state in \cd{Model}:} Storing both \cd{items: List(Item)} and \cd{item\_count: Int} violates Single Source of Truth; whenever an update forgets to adjust \cd{item\_count}, the UI displays stale counts. Compute \cd{list.length(model.items)} in \cd{view}.
+  \ii \textbf{Trusting client-side state:} Keeping win/loss validation only on the client lets modified browser requests bypass game rules; validate transitions on the server.
 \end{trapbox}
 
-\revisit Wrapping tail recursions in zero-argument thunks \gleamcd@fn() { ... }@ keeps infinite streams finite in memory, and forcing \cd{rest()} inside consumers like \cd{take\_stream} computes only the prefix requested.
+\section{SQL Queries, Multi-Joins, \cd{LIKE}, Aggregation, and Subqueries (Lectures 34--36)}
 
-\section{SQL Queries, Multi-Joins, Aggregation, and Subqueries (Week 13)}
+\subsection{Logical execution order, \cd{LIKE}, multi-joins, and \cd{GROUP BY} / \cd{HAVING}}
 
-\subsection{Logical execution order, multi-joins, and \cd{GROUP BY} / \cd{HAVING}}
-
-\begin{qbox}
-  Why can a query select an alias in \cd{ORDER BY} yet fail if it uses that alias in \cd{WHERE}, and why does \cd{COUNT(*)} produce a wrong group size when rows contain \cd{NULL}?
-\end{qbox}
-
-SQLite executes a \cd{SELECT} query in six logical stages. Clauses written later in the pipeline cannot be referenced by earlier stages:
+SQLite executes a \cd{SELECT} query in six logical stages. Earlier stages cannot refer to column aliases bound later in \cd{SELECT}:
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -524,96 +455,71 @@ SQLite executes a \cd{SELECT} query in six logical stages. Clauses written later
 {\small\renewcommand{\arraystretch}{1.22}%
 \noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{SQL Clause / Function} & \textbf{Input $\to$ Output} & \textbf{Rule \& Common Pitfall} \\
+\textbf{SQL Clause / Operator} & \textbf{Input $\to$ Output} & \textbf{Rule \& Common Pitfall} \\
 \midrule
-\sqlcd@JOIN t2 ON a.k = b.k@ & Cartesian pairs $\to$ matched rows & Multi-table joins multiply rows when keys repeat; always qualify shared column names (\sqlcd@st.sid@). \\
+\sqlcd@LIKE 'Lab%'@ / \sqlcd@LIKE 'Lab__'@ & Text pattern match & \sqlcd@%@ matches $0$ or more characters; \sqlcd@_@ matches \emph{exactly one} character (case-insensitive for ASCII in SQLite). \\
+\coderowsep
+\sqlcd@JOIN t2 ON a.k = b.k@ & Pairs $\to$ matched rows & Multi-table joins multiply rows when keys repeat; always qualify shared column names (\sqlcd@st.sid@). \\
 \coderowsep
 \sqlcd@COUNT(*)@ vs.\ \sqlcd@COUNT(col)@ & Group rows $\to$ integer count & \sqlcd@COUNT(*)@ counts rows even if \sqlcd@col@ is \sqlcd@NULL@; \sqlcd@COUNT(col)@ skips \sqlcd@NULL@ values. \\
 \coderowsep
-\sqlcd@GROUP BY st.sid, st.name@ & Rows $\to$ one bucket per key & Grouping only by \sqlcd@name@ merges distinct students who happen to share a name; always include the primary key \sqlcd@sid@. \\
+\sqlcd@GROUP BY st.sid, st.name@ & Rows $\to$ one bucket per key & Grouping only by \sqlcd@name@ merges distinct students sharing a name; include the primary key \sqlcd@sid@. \\
 \coderowsep
 \sqlcd@HAVING COUNT(score) >= 2@ & Buckets $\to$ surviving buckets & Filters whole groups using aggregates; \sqlcd@WHERE@ cannot use \sqlcd@COUNT@/\sqlcd@SUM@/\sqlcd@MAX@. \\
-\coderowsep
-\sqlcd@WHERE NOT EXISTS (...)@ & Correlated boolean test & Safe when the subquery table contains \sqlcd@NULL@s, unlike \sqlcd@NOT IN (...)@. \\
 \bottomrule
 \end{tabular}}
 
-\subsection{Self-joins, \cd{NOT EXISTS} \cd{NULL} safety, and top-$k$-per-group tie-breaking}
+\subsection{Self-joins, \cd{NULL} three-valued logic, and subqueries (\cd{IN}, \cd{EXISTS}, scalar)}
 
-\begin{qbox}
-  How do we compare a student against their own mentor in the same table, why does \cd{NOT IN (SELECT ...)} silently return zero rows whenever one subquery row is \cd{NULL}, and how do we select the top $k$ rows \emph{per group} with deterministic tie-breaking?
-\end{qbox}
+A \vocab{self-join} aliases the same table twice (for example, \sqlcd@FROM students AS m JOIN students AS r ON m.mentor_sid = r.sid@) so one row acts as mentee \cd{m} and the matched row acts as mentor \cd{r}. For unordered distinct pairs of peers, write \sqlcd@a.sid < b.sid@ to eliminate self-pairs and duplicate swaps.
 
-A \vocab{self-join} aliases the same table twice (for example, \sqlcd@FROM students AS m JOIN students AS r ON m.mentor_sid = r.sid@) so one row acts as the mentee \cd{m} and the matched row acts as the mentor \cd{r}. For unordered distinct pairs of peers, write \sqlcd@a.sid < b.sid@ to eliminate self-pairs and duplicate swaps.
-
-\medskip\noindent\textbf{Why \cd{NOT IN} breaks on \cd{NULL}.} In SQL three-valued logic, \sqlcd@3 NOT IN (1, NULL)@ expands to \sqlcd@3 != 1 AND 3 != NULL@, which evaluates to \sqlcd@TRUE AND UNKNOWN = UNKNOWN@ (falsy). Thus a single \cd{NULL} in the subquery makes \cd{NOT IN} reject \emph{every} outer row. Either filter \sqlcd@WHERE col IS NOT NULL@ inside the subquery or write \sqlcd@WHERE NOT EXISTS (SELECT 1 FROM ... WHERE ...)@.
+\medskip\noindent\textbf{\cd{NULL} three-valued logic and the \cd{NOT IN} trap.}
+In SQL, any comparison with \cd{NULL} (such as \sqlcd@x = NULL@ or \sqlcd@x != NULL@) evaluates to \sqlcd@UNKNOWN@ (treated as falsy in \cd{WHERE}/\cd{HAVING}). Consequently, \sqlcd@3 NOT IN (1, NULL)@ expands to \sqlcd@3 != 1 AND 3 != NULL@ $\Rightarrow$ \sqlcd@TRUE AND UNKNOWN@ $\Rightarrow$ \sqlcd@UNKNOWN@ (falsy). One \cd{NULL} inside a \cd{NOT IN (SELECT ...)} subquery makes the query return \textbf{zero rows}. Always either filter \sqlcd@WHERE col IS NOT NULL@ inside the subquery or use \sqlcd@WHERE NOT EXISTS (SELECT 1 FROM ... WHERE ...)@.
 
 \Needspace{14\baselineskip}
-\medskip\noindent\textbf{Top-$k$ per group via correlated count.} Adding \sqlcd@LIMIT k@ at the end of a query keeps only $k$ rows across the \emph{entire} table, not $k$ per category or track. To keep the top $k$ rows per group (say, top $2$ students per \cd{track} ranked by \cd{total\_graded DESC, sid ASC}), compute per-student totals in a \sqlcd@WITH totals AS (...)@ common table expression, then keep each row \cd{t1} that has fewer than $k$ peers \cd{t2} in the same group strictly ahead of it:
+\medskip\noindent\textbf{Subqueries without \cd{WITH} CTEs: scalar, \cd{IN}, \cd{EXISTS}, and top-$k$ per group.}
+\begin{itemize}[itemsep=2pt,topsep=2pt]
+  \ii \textbf{Scalar subquery:} Returns a single row and single column, usable directly in \cd{WHERE} or \cd{SELECT}: \sqlcd@WHERE sub.score > (SELECT AVG(score) FROM submissions)@.
+  \ii \textbf{\cd{IN} vs.\ \cd{EXISTS}:} \sqlcd@WHERE s.sid IN (SELECT sid FROM submissions WHERE score = 100)@ tests membership; \sqlcd@WHERE EXISTS (...)@ checks whether a correlated subquery produces at least one row.
+  \ii \textbf{Top-$k$ per group (no \cd{WITH} CTEs):} Use a derived table in \cd{FROM (SELECT ... GROUP BY ...) AS t1} (or rank a table directly) and keep rows \cd{t1} with fewer than $k$ higher-ranked peers \cd{t2} in the same group:
+\end{itemize}
 \begin{sql}
-WITH totals AS (
+SELECT t1.track, t1.sid, t1.name, t1.total_graded
+FROM (
   SELECT st.sid AS sid, st.name AS name, st.track AS track, SUM(sub.score) AS total_graded
-  FROM students AS st
-  JOIN submissions AS sub ON st.sid = sub.sid
+  FROM students AS st JOIN submissions AS sub ON st.sid = sub.sid
   WHERE sub.score IS NOT NULL
   GROUP BY st.sid, st.name, st.track
-)
-SELECT t1.track, t1.sid, t1.name, t1.total_graded
-FROM totals AS t1
+) AS t1
 WHERE (
-  SELECT COUNT(*) FROM totals AS t2
+  SELECT COUNT(*)
+  FROM (
+    SELECT st2.sid AS sid, st2.track AS track, SUM(sub2.score) AS total_graded
+    FROM students AS st2 JOIN submissions AS sub2 ON st2.sid = sub2.sid
+    WHERE sub2.score IS NOT NULL
+    GROUP BY st2.sid, st2.track
+  ) AS t2
   WHERE t2.track = t1.track
     AND (t2.total_graded > t1.total_graded
          OR (t2.total_graded = t1.total_graded AND t2.sid < t1.sid))
 ) < 2
 ORDER BY t1.track ASC, t1.total_graded DESC, t1.sid ASC;
 \end{sql}
-Omitting the secondary tie-breaker \sqlcd@OR (t2.total_graded = t1.total_graded AND t2.sid < t1.sid)@ causes a $3$-way tie at rank $1$ or $2$ to return more than $k$ rows for that group.
-
-\revisit Because \cd{SELECT} aliases bind at stage~5, \cd{ORDER BY} (stage~6) sees them while \cd{WHERE} (stage~2) does not; counting non-null scores requires \cd{COUNT(col)} or \cd{WHERE col IS NOT NULL}; self-joins compare rows within one table; \cd{NOT EXISTS} avoids the \cd{NULL} trap of \cd{NOT IN}; and correlated counts with explicit tie-breaking enforce top-$k$ per group cleanly.
-
-\section{Software Testing and Algorithmic Ethics (Weeks 14--15)}
-
-\begin{qbox}
-  Why do boundary tests and specification-based equivalence partitions catch bugs that high line coverage misses, and why can an algorithm that equalizes precision across groups still produce disparate false-positive rates?
-\end{qbox}
-
-\medskip\noindent\textbf{Testing principles.} Partition inputs into equivalence classes (empty, single-element, normal, boundary, invalid), verify return values separately from side effects or raised exceptions, use deterministic stubs for external dependencies, and write regression tests before fixing a bug so it cannot silently recur.
-
-\medskip\noindent\textbf{Privacy ($k$-anonymity) and fairness metrics.} A table satisfies \vocab{$k$-anonymity} on quasi-identifier columns $(c_1, \dots, c_m)$ if every joint tuple $(r[c_1], \dots, r[c_m])$ appears at least $k$ times; checking columns one at a time misses unique combinations. For a binary classifier on group $g$ with base rate $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$,
-\[
-  \mathrm{PPR}_g = \frac{\mathrm{TP}_g + \mathrm{FP}_g}{N_g}, \qquad
-  \mathrm{FPR}_g = \frac{\mathrm{FP}_g}{\mathrm{FP}_g + \mathrm{TN}_g}, \qquad
-  \mathrm{FNR}_g = \frac{\mathrm{FN}_g}{\mathrm{TP}_g + \mathrm{FN}_g}, \qquad
-  \mathrm{PPV}_g = \frac{\mathrm{TP}_g}{\mathrm{TP}_g + \mathrm{FP}_g}.
-\]
-The \vocab{disparate impact ratio} is $\min_g \mathrm{PPR}_g / \max_g \mathrm{PPR}_g$. Whenever two groups have different base rates $p_A \ne p_B$ and an imperfect classifier ($\mathrm{FPR}, \mathrm{FNR} > 0$), this algebraic identity
-\[
-  \mathrm{FPR}_g = \frac{p_g}{1 - p_g} \cdot \frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} \cdot (1 - \mathrm{FNR}_g)
-\]
-proves that equalizing precision ($\mathrm{PPV}_A = \mathrm{PPV}_B$) and false-negative rate ($\mathrm{FNR}_A = \mathrm{FNR}_B$) forces $\mathrm{FPR}_A \ne \mathrm{FPR}_B$.
-
-\revisit Line coverage alone never tests missing branches or boundary transitions, and this calibration-versus-FPR identity forces calibration ($\mathrm{PPV}$) and error-rate balance ($\mathrm{FPR}, \mathrm{FNR}$) to diverge whenever groups differ in prevalence $p_g$.
 
 \section{DeNero Fill-in-the-Blank and Trace Strategy Guides}
 
-\subsection{WWPD: closures, mutable defaults, generators, and aliasing}
-
-\begin{qbox}
-  On multi-part What Would Python Display (WWPD) questions, how do you trace aliasing, mutable defaults, and generator exhaustion mechanically so you never confuse list mutation with rebinding or eager evaluation with lazy yielding?
-\end{qbox}
+\subsection{WWPD: aliasing, mutable defaults, closures, and generators}
 
 \begin{howto}{Four-step WWPD discipline}
 \begin{steps}
-  \ii \textbf{Track object identity separately from names:} Draw a box for each list or iterator object; \pycd@x.append(v)@ and \pycd@x[:] = ...@ mutate the box, whereas \pycd@x = x + [v]@ binds \cd{x} to a brand-new box.
-  \ii \textbf{Check defaults at \cd{def} time:} Any default expression like \pycd@log=[]@ is evaluated once when \cd{def} runs and lives on the function object across all calls that omit that argument.
-  \ii \textbf{Track generators as single-pass cursors:} Creating \pycd@g = gen(...)@ or \pycd@(expr for x in s)@ executes \emph{zero} lines of the generator body until \pycd@next(g)@ or \pycd@list(g)@ pulls items; once \pycd@StopIteration@ triggers, \cd{g} yields nothing further.
-  \ii \textbf{Watch \cd{print(...)} returns:} \cd{print} displays text immediately as a side effect and always returns \cd{None} (falsy in \cd{and}/\cd{or} and displayed by top-level REPL/interactive calls only when not \cd{None}).
+  \ii \textbf{Separate object boxes from names:} \pycd@x.append(v)@ and \pycd@x[:] = ...@ mutate the existing list box; \pycd@x = x + [v]@ creates a brand-new box and moves only \cd{x}.
+  \ii \textbf{Evaluate defaults at \cd{def} time:} Default expressions like \pycd@log=[]@ run once when \cd{def} executes and persist on the function object across calls omitting that parameter.
+  \ii \textbf{Trace generators lazily:} Calling \pycd@g = gen(...)@ or \pycd@(expr for x in s)@ executes zero body lines until \pycd@next(g)@ or \pycd@list(g)@ pulls items; once exhausted, further pulls yield nothing.
+  \ii \textbf{Watch \cd{print(...)} returns:} \cd{print} writes to stdout immediately and returns \cd{None} (falsy in \cd{and}/\cd{or}).
 \end{steps}
 \end{howto}
 
 \begin{example*}[Annotated WWPD trace: mutable default + lazy generator cursor]
-Trace every displayed line of:
 \begin{py}
 def tricky(x, log=[]):
     log.append(x)
@@ -622,194 +528,97 @@ def tricky(x, log=[]):
 a = tricky(1)
 b = tricky(2, [])
 c = tricky(3)
-print(a, b, c)
+print(a, b, c)        # [1, 3] [2] [1, 3]  (a and c alias default list L0)
 
 def gen_mix(seq):
     for item in seq:
         yield item * 2
 
 g = gen_mix([1, 2, 3])
-print(next(g), list(g), list(g))
+print(next(g), list(g), list(g))  # 2 [4, 6] []
 \end{py}
-\begin{steps}
-  \ii When \cd{def tricky} runs, default list $L_0 = \cd{[]}$ is allocated once.
-  \ii \cd{a = tricky(1)} mutates $L_0$ to \cd{[1]} and binds \cd{a} to $L_0$.
-  \ii \cd{b = tricky(2, [])} receives a fresh list $L_1 = \cd{[2]}$, leaving $L_0$ untouched.
-  \ii \cd{c = tricky(3)} omits \cd{log}, so it mutates the same $L_0$ to \cd{[1, 3]} and binds \cd{c} to $L_0$. Because \cd{a} and \cd{c} alias $L_0$, line~8 prints \cd{[1, 3] [2] [1, 3]}.
-  \ii \cd{next(g)} advances \cd{gen\_mix} through \cd{item = 1} and yields \cd{2}; \cd{list(g)} consumes the remaining items \cd{[4, 6]} and exhausts \cd{g}; the second \cd{list(g)} sees an exhausted cursor and returns \cd{[]}. Line~15 prints \cd{2 [4, 6] []}.
-\end{steps}
 \end{example*}
 
-\revisit Separating object boxes from variable names, marking mutable defaults at \cd{def} time, and advancing generator cursors only on \cd{next}/\cd{list} turns tricky WWPD traps into routine bookkeeping.
+\subsection{Tree recursion, exact call counting, and constrained memoization}
 
-\subsection{Tree recursion and constrained memoization fill-in-the-blank}
-
-\begin{qbox}
-  When a tree-recursion prompt asks you to fill in 3--5 blanks with a path constraint and memoization, how do you identify the exact base cases, state key, and recurrence before writing code?
-\end{qbox}
-
-\begin{howto}{Blank-filling template for constrained tree recursion}
+\begin{howto}{Blank-filling template for constrained tree recursion \& memoization}
 \begin{steps}
-  \ii \textbf{List every variable that restricts future choices:} If the remaining budget \cd{rem} and the previous choice \cd{last} (or index \cd{i} and remaining picks \cd{k}) determine all valid continuations, those variables form the helper parameters and the memo key \pycd@(i, k)@.
-  \ii \textbf{Order base cases from safest to strictest:} Check impossible/out-of-bounds states (such as \cd{rem < 0} returning \cd{0}) or exhaustion (\cd{i >= len(nums) or k == 0}) \emph{before} reading \cd{nums[i]} or looking up the memo table.
-  \ii \textbf{Keep \cd{memo = \{\}} inside the outer function:} Never place \cd{memo=\{\}} in a default parameter list unless all calls intentionally share the same global problem domain.
-  \ii \textbf{Verify the two-branch symmetry:} On take-or-skip problems, check that \cd{skip} advances index without consuming budget (\cd{i + 1, k}) while \cd{take} enforces the constraint gap (e.g.\ \cd{i + 2, k - 1} for non-adjacent picks).
+  \ii \textbf{Identify the minimal constraint tuple:} Every state variable restricting future choices (such as index \cd{i} and remaining budget \cd{rem}, or \cd{rem} and \cd{last\_step}) forms the helper parameters and memo key \pycd@(i, rem)@.
+  \ii \textbf{Order base cases from safest to strictest:} Check out-of-bounds or negative budget (\cd{rem < 0 -> 0}, \cd{i >= len(nums) -> 0}) before indexing \cd{nums[i]} or checking \cd{memo}.
+  \ii \textbf{Count exact calls and misses:} Put \cd{calls[0] += 1} at function entry and \cd{misses[0] += 1} only inside \cd{if key not in memo:} so \cd{hits = calls - misses}.
 \end{steps}
 \end{howto}
 
 \begin{example*}[Annotated fill-in-the-blank: maximum non-adjacent sum of at most \cd{k} elements]
-Fill in the blanks so \cd{max\_non\_adj(nums, k)} returns the maximum sum of at most \cd{k} non-adjacent elements from \cd{nums}:
 \begin{py}
 def max_non_adj(nums, k):
     memo = {}
     def f(i, rem):
-        if ________________________:       # (a) base case: end of list or 0 picks left
+        if i >= len(nums) or rem == 0:    # (a) >= handles i + 2 jumping past len(nums)
             return 0
-        key = ____________                 # (b) cache key
+        key = (i, rem)                    # (b) cache key of all state-determining args
         if key not in memo:
-            skip = f(____________)         # (c) skip nums[i]
-            take = nums[i] + f(____________)  # (d) take nums[i], skip neighbor
+            skip = f(i + 1, rem)          # (c) skip nums[i], keep rem
+            take = nums[i] + f(i + 2, rem - 1)  # (d) take nums[i], skip neighbor, spend 1 pick
             memo[key] = max(skip, take)
         return memo[key]
     return f(0, k)
 \end{py}
-\textbf{Thought process.} (a) Once \cd{i >= len(nums) or rem == 0}, zero further value can be added, returning \cd{0} (note \cd{i + 2} can jump past \cd{len(nums) - 1} to \cd{len(nums) + 1}, so \cd{>=} is mandatory rather than \cd{==}). (b) Both \cd{i} and \cd{rem} constrain the suffix, giving \pycd@(i, rem)@. (c) Skipping advances to \pycd@i + 1, rem@. (d) Taking \cd{nums[i]} forbids \cd{nums[i + 1]} and spends one pick, giving \pycd@i + 2, rem - 1@. On \cd{[3, 8, 4, 10, 2, 9]} with \cd{k = 2}, picking \cd{10 + 9} yields \cd{19}; with \cd{k = 3}, \cd{8 + 10 + 9} yields \cd{27}.
 \end{example*}
 
-\revisit Identifying the exact minimal constraint tuple for the memo key and guarding out-of-bounds jumps with \cd{>=} solves fill-in-the-blank tree-recursion templates reliably.
+\subsection{Non-mutating \cd{Link} and \cd{Tree} recursion}
 
-\subsection{In-place \cd{Link} rewiring and \cd{Tree} pruning/mutation}
-
-\begin{qbox}
-  When an exam problem forbids calling \cd{Link(...)} or \cd{Tree(...)}, which pointer update order prevents cycles and dropped tails on \cd{Link}, and which traversal order prevents false leaves on \cd{Tree}?
-\end{qbox}
-
-\begin{howto}{In-place mutation checklist}
+\begin{howto}{Non-mutating \cd{Link} and \cd{Tree} checklist}
 \begin{steps}
-  \ii \textbf{\cd{Link} save-sever-attach pattern:} Before moving node \cd{s} onto output tail \cd{tail}, always save \pycd@nxt = s.rest@, clear \pycd@s.rest = Link.empty@, attach \cd{s} to \cd{head}/\cd{tail}, and advance \pycd@s = nxt@.
-  \ii \textbf{\cd{Tree} pre-check leaf status:} Capture \pycd@was_leaf = t.is_leaf()@ before mutating \cd{t.branches}; never inspect \cd{t.is\_leaf()} after filtering \cd{t.branches}.
-  \ii \textbf{Rebuild \cd{t.branches} via comprehension:} Never mutate a list with \cd{.remove()} or \cd{del} while looping over it with \cd{for b in t.branches:}.
+  \ii \textbf{Never mutate \cd{.rest} or \cd{.branches}:} Build new nodes with \pycd@Link(first, rest_result)@ and \pycd@Tree(label, new_branches)@.
+  \ii \textbf{Use \cd{Link.empty} base case:} Return \cd{Link.empty} (or \cd{other} when merging) before accessing \cd{s.first} or \cd{s.rest}.
+  \ii \textbf{Handle \cd{None} returns on pruned trees:} When filtering paths in a \cd{Tree}, check \cd{t.is\_leaf()} first; on internal nodes, filter recursive results with \cd{if pruned is not None} and return \cd{None} when the filtered list is empty.
 \end{steps}
 \end{howto}
 
-\begin{example*}[Annotated template: \cd{partition\_link(s, pred)} in place]
-\begin{py}
-def partition_link(s, pred):
-    yes_head = yes_tail = Link.empty
-    no_head = no_tail = Link.empty
-    while s is not Link.empty:
-        nxt = ___________                  # (a) preserve remainder before rewiring s.rest
-        ___________                        # (b) sever old tail to prevent leftover nodes
-        if pred(s.first):
-            if yes_head is Link.empty:
-                yes_head = yes_tail = s
-            else:
-                ___________                # (c) append s to yes chain
-                yes_tail = s
-        else:
-            ...                            # symmetric attachment to no_head / no_tail
-        s = nxt
-    return yes_head, no_head
-\end{py}
-Blank~(a) must be \pycd@s.rest@; blank~(b) must be \pycd@s.rest = Link.empty@; blank~(c) must be \pycd@yes_tail.rest = s@. Skipping (b) leaves the last element of \cd{yes\_head} pointing into \cd{no\_head}.
-\end{example*}
-
-\revisit Saving \cd{s.rest}, clearing \cd{s.rest = Link.empty}, and capturing \cd{t.is\_leaf()} before filtering \cd{t.branches} eliminate the two classic in-place pointer and tree bugs.
-
-\subsection{OOP attribute lookup and diamond MRO \cd{super()}}
-
-\begin{qbox}
-  How do you predict the exact method chain and class-attribute shadowing inside a multi-class inheritance hierarchy without guessing?
-\end{qbox}
+\subsection{OOP attribute lookup, diamond MRO \cd{super()}, and iterators}
 
 \begin{howto}{OOP and MRO tracing method}
 \begin{steps}
-  \ii \textbf{Write the MRO list explicitly:} For \cd{class D(B, C)} where both \cd{B} and \cd{C} inherit from \cd{A}, Python's C3 linearization keeps children before parents and preserves base order \cd{B} before \cd{C}: \cd{[D, B, C, A, object]}.
-  \ii \textbf{Resolve \cd{self.attr} from the start of MRO:} Even inside a method defined on \cd{A} or \cd{C}, \cd{self.attr} checks \cd{self.\_\_dict\_\_} first and then restarts at index~$0$ of \cd{type(self).mro()} (finding \cd{D.attr} if overridden).
-  \ii \textbf{Resolve \cd{super().m(...)} from the current class:} Inside class \cd{X}'s method, \cd{super().m(...)} searches \cd{type(self).mro()} starting strictly \emph{after} \cd{X}, passing the same \cd{self} so downstream \cd{self.attr} lookups still see subclass overrides.
+  \ii \textbf{Write the MRO list explicitly:} For \cd{class D(B, C)} with common base \cd{A}, C3 linearization keeps subclasses before superclasses and preserves left-to-right base order: \cd{[D, B, C, A, object]}.
+  \ii \textbf{Resolve \cd{self.attr} from index 0:} Even inside an ancestor method, \cd{self.attr} checks \cd{self.\_\_dict\_\_} first and then searches \cd{type(self).\_\_mro\_\_} starting at index~$0$.
+  \ii \textbf{Resolve \cd{super().m(...)} past the current class:} Inside class \cd{X}'s method, \cd{super().m(...)} searches \cd{type(self).\_\_mro\_\_} strictly \emph{after} \cd{X}, passing the same \cd{self}.
 \end{steps}
 \end{howto}
 
-\begin{example*}[Annotated MRO trace: \cd{super()} across sibling mixins]
-In \cd{class CheckingAccount(AuditedMixin, FeeMixin)} with both mixins inheriting from \cd{Account}, the MRO is \cd{[CheckingAccount, AuditedMixin, FeeMixin, Account, object]}. Inside \cd{AuditedMixin.withdraw}, \pycd@super().withdraw(amount)@ calls \cd{FeeMixin.withdraw}, not \cd{Account.withdraw}. Inside \cd{FeeMixin.withdraw}, \pycd@self.withdraw_fee@ reads \cd{CheckingAccount.withdraw\_fee} (\cd{1}), not \cd{FeeMixin.withdraw\_fee} (\cd{2}).
-\end{example*}
+\subsection{Gleam subset, record updates, and Animator Phase 1 (\cd{eval} / \cd{apply})}
 
-\revisit Writing the MRO tuple once and distinguishing \cd{self.attr} (restarts at \cd{mro()[0]}) from \cd{super().m} (advances past the current class) resolves every diamond lookup deterministically.
-
-\subsection{Gleam ADTs, \cd{use}/\cd{|>}, \cd{WaitList} streams, and \cd{VClosure} evaluators}
-
-\begin{qbox}
-  What four checks prevent nearly every compile-time type error and runtime scope error on Gleam exam fill-in-the-blank questions?
-\end{qbox}
-
-\begin{howto}{Four-point Gleam exam checklist}
+\begin{howto}{Four-point Gleam \& Animator exam checklist}
 \begin{steps}
-  \ii \textbf{Check pipeline \cd{|>} argument position:} \gleamcd@x |> f(a)@ means \gleamcd@f(x, a)@; if \cd{x} belongs second, write \gleamcd@f(a, _)@ or \gleamcd@fn(x) { f(a, x) }@.
-  \ii \textbf{Check pattern variable shadowing:} A bare lowercase identifier in a \cd{case} pattern always binds a new variable; compare against an outer parameter using an \gleamcd@if@ guard (\gleamcd@Var(n) if n == target@).
-  \ii \textbf{Distinguish \cd{WaitList} from \cd{fn() -> WaitList}:} When matching \gleamcd@Cell(first, rest)@, \cd{rest} is a thunk (\cd{fn() -> WaitList}). Call \cd{rest()} before recursing, and wrap the new tail in \gleamcd@fn() { ... }@ when returning a \cd{Cell}.
-  \ii \textbf{Thread environments lexically:} In \cd{ELet(x, val\_e, body)}, evaluate \cd{val\_e} in \cd{env} and \cd{body} in \cd{dict.insert(env, x, val)}. In \cd{Lam(p, body)}, store \cd{env} in \cd{VClosure(p, body, env)}; in \cd{App}, extend \cd{closure\_env}, never the caller's \cd{env}.
+  \ii \textbf{Check pipeline \cd{|>} and record updates:} \gleamcd@x |> f(a)@ means \gleamcd@f(x, a)@; immutable record updates use \gleamcd@Box(..b, item: 8)@.
+  \ii \textbf{Guard against pattern variable shadowing:} Always bind a fresh lowercase name and compare with \cd{if}: \gleamcd@Var(name) if name == target@.
+  \ii \textbf{Walk \cd{Env} frames correctly:} \cd{lookup\_env(env, name)} checks \cd{bindings} in \cd{Local(bindings, parent)} and recurses to \cd{parent} until \cd{Global(bindings)}.
+  \ii \textbf{Preserve lexical closures in \cd{apply}:} \cd{Lambda(params, body)} captures \cd{env} in \cd{VFunc(UserFn("", params, body, env))}; \cd{apply} extends \cd{fn.env}, never the caller's environment.
 \end{steps}
 \end{howto}
 
-\begin{example*}[Annotated Gleam blank-fill: \cd{eval\_closure} \cd{Lam}/\cd{App} and \cd{WaitList} \cd{filter\_stream}]
-\begin{gleam}
-// Part A: Animator-style closure evaluator blanks
-Lam(param, body) -> _____________________________   // (a)
-App(fn_expr, arg_expr) -> {
-  use fn_val <- result.try(eval_closure(fn_expr, env))
-  use arg_val <- result.try(eval_closure(arg_expr, env))
-  case fn_val {
-    VClosure(param, body, closure_env) ->
-      eval_closure(body, _____________________________) // (b)
-    VInt(_) -> Error("cannot apply non-function")
-  }
-}
+\subsection{Browsers (MVU / SSOT) and SQL (\cd{LIKE}, \cd{NOT EXISTS}, no \cd{WITH})}
 
-// Part B: WaitList filter_stream blanks
-pub fn filter_stream(wl: WaitList, pred: fn(Int) -> Bool) -> WaitList {
-  case wl {
-    Empty -> Empty
-    Cell(first, rest) -> case pred(first) {
-      True -> Cell(first, _________________________)   // (c) stay lazy
-      False -> ________________________                // (d) force next match
-    }
-  }
-}
-\end{gleam}
-Blank~(a) is \gleamcd@Ok(VClosure(param, body, env))@; blank~(b) is \gleamcd@dict.insert(closure_env, param, arg_val)@; blank~(c) is \gleamcd@fn() { filter_stream(rest(), pred) }@; blank~(d) is \gleamcd@filter_stream(rest(), pred)@ (no \cd{fn()} wrapper on \cd{False}, because \cd{filter\_stream} must return a \cd{WaitList} whose \cd{Cell} holds a passing element or \cd{Empty}).
-\end{example*}
-
-\revisit Verifying \cd{|>} first-argument placement, guard comparisons instead of pattern variable rebinding, thunk wrappers on \cd{WaitList} tails, and \cd{closure\_env} extension in \cd{App} prevents all four classic Gleam exam mistakes.
-
-\subsection{SQL self-joins, \cd{GROUP BY}/\cd{HAVING}, \cd{NULL}-safe \cd{NOT EXISTS}, and top-$k$}
-
-\begin{qbox}
-  How do you map a multi-clause SQL prompt directly onto the six pipeline stages without mixing row filters, group filters, \cd{NULL} rows, or tie-breakers?
-\end{qbox}
-
-\begin{howto}{SQL prompt-to-clause translation template}
+\begin{howto}{SQL \& Architecture translation checklist}
 \begin{steps}
-  \ii \textbf{Identify the entity grain:} Look at the output row description (one row per student, per \cd{(mentee, mentor)} pair, or per track top-$k$) and put its primary key(s) in \sqlcd@GROUP BY@ (such as \sqlcd@st.sid, st.name@ so duplicate names never merge).
-  \ii \textbf{Put non-aggregate predicates in \cd{WHERE}:} Category filters (\sqlcd@a.category = 'lab'@) and missing-value exclusions (\sqlcd@sub.score IS NOT NULL@) belong in \sqlcd@WHERE@, before grouping.
-  \ii \textbf{Put aggregate predicates in \cd{HAVING}:} Minimum counts or score comparisons (\sqlcd@HAVING COUNT(sub.score) >= 2@ or \sqlcd@HAVING MAX(ms.score) > MAX(rs.score)@) belong in \sqlcd@HAVING@.
-  \ii \textbf{Use \cd{NOT EXISTS} for exclusions and correlated \cd{COUNT(*)} for top-$k$:} Never use \sqlcd@NOT IN@ on nullable columns; for top-$k$ per group, count rows in the same group that rank strictly higher (including the tie-breaker!) and require that count \sqlcd@< k@.
+  \ii \textbf{Single Source of Truth \& MVU:} Keep canonical state in \cd{Model}, derive summaries in \cd{view(model)}, and return new models via \cd{Model(..model, ...)} in \cd{update(model, msg)}.
+  \ii \textbf{Match SQL clauses to pipeline stages:} Put \cd{LIKE} (\cd{\%}, \cd{\_}) and \cd{IS NOT NULL} in \cd{WHERE}; put group keys (including primary key \cd{sid}) in \cd{GROUP BY}; put aggregate filters in \cd{HAVING}.
+  \ii \textbf{Avoid \cd{NOT IN} on nullable columns:} Use \cd{NOT EXISTS} for anti-joins, and use derived tables in \cd{FROM (SELECT ...)} rather than \cd{WITH} CTEs for per-group ranking.
 \end{steps}
 \end{howto}
 
-\revisit Separating row-level \cd{WHERE} conditions from bucket-level \cd{GROUP BY}/\cd{HAVING}, guarding anti-joins with \cd{NOT EXISTS}, and enforcing tie-breakers inside correlated \cd{COUNT(*)} checks keeps every SQL stage exact.
+\section{Mixed Final Practice Set (129-minute timed set)}
 
-\section{Mixed Final Practice Set (120-minute timed set)}
+Solve all sixteen problems (\textbf{P1--P16}) before checking keyed hints (\ilink{H1}{H1}--\ilink{H16}{H16}) in Section~\ref{sec:hints}.
 
-Solve all sixteen problems (\textbf{P1--P16}) without looking at the hints first; keyed hints (\ilink{H1}{H1}--\ilink{H16}{H16}) appear in Section~\ref{sec:hints}.
-
-\begin{prob}\textbf{P1 (Environment diagram and \cd{nonlocal}, 6 min).}
+\begin{prob}\textbf{P1 (Environment diagram and mutable-container closure, 6 min).}
 Trace the code below.
 \begin{py}
 def make_acc(x):
+    box = [x]
     def step(y):
-        nonlocal x
-        x = x + y
-        return lambda z: x * z
+        box[0] = box[0] + y
+        return lambda z: box[0] * z
     return step
 
 a = make_acc(2)
@@ -817,23 +626,15 @@ f = a(3)
 g = a(4)
 print(f(2), g(2))
 \end{py}
-State what the final line prints, which frame owns \cd{x}, and why \cd{f(2)} does not use the value \cd{5}.
+State what the final line prints, which frame owns \cd{box}, and why \cd{f(2)} does not use \cd{5}.
 \end{prob}
 
-\begin{prob}\textbf{P2 (In-place \cd{Link} and \cd{Tree} mutation, 8 min).}
-\textbf{(a)} Explain why the buggy \cd{prune\_below} below returns \cd{True} on \cd{Tree(100, [Tree(-95)])} for \cd{min\_sum = 20}, and fix it in two lines.
-\begin{py}
-def prune_below(t, min_sum):
-    rem = min_sum - t.label
-    t.branches = [b for b in t.branches if prune_below(b, rem)]
-    if t.is_leaf():
-        return t.label >= min_sum
-    return True
-\end{py}
-\textbf{(b)} When merging two \cd{Link} chains \cd{a} and \cd{b} in place without creating new \cd{Link} objects, why must you set \cd{node.rest = Link.empty} as each node is attached to \cd{tail}?
+\begin{prob}\textbf{P2 (Non-mutating \cd{Tree} and \cd{Link} recursion, 8 min).}
+\textbf{(a)} Write \cd{prune\_below(t, min\_sum)} without mutating \cd{t} or any existing \cd{Tree}. It returns a \emph{new} \cd{Tree} containing only root-to-leaf paths whose sum is $\ge \cd{min\_sum}$, or \cd{None} if no such path exists. Explain why checking \cd{t.is\_leaf()} before building \cd{kept} is essential on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}.\\
+\textbf{(b)} Write non-mutating \cd{merge\_links(a, b)} that takes two sorted \cd{Link} chains \cd{a} and \cd{b} and returns a \emph{new} sorted \cd{Link} chain containing all elements of both without modifying \cd{a} or \cd{b}.
 \end{prob}
 
-\begin{prob}\textbf{P3 (OOP inheritance and lazy generators, 7 min).}
+\begin{prob}\textbf{P3 (OOP inheritance, \cd{super()}, and lazy generators, 7 min).}
 Trace the exact output of the snippet below, and explain why the second \cd{list(evens)} is empty.
 \begin{py}
 class Counter:
@@ -856,49 +657,30 @@ print(list(evens))
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P4 (Gleam Q6-style recursive list selection with guards, 8 min).}
-Write a Gleam function \gleamcd@longest_step_up(xs: List(Int), max_gap: Int) -> List(Int)@ that returns the longest strictly increasing subsequence of \cd{xs} where every consecutive pair \cd{(p, first)} satisfies \gleamcd@first > p && first - p <= max_gap@. Break equal-length ties by preferring the earlier element. Trace \gleamcd@longest_step_up([2, 10, 4, 6, 9, 11, 15], 3)@.
+\begin{prob}\textbf{P4 (Efficiency: exact call counting, loop iterations, and memo hits/misses, 8 min).}
+\textbf{(a)} How many total calls to \cd{ways} occur for \cd{ways(4)} below (including the initial call)?
+\begin{py}
+def ways(n):
+    if n <= 1:
+        return 1
+    return ways(n - 1) + ways(n - 2)
+\end{py}
+\textbf{(b)} Now execute \pycd@ways = memo(ways)@ with an empty cache. Every recursive call goes through the wrapper. For \pycd@ways(4)@, how many \textbf{cache misses}, how many \textbf{cache hits}, and how many \textbf{total calls} occur?\\
+\textbf{(c)} How many times does the condition \cd{s.first == t.first} execute in \cd{has\_dup\_pair(s)} on a \cd{Link} of length $5$ with all distinct values?
+\begin{py}
+def has_dup_pair(s):
+    while s is not Link.empty:
+        t = s.rest
+        while t is not Link.empty:
+            if s.first == t.first:
+                return True
+            t = t.rest
+        s = s.rest
+    return False
+\end{py}
 \end{prob}
 
-\begin{prob}\textbf{P5 (Gleam Q7-style ADT traversal and shadow-safe guards, 8 min).}
-A student wrote the following Gleam helper to replace every \cd{Var(target)} with \cd{Num(val)} inside an \cd{Expr} (using \cd{Operator} and \cd{Expr} from Section~2.3):
-\begin{gleam}
-pub fn subst_buggy(expr: Expr, target: String, val: Int) -> Expr {
-  case expr {
-    Num(_) -> expr
-    Var(target) -> Num(val)
-    BinOp(op, l, r) -> BinOp(op, subst_buggy(l, target, val), subst_buggy(r, target, val))
-    Let(bound, v, body) -> Let(bound, subst_buggy(v, target, val), subst_buggy(body, target, val))
-  }
-}
-\end{gleam}
-Identify the two semantic bugs on \cd{Let("x", Var("x"), BinOp(Add, Var("x"), Var("y")))} with \cd{target = "x", val = 5}, and write the corrected \cd{subst} function.
-\end{prob}
-
-\begin{prob}\textbf{P6 (Gleam interpreter \cd{eval\_env} extension, 8 min).}
-Suppose we add \gleamcd@IfZero(Expr, Expr, Expr)@ to \cd{Expr}: evaluate the condition expression; if its value is \cd{0}, evaluate and return the second expression; otherwise evaluate and return the third expression.
-\textbf{(a)} Write the \cd{case} branch for \cd{IfZero(cond, then\_e, else\_e)} inside \cd{eval\_env}.
-\textbf{(b)} Trace \cd{eval\_env(IfZero(Num(0), Num(7), BinOp(Div, Num(1), Num(0))), dict.new())} and explain why evaluating both branches before branching on \cd{cond} fails.
-\end{prob}
-
-\begin{prob}\textbf{P7 (SQL multi-join, self-join, and \cd{NULL} trap, 8 min).}
-Using the tables \cd{students(sid, name, track, mentor\_sid)}, \cd{assignments(aid, title, category, max\_pts)}, and \cd{submissions(sub\_id, sid, aid, score)}:
-\textbf{(a)} Why does \sqlcd@SELECT name FROM students WHERE sid NOT IN (SELECT mentor_sid FROM students);@ return zero rows when at least one student has \cd{mentor\_sid IS NULL}? Write the corrected query using \cd{NOT EXISTS}.
-\textbf{(b)} Write a query returning \cd{name, graded\_count, total\_score} for every student with at least $2$ non-null \cd{'lab'} submissions, ordered by \cd{total\_score DESC, name ASC}.
-\end{prob}
-
-\begin{prob}\textbf{P8 (Testing and algorithmic fairness, 7 min).}
-A model produces confusion-matrix counts for two groups of size $N_A = N_B = 80$:
-Group~A has $(\mathrm{TP}=24, \mathrm{FP}=8, \mathrm{FN}=16, \mathrm{TN}=32)$, and Group~B has $(\mathrm{TP}=12, \mathrm{FP}=4, \mathrm{FN}=8, \mathrm{TN}=56)$.
-\textbf{(a)} Compute $p$, $\mathrm{PPR}$, $\mathrm{FPR}$, $\mathrm{FNR}$, and $\mathrm{PPV}$ for both groups, plus the disparate impact ratio.
-\textbf{(b)} Verify the Group~B identity
-\[
-  \mathrm{FPR}_B = \frac{p_B}{1 - p_B}\cdot\frac{1 - \mathrm{PPV}_B}{\mathrm{PPV}_B}\cdot(1 - \mathrm{FNR}_B)
-\]
-and state which fairness criteria can and cannot hold simultaneously here.
-\end{prob}
-
-\begin{prob}\textbf{P9 (WWPD: aliasing, mutable defaults, and generator side effects, 6 min).}
+\begin{prob}\textbf{P5 (WWPD: \cd{list}/\cd{dict} aliasing, mutable defaults, and \cd{yield from}, 7 min).}
 Write the exact output displayed by executing each Python snippet below.\\
 \begin{minipage}[t]{0.49\linewidth}
 \begin{py}
@@ -916,19 +698,24 @@ print(f1(1), f2(2), p)
 \end{minipage}\hfill
 \begin{minipage}[t]{0.48\linewidth}
 \begin{py}
-g = (
-    print(x) or x * 10
-    for x in [1, 2, 3]
-    if x % 2 == 1
-)
+def stream(xs):
+    for x in xs:
+        if x % 2 == 1:
+            print(x)
+            yield x * 10
+
+def wrap():
+    yield from stream([1, 2, 3])
+
+g = wrap()
 print("next:", next(g))
 print("rest:", list(g))
 \end{py}
 \end{minipage}
 \end{prob}
 
-\begin{prob}\textbf{P10 (Fill-in-the-blank constrained memoized tree recursion, 8 min).}
-Fill in the four blanks in \cd{count\_non\_adj\_ways(n, steps)} so it returns the number of ordered sequences of step sizes from \cd{steps} summing to \cd{n} where no two consecutive steps are equal and no two consecutive steps sum to \cd{4} (for example, \cd{1} followed by \cd{3}, or \cd{2} followed by \cd{2}, is forbidden). Assume \cd{steps} contains distinct positive integers and \cd{n >= 0}.
+\begin{prob}\textbf{P6 (Fill-in-the-blank constrained memoized tree recursion, 8 min).}
+Fill in the four blanks in \cd{count\_non\_adj\_ways(n, steps)} so it returns the number of ordered sequences of step sizes from \cd{steps} summing to \cd{n} where no two consecutive steps are equal and no two consecutive steps sum to \cd{4}. Assume \cd{steps} contains distinct positive integers and \cd{n >= 0}.
 \begin{py}
 def count_non_adj_ways(n, steps):
     memo = {}
@@ -949,7 +736,7 @@ def count_non_adj_ways(n, steps):
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P11 (OOP diamond MRO and cooperative \cd{super()}, 8 min).}
+\begin{prob}\textbf{P7 (OOP diamond MRO and cooperative \cd{super()}, 8 min).}
 Consider the diamond hierarchy below:
 \begin{py}
 class Base:
@@ -977,80 +764,92 @@ class Diamond(Left, Right):
 \textbf{(b)} What would change if the class header were \cd{class Diamond(Right, Left):} instead, and why?
 \end{prob}
 
-\begin{prob}\textbf{P12 (Gleam \cd{WaitList} lazy stream trace and fill-in-the-blank, 8 min).}
-Using \cd{WaitList}, \cd{head}, \cd{tail}, and \cd{twos() = Cell(2, fn() \{ double(twos()) \})}:\\
-\textbf{(a)} Explain why \gleamcd@head(tail(twos()))@ does not compile, and evaluate \gleamcd@head(tail(twos())())@.\\
-\textbf{(b)} Fill in the blanks for \cd{interleave\_streams(s: WaitList, t: WaitList) -> WaitList}, which alternates taking one element from \cd{s}, then one from \cd{t}, continuing with the remaining stream if one ends:
+\begin{prob}\textbf{P8 (Gleam: tail recursion, record updates, and multi-subject \cd{case}, 8 min).}
+\textbf{(a)} Given a \cd{Box} record with fields \cd{label: String}, \cd{item: Int}, and \cd{locked: Bool}, write \cd{bump\_unlocked(boxes, delta)} using \cd{list.map} and record update syntax \gleamcd@Box(..b, ...)@ so unlocked boxes add \cd{delta} to \cd{item} while locked boxes stay unchanged.\\
+\textbf{(b)} Write a tail-recursive function \cd{sum\_paired\_diffs(xs, ys, limit)} for two integer lists and an integer limit using a helper with an accumulator, multi-subject \gleamcd@case xs, ys@, an \cd{if} guard, and \gleamcd@int.absolute_value@ to sum \cd{abs(x - y)} for aligned pairs whose absolute difference is $\le \cd{limit}$ (stopping when either list ends).
+\end{prob}
+
+\begin{prob}\textbf{P9 (Gleam: free variables and pattern guards, 8 min).}
+A student wrote \cd{subst\_buggy} to replace every free \cd{Var(target)} with \cd{LiteralInt(val)} inside a simplified \cd{Expr} (\cd{Var}, \cd{LiteralInt}, \cd{Call}, \cd{Let}):
 \begin{gleam}
-pub fn interleave_streams(s: WaitList, t: WaitList) -> WaitList {
-  case s {
-    Empty -> ________                              // (a)
-    Cell(first, rest) -> Cell(first, fn() { ________ }) // (b)
+pub fn subst_buggy(expr: Expr, target: String, val: Int) -> Expr {
+  case expr {
+    LiteralInt(_) -> expr
+    Var(target) -> LiteralInt(val)
+    Call(f, args) -> Call(subst_buggy(f, target, val), list.map(args, fn(a) { subst_buggy(a, target, val) }))
+    Let(bound, v, body) -> Let(bound, subst_buggy(v, target, val), subst_buggy(body, target, val))
   }
 }
 \end{gleam}
+Identify the two semantic bugs on \cd{Let("x", Var("x"), Call(Var("+"), [Var("x"), Var("y")]))} with \cd{target = "x", val = 5}, and write the corrected \cd{subst}.
 \end{prob}
 
-\begin{prob}\textbf{P13 (Gleam Animator-style \cd{VClosure} evaluator trace and extension, 8 min).}
-Using \cd{Expr2}, \cd{Val}, and \cd{eval\_closure} from Section~2.4:
-\textbf{(a)} Trace \cd{eval\_closure} on the expression below and state what a buggy evaluator using dynamic scope would return instead.
+\begin{prob}\textbf{P10 (Animator Phase 1: \cd{Env} lookup, \cd{Let}, \cd{Lambda}, and \cd{LiteralList}, 9 min).}
+A global frame binds \cd{x} to 7 and \cd{ys} to the list $[4,6]$. A child frame binds \cd{x} to 2.
+\textbf{(a)} Trace lookup of \cd{x}, \cd{ys}, and an unbound name \cd{z} from the child. List the frames visited in each case.
+\textbf{(b)} From the child, evaluate a list literal whose head is \cd{x} and whose tail expression is \cd{ys}. What changes if the tail expression is \cd{x}? Explain when the interpreter can detect that error.
+\end{prob}
+
+\begin{prob}\textbf{P11 (Animator Phase 1: closures and function calls, 9 min).}
+\textbf{(a)} Trace the expression \cd{let a = 3 in let f = fn(x) \{ x + a \} in let a = 100 in f(5)}. Name the parent of the call frame and give the result under both lexical and dynamic scope.
+\textbf{(b)} Suppose the last call is \cd{f(a)}. In which frame does the interpreter look up the argument? What value does the body return? Explain what would happen if the call supplied two arguments.
+\end{prob}
+
+\begin{prob}\textbf{P12 (Browsers \& Applications: MVU and Single Source of Truth, 7 min).}
+Consider a quiz web app written in Elm/Lustre style with \cd{Model}:
 \begin{gleam}
-ELet("a", EInt(3),
-  ELet("f", Lam("x", EAdd(EVar("x"), EVar("a"))),
-    ELet("a", EInt(100), App(EVar("f"), EInt(5)))))
-\end{gleam}
-\textbf{(b)} Write the \cd{case} branch for \cd{EMul(Expr2, Expr2)} in \cd{eval\_closure}, propagating \cd{"expected int"} if either operand is a closure.
-\end{prob}
-
-\begin{prob}\textbf{P14 (SQL top-$k$ per group with tie-breaking and \cd{NULL} filtering, 8 min).}
-Using \cd{students(sid, name, track, mentor\_sid)} and \cd{submissions(sub\_id, sid, aid, score)}:
-\textbf{(a)} Write a SQL query returning \cd{track, sid, name, total\_graded} for the top $2$ students per \cd{track} ranked by \cd{total\_graded DESC, sid ASC}, excluding students with zero graded submissions (\cd{score IS NOT NULL}).\\
-\textbf{(b)} Suppose a student submits \cd{LEFT JOIN submissions ... GROUP BY ...} without \sqlcd@WHERE sub.score IS NOT NULL@ or \sqlcd@HAVING COUNT(sub.score) > 0@. Explain what extra row appears for a student who only has \cd{NULL} scores, and what breaks in rank comparison against \cd{NULL}.
-\end{prob}
-
-\begin{prob}\textbf{P15 (A+ Boss: Python \cd{Tree}-to-\cd{Link} paths, in-place partition, and DAG memoization, 10 min).}
-\textbf{(a)} Write \cd{tree\_to\_path\_links(t)} returning a Python list of \cd{Link} chains for all root-to-leaf paths of \cd{Tree} \cd{t} in left-to-right pre-order.\\
-\textbf{(b)} Write \cd{partition\_link(s, pred)} that mutates \cd{Link} chain \cd{s} in place (zero new \cd{Link} allocations) and returns \cd{(yes\_head, no\_head)}.\\
-\textbf{(c)} Suppose \cd{make\_dag\_counter(adj)} forgets to include \cd{target} in the memo key (\cd{key = node} instead of \cd{key = (node, target)}). Construct a $3$-node DAG showing when two consecutive calls \cd{count\_paths("A", "B")} and \cd{count\_paths("A", "C")} produce a wrong answer.
-\end{prob}
-
-\begin{prob}\textbf{P16 (A+ Boss: Gleam \cd{WaitList} partial sums via \cd{zip\_add} and curried \cd{VClosure}, 10 min).}
-\textbf{(a)} Using \cd{WaitList} and \cd{zip\_add} from Section~2.5 without defining any helper functions, fill in \cd{partial\_sums(wl: WaitList) -> WaitList} so that for an infinite stream $x_0, x_1, x_2, \dots$, \cd{partial\_sums(wl)} yields $x_0, x_0 + x_1, x_0 + x_1 + x_2, \dots$:
-\begin{gleam}
-pub fn partial_sums(wl: WaitList) -> WaitList {
-  case wl {
-    Empty -> Empty
-    Cell(first, rest) -> Cell(first, fn() { ______________________ })
-  }
+pub type Model {
+  Model(answers: Dict(String, Int), correct: Dict(String, Int), score: Int)
 }
 \end{gleam}
-\textbf{(b)} Trace \cd{eval\_closure} on the curried expression
-\[
-  \cd{ELet("mk", Lam("a", Lam("b", EAdd(EVar("a"), EVar("b")))), App(App(EVar("mk"), EInt(7)), EInt(8)))}
-\]
-showing the intermediate \cd{VClosure} created by \cd{App(EVar("mk"), EInt(7))} and the evaluated \cd{Ok(VInt(...))} value.
+\textbf{(a)} Why does storing \cd{score: Int} alongside \cd{answers} and \cd{correct} violate \textbf{Single Source of Truth}? Show how to fix \cd{Model} and compute the score in \cd{view(model)}.\\
+\textbf{(b)} Write \cd{update(model: Model, msg: Msg) -> Model} for \cd{SubmitAnswer(qid: String, choice: Int)} using an immutable record update \gleamcd@Model(..model, ...)@ and \cd{dict.insert}.\\
+\textbf{(c)} In a two-player browser game like Hog GUI, why should turn progression and dice rolls live on the \textbf{server} rather than inside client JavaScript?
+\end{prob}
+
+\begin{prob}\textbf{P13 (SQL: \cd{LIKE}, multi-join, \cd{GROUP BY}/\cd{HAVING}, and \cd{NOT EXISTS}, 8 min).}
+Using tables \cd{students(sid, name, track, mentor\_sid)}, \cd{assignments(aid, title, category, max\_pts)}, and \cd{submissions(sub\_id, sid, aid, score)}:
+\textbf{(a)} Why does \sqlcd@SELECT name FROM students WHERE sid NOT IN (SELECT mentor_sid FROM students);@ return zero rows when at least one student has \cd{mentor\_sid IS NULL}? Write the corrected query using \cd{NOT EXISTS}.\\
+\textbf{(b)} Write a query returning \cd{name, graded\_count, total\_score} for every student with at least $2$ non-null submissions whose assignment \cd{title} matches \sqlcd@LIKE 'Lab__'@ (five characters starting with \cd{'Lab'}), ordered by \cd{total\_score DESC, name ASC}.
+\end{prob}
+
+\begin{prob}\textbf{P14 (SQL: top-$k$ per group without \cd{WITH} CTEs, 8 min).}
+Using \cd{students(sid, name, track, mentor\_sid)} and \cd{submissions(sub\_id, sid, aid, score)}:\\
+\textbf{(a)} Without using any \cd{WITH} CTE, write a SQL query returning \cd{track, sid, name, total\_graded} for the top $2$ students per \cd{track} ranked by \cd{total\_graded DESC, sid ASC}. Here \cd{total\_graded} is the sum of scores. Return tracks in ascending order and exclude students with zero graded submissions (\cd{score IS NOT NULL}).\\
+\textbf{(b)} Suppose a student writes \cd{LEFT JOIN submissions} without \sqlcd@WHERE sub.score IS NOT NULL@ or \sqlcd@HAVING COUNT(sub.score) > 0@. Explain what happens to a student whose only scores are \cd{NULL} during correlated rank comparison.
+\end{prob}
+
+\begin{prob}\textbf{P15 (Python challenge: Non-mutating \cd{Tree}-to-\cd{Link}, \cd{yield from}, and DAG counter, 10 min).}
+\textbf{(a)} Write \cd{tree\_to\_path\_links(t)} returning a Python list of new \cd{Link} chains for all root-to-leaf paths of \cd{Tree} \cd{t} in left-to-right pre-order without mutating \cd{t}.\\
+\textbf{(b)} Write a generator \cd{iter\_leaves(t)} using \pycd@yield@ and \pycd@yield from@ that lazily yields leaf labels of \cd{Tree} \cd{t} from left to right.\\
+\textbf{(c)} Suppose \cd{make\_dag\_counter(adj)} omits \cd{target} from its cache key (\cd{key = node} instead of \cd{key = (node, target)}). Construct a $3$-node DAG showing when consecutive calls \cd{count\_paths("A", "B")} and \cd{count\_paths("A", "C")} give a wrong answer, and state the exact \cd{calls}, \cd{misses}, and \cd{hits} on the correct implementation with an initially empty cache, including base cases, for a $1$-node DAG \cd{("A", "A")}.
+\end{prob}
+
+\begin{prob}\textbf{P16 (Gleam challenge: Animator \cd{FieldAccess} on \cd{VData} and curried \cd{Lambda}/\cd{Call}, 10 min).}
+\textbf{(a)} A record value has tag \cd{Book} and ordered values \cd{["Ada", 12]}. The schema for \cd{Book} lists \cd{["author", "pages"]}. Trace field access for \cd{pages} and for \cd{price}. Explain why using the same field position for every tag can give a wrong result.
+\textbf{(b)} Let \cd{mk} be \cd{fn(a) \{ fn(b) \{ a + b \} \}}. Trace the two calls in \cd{mk(7)(8)}. Show when the inner function is created, which frame it captures, and when the addition runs.
 \end{prob}
 
 \section{Keyed Hints}
 \label{sec:hints}
 
 \begin{itemize}[leftmargin=2.4em,itemsep=3pt]
-  \ii[\target{H1}\textbf{H1}] \cd{a(3)} and \cd{a(4)} mutate the same enclosing \cd{x} inside \cd{make\_acc}'s frame; \cd{f} looks up \cd{x} when \cd{f(2)} runs.
-  \ii[\target{H2}\textbf{H2}] For \textbf{(a)}, test \cd{t.is\_leaf()} before reassigning \cd{t.branches}. For \textbf{(b)}, consider what \cd{tail.rest} still points to if the final node came from the middle of \cd{a} or \cd{b}.
-  \ii[\target{H3}\textbf{H3}] \cd{FastCounter.step} shadows \cd{Counter.step} when \cd{self.step} is looked up inside \cd{Counter.bump}.
-  \ii[\target{H4}\textbf{H4}] Use a helper \cd{helper(xs, prev: Option(Int), max\_gap)} and guard \cd{can\_take} on \gleamcd@first > p && first - p <= max_gap@.
-  \ii[\target{H5}\textbf{H5}] Look closely at \cd{Var(target)} (pattern variable rebinding) and at whether \cd{bound == target} shadows \cd{target} inside \cd{body}.
-  \ii[\target{H6}\textbf{H6}] Sequence \cd{use c <- result.try(eval\_env(cond, env))} first, then branch with \cd{case c == 0} so only the chosen branch runs.
-  \ii[\target{H7}\textbf{H7}] For \textbf{(a)}, check \cd{mentor\_sid = outer.sid} inside \cd{NOT EXISTS}. For \textbf{(b)}, filter \cd{a.category = 'lab' AND sub.score IS NOT NULL} and group by \cd{st.sid, st.name}.
-  \ii[\target{H8}\textbf{H8}] Both groups share $\mathrm{PPV} = 0.75$ and $\mathrm{FNR} = 0.40$, while $p_A = 0.50 \ne p_B = 0.25$.
-  \ii[\target{H9}\textbf{H9}] \cd{acc = acc + [...]} rebinds local \cd{acc} without mutating the default \cd{[]}, while \cd{items.append(99)} mutates \cd{p}. Also \cd{print(x)} returns \cd{None}, so \cd{or} evaluates \cd{x * 10}.
-  \ii[\target{H10}\textbf{H10}] Both \cd{s != prev} and \cd{s + prev != 4} must hold when \cd{prev is not None}.
-  \ii[\target{H11}\textbf{H11}] Write out \cd{Diamond.\_\_mro\_\_} left-to-right and follow \cd{super()} one step to the right from each class.
-  \ii[\target{H12}\textbf{H12}] \cd{tail(twos())} has type \cd{fn() -> WaitList}; for \cd{interleave\_streams}, swap \cd{t} and \cd{rest()} in the recursive call.
-  \ii[\target{H13}\textbf{H13}] \cd{Lam} freezes \cd{\{"a": VInt(3)\}} inside \cd{VClosure}; \cd{App} extends that captured environment rather than the \cd{a = 100} scope.
-  \ii[\target{H14}\textbf{H14}] Build \cd{totals} in a \cd{WITH} CTE after filtering \cd{sub.score IS NOT NULL}, then count rows in \cd{totals} with strictly higher score or equal score and smaller \cd{sid}.
-  \ii[\target{H15}\textbf{H15}] For \textbf{(b)}, save \cd{nxt = s.rest} and set \cd{s.rest = Link.empty} before attaching \cd{s}. For \textbf{(c)}, reuse a single cached \cd{memo["A"]} across two distinct targets.
-  \ii[\target{H16}\textbf{H16}] Add the partial sums stream itself (\cd{partial\_sums(wl)}) to the tail of \cd{wl} (\cd{rest()}) via \cd{zip\_add}.
+  \ii[\target{H1}\textbf{H1}] \cd{a(3)} and \cd{a(4)} both mutate \cd{box[0]} inside \cd{make\_acc}'s frame; \cd{f(2)} reads \cd{box[0]} at call time.
+  \ii[\target{H2}\textbf{H2}] For \textbf{(a)}, test \cd{t.is\_leaf()} before constructing \cd{kept}. For \textbf{(b)}, compare \cd{a.first <= b.first} and return \cd{Link(a.first, merge\_links(a.rest, b))} without changing \cd{a} or \cd{b}.
+  \ii[\target{H3}\textbf{H3}] \cd{FastCounter.step} shadows \cd{Counter.step} when \cd{self.step} runs inside \cd{Counter.bump}.
+  \ii[\target{H4}\textbf{H4}] Draw the 9-node call tree for \cd{ways(4)}; with memoization, trace left-to-right so \cd{ways(1)} and \cd{ways(2)} become hits on the right branches.
+  \ii[\target{H5}\textbf{H5}] \cd{acc = acc + [...]} rebinds local \cd{acc} without mutating the default \cd{[]}, while \cd{items.append(99)} mutates \cd{p}; \cd{yield from} delegates lazily to \cd{stream}.
+  \ii[\target{H6}\textbf{H6}] Both \cd{s != prev} and \cd{s + prev != 4} must hold when \cd{prev is not None}.
+  \ii[\target{H7}\textbf{H7}] Write \cd{Diamond.\_\_mro\_\_} left-to-right and follow \cd{super()} one step to the right from each class.
+  \ii[\target{H8}\textbf{H8}] Use \cd{Box(..b, item: b.item + delta)} inside \cd{list.map}; for \cd{sum\_paired\_diffs}, pass an accumulator \cd{acc: Int} in a tail-recursive helper.
+  \ii[\target{H9}\textbf{H9}] Bind \cd{Var(name) if name == target}, and stop renaming inside \cd{body} when \cd{bound == target}.
+  \ii[\target{H10}\textbf{H10}] Start in the child. For the list tail, check the type of the value after lookup.
+  \ii[\target{H11}\textbf{H11}] Separate the frame used to evaluate the argument from the parent of the new call frame.
+  \ii[\target{H12}\textbf{H12}] Remove \cd{score} from \cd{Model} so \cd{answers} + \cd{correct} are the single source of truth; update \cd{answers} via \cd{Model(..model, answers: dict.insert(...))}.
+  \ii[\target{H13}\textbf{H13}] For \textbf{(a)}, test \cd{m.mentor\_sid = s.sid} inside \cd{NOT EXISTS}. For \textbf{(b)}, filter \cd{a.title LIKE 'Lab\_\_' AND sub.score IS NOT NULL} and group by \cd{st.sid, st.name}.
+  \ii[\target{H14}\textbf{H14}] Replace the \cd{WITH} CTE with derived subqueries \cd{FROM (SELECT ... GROUP BY ...) AS t1} and \cd{AS t2}, and count strictly ahead peers with tie-breaker \cd{t2.sid < t1.sid}.
+  \ii[\target{H15}\textbf{H15}] For \textbf{(b)}, \cd{if t.is\_leaf(): yield t.label}, else loop over \cd{t.branches} with \cd{yield from iter\_leaves(b)}. For \textbf{(c)}, reuse a single cached \cd{memo["A"]} across two targets.
+  \ii[\target{H16}\textbf{H16}] Match each field name with the value at the same position. For the curried call, draw one frame per application.
 \end{itemize}
 
 \end{document}

@@ -32,9 +32,8 @@ pub type Val {
   VClosure(param: String, body: Expr2, env: Dict(String, Val))
 }
 
-pub type WaitList {
-  Empty
-  Cell(Int, fn() -> WaitList)
+pub type FieldRow {
+  FieldRow(names: List(String), values: List(Int))
 }
 
 // G1: Return the longest strictly increasing subsequence of elements >= min_val.
@@ -88,25 +87,9 @@ pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) 
   todo as "implement eval_closure"
 }
 
-// G6a: Take at most k elements from a lazy WaitList stream (0 or fewer -> []).
-pub fn take_stream(wl: WaitList, k: Int) -> List(Int) {
-  let _ = #(wl, k)
-  todo as "implement take_stream"
-}
-
-// G6b: Lazily map f over every element of WaitList wl.
-pub fn map_stream(wl: WaitList, f: fn(Int) -> Int) -> WaitList {
-  let _ = #(wl, f)
-  todo as "implement map_stream"
-}
-
-// G6c: Lazily sum corresponding pairs from s and t, stopping at the shorter stream.
-pub fn zip_add(s: WaitList, t: WaitList) -> WaitList {
-  let _ = #(s, t)
-  todo as "implement zip_add"
-}
-
-// G6d: Infinite Fibonacci WaitList stream: 0, 1, 1, 2, 3, 5, 8, ...
-pub fn fib_stream() -> WaitList {
-  todo as "implement fib_stream"
+// G6: The two lists have equal lengths and field names are unique.
+// Return a new row with the named value replaced, or Error(key) for a missing name.
+pub fn set_field(row: FieldRow, key: String, value: Int) -> Result(FieldRow, String) {
+  let _ = #(row, key, value)
+  todo as "G6"
 }

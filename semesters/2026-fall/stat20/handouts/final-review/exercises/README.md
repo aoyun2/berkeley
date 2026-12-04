@@ -7,7 +7,9 @@ All six datasets in `datasets/` (`course_surveys.csv`, `warranty_pmf.csv`, `batt
 - Local execution uses `library(tidyverse)`:
 
     Rscript tests.R practice.R
-    Rscript tests.R ../solutions/solutions.R
+Download the separate R answer file from the course page when you are ready to check it. Save it alongside practice.R, then run:
+
+    Rscript tests.R solutions.R
 
 ## Cell Dependencies
 - Tasks `4b` and `4c` depend on `train_df`, `test_df`, `m_lin`, `test_mse_lin`, and `p_test` created in `4a` (and `4b`).

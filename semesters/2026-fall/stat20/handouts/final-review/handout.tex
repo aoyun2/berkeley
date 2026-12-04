@@ -12,14 +12,21 @@
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
+\noindent\textbf{Final practice.} Start with a past final from the course site's RRR-week extras. Review missed topics using the notes, tutorials, worksheets, and labs. The mock exams are additional practice. Ed posts 616 and 738 specify one double-sided $8.5\times11$ sheet handwritten on paper.
+
+\section*{Choose a method from the study design}
+Read the unit of observation, the sampling method, and the treatment assignment before choosing a calculation.
+\begin{itemize}
+\ii \textbf{Describe the sample.} If 12 of 40 first-year students and 18 of 60 other students say yes, each group has a 30\% yes rate. The counts differ because the group sizes differ. In R, group by year and use \rcd@mean(answer == "yes")@ to calculate a rate within each group.
+\ii \textbf{Generalize to a population.} A random sample supports generalization to the population sampled. If volunteers choose to respond, increasing the number of responses can leave selection bias in place. If a random sample is invited but many invited students never answer, consider nonresponse bias.
+\ii \textbf{Quantify uncertainty.} For a bootstrap interval, resample the observed units with replacement and recompute the statistic. For a test, generate data under the stated null model. Count results at least as extreme in the direction specified by the alternative. The two simulations answer different questions.
+\ii \textbf{Predict an outcome.} Fit the model on the training data. Use the same fitted model on held-out observations to measure prediction error. A smaller training error alone cannot establish which model predicts new observations better.
+\ii \textbf{Estimate a treatment effect.} Random assignment supports a causal comparison. In an observational study, compare groups with similar pretreatment covariates. Report overlap and the target group. A difference after matching can still reflect an unmeasured confounder.
+\end{itemize}
 
 \section{Claims, variable taxonomy, and data wrangling (Weeks 1--4)}
 
-\begin{qbox}
-  An enrollment dataset records $100$ students with columns \cd{course\_id} (codes \cd{101}, \cd{102}, \cd{204}), \cd{track} (\cd{"DS"} or \cd{"Econ"}), \cd{study\_hrs}, \cd{attended\_oh} (\cd{TRUE}/\cd{FALSE}), and \cd{exam\_score}. Is \cd{course\_id} numerical, what kind of claim is ``Students who attend office hours earn higher scores across Berkeley,'' and how do conditional proportions differ from joint proportions?
-\end{qbox}
-
-Statistical questions fall into four distinct claim types determined by whether the statement restricts attention to the observed rows, extrapolates to an unobserved population, forecasts an individual unit, or asserts what happens under an intervention.
+Statistical questions fall into four distinct claim types determined by whether the statement restricts attention to the observed rows, extrapolates to an unobserved population, forecasts an individual unit, or asserts what happens under an intervention. For example, if an enrollment dataset records \cd{course\_id} codes (\cd{101}, \cd{102}, \cd{204}), averaging those numbers is meaningless so \cd{course\_id} is \textbf{nominal categorical}; meanwhile, claiming ``Students who attend office hours earn higher scores across Berkeley'' from observational data both generalizes beyond the sample and uses causal phrasing without random assignment.
 
 \begin{definition*}[Four claim types and variable taxonomy]\target{def-claims-vars}
   \begin{itemize}
@@ -98,8 +105,6 @@ Statistical questions fall into four distinct claim types determined by whether 
 \rcd@ggplot(df, aes(x, y))@ \newline \rcd@+ geom_*() + labs()@ & Aesthetics (\rcd@x@, \rcd@y@, \rcd@color@, \rcd@shape@); layers joined by \rcd@+@ & Maps columns to visual attributes; \rcd@geom_bar(position = "fill")@ shows conditional shares; \rcd@labs()@ labels axes without swapping mappings. \\
 \end{longtable}}
 
-\revisit Even though \cd{course\_id} uses digits, it is \textbf{nominal categorical} because averaging IDs is meaningless. The quoted statement generalizes beyond the sample (to ``across Berkeley'') and uses causal phrasing (``who attend... earn higher''); without random assignment, observational OH data only summarize an association. A joint share divides by $n=100$, whereas a conditional share restricts the denominator to one track or attendance row.
-
 \begin{trapbox}
   \ii \textbf{Numeric ID trap:} Zip codes, player numbers, and \cd{course\_id} are nominal labels; \cd{mean(course\_id)} has no quantitative meaning.
   \ii \textbf{Quoted column in \cd{summarize}:} \cd{mean("exam\_score")} attempts to average a length-$1$ character string and returns \cd{NA}.
@@ -107,10 +112,6 @@ Statistical questions fall into four distinct claim types determined by whether 
 \end{trapbox}
 
 \section{Probability, box models, discrete CDFs, and expectation (Weeks 5--7)}
-
-\begin{qbox}
-  A box holds $30$ batteries ($18$ charged, $12$ discharged), and $10$ are drawn without replacement. How does the model change if draws are made with replacement? Given $E(X) = \operatorname{Var}(X) = 4$, what are $E(3X - 2)$ and $\operatorname{Var}(3X - 2)$, and how do we read $P(X=1)$ and $E(X)$ from a step-function CDF?
-\end{qbox}
 
 \medskip\noindent\textbf{Event bounds, conditional probability, and independence.} For any events $A, B$ in a sample space $\Omega$:
 \begin{itemize}
@@ -129,10 +130,12 @@ Statistical questions fall into four distinct claim types determined by whether 
   \[
     P(X = k) = \binom{n}{k} p^k (1 - p)^{n-k}, \qquad E(X) = np, \qquad \operatorname{Var}(X) = np(1-p).
   \]
+  For instance, drawing $10$ batteries \emph{with} replacement from a box of $30$ ($18$ charged, $12$ discharged) gives $\mathrm{Binomial}(n=10, p=18/30)$.
   \ii \textbf{Hypergeometric$(N, G, n)$ (draws \emph{without} replacement):} $n$ draws from a finite population of $N$ tickets containing $G$ successes:
   \[
     P(X = k) = \frac{\binom{G}{k}\binom{N-G}{n-k}}{\binom{N}{n}}, \qquad E(X) = n\frac{G}{N}, \qquad \operatorname{Var}(X) = n\frac{G}{N}\left(1 - \frac{G}{N}\right)\frac{N-n}{N-1}.
   \]
+  Drawing the same $10$ batteries \emph{without} replacement changes the model to $\mathrm{Hypergeometric}(N=30, G=18, n=10)$.
   \ii \textbf{Geometric$(p)$:} Number of independent trials up to (or failures before) the first success with success chance $p$.
   \ii \textbf{Simulation rule in R:} Calling \cd{sample(box, size, replace = FALSE)} throws an error whenever \cd{size > length(box)}. Whenever simulating repeated independent draws from a box (such as rolling $3$ dice with \cd{1:6} or resampling), set \cd{replace = TRUE}. To simulate the sum of $3$ dice, draw each die separately via \cd{sum(sample(1:6, size = 3, replace = TRUE))}, never \cd{sample(3:18, size = 1)} (sums $3$ through $18$ are not equally likely).
 \end{itemize}
@@ -142,7 +145,7 @@ Statistical questions fall into four distinct claim types determined by whether 
   \[
     E(aX + b) = a E(X) + b, \qquad \operatorname{Var}(aX + b) = a^2 \operatorname{Var}(X), \qquad \mathrm{SD}(aX + b) = |a|\,\mathrm{SD}(X).
   \]
-  Moreover, for any two random variables $X, Y$ (even if dependent), $E(X + Y) = E(X) + E(Y)$; when $X$ and $Y$ are independent, $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$.
+  Moreover, for any two random variables $X, Y$ (even if dependent), $E(X + Y) = E(X) + E(Y)$; when $X$ and $Y$ are independent, $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$. For instance, if $E(X) = \operatorname{Var}(X) = 4$, then $E(3X - 2) = 3(4) - 2 = 10$ and $\operatorname{Var}(3X - 2) = 3^2(4) = 36$.
 \end{theorem*}
 
 \begin{proof}
@@ -232,19 +235,13 @@ Statistical questions fall into four distinct claim types determined by whether 
 \figcap{\textbf{(a)} Discrete probability mass function for $X \in \{-2, 0, 2, 3\}$. \textbf{(b)} Right-continuous CDF $F(x)$: each jump height equals $P(X=x_k)$, while flat regions such as $x=1$ carry zero point mass ($E(X) = (-2)(0.2)+0(0.3)+2(0.3)+3(0.2) = 0.8$).}
 \end{fig}
 
-\revisit Drawing $10$ batteries \emph{without} replacement follows $\mathrm{Hypergeometric}(N=30, G=18, n=10)$; drawing \emph{with} replacement turns the count into $\mathrm{Binomial}(n=10, p=18/30)$. By \ilink{thm-exp-var}{Linearity of expectation and variance scaling}, $E(3X - 2) = 3(4) - 2 = 10$ and $\operatorname{Var}(3X - 2) = 3^2(4) = 36$. In the step-function CDF plot, $F(x)$ is flat at $x=1$ so $P(X=1)=0$, and multiplying each support point by its jump gives $E(X)=0.8$.
-
 \section{Sampling, bootstrap intervals, and hypothesis testing (Weeks 7--10)}
-
-\begin{qbox}
-  Claims data for $400$ sampled members come from a strongly right-skewed population with sample mean $1107$ and SD $160$. What shapes do the empirical sample and sampling distribution take, how do we build a $95\%$ bootstrap CI, and how does changing $\alpha$ from $0.05$ to $0.10$ affect Type I error, Type II error, power, and the $p$-value?
-\end{qbox}
 
 \medskip\noindent\textbf{Three distributions and $1/\sqrt{n}$ precision scaling.}
 \begin{enumerate}
   \ii \textbf{Population distribution:} The fixed (usually unknown) distribution across all units; it may be skewed.
-  \ii \textbf{Empirical sample distribution:} The histogram of one large SRS; it mimics the \emph{shape of the population} (remaining skewed if the population is skewed).
-  \ii \textbf{Sampling distribution of $\bar X$ or $\hat p$:} The distribution of the sample statistic across repeated SRSs of size $n$. By the Central Limit Theorem, for large $n$ it is approximately Normal centered at $\mu$ (or $p$) with standard error $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ (or $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$). To improve precision (halve, third, or quarter CI width) by a factor of $k$, sample size must multiply by $k^2$: increasing precision by $4\times$ requires $16n$ observations.
+  \ii \textbf{Empirical sample distribution:} The histogram of one large SRS; it mimics the \emph{shape of the population} (remaining skewed if the population is skewed, e.g.\ $400$ right-skewed insurance claims keep a right-skewed sample histogram).
+  \ii \textbf{Sampling distribution of $\bar X$ or $\hat p$:} The distribution of the sample statistic across repeated SRSs of size $n$. By the Central Limit Theorem, for large $n$ it is approximately Normal centered at $\mu$ (or $p$) with standard error $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ (or $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$); with $n=400$ and sample mean $1107$, SD $160$, $\mathrm{SE}(\bar X) \approx 160/\sqrt{400} = 8$, putting two standard errors below the mean at $1091$. To improve precision (halve, third, or quarter CI width) by a factor of $k$, sample size must multiply by $k^2$: increasing precision by $4\times$ requires $16n$ observations.
 \end{enumerate}
 
 \medskip\noindent\textbf{Sampling biases vs.\ sampling variability.} Selection bias arises when the sampling frame systematically excludes or overweights subgroups; non-response bias arises when contacted units decline to respond; measurement bias arises when responses or instruments systematically shift values. Random sampling error (\vocab{sampling variability}) shrinks as $n$ grows; systematic bias does not.
@@ -252,8 +249,8 @@ Statistical questions fall into four distinct claim types determined by whether 
 \medskip\noindent\textbf{Bootstrap percentile confidence intervals.}
 \begin{itemize}
   \ii A valid bootstrap resample draws \textbf{exactly $n$ observations with replacement} from the original sample of size $n$, preserving every row's paired $(x_i, y_i)$ values.
-  \ii The bootstrap distribution centers at the \textbf{sample statistic} ($\bar x$ or $\hat p$), \emph{not} the population parameter. Increasing the number of replicates $B$ stabilizes Monte Carlo noise; only increasing sample size $n$ narrows the CI.
-  \ii \textbf{$95\%$ bootstrap percentile interval:} Take the \textbf{$2.5$th and $97.5$th percentiles} (\cd{quantile(boot\_stats, probs = c(0.025, 0.975))}), \emph{not} the $5$th and $95$th percentiles ($90\%$) and not $\bar x \pm 1.96 s$ unless constructing a Normal-theory SE interval.
+  \ii The bootstrap distribution centers at the \textbf{sample statistic} ($\bar x$ or $\hat p$), \emph{not} the population parameter. Increasing the number of replicates $B$ stabilizes Monte Carlo noise; with comparable variability, a larger sample typically gives a narrower interval.
+  \ii \textbf{$95\%$ bootstrap percentile interval:} Take the \textbf{$2.5$th and $97.5$th percentiles} (\cd{quantile(boot\_stats, probs = c(0.025, 0.975))}), \emph{not} the $5$th and $95$th percentiles ($90\%$) and not $\bar x \pm 1.96s$. For a large-sample Normal approximation to a mean, the standard error is $s/\sqrt n$.
   \ii \textbf{CI interpretation:} About $95\%$ of intervals built by this procedure across repeated samples cover the fixed parameter; it is incorrect to claim $95\%$ of population units lie inside the interval or that the fixed parameter has a $95\%$ probability of moving into it.
 \end{itemize}
 
@@ -302,10 +299,14 @@ Statistical questions fall into four distinct claim types determined by whether 
     \InkStroke[ink arrow,draw=inkred,line width=0.45pt]{(axis cs:4.40,0.115) -- (axis cs:2.05,0.025)}
   \end{axis}
 \end{tikzpicture}
-\figcap{Rejection cutoff $c = 1.645$ ($\alpha = 0.05$) for $H_0 \sim \mathcal{N}(0,1)$ versus $H_A \sim \mathcal{N}(2.8,1)$. Shifting $c$ leftward to $\alpha = 0.10$ expands both the red $\alpha$ tail and blue power ($1-\beta$) while shrinking the gray Type II area $\beta$, without moving either curve.}
+\figcap{Rejection cutoff $c = 1.645$ ($\alpha = 0.05$) for a statistic distributed as $\mathcal{N}(0,1)$ under the null and $\mathcal{N}(2.8,1)$ under the specified alternative. Shifting $c$ leftward to $\alpha = 0.10$ expands both the red $\alpha$ tail and blue power ($1-\beta$) while shrinking the gray Type II area $\beta$, without moving either curve.}
 \end{fig}
 
 \Needspace{16\baselineskip}
+\begin{example*}[Which part of the null distribution is the $p$-value?]
+Suppose the null model gives a standard Normal test statistic $Z$. Larger values support the alternative. Before observing data, choose a $5\%$ cutoff: $P_0(Z\ge1.645)\approx0.05$. Now suppose the observed statistic is $2.00$. Its $p$-value is $P_0(Z\ge2.00)\approx0.0228$. Both areas use the same null curve. The first starts at the chosen cutoff. The second starts at the observed statistic. Since $0.0228<0.05$, reject $H_0$. This probability describes what a repeated experiment could produce if the null model holds.
+\end{example*}
+
 \medskip\noindent\textbf{General R API reference: probability, bootstrap, and hypothesis tests.}
 {\small\renewcommand{\arraystretch}{1.22}%
 \begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
@@ -332,13 +333,7 @@ Statistical questions fall into four distinct claim types determined by whether 
 \rcd@specify() |> hypothesize()@ \newline \rcd@|> generate() |> calculate()@ & \rcd@null = "point"@ or \rcd@"independence"@; \rcd@type = "draw"@/\rcd@"permute"@/\rcd@"bootstrap"@ & Tidyverse \rcd@infer@ pipeline; pair with \rcd@get_p_value(obs_stat, direction)@ or \rcd@get_ci(level = 0.95)@. \\
 \end{longtable}}
 
-\revisit The empirical sample of $400$ claims mirrors the right-skewed population, whereas the sampling distribution of $\bar X$ is approximately Normal with $\mathrm{SE} = 160/\sqrt{400} = 8$ (for instance, $1091 = 1107 - 2\cdot 8$ marks the lower $2.5\%$ tail). A $95\%$ bootstrap CI uses the $2.5$th and $97.5$th quantiles of $n$-sized resamples drawn with replacement. Raising $\alpha$ from $0.05$ to $0.10$ raises Type I error and power, lowers Type II error, and leaves the $p$-value and both curves unchanged.
-
 \section{Prediction, least squares, overfitting, and classification (Weeks 11--12)}
-
-\begin{qbox}
-  An analyst splits $100$ homes $80\%/20\%$ using \cd{slice\_sample(replace = FALSE)}, fits OLS and logistic models, and considers doubling the test set. How many rows remain in training, why is residual sign \cd{obs - pred}, why can MSE drop on training while climbing on test, and how do misclassification rate, precision, and recall differ?
-\end{qbox}
 
 \medskip\noindent\textbf{OLS coefficients, directionality, residuals, and unit conversions.}
 \begin{itemize}
@@ -450,13 +445,7 @@ Predicting class $1$ when $\hat p \ge \tau$ (default $\tau = 0.5$, equivalently 
 \rcd@predict(mod, newdata = test,@ \newline \rcd@type = "response")@ & Fitted \rcd@lm@/\rcd@glm@; held-out frame \rcd@newdata@; \rcd@type@ for \rcd@glm@ & Always pass \rcd@newdata = test@ for held-out evaluation; omit \rcd@type = "response"@ on \rcd@glm@ returns log-odds $\eta$ instead of probabilities $\hat p$. \\
 \end{longtable}}
 
-\revisit Doubling the test set from $20\%$ to $40\%$ drops training size from $80\%$ to $60\%$. Residuals are always $y_i - \hat y_i$ (\cd{obs - pred}) so positive values indicate actual outcomes above predictions. Overly flexible models memorize training noise, lowering training MSE while inflating test MSE. Finally, misclassification rate divides all errors $(FP+FN)$ by $n$, precision conditions on predicted positives ($TP/(TP+FP)$), and recall conditions on actual positives ($TP/(TP+FN)$).
-
 \section{Causation, experiments, and observational studies (Weeks 13 \& 15)}
-
-\begin{qbox}
-  In an observational tutoring dataset, treated students average $2.5$ points \emph{lower} than controls overall, yet score $+4.3$ points \emph{higher} inside every baseline score band. Why does the sign flip, how does $1$-to-$1$ matching fix imbalance without relying on $p$-values, and why must we exclude post-treatment study hours from the regression?
-\end{qbox}
 
 \medskip\noindent\textbf{Potential outcomes, RCTs, and observational identification.} Each unit carries potential outcomes $(Y_c, Y_t) = (Y(0), Y(1))$, of which only one is observed. Randomized controlled trials (built on control, random assignment, replication, and blinding) guarantee $(Y(0), Y(1)) \perp X$, making $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$ (proved in \ilink{proofs}{Section~8}). In observational studies, causal identification of the $\mathrm{ATT} = E(Y(1) - Y(0) \mid X = 1)$ requires:
 \begin{enumerate}
@@ -464,7 +453,7 @@ Predicting class $1$ when $\hat p \ge \tau$ (default $\tau = 0.5$, equivalently 
   \ii \textbf{Positivity (common support):} $0 < P(X = 1 \mid Z = z) < 1$ across the covariate range of interest so treated units have genuine control peers without extrapolation.
 \end{enumerate}
 
-\medskip\noindent\textbf{Simpson's reversal, $1$-to-$1$ matching, and SMDs.} When sicker or lower-scoring units disproportionately choose treatment, pooled comparisons mix baseline risk with treatment and can reverse the effect sign (\vocab{Simpson's paradox}). Stratification or \textbf{$1$-to-$1$ nearest-neighbor matching without replacement} pairs $m$ treated units with $m$ closest control peers inside common support (producing $2m$ analyzed rows) and estimates the trimmed \textbf{ATT}. Balance is verified using the pooled standardized mean difference:
+\medskip\noindent\textbf{Simpson's reversal, $1$-to-$1$ matching, and SMDs.} When sicker or lower-scoring units disproportionately choose treatment, pooled comparisons mix baseline risk with treatment and can reverse the effect sign (\vocab{Simpson's paradox}). Stratification or \textbf{$1$-to-$1$ nearest-neighbor matching without replacement} forms $m$ pairs inside common support, one treated unit and one different control per pair. This gives $2m$ rows. Under the causal assumptions, the mean within-pair difference estimates the effect for the matched treated group. If all treated units are matched, this group includes all treated units in the sample. Check the balance of each measured covariate with its standardized mean difference:
 \[
   \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{\tfrac{1}{2}\hat\sigma_t^2 + \tfrac{1}{2}\hat\sigma_c^2}}, \qquad |\mathrm{SMD}(Z)| < 0.1.
 \]
@@ -544,8 +533,6 @@ Two-sample $p$-values must \emph{not} be used to check balance because discardin
 \end{tikzpicture}
 \figcap{\textbf{(a)} Pre-treatment confounders $Z$ must be controlled, whereas conditioning on post-treatment mediators $M$ or colliders $C$ introduces bias. \textbf{(b)} $1$-to-$1$ nearest-neighbor matching brings both covariates inside the $|\mathrm{SMD}| < 0.1$ balance band.}
 \end{fig}
-
-\revisit The naive difference flips negative because struggling students enrolled at much higher rates while top-scoring non-attenders lay outside common support. Matching $1$-to-$1$ within overlap pairs treated units with comparable controls (verified by $|\mathrm{SMD}| < 0.1$ rather than sample-size-sensitive $p$-values), and excluding post-treatment study hours avoids blocking the program's causal mechanism.
 
 \section{Five Complete Worked Exam Vignettes}
 
@@ -671,8 +658,8 @@ OLS on common support:
 \Needspace{12\baselineskip}
 \noindent\textbf{Exact data and output reading.}
 \begin{steps}
-  \ii \textbf{Diagnosing selection and positivity:} Lower-earning, less-tenured applicants entered the bootcamp, pulling the naive mean difference negative ($-1.80$) via Simpson's reversal. Above \cd{prior\_k = 82}, $P(\text{bootcamp}=1 \mid \text{prior\_k} > 82) = 0$, so \textbf{positivity (common support)} fails for the $12$ controls in $[95, 120]$.
-  \ii \textbf{Matching size, estimand, and balance check:} Pairing each of the $40$ treated participants with $1$ unique control inside overlap retains $40 + 40 = 80$ rows and estimates the trimmed \textbf{ATT}. Both post-matching SMDs ($+0.04$ and $-0.06$) satisfy $|\mathrm{SMD}| < 0.1$, confirming covariate balance. The $t$-test $p = 0.64$ is ignored for balance assessment because dropping $30$ unmatched controls lowers $n$ and inflates $p$-values mechanically.
+  \ii \textbf{Overlap.} Participants had lower prior salaries and shorter tenure on average. For the 12 controls earning \$95,000 to \$120,000, the sample contains no treated comparison with a salary that high. The data give no direct comparison for that range. The negative pooled difference and positive matched difference show how the comparison changes after adjustment.
+  \ii \textbf{Matching and balance.} All 40 treated participants receive a distinct control, so there are 80 rows in 40 pairs. The mean within-pair difference is \$4,200. Its target is the average effect for the treated participants, under the causal assumptions. The absolute standardized mean differences for prior salary and tenure are both below $0.1$. The two groups have similar sample means on those two measures. The tenure test at $p=0.64$ also depends on variability and sample size.
   \ii \textbf{DAG roles and causal caution:} Including post-program \cd{interviews} collapses the slope from $+4.05$ to $+0.65$ because \cd{interviews} is a \textbf{post-treatment mediator} ($\text{bootcamp} \to \text{interviews} \to \text{salary\_k}$); conditioning on it blocks the program's mechanism. Conditioning on \cd{featured} would introduce \textbf{collider bias} ($\text{bootcamp} \to \text{featured} \leftarrow \text{salary\_k}$). Even with $|\mathrm{SMD}| < 0.1$, causal certainty fails without random assignment because unmeasured confounders (such as self-study motivation) remain unbalanced.
 \end{steps}
 
@@ -821,9 +808,9 @@ OLS on common support:
 \begin{prob}\textbf{P8 (Hypothesis testing, tail direction, and error trade-offs).}
   A coffee roaster claims $80\%$ of tasters prefer Blend~A ($H_0\colon p = 0.80$). In a random sample of $50$ tasters, $34$ prefer Blend~A ($\hat p = 0.68$).
   \begin{enumerate}[(a)]
-    \ii Describe how to simulate one draw under $H_0$ using an index-card box model.
-    \ii For a two-sided test ($H_A\colon p \neq 0.80$), write the \cd{summarize()} call on \cd{null\_dist} that computes the $p$-value using \cd{obs\_stat = 0.68}.
-    \ii Suppose the $p$-value is $0.042$ at $\alpha = 0.05$, and someone instead raises $\alpha$ to $0.10$. State the decision at $\alpha = 0.05$, and state what happens to Type I error, Type II error, power, and the $p$-value when $\alpha$ rises to $0.10$.
+    \ii Describe how to simulate one sample of 50 tasters under $H_0$ using an index-card box model.
+    \ii For a two-sided test ($H_A\colon p \neq 0.80$), use twice the smaller one-sided tail probability (capped at 1). Write a \cd{summarize()} call on \cd{null\_dist} that estimates the $p$-value using \cd{obs\_stat = 0.68}.
+    \ii The doubled lower-tail probability under this box model is approximately $0.0616$. State the decision at $\alpha=0.05$ and at $\alpha=0.10$. For a fixed alternative, explain how changing $\alpha$ affects the rejection region, the two error probabilities, power, and the observed $p$-value.
   \end{enumerate}
 \end{prob}
 
@@ -872,9 +859,9 @@ OLS on common support:
 \begin{prob}\textbf{P14 (Causation, matching, SMDs, and DAG traps).}
   In an observational wellness study of $90$ employees ($30$ joined the fitness program, $60$ did not), participants have lower baseline fitness ($\mathrm{SMD} = -0.78$) and higher age ($\mathrm{SMD} = +0.52$), and $6$ non-participants aged $66$--$70$ exceed the maximum participant age of $62$.
   \begin{enumerate}[(a)]
-    \ii Which causal identification assumption fails above age $62$, and how many total rows remain after $1$-to-$1$ matching without replacement inside common support if all $30$ participants find unique matches?
+    \ii Where does the sample lack overlap by age, and how many total rows remain after $1$-to-$1$ matching without replacement inside common support if all $30$ participants find unique matches?
     \ii After matching, SMDs are $-0.04$ (fitness) and $+0.06$ (age), yet a two-sample $t$-test on age gives $p = 0.72$. Why do we rely on $|\mathrm{SMD}| < 0.1$ rather than $p$-values?
-    \ii Classify \cd{prior\_fitness}, post-program \cd{weekly\_steps}, and end-of-year \cd{award\_winner} (given to high performers or active enrollees) as confounder, mediator, or collider.
+    \ii Baseline fitness affects both enrollment and later health. Enrollment affects weekly steps, which affect later health. Enrollment and later health both affect the award decision. Classify baseline fitness, weekly steps, and the award as a confounder, mediator, or collider for the total effect of enrollment on health.
   \end{enumerate}
 \end{prob}
 
@@ -906,12 +893,12 @@ OLS on common support:
   \ii Separate the skewed empirical histogram from the CLT Normal sampling distribution, use $\mathrm{SE} = \sigma/\sqrt{n}$, and check $1/\sqrt{n}$ scaling and $95\%$ percentile quantiles.
   \ii Track who gets excluded or refuses to respond, check bootstrap resample size $n$ and row pairing, and anchor CI wording on the fixed parameter $\mu$.
   \ii Match the box composition to $H_0$, inspect which side of $0.80$ the observed statistic lies on before doubling, and recall that $\alpha$ moves only the cutoff.
-  \ii Independent Bernoulli trials require sampling \emph{with} replacement, Type I/II errors condition on $H_0$ vs.\ $H_A$, and $p > \alpha$ never proves $H_0$ true.
+  \ii Sampling with replacement gives independent draws from a fixed box. Independent Bernoulli trials can also arise from separate experiments, Type I/II errors condition on $H_0$ vs.\ $H_A$, and $p > \alpha$ never proves $H_0$ true.
   \ii Count $1 + \text{numeric} + (k-1)$ dummy coefficients, keep training + test $= 100\%$, use \cd{obs - pred}, and compare training vs.\ test MSE.
   \ii Propagate multiplicative units through slope and squared units through MSE, recall OLS minimizes vertical $Y$-residuals, and count $d$ terms for degree-$d$ \cd{poly(..., raw = TRUE)}.
   \ii Plug predictors into $\eta = b_0 + b_1 x_1 + b_2 x_2$ and $\hat p = 1/(1+e^{-\eta})$, then check the denominators of Precision ($TP+FP$) and Recall ($TP+FN$).
   \ii Remember the default \cd{type = "link"} returns log-odds $\eta$, odds multiply by $e^{b_1}$, and recompute the $2\times 2$ cell counts after moving $2$ TP and $6$ FP.
-  \ii Check where treated units vanish, count $2m$ matched pairs, remember $p$-values rise as $n$ shrinks, and trace arrow directions from $X$ and $Y$.
+  \ii Check where treated units vanish, count $m$ pairs ($2m$ rows), compare measured means with an SMD and consider the power of a small-sample test, and trace arrow directions from $X$ and $Y$.
   \ii Compare post-period mean to pre-period mean, check how severe patients skew pooled weights, and invoke unmeasured confounding from observational design.
   \ii Match each sub-part to its pillar: (a) taxonomy + \cd{ggplot2} geometry, (b) conditional probability + \ilink{thm-exp-var}{Linearity of expectation and variance scaling}, (c) held-out MSE + $R^2$, (d) mediator + unmeasured confounder.
 \end{enumerate}

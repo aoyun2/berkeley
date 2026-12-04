@@ -35,9 +35,8 @@ pub type Val {
   VClosure(param: String, body: Expr2, env: Dict(String, Val))
 }
 
-pub type WaitList {
-  Empty
-  Cell(Int, fn() -> WaitList)
+pub type FieldRow {
+  FieldRow(names: List(String), values: List(Int))
 }
 
 // G1: Recursive list selection with guards (Q6-style)
@@ -193,36 +192,21 @@ pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) 
   }
 }
 
-// G6: Lazy thunked stream WaitList (fa23-final / sp16-final convention)
-pub fn take_stream(wl: WaitList, k: Int) -> List(Int) {
-  case k <= 0, wl {
-    True, _ | _, Empty -> []
-    False, Cell(first, rest) -> [first, ..take_stream(rest(), k - 1)]
-  }
+// G6: The two lists have equal lengths and field names are unique.
+// Return a new row with the named value replaced, or Error(key) for a missing name.
+pub fn set_field(row: FieldRow, key: String, value: Int) -> Result(FieldRow, String) {
+  use values <- result.map(replace_value(row.names, row.values, key, value))
+  FieldRow(..row, values: values)
 }
 
-pub fn map_stream(wl: WaitList, f: fn(Int) -> Int) -> WaitList {
-  case wl {
-    Empty -> Empty
-    Cell(first, rest) -> Cell(f(first), fn() { map_stream(rest(), f) })
+fn replace_value(names: List(String), vals: List(Int), key: String,
+                 value: Int) -> Result(List(Int), String) {
+  case names, vals {
+    [n, .._], [_, ..rest] if n == key -> Ok([value, ..rest])
+    [_, ..ns], [v, ..vs] -> {
+      use tail <- result.map(replace_value(ns, vs, key, value))
+      [v, ..tail]
+    }
+    _, _ -> Error(key)
   }
-}
-
-pub fn zip_add(s: WaitList, t: WaitList) -> WaitList {
-  case s, t {
-    Cell(a, ra), Cell(b, rb) -> Cell(a + b, fn() { zip_add(ra(), rb()) })
-    _, _ -> Empty
-  }
-}
-
-pub fn fib_stream() -> WaitList {
-  Cell(0, fn() {
-    Cell(1, fn() {
-      let s = fib_stream()
-      case s {
-        Empty -> Empty
-        Cell(_, rest) -> zip_add(s, rest())
-      }
-    })
-  })
 }
