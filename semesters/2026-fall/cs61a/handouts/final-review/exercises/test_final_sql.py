@@ -1,4 +1,4 @@
-"""Unit tests for CS 61A Final Review SQL exercises (E7-E8).
+"""Unit tests for CS 61A Final Review SQL exercises (S1-S4).
 
 Run offline:
     python -m unittest test_final_sql.py -v
@@ -37,14 +37,29 @@ FIXTURES = [
         "name": "example",
         "patch_sql": "",
         "expected": {
-            "e7": {
+            "s1": {
                 "columns": ["name", "graded_count", "total_score"],
                 "rows": [("Ada", 2, 175), ("Ben", 2, 175), ("Dia", 2, 166)],
                 "ordered": True,
             },
-            "e8": {
+            "s2": {
                 "columns": ["mentee", "mentor", "mentee_max", "mentor_max"],
                 "rows": [("Ben", "Ada", 95, 90), ("Cam", "Ada", 96, 90), ("Fay", "Dia", 86, 84)],
+                "ordered": True,
+            },
+            "s3": {
+                "columns": ["sid", "name", "track"],
+                "rows": [(3, "Cam", "theory"), (5, "Eli", "systems"), (6, "Fay", "theory")],
+                "ordered": True,
+            },
+            "s4": {
+                "columns": ["track", "sid", "name", "total_graded"],
+                "rows": [
+                    ("systems", 2, "Ben", 263),
+                    ("systems", 1, "Ada", 255),
+                    ("theory", 3, "Cam", 166),
+                    ("theory", 4, "Dia", 166),
+                ],
                 "ordered": True,
             },
         },
@@ -77,14 +92,74 @@ FIXTURES = [
               (9, 4, 4, 100);
         """,
         "expected": {
-            "e7": {
+            "s1": {
                 "columns": ["name", "graded_count", "total_score"],
                 "rows": [("Amy", 2, 80), ("Bob", 2, 80)],
                 "ordered": True,
             },
-            "e8": {
+            "s2": {
                 "columns": ["mentee", "mentor", "mentee_max", "mentor_max"],
                 "rows": [("Bob", "Amy", 100, 99)],
+                "ordered": True,
+            },
+            "s3": {
+                "columns": ["sid", "name", "track"],
+                "rows": [(3, "Bob", "theory"), (4, "Bob", "theory")],
+                "ordered": True,
+            },
+            "s4": {
+                "columns": ["track", "sid", "name", "total_graded"],
+                "rows": [
+                    ("systems", 2, "Amy", 179),
+                    ("theory", 4, "Bob", 150),
+                    ("theory", 3, "Bob", 80),
+                ],
+                "ordered": True,
+            },
+        },
+    },
+    {
+        "name": "three-way-tie-and-null-only",
+        "patch_sql": """
+            DELETE FROM submissions;
+            DELETE FROM assignments;
+            DELETE FROM students;
+            INSERT INTO students VALUES
+              (1, 'Ion', 'theory', NULL),
+              (2, 'Jax', 'theory', 1),
+              (3, 'Kip', 'theory', 1),
+              (4, 'Lea', 'theory', 2);
+            INSERT INTO assignments VALUES
+              (1, 'L1', 'lab', 100),
+              (2, 'L2', 'lab', 100);
+            INSERT INTO submissions VALUES
+              (1, 1, 1, NULL),
+              (2, 2, 1, 100),
+              (3, 3, 1, 100),
+              (4, 4, 1, 100);
+        """,
+        "expected": {
+            "s1": {
+                "columns": ["name", "graded_count", "total_score"],
+                "rows": [],
+                "ordered": True,
+            },
+            "s2": {
+                "columns": ["mentee", "mentor", "mentee_max", "mentor_max"],
+                "rows": [],
+                "ordered": True,
+            },
+            "s3": {
+                "columns": ["sid", "name", "track"],
+                "rows": [(3, "Kip", "theory"), (4, "Lea", "theory")],
+                "ordered": True,
+            },
+            "s4": {
+                "columns": ["track", "sid", "name", "total_graded"],
+                "rows": [
+                    ("theory", 2, "Jax", 100),
+                    ("theory", 3, "Kip", 100),
+                ],
                 "ordered": True,
             },
         },
@@ -93,13 +168,23 @@ FIXTURES = [
         "name": "empty-submissions",
         "patch_sql": "DELETE FROM submissions;",
         "expected": {
-            "e7": {
+            "s1": {
                 "columns": ["name", "graded_count", "total_score"],
                 "rows": [],
                 "ordered": True,
             },
-            "e8": {
+            "s2": {
                 "columns": ["mentee", "mentor", "mentee_max", "mentor_max"],
+                "rows": [],
+                "ordered": True,
+            },
+            "s3": {
+                "columns": ["sid", "name", "track"],
+                "rows": [(3, "Cam", "theory"), (5, "Eli", "systems"), (6, "Fay", "theory")],
+                "ordered": True,
+            },
+            "s4": {
+                "columns": ["track", "sid", "name", "total_graded"],
                 "rows": [],
                 "ordered": True,
             },
@@ -142,15 +227,25 @@ class TestFinalSql(unittest.TestCase):
             ref.close()
             db.close()
 
-    def test_e7_multi_join_group_having(self):
+    def test_s1_multi_join_group_having(self):
         for fx in FIXTURES:
             with self.subTest(fixture=fx["name"]):
-                self._run_fixture(fx, "e7")
+                self._run_fixture(fx, "s1")
 
-    def test_e8_self_join_subquery_transfer(self):
+    def test_s2_self_join_subquery_transfer(self):
         for fx in FIXTURES:
             with self.subTest(fixture=fx["name"]):
-                self._run_fixture(fx, "e8")
+                self._run_fixture(fx, "s2")
+
+    def test_s3_null_safe_anti_join(self):
+        for fx in FIXTURES:
+            with self.subTest(fixture=fx["name"]):
+                self._run_fixture(fx, "s3")
+
+    def test_s4_top_k_per_track_tiebreak(self):
+        for fx in FIXTURES:
+            with self.subTest(fixture=fx["name"]):
+                self._run_fixture(fx, "s4")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Final Exam Review Case Studies: Data, Inference, Prediction &amp; Causation</title>
+<title>Final Exam Review Case Studies: Data, Probability, Inference, Prediction &amp; Causation</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
@@ -20,52 +20,55 @@
 <div class="top-bar">
   <div class="top-bar-left">
     <a href="../../index.html">&larr; STAT 20</a>
-    <span class="sub">Final Exam Review &middot; Cumulative Case Studies</span>
+    <span class="sub">Final Exam Review &middot; 5 Case Studies &middot; 12 Tasks</span>
   </div>
   <div class="top-bar-right">
     <button id="btn-restart-r" class="btn-secondary" disabled>Restart R session</button>
     <button id="btn-reset-all" class="btn-secondary">Reset all</button>
     <a class="download" href="exercises.zip" download>.zip</a>
-    <span id="score" class="sub" style="margin-left: 10px;">0 / 8 checked</span>
+    <span id="score" class="sub" style="margin-left: 10px;">0 / 12 checked</span>
     <span id="engine-status" class="sub" style="margin-left: 8px;">loading R...</span>
   </div>
 </div>
 
-<h1>Final Exam Review Case Studies: Data, Inference, Prediction &amp; Causation</h1>
+<h1>Final Exam Review Case Studies: Data, Probability, Inference, Prediction &amp; Causation</h1>
 
 <nav class="toc-bar" aria-label="Case studies">
   <a href="#code-guide">R Code Breakdown</a>
-  <a href="#case-1">1. Course Surveys (Wrangling &amp; Proportions)</a>
-  <a href="#case-2">2. Battery Lot (Bootstrap &amp; Permutation)</a>
-  <a href="#case-3">3. Housing Prediction (Split, MSE &amp; Confusion)</a>
-  <a href="#case-4">4. Tutoring Program (Matching &amp; Transfer)</a>
+  <a href="#case-1">1. Summarization &amp; Debugging</a>
+  <a href="#case-2">2. Probability &amp; Box Models</a>
+  <a href="#case-3">3. Bootstrap &amp; Permutation</a>
+  <a href="#case-4">4. Prediction &amp; Classification</a>
+  <a href="#case-5">5. Causation &amp; Sensitivity</a>
 </nav>
 
 <section class="code-guide first-case" id="code-guide">
   <h2>Piece-by-Piece Breakdown: Cumulative STAT 20 R Workflows</h2>
-  <p>These eight tasks exercise the full semester pipeline: <code>dplyr</code> summaries, box-model simulation with <code>sample(..., replace = TRUE)</code>, <code>95%</code> percentile bootstrap intervals via <code>quantile(probs = c(0.025, 0.975))</code>, non-replacement train/test splits with <code>slice_sample(replace = FALSE)</code>, MSE and confusion-matrix metrics, and 1-to-1 observational matching checked by $|\mathrm{SMD}| &lt; 0.1$.</p>
-  <pre><code class="language-r"># 1. Wrangling &amp; box simulation
-course_surveys |&gt; filter(study_hours &gt;= 6) |&gt; group_by(major) |&gt; summarize(mean_final = mean(final_score))
+  <p>These 12 live-checked tasks span all five exam pillars: <code>dplyr</code> grouping and descending sorting, box-model simulation and discrete CDF moments, paired <code>95%</code> bootstrap percentile intervals and permutation testing, deterministic 70/30 train/test splitting, logistic classification trade-offs, and 1-to-1 observational matching with omitted-confounder sensitivity.</p>
+  <pre><code class="language-r"># 1. Wrangling, box simulation, and paired bootstrap
+course_surveys |&gt; filter(study_hours &gt;= 6) |&gt; group_by(major) |&gt; summarize(n = n(), mean_final = mean(final_score)) |&gt; arrange(desc(mean_final))
 replicate(3000, sum(sample(1:6, size = 3, replace = TRUE)))
+quantile(boot_paired_diffs, probs = c(0.025, 0.975))
 
-# 2. Split, predict, and causal balance
-train_df &lt;- housing_predict |&gt; slice_sample(n = 48, replace = FALSE)
+# 2. Split, classify, and causal balance
+train_df &lt;- housing_predict |&gt; slice_sample(n = 56, replace = FALSE)
+p_test   &lt;- predict(glm(high_value ~ sqft + transit_km, data = train_df, family = "binomial"), newdata = test_df, type = "response")
 calc_smd &lt;- function(x_t, x_c) (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))</code></pre>
   <table class="code-anatomy">
     <thead><tr><th>R expression / argument</th><th>Input &rarr; Output shape</th><th>Exact role and key rule</th></tr></thead>
     <tbody>
-      <tr><td><code>filter(study_hours &gt;= 6)</code></td><td>Table &rarr; filtered rows</td><td>Uses unquoted column names and <code>==</code>/<code>&gt;=</code>; quote string literals such as <code>"Morning"</code>.</td></tr>
-      <tr><td><code>sample(x, size, replace)</code></td><td>Vector &rarr; draws</td><td>Requires <code>replace = TRUE</code> for bootstrapping and whenever <code>size &gt; length(x)</code>; use <code>replace = FALSE</code> for permutations.</td></tr>
+      <tr><td><code>group_by(cat) |&gt; summarize(...) |&gt; arrange(desc(col))</code></td><td>Table &rarr; sorted summary</td><td>Place <code>group_by()</code> before <code>summarize()</code>, pass unquoted column names inside <code>mean()</code>, and wrap <code>desc()</code> for top-down order.</td></tr>
+      <tr><td><code>sample(x, size, replace)</code></td><td>Vector &rarr; draws</td><td>Use <code>replace = TRUE</code> for box-model simulation, bootstrap indices, and whenever <code>size &gt; length(x)</code>; use <code>replace = FALSE</code> for permutations.</td></tr>
       <tr><td><code>quantile(v, c(0.025, 0.975))</code></td><td>Numeric vector &rarr; bounds</td><td>Extracts the $2.5$th and $97.5$th percentiles for a $95\%$ bootstrap confidence interval.</td></tr>
-      <tr><td><code>slice_sample(n, replace = FALSE)</code></td><td>Table &rarr; training rows</td><td>Partitions without duplicating rows; doubling a $20\%$ test split reduces training from $80\%$ to $60\%$.</td></tr>
+      <tr><td><code>slice_sample(n, replace = FALSE)</code></td><td>Table &rarr; training rows</td><td>Partitions without duplicating rows; a $70/30$ split of $n=80$ gives $56$ training and $24$ disjoint test rows.</td></tr>
       <tr><td><code>predict(mod, newdata, type = "response")</code></td><td>Model + test frame &rarr; vector</td><td>Always evaluate on held-out <code>newdata</code>; compute residuals as <code>obs - pred</code> and pass <code>type = "response"</code> for logistic $\hat p$.</td></tr>
-      <tr><td><code>calc_smd(x_t, x_c)</code></td><td>Two vectors &rarr; scalar SMD</td><td>Checks covariate balance after matching ($|\mathrm{SMD}| &lt; 0.1$); never use $p$-values after discarding unmatched controls.</td></tr>
+      <tr><td><code>calc_smd(x_t, x_c)</code></td><td>Two vectors &rarr; scalar SMD</td><td>Verifies covariate balance after matching ($|\mathrm{SMD}| &lt; 0.1$) without relying on $n$-sensitive $p$-values.</td></tr>
     </tbody>
   </table>
 </section>
 
 <section class="case-study" id="case-1">
-  <h2>Case Study 1: Course Surveys (Wrangling, Nominal IDs &amp; Contingency Shares)</h2>
+  <h2>Case Study 1: Summarization &amp; Debugging (<code>course_surveys</code>)</h2>
   <div class="case-body">
     <div class="case-meta">Simulated Dataset: <code>course_surveys</code> (60 simulated students across Morning/Afternoon sections and three majors)</div>
     <p>Each row records <code>student_id</code> (<code>1001</code>&ndash;<code>1060</code>), <code>section</code>, <code>major</code>, <code>study_hours</code>, <code>attended_oh</code> ($0$/$1$), <code>midterm_score</code>, and <code>final_score</code>.</p>
@@ -93,11 +96,11 @@ Conditional P(OH | Morning) = 13/30 = 0.433 | Conditional P(Morning | OH) = 13/3
     </div>
 
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1a. Filter, group, and summarize conditional averages and rates</h3>
-      <p>Filter <code>course_surveys</code> to <code>study_hours &gt;= 6</code>, group by <code>major</code>, and compute <code>n</code> and <code>mean_final</code> in <code>major_summary</code>; also summarize section OH attendance rates in <code>section_oh</code>.</p>
-      <textarea class="code-editor" id="code-f1a" rows="12" spellcheck="false"></textarea>
+      <h3>1a. Filter, group, summarize, and arrange descending</h3>
+      <p>Filter <code>course_surveys</code> to <code>study_hours &gt;= 6</code>, group by <code>major</code>, summarize <code>n = n()</code> and <code>mean_final = mean(final_score)</code>, and sort descending with <code>arrange(desc(mean_final))</code> into <code>major_summary</code>. Also compute <code>section_oh</code> grouped by <code>section</code> (<code>n</code>, <code>oh_rate = mean(attended_oh)</code>) sorted descending by <code>oh_rate</code>.</p>
+      <textarea class="code-editor" id="code-f1a" rows="14" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f1a" disabled>Run</button>
+        <button class="btn-run" data-target="f1a" disabled>Run &amp; Check</button>
         <button class="btn-reset" data-target="f1a">Reset</button>
         <button class="btn-secondary btn-copy-sol" data-target="f1a">Load solution</button>
         <span class="exercise-status" id="status-f1a"></span>
@@ -108,21 +111,23 @@ Conditional P(OH | Morning) = 13/30 = 0.433 | Conditional P(Morning | OH) = 13/3
         <pre><code class="language-r">major_summary &lt;- course_surveys |&gt;
   filter(study_hours &gt;= 6) |&gt;
   group_by(major) |&gt;
-  summarize(n = n(), mean_final = mean(final_score))
+  summarize(n = n(), mean_final = mean(final_score)) |&gt;
+  arrange(desc(mean_final))
 major_summary
 
 section_oh &lt;- course_surveys |&gt;
   group_by(section) |&gt;
-  summarize(n = n(), oh_rate = mean(attended_oh))
+  summarize(n = n(), oh_rate = mean(attended_oh)) |&gt;
+  arrange(desc(oh_rate))
 section_oh</code></pre>
       </details>
     </div>
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1b. Compute joint, conditional, and marginal contingency proportions</h3>
-      <p>Compute <code>p_joint_morn_oh</code>, <code>p_oh_given_morn</code>, <code>p_morn_given_oh</code>, <code>p_marg_oh</code>, and <code>mean_final</code>.</p>
-      <textarea class="code-editor" id="code-f1b" rows="12" spellcheck="false"></textarea>
+      <h3>1b. Contingency proportions and conditional rates across strata</h3>
+      <p>Compute <code>p_joint_morn_oh</code>, <code>p_oh_given_morn</code>, <code>p_morn_given_oh</code>, and <code>p_marg_oh</code>, then compute conditional office-hour attendance rates across <code>major</code> in <code>major_oh_rates</code> (columns <code>major</code>, <code>n</code>, <code>oh_rate</code>, sorted descending by <code>oh_rate</code>).</p>
+      <textarea class="code-editor" id="code-f1b" rows="18" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f1b" disabled>Run</button>
+        <button class="btn-run" data-target="f1b" disabled>Run &amp; Check</button>
         <button class="btn-reset" data-target="f1b">Reset</button>
         <button class="btn-secondary btn-copy-sol" data-target="f1b">Load solution</button>
         <span class="exercise-status" id="status-f1b"></span>
@@ -130,58 +135,85 @@ section_oh</code></pre>
       <div class="test-output" id="output-f1b" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">n_tot &lt;- nrow(course_surveys)
+        <pre><code class="language-r">n_tot     &lt;- nrow(course_surveys)
 n_morn_oh &lt;- sum(course_surveys$section == &quot;Morning&quot; &amp; course_surveys$attended_oh == 1)
-n_morn &lt;- sum(course_surveys$section == &quot;Morning&quot;)
-n_oh &lt;- sum(course_surveys$attended_oh == 1)
+n_morn    &lt;- sum(course_surveys$section == &quot;Morning&quot;)
+n_oh      &lt;- sum(course_surveys$attended_oh == 1)
 
 p_joint_morn_oh &lt;- n_morn_oh / n_tot
 p_oh_given_morn &lt;- n_morn_oh / n_morn
 p_morn_given_oh &lt;- n_morn_oh / n_oh
 p_marg_oh       &lt;- n_oh / n_tot
-mean_final      &lt;- mean(course_surveys$final_score)
-c(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,
-  morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh, mean_final = mean_final)</code></pre>
+
+major_oh_rates &lt;- course_surveys |&gt;
+  group_by(major) |&gt;
+  summarize(n = n(), oh_rate = mean(attended_oh)) |&gt;
+  arrange(desc(oh_rate))
+
+list(
+  props = c(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,
+            morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh),
+  major_oh_rates = major_oh_rates
+)</code></pre>
+      </details>
+    </div>
+    <div class="exercise-block" style="margin-top: 14px;">
+      <h3>1c. Debug unpiped, quoted, and ungrouped dplyr code</h3>
+      <p>The starter code below contains four bugs: nested unpiped syntax, an omitted <code>group_by(major)</code>, a quoted string inside <code>mean()</code>, and ascending sorting. Rewrite it as a clean <code>|&gt;</code> pipeline filtering <code>study_hours &gt;= 5</code>, grouping by <code>major</code>, summarizing <code>n</code> and <code>avg_mid</code>, and sorting descending into <code>fixed_mid_summary</code>.</p>
+      <textarea class="code-editor" id="code-f1c" rows="8" spellcheck="false"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="f1c" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f1c">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f1c">Load solution</button>
+        <span class="exercise-status" id="status-f1c"></span>
+      </div>
+      <div class="test-output" id="output-f1c" style="display: none;"></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">fixed_mid_summary &lt;- course_surveys |&gt;
+  filter(study_hours &gt;= 5) |&gt;
+  group_by(major) |&gt;
+  summarize(n = n(), avg_mid = mean(midterm_score)) |&gt;
+  arrange(desc(avg_mid))
+fixed_mid_summary</code></pre>
       </details>
     </div>
   </div>
 </section>
 
 <section class="case-study" id="case-2">
-  <h2>Case Study 2: Battery Lot (Box Models, 95% Bootstrap CI &amp; Permutation Test)</h2>
+  <h2>Case Study 2: Probability, Box Models &amp; Discrete CDFs (<code>warranty_pmf</code>)</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>battery_lot</code> (40 simulated battery life measurements across Types A and B)</div>
-    <p>An engineer tests 20 Type A and 20 Type B batteries (<code>hours</code>). Separately, a quality-control crate contains 30 batteries ($18$ passing, $12$ failing) from which $10$ are sampled.</p>
-    <div class="tablewrap"><table><thead><tr><th>battery_id</th><th>type</th><th>hours</th></tr></thead><tbody><tr><td>B01</td><td>A</td><td>12.29</td></tr><tr><td>B02</td><td>A</td><td>12.03</td></tr><tr><td>B03</td><td>A</td><td>17.63</td></tr><tr><td>B04</td><td>A</td><td>22.01</td></tr><tr><td>B05</td><td>A</td><td>32.5</td></tr></tbody></table></div>
-    <pre class="console-output">Exact crate probabilities (k = 6 passing in n = 10):
-  With replacement (Binomial):     0.2508
-  Without replacement (Hypergeom): 0.3058
-Battery sample (n = 40): mean = 18.514 hrs | Type B - Type A = +3.943 hrs (two-sided perm p ~ 0.012)</pre>
+    <div class="case-meta">Simulated Dataset: <code>warranty_pmf</code> (5-point discrete payout PMF/CDF table) + QC sensor crate ($N=30$: $18$ passing, $12$ failing)</div>
+    <p>Part 2a compares Binomial (with replacement) and Hypergeometric (without replacement) probabilities and 3-dice Monte Carlo simulation. Part 2b evaluates exact CDF values, moments, and linear scaling $Y = -3X + 25$ from <code>warranty_pmf</code>.</p>
+    <div class="tablewrap"><table><thead><tr><th>payout</th><th>prob</th><th>cdf</th></tr></thead><tbody><tr><td>-20</td><td>0.35</td><td>0.35</td></tr><tr><td>0</td><td>0.25</td><td>0.6</td></tr><tr><td>15</td><td>0.2</td><td>0.8</td></tr><tr><td>40</td><td>0.15</td><td>0.95</td></tr><tr><td>100</td><td>0.05</td><td>1.0</td></tr></tbody></table></div>
+    <pre class="console-output">Crate (k = 6 passing in n = 10): Binomial = 0.2508 | Hypergeometric = 0.3058 | P(Binom >= 8) = 0.1673
+Warranty payout X: E(X) = 7.00 | Var(X) = 876.00 | SD(X) = 29.597 | Y = -3X + 25: E(Y) = 4.00, SD(Y) = 88.792</pre>
 
     <div class="q-block">
       <div class="q-label">Question 2.1</div>
       <p>Why does <code>sample(3:18, size = 1)</code> fail to simulate the sum of three fair 6-sided dice, and what happens if you run <code>sample(1:6, size = 10)</code> without <code>replace = TRUE</code>?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box"><code>sample(3:18, 1)</code> picks each integer with equal chance $1/16$, whereas sums near $10$ occur far more often than $3$ or $18$. Moreover, <code>sample(1:6, size = 10)</code> errors because you cannot draw $10$ items without replacement from a $6$-item box; use <code>sum(sample(1:6, size = 3, replace = TRUE))</code>.</div>
+        <div class="ans-box"><code>sample(3:18, 1)</code> draws every integer with equal probability $1/16$, whereas sums near $10$ occur far more often than $3$ or $18$. Moreover, <code>sample(1:6, size = 10)</code> errors because you cannot draw $10$ items without replacement from a $6$-item box; use <code>sum(sample(1:6, size = 3, replace = TRUE))</code>.</div>
       </details>
     </div>
 
     <div class="q-block">
       <div class="q-label">Question 2.2</div>
-      <p>Which quantiles define a $95\%$ bootstrap percentile CI, where is the bootstrap distribution centered, and does increasing replicates $B$ from $1{,}000$ to $10{,}000$ narrow the CI?</p>
+      <p>On the <code>warranty_pmf</code> step-function CDF, what is $P(X = 10)$, and why is $\mathrm{SD}(-3X + 25) &gt; 0$ even though the multiplier is negative?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box">The <strong>$2.5$th and $97.5$th percentiles</strong> (<code>c(0.025, 0.975)</code>). The bootstrap distribution centers at the sample mean ($18.514$), not the population mean, and raising $B$ stabilizes Monte Carlo precision without narrowing the interval (only larger $n$ narrows CI width at rate $1/\sqrt{n}$).</div>
+        <div class="ans-box">$F(x)$ is flat between $x=0$ and $x=15$, so $P(X = 10) = 0$. Standard deviation scales by the absolute value $|a| = |-3| = 3$ (and variance by $a^2 = 9$), so $\mathrm{SD}(-3X + 25) = 3\,\mathrm{SD}(X) \approx 88.792 &gt; 0$.</div>
       </details>
     </div>
 
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>2a. Exact Binomial vs. Hypergeometric and 3-dice simulation</h3>
-      <p>Compute <code>p_binom_6</code>, <code>p_hyper_6</code>, and simulate <code>3,000</code> rolls of <code>3</code> fair dice into <code>sim_dice_3</code>.</p>
-      <textarea class="code-editor" id="code-f2a" rows="10" spellcheck="false"></textarea>
+      <h3>2a. Exact Binomial vs. Hypergeometric and box-model Monte Carlo</h3>
+      <p>For a $30$-sensor crate ($18$ passing, $12$ failing) with $n=10$ drawn, compute exact <code>p_binom_6</code> (with replacement), <code>p_hyper_6</code> (without replacement), and Binomial tail <code>p_binom_ge8</code> ($P(X \ge 8)$). Then simulate $3{,}000$ rolls of $3$ fair $6$-sided dice using <code>sample(..., replace = TRUE)</code> into <code>sim_dice_3</code>.</p>
+      <textarea class="code-editor" id="code-f2a" rows="12" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f2a" disabled>Run</button>
+        <button class="btn-run" data-target="f2a" disabled>Run &amp; Check</button>
         <button class="btn-reset" data-target="f2a">Reset</button>
         <button class="btn-secondary btn-copy-sol" data-target="f2a">Load solution</button>
         <span class="exercise-status" id="status-f2a"></span>
@@ -189,21 +221,24 @@ Battery sample (n = 40): mean = 18.514 hrs | Type B - Type A = +3.943 hrs (two-s
       <div class="test-output" id="output-f2a" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">p_binom_6 &lt;- dbinom(6, size = 10, prob = 18 / 30)
-p_hyper_6 &lt;- dhyper(6, m = 18, n = 12, k = 10)
+        <pre><code class="language-r">p_binom_6   &lt;- dbinom(6, size = 10, prob = 18 / 30)
+p_hyper_6   &lt;- dhyper(6, m = 18, n = 12, k = 10)
+p_binom_ge8 &lt;- 1 - pbinom(7, size = 10, prob = 18 / 30)
 
 set.seed(2026)
-sim_dice_3 &lt;- replicate(3000, sum(sample(1:6, size = 3, replace = TRUE)))
+sim_dice_3    &lt;- replicate(3000, sum(sample(1:6, size = 3, replace = TRUE)))
 sim_mean_dice &lt;- mean(sim_dice_3)
-c(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, sim_mean_dice = sim_mean_dice)</code></pre>
+sim_var_dice  &lt;- var(sim_dice_3)
+c(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, p_binom_ge8 = p_binom_ge8,
+  sim_mean = sim_mean_dice, sim_var = sim_var_dice)</code></pre>
       </details>
     </div>
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>2b. 95% bootstrap percentile CI and two-sided permutation test</h3>
-      <p>Resample <code>battery_lot$hours</code> with replacement to build <code>boot_ci_95</code>, then permute <code>type</code> labels to compute the two-sided permutation <code>perm_p_val</code>.</p>
-      <textarea class="code-editor" id="code-f2b" rows="14" spellcheck="false"></textarea>
+      <h3>2b. Discrete PMF/CDF table and linear transformation E(aX+b), SD(aX+b)</h3>
+      <p>From <code>warranty_pmf</code>, compute <code>p_exact_10</code> ($P(X=10)$ on a flat CDF segment), <code>cdf_at_15</code> ($F(15) = P(X \le 15)$), <code>ev_x</code> ($E(X)$), <code>var_x</code> ($\operatorname{Var}(X)$), and <code>sd_x</code> ($\mathrm{SD}(X)$). Then for $Y = -3X + 25$, compute <code>ev_y</code> and <code>sd_y</code>.</p>
+      <textarea class="code-editor" id="code-f2b" rows="15" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f2b" disabled>Run</button>
+        <button class="btn-run" data-target="f2b" disabled>Run &amp; Check</button>
         <button class="btn-reset" data-target="f2b">Reset</button>
         <button class="btn-secondary btn-copy-sol" data-target="f2b">Load solution</button>
         <span class="exercise-status" id="status-f2b"></span>
@@ -211,60 +246,57 @@ c(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, sim_mean_dice = sim_mean_dice)</
       <div class="test-output" id="output-f2b" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">hrs &lt;- battery_lot$hours
-set.seed(2026)
-boot_means &lt;- replicate(1000, mean(sample(hrs, size = length(hrs), replace = TRUE)))
-boot_ci_95 &lt;- quantile(boot_means, probs = c(0.025, 0.975))
-boot_ci_95
+        <pre><code class="language-r">x &lt;- warranty_pmf$payout
+p &lt;- warranty_pmf$prob
 
-obs_diff &lt;- mean(battery_lot$hours[battery_lot$type == &quot;B&quot;]) -
-            mean(battery_lot$hours[battery_lot$type == &quot;A&quot;])
-set.seed(2026)
-perm_diffs &lt;- replicate(1000, {
-  shuf &lt;- sample(battery_lot$type, size = nrow(battery_lot), replace = FALSE)
-  mean(battery_lot$hours[shuf == &quot;B&quot;]) - mean(battery_lot$hours[shuf == &quot;A&quot;])
-})
-perm_p_val &lt;- min(1, 2 * mean(perm_diffs &gt;= obs_diff))
-c(obs_diff = obs_diff, perm_p_val = perm_p_val)</code></pre>
+p_exact_10 &lt;- sum(p[x == 10])
+cdf_at_15  &lt;- sum(p[x &lt;= 15])
+ev_x       &lt;- sum(x * p)
+var_x      &lt;- sum((x - ev_x)^2 * p)
+sd_x       &lt;- sqrt(var_x)
+
+ev_y &lt;- -3 * ev_x + 25
+sd_y &lt;- abs(-3) * sd_x
+c(p10 = p_exact_10, F15 = cdf_at_15, ev_x = ev_x, var_x = var_x, sd_x = sd_x,
+  ev_y = ev_y, sd_y = sd_y)</code></pre>
       </details>
     </div>
   </div>
 </section>
 
 <section class="case-study" id="case-3">
-  <h2>Case Study 3: Housing Prediction (Train/Test Split, MSE &amp; Confusion Matrix)</h2>
+  <h2>Case Study 3: Bootstrap CIs &amp; Permutation Testing (<code>battery_pairs</code> &amp; <code>battery_lot</code>)</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>housing_predict</code> (80 simulated homes with <code>sqft</code>, <code>bedrooms</code>, <code>transit_km</code>, <code>price_k</code>, and <code>high_value</code>)</div>
-    <p>Starting from an $80\%/20\%$ split idea, doubling the test set to $40\%$ leaves $60\%$ ($n=48$) for training and $n=32$ for testing. Evaluate both continuous price MSE and binary <code>high_value</code> classification strictly on held-out test homes.</p>
-    <div class="tablewrap"><table><thead><tr><th>house_id</th><th>sqft</th><th>bedrooms</th><th>transit_km</th><th>price_k</th><th>high_value</th></tr></thead><tbody><tr><td>H01</td><td>1458</td><td>2</td><td>3.3</td><td>678.5</td><td>0</td></tr><tr><td>H02</td><td>1830</td><td>3</td><td>1.11</td><td>815.7</td><td>1</td></tr><tr><td>H03</td><td>1889</td><td>3</td><td>1.17</td><td>826.9</td><td>1</td></tr><tr><td>H04</td><td>2338</td><td>3</td><td>1.61</td><td>917.5</td><td>1</td></tr><tr><td>H05</td><td>1691</td><td>3</td><td>2.79</td><td>749.7</td><td>0</td></tr></tbody></table></div>
-    <pre class="console-output">60/40 split (48 train / 32 test):
-  Linear m_lin beats high-degree m_poly on test MSE (lower MSE is better, units: ($1k)^2)
-  Residual sign = obs - pred (positive means actual price exceeded prediction)</pre>
+    <div class="case-meta">Simulated Datasets: <code>battery_pairs</code> (30 paired cells tested at $20^\circ\text{C}$ and $45^\circ\text{C}$) &amp; <code>battery_lot</code> (40 independent cells, 20 Type A vs. 20 Type B)</div>
+    <p>Each row in <code>battery_pairs</code> records paired lifetimes (<code>hrs_cool</code>, <code>hrs_warm</code>) for one cell ($r = 0.951$). Each row in <code>battery_lot</code> records one independent Type A or Type B cell.</p>
+    <div class="tablewrap"><table><thead><tr><th>cell_id</th><th>hrs_cool</th><th>hrs_warm</th></tr></thead><tbody><tr><td>C01</td><td>13.42</td><td>12.12</td></tr><tr><td>C02</td><td>25.49</td><td>21.47</td></tr><tr><td>C03</td><td>19.45</td><td>12.50</td></tr><tr><td>C04</td><td>23.66</td><td>19.30</td></tr><tr><td>C05</td><td>22.37</td><td>20.77</td></tr></tbody></table></div>
+    <pre class="console-output">Paired cells (n = 30): mean(hrs_cool - hrs_warm) = +3.628 hrs | paired SE = 0.253 hrs
+Two-group lot (n = 40): mean(Type B) - mean(Type A) = +3.943 hrs (one-sided p ~ 0.006-0.011, two-sided p ~ 0.012-0.022)</pre>
 
     <div class="q-block">
       <div class="q-label">Question 3.1</div>
-      <p>Why must <code>slice_sample()</code> use <code>replace = FALSE</code> for a train/test split, and why does doubling the test set drop training from $80\%$ to $60\%$?</p>
+      <p>Why must task <code>3a</code> resample row indices of <code>battery_pairs</code> with replacement rather than resampling <code>hrs_cool</code> and <code>hrs_warm</code> independently?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box">With <code>replace = TRUE</code>, the same home can appear multiple times in training and leak into testing. With disjoint partitions summing to $100\%$, doubling a $20\%$ test set to $40\%$ leaves $100\% - 40\% = 60\%$ for training.</div>
+        <div class="ans-box">Because <code>hrs_cool</code> and <code>hrs_warm</code> are measured on the same battery cell ($r \approx 0.95$), resampling row indices keeps each pair together and preserves the tight paired SE ($\approx 0.25$). Breaking pairs inflates the bootstrap SE more than fourfold ($\approx 1.13$).</div>
       </details>
     </div>
 
     <div class="q-block">
       <div class="q-label">Question 3.2</div>
-      <p>Why is lower MSE better, what are its units here, and how do misclassification rate, precision, and recall differ?</p>
+      <p>Which quantiles define a $95\%$ bootstrap percentile CI, and why do we compare <code>perm_diffs &gt;= obs_diff</code> when <code>obs_diff = +3.943 &gt; 0</code>?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box">MSE measures mean squared prediction error in $(	ext{\$}1{,}000)^2$, so smaller MSE means closer predictions. Misclassification rate is $(FP+FN)/n$ across all test homes, precision is $TP/(TP+FP)$ among predicted high-value homes, and recall is $TP/(TP+FN)$ among truly high-value homes.</div>
+        <div class="ans-box">Use the <strong>$2.5$th and $97.5$th percentiles</strong> (<code>c(0.025, 0.975)</code>). Because <code>obs_diff = +3.943</code> sits in the upper tail above the null center $0$, the one-sided $p$-value counts <code>perm_diffs &gt;= obs_diff</code>, and the two-sided $p$-value doubles it (capped at $1$).</div>
       </details>
     </div>
 
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>3a. 60/40 train/test split, overfitting MSE, and residual sign</h3>
-      <p>Split <code>housing_predict</code> into 48 training and 32 disjoint test rows, fit <code>m_lin</code> and degree-14 <code>m_poly</code>, compare all four MSEs, and compute <code>first_test_resid</code> as <code>obs - pred</code>.</p>
-      <textarea class="code-editor" id="code-f3a" rows="16" spellcheck="false"></textarea>
+      <h3>3a. Paired 95% bootstrap percentile CI (0.025, 0.975)</h3>
+      <p>On <code>battery_pairs</code> ($n=30$ paired cells), compute <code>obs_paired_diff</code> (mean of <code>hrs_cool - hrs_warm</code>). Draw $1{,}000$ paired bootstrap resamples of row indices with replacement (preserving each cell's pair) into <code>boot_paired_diffs</code>, and compute the $95\%$ percentile CI <code>boot_ci_95</code>.</p>
+      <textarea class="code-editor" id="code-f3a" rows="12" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f3a" disabled>Run</button>
+        <button class="btn-run" data-target="f3a" disabled>Run &amp; Check</button>
         <button class="btn-reset" data-target="f3a">Reset</button>
         <button class="btn-secondary btn-copy-sol" data-target="f3a">Load solution</button>
         <span class="exercise-status" id="status-f3a"></span>
@@ -272,13 +304,95 @@ c(obs_diff = obs_diff, perm_p_val = perm_p_val)</code></pre>
       <div class="test-output" id="output-f3a" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
+        <pre><code class="language-r">obs_paired_diff &lt;- mean(battery_pairs$hrs_cool - battery_pairs$hrs_warm)
+
+set.seed(2026)
+n_cells &lt;- nrow(battery_pairs)
+boot_paired_diffs &lt;- replicate(1000, {
+  idx &lt;- sample(seq_len(n_cells), size = n_cells, replace = TRUE)
+  mean(battery_pairs$hrs_cool[idx] - battery_pairs$hrs_warm[idx])
+})
+boot_ci_95 &lt;- quantile(boot_paired_diffs, probs = c(0.025, 0.975))
+list(obs_paired_diff = obs_paired_diff, boot_ci_95 = boot_ci_95)</code></pre>
+      </details>
+    </div>
+    <div class="exercise-block" style="margin-top: 14px;">
+      <h3>3b. Permutation null distribution and one-sided vs. two-sided p-values</h3>
+      <p>On <code>battery_lot</code> ($n=40$), compute <code>obs_diff</code> (Type <code>"B"</code> minus Type <code>"A"</code>). Permute <code>type</code> labels $1{,}000$ times without replacement into <code>perm_diffs</code>, then compute both <code>perm_p_one</code> ($H_A\colon \mu_B > \mu_A$) and <code>perm_p_two</code> ($H_A\colon \mu_B \neq \mu_A$).</p>
+      <textarea class="code-editor" id="code-f3b" rows="13" spellcheck="false"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="f3b" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f3b">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f3b">Load solution</button>
+        <span class="exercise-status" id="status-f3b"></span>
+      </div>
+      <div class="test-output" id="output-f3b" style="display: none;"></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">obs_diff &lt;- mean(battery_lot$hours[battery_lot$type == &quot;B&quot;]) -
+            mean(battery_lot$hours[battery_lot$type == &quot;A&quot;])
+
+set.seed(2026)
+perm_diffs &lt;- replicate(1000, {
+  shuf &lt;- sample(battery_lot$type, size = nrow(battery_lot), replace = FALSE)
+  mean(battery_lot$hours[shuf == &quot;B&quot;]) - mean(battery_lot$hours[shuf == &quot;A&quot;])
+})
+perm_p_one &lt;- mean(perm_diffs &gt;= obs_diff)
+perm_p_two &lt;- min(1, 2 * perm_p_one)
+c(obs_diff = obs_diff, perm_p_one = perm_p_one, perm_p_two = perm_p_two)</code></pre>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="case-study" id="case-4">
+  <h2>Case Study 4: Prediction, 70/30 Split &amp; Classification (<code>housing_predict</code>)</h2>
+  <div class="case-body">
+    <div class="case-meta">Simulated Dataset: <code>housing_predict</code> (80 simulated homes with <code>sqft</code>, <code>bedrooms</code>, <code>transit_km</code>, <code>price_k</code>, and <code>high_value</code>)</div>
+    <p>A deterministic $70\%/30\%$ split assigns $n=56$ homes to <code>train_df</code> and $n=24$ disjoint homes to <code>test_df</code>. Evaluate OLS overfitting, held-out residual sign, $R^2$ currency invariance, and logistic threshold sensitivity.</p>
+    <div class="tablewrap"><table><thead><tr><th>house_id</th><th>sqft</th><th>bedrooms</th><th>transit_km</th><th>price_k</th><th>high_value</th></tr></thead><tbody><tr><td>H01</td><td>1458</td><td>2</td><td>3.3</td><td>678.5</td><td>0</td></tr><tr><td>H02</td><td>1830</td><td>3</td><td>1.11</td><td>815.7</td><td>1</td></tr><tr><td>H03</td><td>1889</td><td>3</td><td>1.17</td><td>826.9</td><td>1</td></tr><tr><td>H04</td><td>2338</td><td>3</td><td>1.61</td><td>917.5</td><td>1</td></tr><tr><td>H05</td><td>1691</td><td>3</td><td>2.79</td><td>749.7</td><td>0</td></tr></tbody></table></div>
+    <pre class="console-output">70/30 split (56 train / 24 test):
+  Linear m_lin beats high-degree m_poly on test MSE (units: ($1k)^2); residual = obs - pred
+  EUR conversion (0.92x) scales MSE by 0.92^2 = 0.8464 while dimensionless R^2 stays identical</pre>
+
+    <div class="q-block">
+      <div class="q-label">Question 4.1</div>
+      <p>Why must <code>slice_sample()</code> use <code>replace = FALSE</code> for a train/test split, and what happens to the training share if a $20\%$ test set is doubled to $40\%$?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box"><code>replace = FALSE</code> guarantees no home is duplicated inside training or leaked into testing. Doubling a $20\%$ test set to $40\%$ reduces the remaining training set from $80\%$ to $60\%$.</div>
+      </details>
+    </div>
+
+    <div class="q-block">
+      <div class="q-label">Question 4.2</div>
+      <p>How do Accuracy, Misclassification rate, Precision, and Recall differ, and what happens when the cutoff rises from $\tau = 0.5$ to $\tau = 0.7$?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">$\text{Accuracy} = (TP+TN)/n$, $\text{Misclassification} = 1 - \text{Accuracy} = (FP+FN)/n$, $\text{Precision} = TP/(TP+FP)$, and $\text{Recall} = TP/(TP+FN)$. Raising $\tau$ from $0.5$ to $0.7$ predicts positive less often, decreasing false positives (keeping or raising precision) while increasing false negatives (lowering recall).</div>
+      </details>
+    </div>
+
+    <div class="exercise-block" style="margin-top: 14px;">
+      <h3>4a. Deterministic 70/30 split, overfitting MSE, and residual sign</h3>
+      <p>Split <code>housing_predict</code> ($n=80$) deterministically 70/30 into <code>train_df</code> ($n=56$) and disjoint <code>test_df</code> ($n=24$) using <code>slice_sample(replace = FALSE)</code>. Fit linear <code>m_lin</code> and polynomial <code>m_poly</code>, evaluate all four MSEs, and compute <code>first_test_resid</code> as <code>obs - pred</code> on row 1 of <code>test_df</code>.</p>
+      <textarea class="code-editor" id="code-f4a" rows="18" spellcheck="false"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="f4a" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f4a">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f4a">Load solution</button>
+        <span class="exercise-status" id="status-f4a"></span>
+      </div>
+      <div class="test-output" id="output-f4a" style="display: none;"></div>
+      <details>
+        <summary>Show solution</summary>
         <pre><code class="language-r">set.seed(2026)
-train_df &lt;- housing_predict |&gt; slice_sample(n = 48, replace = FALSE)
+train_df &lt;- housing_predict |&gt; slice_sample(n = 56, replace = FALSE)
 test_df  &lt;- housing_predict |&gt; filter(!(house_id %in% train_df$house_id))
 
 m_lin  &lt;- lm(price_k ~ sqft + bedrooms + transit_km, data = train_df)
-m_poly &lt;- lm(price_k ~ poly(I(sqft / 1000), 14, raw = TRUE) +
-                       poly(transit_km, 5, raw = TRUE) + bedrooms, data = train_df)
+m_poly &lt;- lm(price_k ~ poly(I((sqft - 1600) / 500), 12, raw = TRUE) +
+                       poly(I(transit_km - 3), 8, raw = TRUE) + bedrooms, data = train_df)
 
 mse &lt;- function(y, yhat) mean((y - yhat)^2)
 train_mse_lin  &lt;- mse(train_df$price_k, predict(m_lin))
@@ -291,67 +405,110 @@ c(train_lin = train_mse_lin, test_lin = test_mse_lin,
       </details>
     </div>
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>3b. Logistic regression and held-out confusion matrix metrics</h3>
-      <p>Fit <code>m_hv</code> on <code>train_df</code>, predict probabilities on <code>test_df</code> with <code>type = "response"</code>, and compute <code>misclass</code>, <code>precision</code>, and <code>recall</code>.</p>
-      <textarea class="code-editor" id="code-f3b" rows="12" spellcheck="false"></textarea>
+      <h3>4b. Logistic regression and confusion matrix rates (Accuracy, Misclass, Precision, Recall)</h3>
+      <p><em>Prerequisite: run task 4a first.</em> Fit logistic model <code>m_hv</code> on <code>train_df</code>, predict probabilities on <code>test_df</code> with <code>type = "response"</code>, classify at cutoff $0.5$, and compute <code>accuracy</code>, <code>misclass</code>, <code>precision</code>, and <code>recall</code> in <code>cls_metrics</code>.</p>
+      <textarea class="code-editor" id="code-f4b" rows="18" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f3b" disabled>Run</button>
-        <button class="btn-reset" data-target="f3b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="f3b">Load solution</button>
-        <span class="exercise-status" id="status-f3b"></span>
+        <button class="btn-run" data-target="f4b" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f4b">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f4b">Load solution</button>
+        <span class="exercise-status" id="status-f4b"></span>
       </div>
-      <div class="test-output" id="output-f3b" style="display: none;"></div>
+      <div class="test-output" id="output-f4b" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">m_hv &lt;- glm(high_value ~ sqft + transit_km, data = train_df, family = &quot;binomial&quot;)
+        <pre><code class="language-r">m_hv   &lt;- glm(high_value ~ sqft + transit_km, data = train_df, family = &quot;binomial&quot;)
 p_test &lt;- predict(m_hv, newdata = test_df, type = &quot;response&quot;)
-y_hat &lt;- as.integer(p_test &gt;= 0.5)
+y_hat  &lt;- as.integer(p_test &gt;= 0.5)
 y_true &lt;- test_df$high_value
+
 tp &lt;- sum(y_true == 1 &amp; y_hat == 1)
 fp &lt;- sum(y_true == 0 &amp; y_hat == 1)
 fn &lt;- sum(y_true == 1 &amp; y_hat == 0)
+tn &lt;- sum(y_true == 0 &amp; y_hat == 0)
 cls_metrics &lt;- c(
-  misclass  = mean(y_true != y_hat),
+  accuracy  = (tp + tn) / length(y_true),
+  misclass  = (fp + fn) / length(y_true),
   precision = tp / (tp + fp),
   recall    = tp / (tp + fn)
 )
 cls_metrics</code></pre>
       </details>
     </div>
+    <div class="exercise-block" style="margin-top: 14px;">
+      <h3>4c. Held-out R-squared unit invariance and threshold 0.7 trade-off</h3>
+      <p><em>Prerequisite: run tasks 4a and 4b first.</em> Compute <code>test_mse_base</code>, <code>test_r2_lin</code>, and EUR-scaled <code>test_mse_eur</code> and <code>test_r2_eur</code> (multiplying USD prices and predictions by $0.92$). Then evaluate <code>precision_07</code> and <code>recall_07</code> at a stricter threshold $\tau = 0.7$.</p>
+      <textarea class="code-editor" id="code-f4c" rows="18" spellcheck="false"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="f4c" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f4c">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f4c">Load solution</button>
+        <span class="exercise-status" id="status-f4c"></span>
+      </div>
+      <div class="test-output" id="output-f4c" style="display: none;"></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">pred_lin      &lt;- unname(predict(m_lin, newdata = test_df))
+test_mse_base &lt;- mean((test_df$price_k - mean(test_df$price_k))^2)
+test_r2_lin   &lt;- 1 - test_mse_lin / test_mse_base
+
+eur_rate      &lt;- 0.92
+test_mse_eur  &lt;- mean((eur_rate * test_df$price_k - eur_rate * pred_lin)^2)
+test_base_eur &lt;- mean((eur_rate * test_df$price_k - mean(eur_rate * test_df$price_k))^2)
+test_r2_eur   &lt;- 1 - test_mse_eur / test_base_eur
+
+y_hat_07 &lt;- as.integer(p_test &gt;= 0.7)
+tp07 &lt;- sum(test_df$high_value == 1 &amp; y_hat_07 == 1)
+fp07 &lt;- sum(test_df$high_value == 0 &amp; y_hat_07 == 1)
+fn07 &lt;- sum(test_df$high_value == 1 &amp; y_hat_07 == 0)
+precision_07 &lt;- tp07 / (tp07 + fp07)
+recall_07    &lt;- tp07 / (tp07 + fn07)
+c(r2_usd = test_r2_lin, r2_eur = test_r2_eur, mse_eur = test_mse_eur,
+  prec_07 = precision_07, rec_07 = recall_07)</code></pre>
+      </details>
+    </div>
+    <div class="q-block" style="margin-top: 10px;">
+      <div class="q-label">Self-Review Interpretation (4c)</div>
+      <p>Explain why comparing raw housing MSE in $\text{USD}^2$ versus $\text{EUR}^2$ is misleading without $R^2$, and summarize how raising the classifier threshold from $0.5$ to $0.7$ changed precision and recall on <code>test_df</code>.</p>
+      <details>
+        <summary>Show self-review criteria</summary>
+        <div class="ans-box"><strong>Self-review criteria:</strong> (1) Multiplying prices by $0.92$ shrinks MSE by $0.92^2 = 0.8464$ purely from currency units without improving prediction accuracy, whereas $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{base}$ cancels squared units and remains identical. (2) Raising the cutoff to $0.7$ requires stronger predicted probability before flagging a home as high-value, so recall drops while false positives shrink or vanish (higher precision).</div>
+      </details>
+    </div>
   </div>
 </section>
 
-<section class="case-study" id="case-4">
-  <h2>Case Study 4: Independent Transfer &mdash; Tutoring Program &amp; Causal Pitfalls</h2>
+<section class="case-study" id="case-5">
+  <h2>Case Study 5: Causal Inference, Matching &amp; Sensitivity (<code>tutoring_obs</code>)</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>tutoring_obs</code> (64 simulated students: 20 treated, 40 controls including 12 top controls outside overlap)</div>
-    <p>Students with lower baseline scores (<code>pre_score</code> $50$&ndash;$76$) and heavier work schedules joined an optional tutoring program (<code>program = 1</code>), while $12$ high-scoring controls (<code>pre_score</code> $86$&ndash;$97$) never attended. Overall treated students score $2.45$ points <em>lower</em> than controls, yet inside common support tutoring raises scores.</p>
+    <div class="case-meta">Simulated Dataset: <code>tutoring_obs</code> (64 simulated students: 20 treated, 44 controls including 13 high-scoring controls outside overlap)</div>
+    <p>Students with lower baseline scores (<code>pre_score</code> $50.7$&ndash;$75.8$) and heavier work schedules joined an optional tutoring program (<code>program = 1</code>), while $13$ controls (<code>pre_score</code> up to $96.6$) lie above the treated range. Overall treated students average $2.45$ points <em>lower</em> than controls, yet inside overlap tutoring helps.</p>
     <div class="tablewrap"><table><thead><tr><th>student_id</th><th>pre_score</th><th>work_hours</th><th>program</th><th>post_study_hours</th><th>post_score</th></tr></thead><tbody><tr><td>T01</td><td>57.9</td><td>15.1</td><td>1</td><td>7.4</td><td>68.7</td></tr><tr><td>T02</td><td>51.6</td><td>16.7</td><td>1</td><td>7.6</td><td>63.6</td></tr><tr><td>T03</td><td>52.8</td><td>17.1</td><td>1</td><td>8.5</td><td>65.4</td></tr><tr><td>T04</td><td>75.8</td><td>14.1</td><td>1</td><td>7.9</td><td>85.6</td></tr><tr><td>T05</td><td>64.3</td><td>13.7</td><td>1</td><td>7.5</td><td>76.7</td></tr></tbody></table></div>
-    <pre class="console-output">Naive difference: -2.453 points (Simpson's reversal)
+    <pre class="console-output">Naive difference: -2.453 points (Simpson's reversal) | Common-support rows: 51 of 64
 Pre-matching SMDs:  pre_score = -0.557 | work_hours = +0.776
-Post-matching SMDs: pre_score = +0.030 | work_hours = +0.079 (both |SMD| &lt; 0.1)
-1-to-1 Matched ATT: +4.550 points</pre>
+Post-matching SMDs: pre_score = +0.006 | work_hours = +0.071 (both |SMD| &lt; 0.1)
+1-to-1 Matched ATT: +4.245 points | Tipping point (delta_p = 0.30): gamma* = +14.15</pre>
 
     <div class="q-block">
-      <div class="q-label">Question 4.1</div>
-      <p>Which assumption fails for controls with <code>pre_score &gt; 85</code>, and why do we verify balance using $|\mathrm{SMD}| &lt; 0.1$ rather than $t$-test $p$-values?</p>
+      <div class="q-label">Question 5.1</div>
+      <p>Which causal assumption fails above <code>pre_score = 75.8</code>, and why check balance using $|\mathrm{SMD}| &lt; 0.1$ rather than two-sample $t$-test $p$-values?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box"><strong>Positivity (common support)</strong> fails above <code>pre_score = 75.8</code> because no treated students exist there. Matching without replacement drops unmatched controls and shrinks $n$, inflating $p$-values mechanically even when large imbalance persists; $|\mathrm{SMD}| &lt; 0.1$ measures balance directly.</div>
+        <div class="ans-box"><strong>Positivity (common support)</strong> fails above <code>pre_score = 75.8</code> because no treated students exist there. Discarding unmatched controls shrinks $n$ and inflates $p$-values mechanically even when large imbalance remains; $|\mathrm{SMD}| &lt; 0.1$ measures balance directly.</div>
       </details>
     </div>
 
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>4a. Diagnose imbalance and run 1-to-1 matching without replacement</h3>
-      <p>Compute <code>tut_naive</code>, pre- and post-matching SMDs, pair all $20$ treated students without replacement in <code>matched_c</code>, and compute <code>matched_att</code>.</p>
-      <textarea class="code-editor" id="code-f4a" rows="18" spellcheck="false"></textarea>
+      <h3>5a. Common-support filter, pooled SMD check, and 1-to-1 matching</h3>
+      <p>Compute <code>tut_naive</code> and pre-matching SMDs, filter <code>tutoring_obs</code> to the treated <code>pre_score</code> common-support range into <code>tut_cs</code>, then match each treated student $1$-to-$1$ without replacement using <code>which.min()</code>, verify post-matching $|\mathrm{SMD}| &lt; 0.1$, and compute <code>matched_att</code>.</p>
+      <textarea class="code-editor" id="code-f5a" rows="18" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f4a" disabled>Run</button>
-        <button class="btn-reset" data-target="f4a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="f4a">Load solution</button>
-        <span class="exercise-status" id="status-f4a"></span>
+        <button class="btn-run" data-target="f5a" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f5a">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f5a">Load solution</button>
+        <span class="exercise-status" id="status-f5a"></span>
       </div>
-      <div class="test-output" id="output-f4a" style="display: none;"></div>
+      <div class="test-output" id="output-f5a" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
         <pre><code class="language-r">calc_smd &lt;- function(x_t, x_c) {
@@ -364,10 +521,13 @@ smd_pre_score_pre &lt;- calc_smd(tutoring_obs$pre_score[tutoring_obs$program == 
 smd_work_pre      &lt;- calc_smd(tutoring_obs$work_hours[tutoring_obs$program == 1],
                               tutoring_obs$work_hours[tutoring_obs$program == 0])
 
-treated_df &lt;- tutoring_obs |&gt; filter(program == 1)
-control_df &lt;- tutoring_obs |&gt; filter(program == 0)
-sd_pre  &lt;- sd(tutoring_obs$pre_score)
-sd_work &lt;- sd(tutoring_obs$work_hours)
+t_range &lt;- range(tutoring_obs$pre_score[tutoring_obs$program == 1])
+tut_cs  &lt;- tutoring_obs |&gt; filter(pre_score &gt;= t_range[1], pre_score &lt;= t_range[2])
+
+treated_df &lt;- tut_cs |&gt; filter(program == 1)
+control_df &lt;- tut_cs |&gt; filter(program == 0)
+sd_pre  &lt;- sd(tut_cs$pre_score)
+sd_work &lt;- sd(tut_cs$work_hours)
 used_ids &lt;- character(0)
 matched_c_ids &lt;- character(nrow(treated_df))
 for (i in seq_len(nrow(treated_df))) {
@@ -382,38 +542,42 @@ matched_c &lt;- control_df[match(matched_c_ids, control_df$student_id), ]
 smd_pre_score_post &lt;- calc_smd(treated_df$pre_score, matched_c$pre_score)
 smd_work_post      &lt;- calc_smd(treated_df$work_hours, matched_c$work_hours)
 matched_att        &lt;- mean(treated_df$post_score - matched_c$post_score)
-c(naive = tut_naive, smd_pre_post = smd_pre_score_post,
+c(naive = tut_naive, cs_rows = nrow(tut_cs), smd_pre_post = smd_pre_score_post,
   smd_work_post = smd_work_post, matched_att = matched_att)</code></pre>
       </details>
     </div>
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>4b. Independent transfer: common-support estimation and mediator bias</h3>
-      <p>Restrict <code>tutoring_obs</code> to the treated <code>pre_score</code> range, estimate the causal effect using pre-treatment covariates only (<code>tut_cs_est</code>), and contrast with <code>tut_med_trap</code> when post-treatment <code>post_study_hours</code> is wrongly added.</p>
-      <textarea class="code-editor" id="code-f4b" rows="8" spellcheck="false"></textarea>
+      <h3>5b. Independent transfer: mediator bias and omitted-confounder sensitivity</h3>
+      <p><em>Prerequisite: run task 5a first.</em> Independently estimate the causal effect on <code>tut_cs</code> using pre-treatment covariates only (<code>tut_cs_est</code>) versus wrongly adding post-treatment <code>post_study_hours</code> (<code>tut_med_trap</code>). Then evaluate omitted-confounder sensitivity across <code>gammas = c(0, 2, 4, 6, 8)</code> with imbalance <code>delta_p = 0.30</code>: compute <code>att_sens = matched_att - gammas * delta_p</code> and tipping point <code>gamma_star = matched_att / delta_p</code>.</p>
+      <textarea class="code-editor" id="code-f5b" rows="13" spellcheck="false"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="f4b" disabled>Run &amp; Check</button>
-        <button class="btn-reset" data-target="f4b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="f4b">Load solution</button>
-        <span class="exercise-status" id="status-f4b"></span>
+        <button class="btn-run" data-target="f5b" disabled>Run &amp; Check</button>
+        <button class="btn-reset" data-target="f5b">Reset</button>
+        <button class="btn-secondary btn-copy-sol" data-target="f5b">Load solution</button>
+        <span class="exercise-status" id="status-f5b"></span>
       </div>
-      <div class="test-output" id="output-f4b" style="display: none;"></div>
+      <div class="test-output" id="output-f5b" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">t_range &lt;- range(tutoring_obs$pre_score[tutoring_obs$program == 1])
-tut_cs &lt;- tutoring_obs |&gt; filter(pre_score &gt;= t_range[1], pre_score &lt;= t_range[2])
-m_tut_pre &lt;- lm(post_score ~ program + pre_score + work_hours, data = tut_cs)
+        <pre><code class="language-r">m_tut_pre &lt;- lm(post_score ~ program + pre_score + work_hours, data = tut_cs)
 m_tut_med &lt;- lm(post_score ~ program + pre_score + work_hours + post_study_hours, data = tut_cs)
 tut_cs_est   &lt;- unname(coef(m_tut_pre)[&quot;program&quot;])
 tut_med_trap &lt;- unname(coef(m_tut_med)[&quot;program&quot;])
-c(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap)</code></pre>
+
+delta_p    &lt;- 0.30
+gammas     &lt;- c(0, 2, 4, 6, 8)
+att_sens   &lt;- matched_att - gammas * delta_p
+gamma_star &lt;- matched_att / delta_p
+list(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap,
+     att_sens = att_sens, gamma_star = gamma_star)</code></pre>
       </details>
     </div>
     <div class="q-block" style="margin-top: 10px;">
-      <div class="q-label">Self-Review Interpretation (4b)</div>
-      <p>Explain in one short paragraph why <code>tut_cs_est</code> ($\approx +4.29$) disagrees with both the naive $-2.45$ and the mediator-adjusted $+0.51$, and name one unmeasured confounder that could still bias <code>tut_cs_est</code>.</p>
+      <div class="q-label">Self-Review Interpretation (5b)</div>
+      <p>Explain in one short paragraph why <code>tut_cs_est</code> ($\approx +4.29$) disagrees with both the naive $-2.45$ and the mediator-adjusted $+0.51$, and interpret the sensitivity tipping point <code>gamma_star</code> ($\approx 14.15$) for an omitted confounder with prevalence gap $\Delta p = 0.30$.</p>
       <details>
         <summary>Show self-review criteria</summary>
-        <div class="ans-box"><strong>Self-review criteria:</strong> (1) <em>Naive $-2.45$ fails</em> because lower-scoring, busier students self-select into tutoring while $12$ high-scoring controls ($86$&ndash;$97$) never attend (Simpson's reversal + positivity gap). (2) <em>Common-support adjustment ($+4.29$)</em> matches the $1$-to-$1$ ATT ($+4.55$) by holding pre-treatment confounders fixed inside overlap. (3) <em>Mediator trap ($+0.51$)</em> occurs because <code>post_study_hours</code> lies on the causal path $	ext{program} 	o 	ext{post\_study\_hours} 	o 	ext{post\_score}$; conditioning on it blocks the program's mechanism. (4) <em>Remaining threat:</em> unmeasured academic motivation could still differ between treated and control students.</div>
+        <div class="ans-box"><strong>Self-review criteria:</strong> (1) <em>Naive $-2.45$ fails</em> because struggling, busier students entered tutoring while $13$ top controls never joined (Simpson's reversal + positivity failure). (2) <em>Common-support adjustment ($+4.29$)</em> aligns with the $1$-to-$1$ ATT ($+4.245$) by comparing peers on pre-treatment covariates inside overlap. (3) <em>Mediator trap ($+0.51$)</em> arises because <code>post_study_hours</code> sits on the causal pathway $\text{program} \to \text{post\_study\_hours} \to \text{post\_score}$; controlling for it blocks the mechanism. (4) <em>Sensitivity check:</em> with $\Delta p = 0.30$, an unmeasured confounder (such as intrinsic motivation) would have to raise <code>post_score</code> by more than $\gamma^* \approx 14.15$ points to drive the $+4.245$ matched ATT down to zero.</div>
       </details>
     </div>
   </div>
@@ -424,51 +588,71 @@ import { WebR, ChannelType } from 'https://webr.r-wasm.org/latest/webr.mjs';
 
 const EDITORS = {
   "f1a": {
-    "starter": "# Filter course_surveys to study_hours >= 6, group by major, and summarize n and mean_final.\n# Also compute section_oh: group by section and summarize n and oh_rate = mean(attended_oh).\nmajor_summary <- course_surveys |>\n  filter(___) |>\n  group_by(___) |>\n  summarize(n = n(), mean_final = ___)\nmajor_summary\n\nsection_oh <- course_surveys |>\n  group_by(___) |>\n  summarize(n = n(), oh_rate = ___)\nsection_oh\n",
-    "solution": "major_summary <- course_surveys |>\n  filter(study_hours >= 6) |>\n  group_by(major) |>\n  summarize(n = n(), mean_final = mean(final_score))\nmajor_summary\n\nsection_oh <- course_surveys |>\n  group_by(section) |>\n  summarize(n = n(), oh_rate = mean(attended_oh))\nsection_oh"
+    "starter": "# Filter course_surveys to study_hours >= 6, group by major, summarize n and mean_final,\n# and sort descending by mean_final into major_summary.\n# Also compute section_oh grouped by section with n and oh_rate = mean(attended_oh), sorted descending.\nmajor_summary <- course_surveys |>\n  filter(___) |>\n  group_by(___) |>\n  summarize(n = n(), mean_final = ___) |>\n  arrange(___)\nmajor_summary\n\nsection_oh <- course_surveys |>\n  group_by(___) |>\n  summarize(n = n(), oh_rate = ___) |>\n  arrange(desc(___))\nsection_oh\n",
+    "solution": "major_summary <- course_surveys |>\n  filter(study_hours >= 6) |>\n  group_by(major) |>\n  summarize(n = n(), mean_final = mean(final_score)) |>\n  arrange(desc(mean_final))\nmajor_summary\n\nsection_oh <- course_surveys |>\n  group_by(section) |>\n  summarize(n = n(), oh_rate = mean(attended_oh)) |>\n  arrange(desc(oh_rate))\nsection_oh"
   },
   "f1b": {
-    "starter": "# Compute joint, conditional, and marginal proportions from course_surveys:\n# p_joint_morn_oh = P(Morning and OH), p_oh_given_morn = P(OH | Morning),\n# p_morn_given_oh = P(Morning | OH), p_marg_oh = P(OH), plus mean_final.\nn_tot <- nrow(course_surveys)\nn_morn_oh <- sum(course_surveys$section == \"Morning\" & course_surveys$attended_oh == 1)\nn_morn <- sum(course_surveys$section == \"Morning\")\nn_oh <- sum(course_surveys$attended_oh == 1)\n\np_joint_morn_oh <- ___\np_oh_given_morn <- ___\np_morn_given_oh <- ___\np_marg_oh       <- ___\nmean_final      <- mean(course_surveys$final_score)\nc(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,\n  morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh, mean_final = mean_final)\n",
-    "solution": "n_tot <- nrow(course_surveys)\nn_morn_oh <- sum(course_surveys$section == \"Morning\" & course_surveys$attended_oh == 1)\nn_morn <- sum(course_surveys$section == \"Morning\")\nn_oh <- sum(course_surveys$attended_oh == 1)\n\np_joint_morn_oh <- n_morn_oh / n_tot\np_oh_given_morn <- n_morn_oh / n_morn\np_morn_given_oh <- n_morn_oh / n_oh\np_marg_oh       <- n_oh / n_tot\nmean_final      <- mean(course_surveys$final_score)\nc(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,\n  morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh, mean_final = mean_final)"
+    "starter": "# Compute joint, conditional, and marginal proportions from course_surveys:\n# p_joint_morn_oh = P(Morning and OH), p_oh_given_morn = P(OH | Morning),\n# p_morn_given_oh = P(Morning | OH), p_marg_oh = P(OH).\n# Also compute major_oh_rates across major strata sorted descending by oh_rate.\nn_tot     <- nrow(course_surveys)\nn_morn_oh <- sum(course_surveys$section == \"Morning\" & course_surveys$attended_oh == 1)\nn_morn    <- sum(course_surveys$section == \"Morning\")\nn_oh      <- sum(course_surveys$attended_oh == 1)\n\np_joint_morn_oh <- ___\np_oh_given_morn <- ___\np_morn_given_oh <- ___\np_marg_oh       <- ___\n\nmajor_oh_rates <- course_surveys |>\n  group_by(___) |>\n  summarize(n = n(), oh_rate = ___) |>\n  arrange(desc(oh_rate))\n\nlist(\n  props = c(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,\n            morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh),\n  major_oh_rates = major_oh_rates\n)\n",
+    "solution": "n_tot     <- nrow(course_surveys)\nn_morn_oh <- sum(course_surveys$section == \"Morning\" & course_surveys$attended_oh == 1)\nn_morn    <- sum(course_surveys$section == \"Morning\")\nn_oh      <- sum(course_surveys$attended_oh == 1)\n\np_joint_morn_oh <- n_morn_oh / n_tot\np_oh_given_morn <- n_morn_oh / n_morn\np_morn_given_oh <- n_morn_oh / n_oh\np_marg_oh       <- n_oh / n_tot\n\nmajor_oh_rates <- course_surveys |>\n  group_by(major) |>\n  summarize(n = n(), oh_rate = mean(attended_oh)) |>\n  arrange(desc(oh_rate))\n\nlist(\n  props = c(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,\n            morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh),\n  major_oh_rates = major_oh_rates\n)"
+  },
+  "f1c": {
+    "starter": "# Fix the buggy unpiped snippet below so it filters study_hours >= 5, groups by major,\n# computes n = n() and avg_mid = mean(midterm_score), and arranges descending by avg_mid:\nfixed_mid_summary <- arrange(\n  summarize(\n    filter(course_surveys, study_hours >= 5),\n    n = n(),\n    avg_mid = mean(\"midterm_score\")\n  ),\n  avg_mid\n)\nfixed_mid_summary\n",
+    "solution": "fixed_mid_summary <- course_surveys |>\n  filter(study_hours >= 5) |>\n  group_by(major) |>\n  summarize(n = n(), avg_mid = mean(midterm_score)) |>\n  arrange(desc(avg_mid))\nfixed_mid_summary"
   },
   "f2a": {
-    "starter": "# Exact Binomial (with replacement) vs Hypergeometric (without replacement) for k = 6\n# passing batteries out of n = 10 drawn from N = 30 (18 passing, 12 failing).\n# Then simulate 3000 rolls of 3 fair 6-sided dice using sample(..., replace = TRUE).\np_binom_6 <- dbinom(___, size = 10, prob = 18 / 30)\np_hyper_6 <- dhyper(___, m = 18, n = 12, k = 10)\n\nset.seed(2026)\nsim_dice_3 <- replicate(3000, sum(sample(1:6, size = 3, replace = ___)))\nsim_mean_dice <- mean(sim_dice_3)\nc(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, sim_mean_dice = sim_mean_dice)\n",
-    "solution": "p_binom_6 <- dbinom(6, size = 10, prob = 18 / 30)\np_hyper_6 <- dhyper(6, m = 18, n = 12, k = 10)\n\nset.seed(2026)\nsim_dice_3 <- replicate(3000, sum(sample(1:6, size = 3, replace = TRUE)))\nsim_mean_dice <- mean(sim_dice_3)\nc(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, sim_mean_dice = sim_mean_dice)"
+    "starter": "# Exact Binomial (with replacement) vs Hypergeometric (without replacement) for k = 6\n# passing sensors out of n = 10 drawn from N = 30 (18 passing, 12 failing), plus P(X >= 8) under Binomial.\n# Then simulate 3000 rolls of 3 fair 6-sided dice using sample(..., replace = TRUE).\np_binom_6   <- dbinom(___, size = 10, prob = 18 / 30)\np_hyper_6   <- dhyper(___, m = 18, n = 12, k = 10)\np_binom_ge8 <- 1 - pbinom(___, size = 10, prob = 18 / 30)\n\nset.seed(2026)\nsim_dice_3    <- replicate(3000, sum(sample(1:6, size = 3, replace = ___)))\nsim_mean_dice <- mean(sim_dice_3)\nsim_var_dice  <- var(sim_dice_3)\nc(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, p_binom_ge8 = p_binom_ge8,\n  sim_mean = sim_mean_dice, sim_var = sim_var_dice)\n",
+    "solution": "p_binom_6   <- dbinom(6, size = 10, prob = 18 / 30)\np_hyper_6   <- dhyper(6, m = 18, n = 12, k = 10)\np_binom_ge8 <- 1 - pbinom(7, size = 10, prob = 18 / 30)\n\nset.seed(2026)\nsim_dice_3    <- replicate(3000, sum(sample(1:6, size = 3, replace = TRUE)))\nsim_mean_dice <- mean(sim_dice_3)\nsim_var_dice  <- var(sim_dice_3)\nc(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, p_binom_ge8 = p_binom_ge8,\n  sim_mean = sim_mean_dice, sim_var = sim_var_dice)"
   },
   "f2b": {
-    "starter": "# 1000-replicate 95% percentile bootstrap CI (2.5th and 97.5th percentiles) for mean(battery_lot$hours)\n# and 1000-replicate permutation test comparing type \"B\" minus type \"A\" (two-sided p-value).\nhrs <- battery_lot$hours\nset.seed(2026)\nboot_means <- replicate(1000, mean(sample(hrs, size = length(hrs), replace = ___)))\nboot_ci_95 <- quantile(boot_means, probs = ___)\nboot_ci_95\n\nobs_diff <- mean(battery_lot$hours[battery_lot$type == \"B\"]) -\n            mean(battery_lot$hours[battery_lot$type == \"A\"])\nset.seed(2026)\nperm_diffs <- replicate(1000, {\n  shuf <- sample(battery_lot$type, size = nrow(battery_lot), replace = FALSE)\n  mean(battery_lot$hours[shuf == \"B\"]) - mean(battery_lot$hours[shuf == \"A\"])\n})\nperm_p_val <- min(1, 2 * mean(perm_diffs >= ___))\nc(obs_diff = obs_diff, perm_p_val = perm_p_val)\n",
-    "solution": "hrs <- battery_lot$hours\nset.seed(2026)\nboot_means <- replicate(1000, mean(sample(hrs, size = length(hrs), replace = TRUE)))\nboot_ci_95 <- quantile(boot_means, probs = c(0.025, 0.975))\nboot_ci_95\n\nobs_diff <- mean(battery_lot$hours[battery_lot$type == \"B\"]) -\n            mean(battery_lot$hours[battery_lot$type == \"A\"])\nset.seed(2026)\nperm_diffs <- replicate(1000, {\n  shuf <- sample(battery_lot$type, size = nrow(battery_lot), replace = FALSE)\n  mean(battery_lot$hours[shuf == \"B\"]) - mean(battery_lot$hours[shuf == \"A\"])\n})\nperm_p_val <- min(1, 2 * mean(perm_diffs >= obs_diff))\nc(obs_diff = obs_diff, perm_p_val = perm_p_val)"
+    "starter": "# Use warranty_pmf (columns: payout, prob, cdf) to compute:\n# p_exact_10 = P(X = 10), cdf_at_15 = P(X <= 15), ev_x = E(X), var_x = Var(X), sd_x = SD(X),\n# and for Y = -3 * X + 25: ev_y = E(Y) and sd_y = SD(Y).\nx <- warranty_pmf$payout\np <- warranty_pmf$prob\n\np_exact_10 <- sum(p[x == 10])\ncdf_at_15  <- ___\nev_x       <- sum(___)\nvar_x      <- sum((x - ev_x)^2 * p)\nsd_x       <- sqrt(var_x)\n\nev_y <- ___\nsd_y <- ___\nc(p10 = p_exact_10, F15 = cdf_at_15, ev_x = ev_x, var_x = var_x, sd_x = sd_x,\n  ev_y = ev_y, sd_y = sd_y)\n",
+    "solution": "x <- warranty_pmf$payout\np <- warranty_pmf$prob\n\np_exact_10 <- sum(p[x == 10])\ncdf_at_15  <- sum(p[x <= 15])\nev_x       <- sum(x * p)\nvar_x      <- sum((x - ev_x)^2 * p)\nsd_x       <- sqrt(var_x)\n\nev_y <- -3 * ev_x + 25\nsd_y <- abs(-3) * sd_x\nc(p10 = p_exact_10, F15 = cdf_at_15, ev_x = ev_x, var_x = var_x, sd_x = sd_x,\n  ev_y = ev_y, sd_y = sd_y)"
   },
   "f3a": {
-    "starter": "# Split housing_predict 60% train (n = 48) / 40% test (n = 32) using slice_sample(replace = FALSE).\n# Fit linear m_lin and overfitted polynomial m_poly, compare MSEs, and compute obs - pred residual\n# on row 1 of test_df.\nset.seed(2026)\ntrain_df <- housing_predict |> slice_sample(n = ___, replace = ___)\ntest_df  <- housing_predict |> filter(!(house_id %in% train_df$house_id))\n\nm_lin  <- lm(price_k ~ sqft + bedrooms + transit_km, data = train_df)\nm_poly <- lm(price_k ~ poly(I(sqft / 1000), 14, raw = TRUE) +\n                       poly(transit_km, 5, raw = TRUE) + bedrooms, data = train_df)\n\nmse <- function(y, yhat) mean((y - yhat)^2)\ntrain_mse_lin  <- mse(train_df$price_k, predict(m_lin))\ntest_mse_lin   <- mse(test_df$price_k, predict(m_lin, newdata = ___))\ntrain_mse_poly <- mse(train_df$price_k, predict(m_poly))\ntest_mse_poly  <- mse(test_df$price_k, predict(m_poly, newdata = ___))\nfirst_test_resid <- ___\nc(train_lin = train_mse_lin, test_lin = test_mse_lin,\n  train_poly = train_mse_poly, test_poly = test_mse_poly, resid1 = first_test_resid)\n",
-    "solution": "set.seed(2026)\ntrain_df <- housing_predict |> slice_sample(n = 48, replace = FALSE)\ntest_df  <- housing_predict |> filter(!(house_id %in% train_df$house_id))\n\nm_lin  <- lm(price_k ~ sqft + bedrooms + transit_km, data = train_df)\nm_poly <- lm(price_k ~ poly(I(sqft / 1000), 14, raw = TRUE) +\n                       poly(transit_km, 5, raw = TRUE) + bedrooms, data = train_df)\n\nmse <- function(y, yhat) mean((y - yhat)^2)\ntrain_mse_lin  <- mse(train_df$price_k, predict(m_lin))\ntest_mse_lin   <- mse(test_df$price_k, predict(m_lin, newdata = test_df))\ntrain_mse_poly <- mse(train_df$price_k, predict(m_poly))\ntest_mse_poly  <- mse(test_df$price_k, predict(m_poly, newdata = test_df))\nfirst_test_resid <- test_df$price_k[1] - unname(predict(m_lin, newdata = test_df)[1])\nc(train_lin = train_mse_lin, test_lin = test_mse_lin,\n  train_poly = train_mse_poly, test_poly = test_mse_poly, resid1 = first_test_resid)"
+    "starter": "# Paired 95% bootstrap percentile CI (0.025, 0.975) for mean(hrs_cool - hrs_warm)\n# in battery_pairs, keeping each cell's (hrs_cool, hrs_warm) pair intact.\nobs_paired_diff <- mean(battery_pairs$hrs_cool - battery_pairs$hrs_warm)\n\nset.seed(2026)\nn_cells <- nrow(battery_pairs)\nboot_paired_diffs <- replicate(1000, {\n  idx <- sample(seq_len(n_cells), size = ___, replace = ___)\n  mean(battery_pairs$hrs_cool[idx] - battery_pairs$hrs_warm[idx])\n})\nboot_ci_95 <- quantile(boot_paired_diffs, probs = ___)\nlist(obs_paired_diff = obs_paired_diff, boot_ci_95 = boot_ci_95)\n",
+    "solution": "obs_paired_diff <- mean(battery_pairs$hrs_cool - battery_pairs$hrs_warm)\n\nset.seed(2026)\nn_cells <- nrow(battery_pairs)\nboot_paired_diffs <- replicate(1000, {\n  idx <- sample(seq_len(n_cells), size = n_cells, replace = TRUE)\n  mean(battery_pairs$hrs_cool[idx] - battery_pairs$hrs_warm[idx])\n})\nboot_ci_95 <- quantile(boot_paired_diffs, probs = c(0.025, 0.975))\nlist(obs_paired_diff = obs_paired_diff, boot_ci_95 = boot_ci_95)"
   },
   "f3b": {
-    "starter": "# Fit logistic model m_hv on train_df, predict probabilities on test_df with type = \"response\",\n# classify at threshold 0.5, and compute misclass, precision, and recall.\nm_hv <- glm(high_value ~ sqft + transit_km, data = train_df, family = ___)\np_test <- predict(m_hv, newdata = test_df, type = ___)\ny_hat <- as.integer(p_test >= 0.5)\ny_true <- test_df$high_value\ntp <- sum(y_true == 1 & y_hat == 1)\nfp <- sum(y_true == 0 & y_hat == 1)\nfn <- sum(y_true == 1 & y_hat == 0)\ncls_metrics <- c(\n  misclass  = ___,\n  precision = ___,\n  recall    = ___\n)\ncls_metrics\n",
-    "solution": "m_hv <- glm(high_value ~ sqft + transit_km, data = train_df, family = \"binomial\")\np_test <- predict(m_hv, newdata = test_df, type = \"response\")\ny_hat <- as.integer(p_test >= 0.5)\ny_true <- test_df$high_value\ntp <- sum(y_true == 1 & y_hat == 1)\nfp <- sum(y_true == 0 & y_hat == 1)\nfn <- sum(y_true == 1 & y_hat == 0)\ncls_metrics <- c(\n  misclass  = mean(y_true != y_hat),\n  precision = tp / (tp + fp),\n  recall    = tp / (tp + fn)\n)\ncls_metrics"
+    "starter": "# 1000-replicate permutation test comparing type \"B\" minus type \"A\" in battery_lot:\n# compute one-sided (perm_p_one) and two-sided (perm_p_two) p-values.\nobs_diff <- mean(battery_lot$hours[battery_lot$type == \"B\"]) -\n            mean(battery_lot$hours[battery_lot$type == \"A\"])\n\nset.seed(2026)\nperm_diffs <- replicate(1000, {\n  shuf <- sample(battery_lot$type, size = nrow(battery_lot), replace = ___)\n  mean(battery_lot$hours[shuf == \"B\"]) - mean(battery_lot$hours[shuf == \"A\"])\n})\nperm_p_one <- mean(perm_diffs >= ___)\nperm_p_two <- min(1, 2 * ___)\nc(obs_diff = obs_diff, perm_p_one = perm_p_one, perm_p_two = perm_p_two)\n",
+    "solution": "obs_diff <- mean(battery_lot$hours[battery_lot$type == \"B\"]) -\n            mean(battery_lot$hours[battery_lot$type == \"A\"])\n\nset.seed(2026)\nperm_diffs <- replicate(1000, {\n  shuf <- sample(battery_lot$type, size = nrow(battery_lot), replace = FALSE)\n  mean(battery_lot$hours[shuf == \"B\"]) - mean(battery_lot$hours[shuf == \"A\"])\n})\nperm_p_one <- mean(perm_diffs >= obs_diff)\nperm_p_two <- min(1, 2 * perm_p_one)\nc(obs_diff = obs_diff, perm_p_one = perm_p_one, perm_p_two = perm_p_two)"
   },
   "f4a": {
-    "starter": "# Compute naive difference tut_naive, define calc_smd, compute pre-matching SMDs,\n# perform 1-to-1 nearest-neighbor matching without replacement on standardized (pre_score, work_hours),\n# check post-matching SMDs (< 0.1), and compute matched_att.\ncalc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\ntut_naive <- with(tutoring_obs,\n  mean(post_score[program == 1]) - mean(post_score[program == 0]))\nsmd_pre_score_pre <- calc_smd(tutoring_obs$pre_score[tutoring_obs$program == 1],\n                              tutoring_obs$pre_score[tutoring_obs$program == 0])\nsmd_work_pre      <- calc_smd(tutoring_obs$work_hours[tutoring_obs$program == 1],\n                              tutoring_obs$work_hours[tutoring_obs$program == 0])\n\ntreated_df <- tutoring_obs |> filter(program == 1)\ncontrol_df <- tutoring_obs |> filter(program == 0)\nsd_pre  <- sd(tutoring_obs$pre_score)\nsd_work <- sd(tutoring_obs$work_hours)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[!(control_df$student_id %in% used_ids), ]\n  dists <- ((cands$pre_score - treated_df$pre_score[i]) / sd_pre)^2 +\n           ((cands$work_hours - treated_df$work_hours[i]) / sd_work)^2\n  best_idx <- which.min(___)\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\nsmd_pre_score_post <- calc_smd(treated_df$pre_score, matched_c$pre_score)\nsmd_work_post      <- calc_smd(treated_df$work_hours, matched_c$work_hours)\nmatched_att        <- ___\nc(naive = tut_naive, smd_pre_post = smd_pre_score_post,\n  smd_work_post = smd_work_post, matched_att = matched_att)\n",
-    "solution": "calc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\ntut_naive <- with(tutoring_obs,\n  mean(post_score[program == 1]) - mean(post_score[program == 0]))\nsmd_pre_score_pre <- calc_smd(tutoring_obs$pre_score[tutoring_obs$program == 1],\n                              tutoring_obs$pre_score[tutoring_obs$program == 0])\nsmd_work_pre      <- calc_smd(tutoring_obs$work_hours[tutoring_obs$program == 1],\n                              tutoring_obs$work_hours[tutoring_obs$program == 0])\n\ntreated_df <- tutoring_obs |> filter(program == 1)\ncontrol_df <- tutoring_obs |> filter(program == 0)\nsd_pre  <- sd(tutoring_obs$pre_score)\nsd_work <- sd(tutoring_obs$work_hours)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[!(control_df$student_id %in% used_ids), ]\n  dists <- ((cands$pre_score - treated_df$pre_score[i]) / sd_pre)^2 +\n           ((cands$work_hours - treated_df$work_hours[i]) / sd_work)^2\n  best_idx <- which.min(dists)\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\nsmd_pre_score_post <- calc_smd(treated_df$pre_score, matched_c$pre_score)\nsmd_work_post      <- calc_smd(treated_df$work_hours, matched_c$work_hours)\nmatched_att        <- mean(treated_df$post_score - matched_c$post_score)\nc(naive = tut_naive, smd_pre_post = smd_pre_score_post,\n  smd_work_post = smd_work_post, matched_att = matched_att)"
+    "starter": "# Split housing_predict 70% train (n = 56) / 30% test (n = 24) using slice_sample(replace = FALSE).\n# Compare linear m_lin vs overfitted polynomial m_poly MSEs and compute obs - pred on row 1 of test_df.\nset.seed(2026)\ntrain_df <- housing_predict |> slice_sample(n = ___, replace = ___)\ntest_df  <- housing_predict |> filter(!(house_id %in% train_df$house_id))\n\nm_lin  <- lm(price_k ~ sqft + bedrooms + transit_km, data = train_df)\nm_poly <- lm(price_k ~ poly(I((sqft - 1600) / 500), 12, raw = TRUE) +\n                       poly(I(transit_km - 3), 8, raw = TRUE) + bedrooms, data = train_df)\n\nmse <- function(y, yhat) mean((y - yhat)^2)\ntrain_mse_lin  <- mse(train_df$price_k, predict(m_lin))\ntest_mse_lin   <- mse(test_df$price_k, predict(m_lin, newdata = ___))\ntrain_mse_poly <- mse(train_df$price_k, predict(m_poly))\ntest_mse_poly  <- mse(test_df$price_k, predict(m_poly, newdata = ___))\nfirst_test_resid <- ___\nc(train_lin = train_mse_lin, test_lin = test_mse_lin,\n  train_poly = train_mse_poly, test_poly = test_mse_poly, resid1 = first_test_resid)\n",
+    "solution": "set.seed(2026)\ntrain_df <- housing_predict |> slice_sample(n = 56, replace = FALSE)\ntest_df  <- housing_predict |> filter(!(house_id %in% train_df$house_id))\n\nm_lin  <- lm(price_k ~ sqft + bedrooms + transit_km, data = train_df)\nm_poly <- lm(price_k ~ poly(I((sqft - 1600) / 500), 12, raw = TRUE) +\n                       poly(I(transit_km - 3), 8, raw = TRUE) + bedrooms, data = train_df)\n\nmse <- function(y, yhat) mean((y - yhat)^2)\ntrain_mse_lin  <- mse(train_df$price_k, predict(m_lin))\ntest_mse_lin   <- mse(test_df$price_k, predict(m_lin, newdata = test_df))\ntrain_mse_poly <- mse(train_df$price_k, predict(m_poly))\ntest_mse_poly  <- mse(test_df$price_k, predict(m_poly, newdata = test_df))\nfirst_test_resid <- test_df$price_k[1] - unname(predict(m_lin, newdata = test_df)[1])\nc(train_lin = train_mse_lin, test_lin = test_mse_lin,\n  train_poly = train_mse_poly, test_poly = test_mse_poly, resid1 = first_test_resid)"
   },
   "f4b": {
-    "starter": "# Independent transfer: estimate the causal effect of program on post_score within common support\n# of pre_score using pre-treatment covariates only (assign to tut_cs_est), and also demonstrate\n# mediator bias when post_study_hours is wrongly included (assign to tut_med_trap).\ntut_cs_est   <- ___\ntut_med_trap <- ___\nc(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap)\n",
-    "solution": "t_range <- range(tutoring_obs$pre_score[tutoring_obs$program == 1])\ntut_cs <- tutoring_obs |> filter(pre_score >= t_range[1], pre_score <= t_range[2])\nm_tut_pre <- lm(post_score ~ program + pre_score + work_hours, data = tut_cs)\nm_tut_med <- lm(post_score ~ program + pre_score + work_hours + post_study_hours, data = tut_cs)\ntut_cs_est   <- unname(coef(m_tut_pre)[\"program\"])\ntut_med_trap <- unname(coef(m_tut_med)[\"program\"])\nc(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap)"
+    "starter": "# Prerequisite: run task 4a first to define train_df and test_df.\n# Fit logistic model m_hv, predict probabilities on test_df, classify at threshold 0.5,\n# and compute accuracy, misclass, precision, and recall.\nm_hv   <- glm(high_value ~ sqft + transit_km, data = train_df, family = ___)\np_test <- predict(m_hv, newdata = test_df, type = ___)\ny_hat  <- as.integer(p_test >= 0.5)\ny_true <- test_df$high_value\n\ntp <- sum(y_true == 1 & y_hat == 1)\nfp <- sum(y_true == 0 & y_hat == 1)\nfn <- sum(y_true == 1 & y_hat == 0)\ntn <- sum(y_true == 0 & y_hat == 0)\ncls_metrics <- c(\n  accuracy  = ___,\n  misclass  = ___,\n  precision = ___,\n  recall    = ___\n)\ncls_metrics\n",
+    "solution": "m_hv   <- glm(high_value ~ sqft + transit_km, data = train_df, family = \"binomial\")\np_test <- predict(m_hv, newdata = test_df, type = \"response\")\ny_hat  <- as.integer(p_test >= 0.5)\ny_true <- test_df$high_value\n\ntp <- sum(y_true == 1 & y_hat == 1)\nfp <- sum(y_true == 0 & y_hat == 1)\nfn <- sum(y_true == 1 & y_hat == 0)\ntn <- sum(y_true == 0 & y_hat == 0)\ncls_metrics <- c(\n  accuracy  = (tp + tn) / length(y_true),\n  misclass  = (fp + fn) / length(y_true),\n  precision = tp / (tp + fp),\n  recall    = tp / (tp + fn)\n)\ncls_metrics"
+  },
+  "f4c": {
+    "starter": "# Prerequisite: run tasks 4a and 4b first.\n# Compute test_mse_base, test_r2_lin, EUR-converted test_mse_eur and test_r2_eur (1 USD = 0.92 EUR),\n# and logistic precision_07 / recall_07 at threshold 0.7.\npred_lin      <- unname(predict(m_lin, newdata = test_df))\ntest_mse_base <- mean((test_df$price_k - mean(test_df$price_k))^2)\ntest_r2_lin   <- 1 - ___\n\neur_rate      <- 0.92\ntest_mse_eur  <- mean((eur_rate * test_df$price_k - eur_rate * pred_lin)^2)\ntest_base_eur <- mean((eur_rate * test_df$price_k - mean(eur_rate * test_df$price_k))^2)\ntest_r2_eur   <- 1 - ___\n\ny_hat_07 <- as.integer(p_test >= ___)\ntp07 <- sum(test_df$high_value == 1 & y_hat_07 == 1)\nfp07 <- sum(test_df$high_value == 0 & y_hat_07 == 1)\nfn07 <- sum(test_df$high_value == 1 & y_hat_07 == 0)\nprecision_07 <- ___\nrecall_07    <- ___\nc(r2_usd = test_r2_lin, r2_eur = test_r2_eur, mse_eur = test_mse_eur,\n  prec_07 = precision_07, rec_07 = recall_07)\n",
+    "solution": "pred_lin      <- unname(predict(m_lin, newdata = test_df))\ntest_mse_base <- mean((test_df$price_k - mean(test_df$price_k))^2)\ntest_r2_lin   <- 1 - test_mse_lin / test_mse_base\n\neur_rate      <- 0.92\ntest_mse_eur  <- mean((eur_rate * test_df$price_k - eur_rate * pred_lin)^2)\ntest_base_eur <- mean((eur_rate * test_df$price_k - mean(eur_rate * test_df$price_k))^2)\ntest_r2_eur   <- 1 - test_mse_eur / test_base_eur\n\ny_hat_07 <- as.integer(p_test >= 0.7)\ntp07 <- sum(test_df$high_value == 1 & y_hat_07 == 1)\nfp07 <- sum(test_df$high_value == 0 & y_hat_07 == 1)\nfn07 <- sum(test_df$high_value == 1 & y_hat_07 == 0)\nprecision_07 <- tp07 / (tp07 + fp07)\nrecall_07    <- tp07 / (tp07 + fn07)\nc(r2_usd = test_r2_lin, r2_eur = test_r2_eur, mse_eur = test_mse_eur,\n  prec_07 = precision_07, rec_07 = recall_07)"
+  },
+  "f5a": {
+    "starter": "# Compute naive difference tut_naive, pre-matching SMDs, filter to treated pre_score common support\n# (tut_cs), run 1-to-1 nearest-neighbor matching without replacement on standardized (pre_score, work_hours),\n# check post-matching SMDs (< 0.1), and compute matched_att.\ncalc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\ntut_naive <- with(tutoring_obs,\n  mean(post_score[program == 1]) - mean(post_score[program == 0]))\nsmd_pre_score_pre <- calc_smd(tutoring_obs$pre_score[tutoring_obs$program == 1],\n                              tutoring_obs$pre_score[tutoring_obs$program == 0])\nsmd_work_pre      <- calc_smd(tutoring_obs$work_hours[tutoring_obs$program == 1],\n                              tutoring_obs$work_hours[tutoring_obs$program == 0])\n\nt_range <- range(tutoring_obs$pre_score[tutoring_obs$program == 1])\ntut_cs  <- tutoring_obs |> filter(pre_score >= ___, pre_score <= ___)\n\ntreated_df <- tut_cs |> filter(program == 1)\ncontrol_df <- tut_cs |> filter(program == 0)\nsd_pre  <- sd(tut_cs$pre_score)\nsd_work <- sd(tut_cs$work_hours)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[!(control_df$student_id %in% used_ids), ]\n  dists <- ((cands$pre_score - treated_df$pre_score[i]) / sd_pre)^2 +\n           ((cands$work_hours - treated_df$work_hours[i]) / sd_work)^2\n  best_idx <- which.min(___)\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\nsmd_pre_score_post <- calc_smd(treated_df$pre_score, matched_c$pre_score)\nsmd_work_post      <- calc_smd(treated_df$work_hours, matched_c$work_hours)\nmatched_att        <- ___\nc(naive = tut_naive, cs_rows = nrow(tut_cs), smd_pre_post = smd_pre_score_post,\n  smd_work_post = smd_work_post, matched_att = matched_att)\n",
+    "solution": "calc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\ntut_naive <- with(tutoring_obs,\n  mean(post_score[program == 1]) - mean(post_score[program == 0]))\nsmd_pre_score_pre <- calc_smd(tutoring_obs$pre_score[tutoring_obs$program == 1],\n                              tutoring_obs$pre_score[tutoring_obs$program == 0])\nsmd_work_pre      <- calc_smd(tutoring_obs$work_hours[tutoring_obs$program == 1],\n                              tutoring_obs$work_hours[tutoring_obs$program == 0])\n\nt_range <- range(tutoring_obs$pre_score[tutoring_obs$program == 1])\ntut_cs  <- tutoring_obs |> filter(pre_score >= t_range[1], pre_score <= t_range[2])\n\ntreated_df <- tut_cs |> filter(program == 1)\ncontrol_df <- tut_cs |> filter(program == 0)\nsd_pre  <- sd(tut_cs$pre_score)\nsd_work <- sd(tut_cs$work_hours)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[!(control_df$student_id %in% used_ids), ]\n  dists <- ((cands$pre_score - treated_df$pre_score[i]) / sd_pre)^2 +\n           ((cands$work_hours - treated_df$work_hours[i]) / sd_work)^2\n  best_idx <- which.min(dists)\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\nsmd_pre_score_post <- calc_smd(treated_df$pre_score, matched_c$pre_score)\nsmd_work_post      <- calc_smd(treated_df$work_hours, matched_c$work_hours)\nmatched_att        <- mean(treated_df$post_score - matched_c$post_score)\nc(naive = tut_naive, cs_rows = nrow(tut_cs), smd_pre_post = smd_pre_score_post,\n  smd_work_post = smd_work_post, matched_att = matched_att)"
+  },
+  "f5b": {
+    "starter": "# Prerequisite: run task 5a first to define tut_cs and matched_att.\n# Independently estimate tut_cs_est (pre-treatment covariates only) vs tut_med_trap (with mediator).\n# Then run omitted-confounder sensitivity for delta_p = 0.30 and gammas = c(0, 2, 4, 6, 8).\ntut_cs_est   <- ___\ntut_med_trap <- ___\n\ndelta_p    <- 0.30\ngammas     <- c(0, 2, 4, 6, 8)\natt_sens   <- ___\ngamma_star <- ___\nlist(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap,\n     att_sens = att_sens, gamma_star = gamma_star)\n",
+    "solution": "m_tut_pre <- lm(post_score ~ program + pre_score + work_hours, data = tut_cs)\nm_tut_med <- lm(post_score ~ program + pre_score + work_hours + post_study_hours, data = tut_cs)\ntut_cs_est   <- unname(coef(m_tut_pre)[\"program\"])\ntut_med_trap <- unname(coef(m_tut_med)[\"program\"])\n\ndelta_p    <- 0.30\ngammas     <- c(0, 2, 4, 6, 8)\natt_sens   <- matched_att - gammas * delta_p\ngamma_star <- matched_att / delta_p\nlist(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap,\n     att_sens = att_sens, gamma_star = gamma_star)"
   }
 };
-const PRELUDE = "`%>%` <- function(lhs, rhs) {\n  call <- substitute(rhs)\n  if (is.name(call)) call <- as.call(list(call))\n  if (is.call(call)) {\n    call <- as.call(c(list(call[[1]], lhs), as.list(call[-1])))\n  }\n  eval(call, parent.frame())\n}\n\n.tidy_state <- new.env(parent = emptyenv())\n.tidy_state$n <- 0L\nn <- function() .tidy_state$n\n\nas_tibble <- function(x) {\n  df <- as.data.frame(x, stringsAsFactors = FALSE)\n  class(df) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  attr(df, \"row.names\") <- .set_row_names(nrow(df))\n  df\n}\n\ntibble <- function(...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  env <- new.env(parent = parent.frame())\n  cols <- list()\n  for (i in seq_along(dots)) {\n    nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n    val <- eval(dots[[i]], envir = env)\n    assign(nm, val, envir = env)\n    cols[[nm]] <- val\n  }\n  df <- as.data.frame(cols, stringsAsFactors = FALSE)\n  class(df) <- c(\"tbl_df\", \"tbl\", \"data.frame\")\n  df\n}\n\ngroup_by <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- vapply(dots, function(d) as.character(d)[1L], character(1))\n  attr(.data, \"groups\") <- gcols\n  .data\n}\n\nungroup <- function(.data) {\n  attr(.data, \"groups\") <- NULL\n  .data\n}\n\ndesc <- function(x) {\n  structure(-xtfrm(x), desc_order = TRUE)\n}\n\narrange <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) == 0) return(.data)\n  keys <- lapply(dots, function(expr) eval(expr, envir = .data, enclos = parent.frame()))\n  ord <- do.call(order, unname(keys))\n  out <- .data[ord, , drop = FALSE]\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- attr(.data, \"groups\")\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nselect <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  cols <- names(.data)\n  keep <- character(0)\n  drop <- character(0)\n  for (d in dots) {\n    if (is.call(d) && identical(d[[1L]], as.name(\"-\"))) {\n      drop <- c(drop, as.character(d[[2L]]))\n    } else if (is.call(d) && identical(d[[1L]], as.name(\":\"))) {\n      a <- match(as.character(d[[2L]]), cols)\n      b <- match(as.character(d[[3L]]), cols)\n      keep <- c(keep, cols[a:b])\n    } else {\n      keep <- c(keep, as.character(d))\n    }\n  }\n  if (length(keep) == 0 && length(drop) > 0) {\n    keep <- setdiff(cols, drop)\n  } else if (length(drop) > 0) {\n    keep <- setdiff(keep, drop)\n  }\n  out <- .data[, keep, drop = FALSE]\n  attr(out, \"groups\") <- intersect(attr(.data, \"groups\"), keep)\n  if (length(attr(out, \"groups\")) == 0) attr(out, \"groups\") <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\npull <- function(.data, var = -1) {\n  v <- substitute(var)\n  if (is.name(v)) {\n    .data[[as.character(v)]]\n  } else {\n    idx <- eval(v, parent.frame())\n    if (idx < 0) idx <- ncol(.data) + idx + 1L\n    .data[[idx]]\n  }\n}\n\nfilter <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- as.environment(as.list(sub_df))\n    parent.env(env) <- pf\n    mask <- rep(TRUE, nrow(sub_df))\n    for (expr in dots) {\n      res <- eval(expr, envir = env)\n      res[is.na(res)] <- FALSE\n      mask <- mask & res\n    }\n    sub_df[mask, , drop = FALSE]\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    sp <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    parts <- lapply(sp, function(idx) eval_sub(.data[idx, , drop = FALSE]))\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nmutate <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    for (i in seq_along(dots)) {\n      nm <- nms[i]\n      val <- eval(dots[[i]], envir = env)\n      if (is.null(val)) {\n        sub_df[[nm]] <- NULL\n        if (exists(nm, envir = env, inherits = FALSE)) rm(list = nm, envir = env)\n      } else {\n        if (length(val) == 1L && nrow(sub_df) > 1L) val <- rep(val, nrow(sub_df))\n        assign(nm, val, envir = env)\n        sub_df[[nm]] <- val\n      }\n    }\n    sub_df\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    idx_groups <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    out <- .data\n    for (idx in idx_groups) {\n      sub_out <- eval_sub(.data[idx, , drop = FALSE])\n      for (cn in names(sub_out)) out[[cn]][idx] <- sub_out[[cn]]\n    }\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nsummarize <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_grp <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    res <- list()\n    for (i in seq_along(dots)) {\n      nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n      val <- eval(dots[[i]], envir = env)\n      assign(nm, val, envir = env)\n      res[[nm]] <- val\n    }\n    as.data.frame(res, stringsAsFactors = FALSE)\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_grp(.data)\n  } else {\n    key_df <- unique(.data[, gcols, drop = FALSE])\n    ord <- do.call(order, unname(as.list(key_df)))\n    key_df <- key_df[ord, , drop = FALSE]\n    parts <- vector(\"list\", nrow(key_df))\n    for (r in seq_len(nrow(key_df))) {\n      mask <- rep(TRUE, nrow(.data))\n      for (gc in gcols) mask <- mask & (.data[[gc]] == key_df[[gc]][r])\n      sub_df <- .data[mask, , drop = FALSE]\n      s_df <- eval_grp(sub_df)\n      parts[[r]] <- cbind(key_df[rep(r, nrow(s_df)), , drop = FALSE], s_df)\n    }\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  if (!is.null(gcols) && length(gcols) > 1L) {\n    attr(out, \"groups\") <- gcols[-length(gcols)]\n  } else {\n    attr(out, \"groups\") <- NULL\n  }\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\nsummarise <- summarize\n\ncount <- function(.data, ..., sort = FALSE) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) > 0L) {\n    g <- do.call(group_by, c(list(.data), dots))\n  } else {\n    g <- .data\n  }\n  out <- summarize(g, n = n())\n  out <- ungroup(out)\n  if (sort) out <- arrange(out, desc(n))\n  out\n}\n\nslice_head <- function(.data, n = 6L) {\n  k <- min(n, nrow(.data))\n  out <- .data[seq_len(k), , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nslice_sample <- function(.data, n = 1L, replace = FALSE) {\n  idx <- sample.int(nrow(.data), size = n, replace = replace)\n  out <- .data[idx, , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nprint.tbl_df <- function(x, ...) {\n  print.data.frame(x, row.names = FALSE, ...)\n  invisible(x)\n}\n\ncourse_surveys <- tibble(\n  student_id = c(1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060),\n  section = c(\"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\"),\n  major = c(\"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\"),\n  study_hours = c(2.3, 5.9, 3.1, 2.5, 6.9, 7.7, 6.3, 8.4, 10.8, 8.5, 6.0, 7.2, 6.6, 2.3, 6.0, 4.9, 2.8, 4.4, 9.5, 4.9, 7.5, 7.2, 4.6, 5.7, 6.3, 5.7, 5.3, 7.4, 7.0, 9.9, 6.9, 5.1, 9.0, 3.9, 9.4, 4.4, 9.9, 6.5, 4.3, 7.1, 7.2, 8.1, 5.5, 5.5, 7.1, 7.9, 3.3, 6.7, 7.7, 7.6, 6.2, 6.3, 5.3, 6.3, 9.2, 4.6, 7.5, 6.1, 9.0, 9.1),\n  attended_oh = c(0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1),\n  midterm_score = c(60.7, 71.2, 63.7, 63.8, 70.1, 72.3, 80.8, 74.1, 81.0, 88.3, 72.7, 74.8, 86.1, 59.2, 77.3, 74.6, 76.9, 66.9, 85.8, 81.6, 73.0, 71.3, 77.8, 62.6, 78.7, 66.5, 71.1, 66.2, 75.1, 82.9, 78.6, 67.4, 89.6, 65.2, 89.5, 69.2, 72.1, 71.0, 75.4, 79.6, 70.0, 78.7, 72.3, 69.5, 79.6, 80.2, 67.6, 83.7, 79.3, 76.3, 65.9, 64.4, 67.5, 73.3, 79.6, 74.4, 80.6, 80.1, 73.5, 82.5),\n  final_score = c(65.8, 83.5, 65.1, 69.9, 78.2, 74.9, 83.4, 85.6, 89.5, 93.1, 81.8, 79.0, 90.5, 62.8, 85.0, 75.0, 85.8, 72.3, 86.4, 80.4, 80.6, 70.3, 80.9, 66.0, 89.3, 68.4, 71.1, 68.7, 78.6, 83.1, 82.0, 79.9, 92.2, 72.2, 98.3, 69.3, 85.3, 74.3, 76.8, 85.9, 78.2, 85.8, 80.4, 74.8, 85.0, 86.2, 72.3, 86.7, 91.4, 90.2, 74.8, 74.9, 82.3, 78.4, 92.0, 74.6, 81.5, 87.7, 83.3, 90.6)\n)\n\nbattery_lot <- tibble(\n  battery_id = c(\"B01\", \"B02\", \"B03\", \"B04\", \"B05\", \"B06\", \"B07\", \"B08\", \"B09\", \"B10\", \"B11\", \"B12\", \"B13\", \"B14\", \"B15\", \"B16\", \"B17\", \"B18\", \"B19\", \"B20\", \"B21\", \"B22\", \"B23\", \"B24\", \"B25\", \"B26\", \"B27\", \"B28\", \"B29\", \"B30\", \"B31\", \"B32\", \"B33\", \"B34\", \"B35\", \"B36\", \"B37\", \"B38\", \"B39\", \"B40\"),\n  type = c(\"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\"),\n  hours = c(12.29, 12.03, 17.63, 22.01, 32.5, 27.89, 13.77, 12.12, 16.58, 14.82, 13.9, 20.88, 16.52, 15.24, 14.04, 12.55, 15.78, 14.91, 13.27, 12.12, 20.6, 17.37, 16.68, 28.67, 21.81, 22.34, 16.85, 26.94, 16.38, 24.33, 23.71, 22.44, 23.86, 17.27, 18.38, 16.6, 25.04, 18.76, 16.1, 15.57)\n)\n\nhousing_predict <- tibble(\n  house_id = c(\"H01\", \"H02\", \"H03\", \"H04\", \"H05\", \"H06\", \"H07\", \"H08\", \"H09\", \"H10\", \"H11\", \"H12\", \"H13\", \"H14\", \"H15\", \"H16\", \"H17\", \"H18\", \"H19\", \"H20\", \"H21\", \"H22\", \"H23\", \"H24\", \"H25\", \"H26\", \"H27\", \"H28\", \"H29\", \"H30\", \"H31\", \"H32\", \"H33\", \"H34\", \"H35\", \"H36\", \"H37\", \"H38\", \"H39\", \"H40\", \"H41\", \"H42\", \"H43\", \"H44\", \"H45\", \"H46\", \"H47\", \"H48\", \"H49\", \"H50\", \"H51\", \"H52\", \"H53\", \"H54\", \"H55\", \"H56\", \"H57\", \"H58\", \"H59\", \"H60\", \"H61\", \"H62\", \"H63\", \"H64\", \"H65\", \"H66\", \"H67\", \"H68\", \"H69\", \"H70\", \"H71\", \"H72\", \"H73\", \"H74\", \"H75\", \"H76\", \"H77\", \"H78\", \"H79\", \"H80\"),\n  sqft = c(1458, 1830, 1889, 2338, 1691, 1606, 1742, 956, 1130, 1324, 1987, 1803, 1031, 987, 2543, 1254, 958, 1589, 2292, 941, 1998, 1608, 1957, 1493, 2074, 1889, 2027, 1884, 2027, 1125, 2161, 2375, 2334, 2043, 1441, 2109, 1092, 2319, 2431, 2517, 943, 2527, 936, 1213, 2154, 1955, 1144, 1874, 2430, 990, 965, 1249, 1562, 1914, 1187, 1830, 1379, 2363, 1274, 1808, 1458, 931, 2065, 1624, 890, 2148, 2348, 1387, 1558, 2488, 1643, 1073, 2256, 2270, 1449, 1510, 1181, 856, 1148, 2424),\n  bedrooms = c(2, 3, 3, 3, 3, 2, 3, 1, 2, 2, 4, 2, 2, 2, 5, 2, 1, 2, 4, 1, 2, 2, 3, 2, 3, 4, 3, 3, 3, 1, 4, 4, 3, 4, 2, 5, 1, 4, 4, 5, 1, 4, 1, 1, 3, 3, 1, 4, 5, 1, 1, 2, 2, 3, 2, 3, 2, 4, 2, 3, 2, 2, 4, 2, 1, 3, 3, 2, 2, 4, 3, 1, 3, 4, 1, 2, 2, 1, 1, 4),\n  transit_km = c(3.3, 1.11, 1.17, 1.61, 2.79, 1.35, 2.07, 1.09, 1.34, 4.49, 4.75, 0.71, 1.56, 4.24, 4.36, 3.44, 1.76, 0.87, 1.23, 1.12, 0.73, 2.4, 1.44, 3.14, 3.45, 1.36, 1.71, 3.08, 3.81, 3.66, 5.46, 1.78, 1.75, 3.3, 4.64, 5.1, 2.72, 3.88, 5.32, 0.42, 2.97, 4.68, 5.44, 2.03, 3.37, 3.02, 3.14, 1.13, 4.79, 4.95, 4.29, 0.81, 5.22, 0.83, 3.62, 3.57, 0.56, 1.96, 5.49, 3.84, 2.78, 2.26, 2.92, 4.42, 5.41, 2.36, 1.38, 3.89, 2.33, 1.78, 4.29, 0.81, 3.11, 3.27, 1.44, 3.34, 3.35, 4.57, 2.79, 0.75),\n  price_k = c(678.5, 815.7, 826.9, 917.5, 749.7, 723.8, 794.1, 552.1, 600.9, 584.9, 786.3, 748.0, 599.1, 585.5, 977.8, 552.8, 535.8, 734.8, 938.4, 534.4, 760.7, 671.6, 795.9, 690.5, 812.2, 818.7, 838.5, 804.1, 802.7, 536.6, 838.5, 946.5, 892.6, 848.7, 598.9, 840.0, 550.7, 883.4, 837.2, 1043.8, 498.5, 921.1, 435.8, 563.9, 858.2, 747.8, 578.8, 765.9, 995.9, 449.9, 475.6, 677.9, 631.9, 786.5, 584.8, 743.8, 659.1, 828.1, 532.1, 764.8, 656.6, 571.4, 912.6, 674.8, 449.8, 865.7, 871.7, 626.5, 733.2, 997.7, 699.7, 515.1, 875.3, 874.8, 650.9, 603.6, 574.8, 443.7, 538.0, 942.9),\n  high_value = c(0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1)\n)\n\ntutoring_obs <- tibble(\n  student_id = c(\"T01\", \"T02\", \"T03\", \"T04\", \"T05\", \"T06\", \"T07\", \"T08\", \"T09\", \"T10\", \"T11\", \"T12\", \"T13\", \"T14\", \"T15\", \"T16\", \"T17\", \"T18\", \"T19\", \"T20\", \"T21\", \"T22\", \"T23\", \"T24\", \"T25\", \"T26\", \"T27\", \"T28\", \"T29\", \"T30\", \"T31\", \"T32\", \"T33\", \"T34\", \"T35\", \"T36\", \"T37\", \"T38\", \"T39\", \"T40\", \"T41\", \"T42\", \"T43\", \"T44\", \"T45\", \"T46\", \"T47\", \"T48\", \"T49\", \"T50\", \"T51\", \"T52\", \"T53\", \"T54\", \"T55\", \"T56\", \"T57\", \"T58\", \"T59\", \"T60\", \"T61\", \"T62\", \"T63\", \"T64\"),\n  pre_score = c(57.9, 51.6, 52.8, 75.8, 64.3, 66.2, 58.5, 50.7, 57.1, 73.6, 62.2, 65.3, 74.6, 73.3, 60.7, 60.4, 69.6, 57.5, 75.7, 69.2, 74.7, 65.3, 74.8, 54.9, 56.3, 64.1, 55.3, 64.2, 54.2, 51.4, 57.7, 74.3, 57.6, 52.5, 59.1, 51.9, 63.6, 72.4, 65.9, 50.1, 56.2, 70.7, 74.3, 75.7, 69.3, 73.8, 59.2, 53.4, 66.4, 64.8, 54.8, 66.5, 88.4, 88.2, 95.9, 92.7, 94.5, 91.5, 88.6, 96.6, 89.0, 91.3, 91.9, 88.4),\n  work_hours = c(15.1, 16.7, 17.1, 14.1, 13.7, 15.5, 16.0, 16.0, 16.1, 13.3, 14.5, 17.8, 13.6, 16.5, 14.8, 15.5, 15.8, 16.8, 13.2, 14.7, 14.7, 14.4, 12.9, 15.7, 16.3, 14.5, 17.1, 15.5, 17.0, 16.6, 16.3, 13.1, 18.0, 17.4, 17.1, 17.3, 15.9, 13.7, 15.0, 15.8, 16.1, 14.4, 14.4, 13.5, 15.5, 13.3, 16.7, 17.0, 14.3, 15.5, 15.6, 15.5, 0.8, 4.3, 3.6, 4.5, 1.7, 2.1, 4.5, 2.9, 2.1, 2.7, 1.1, 2.2),\n  program = c(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),\n  post_study_hours = c(7.4, 7.6, 8.5, 7.9, 7.5, 7.8, 7.8, 7.3, 7.2, 8.3, 7.3, 7.2, 8.2, 8.6, 7.6, 8.3, 7.1, 7.3, 7.6, 6.9, 6.0, 4.4, 6.1, 5.0, 5.3, 4.0, 4.5, 5.2, 3.6, 4.9, 5.0, 4.7, 4.0, 4.6, 5.1, 4.6, 5.9, 4.8, 5.8, 4.2, 4.5, 5.7, 5.4, 5.3, 4.7, 4.5, 4.9, 5.5, 5.2, 5.0, 5.2, 4.7, 5.6, 5.1, 6.1, 5.4, 5.2, 5.1, 5.8, 6.6, 5.8, 6.4, 5.8, 5.2),\n  post_score = c(68.7, 63.6, 65.4, 85.6, 76.7, 77.1, 68.6, 63.1, 68.9, 84.6, 73.0, 74.8, 85.3, 83.0, 72.1, 72.3, 78.3, 68.1, 84.4, 76.7, 82.3, 71.1, 81.5, 63.4, 62.7, 69.0, 62.6, 71.1, 59.3, 59.2, 64.2, 79.0, 60.9, 57.7, 66.3, 58.0, 71.1, 80.2, 71.8, 57.0, 63.6, 78.0, 79.3, 82.7, 72.5, 79.1, 67.4, 59.9, 72.4, 72.6, 63.1, 71.5, 98.0, 93.8, 100.0, 100.0, 98.6, 96.5, 95.7, 100.0, 98.3, 100.0, 100.0, 95.2)\n)";
+const PRELUDE = "`%>%` <- function(lhs, rhs) {\n  call <- substitute(rhs)\n  if (is.name(call)) call <- as.call(list(call))\n  if (is.call(call)) {\n    call <- as.call(c(list(call[[1]], lhs), as.list(call[-1])))\n  }\n  eval(call, parent.frame())\n}\n\n.tidy_state <- new.env(parent = emptyenv())\n.tidy_state$n <- 0L\nn <- function() .tidy_state$n\n\nas_tibble <- function(x) {\n  df <- as.data.frame(x, stringsAsFactors = FALSE)\n  class(df) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  attr(df, \"row.names\") <- .set_row_names(nrow(df))\n  df\n}\n\ntibble <- function(...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  env <- new.env(parent = parent.frame())\n  cols <- list()\n  for (i in seq_along(dots)) {\n    nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n    val <- eval(dots[[i]], envir = env)\n    assign(nm, val, envir = env)\n    cols[[nm]] <- val\n  }\n  df <- as.data.frame(cols, stringsAsFactors = FALSE)\n  class(df) <- c(\"tbl_df\", \"tbl\", \"data.frame\")\n  df\n}\n\ngroup_by <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- vapply(dots, function(d) as.character(d)[1L], character(1))\n  attr(.data, \"groups\") <- gcols\n  .data\n}\n\nungroup <- function(.data) {\n  attr(.data, \"groups\") <- NULL\n  .data\n}\n\ndesc <- function(x) {\n  structure(-xtfrm(x), desc_order = TRUE)\n}\n\narrange <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) == 0) return(.data)\n  keys <- lapply(dots, function(expr) eval(expr, envir = .data, enclos = parent.frame()))\n  ord <- do.call(order, unname(keys))\n  out <- .data[ord, , drop = FALSE]\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- attr(.data, \"groups\")\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nselect <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  cols <- names(.data)\n  keep <- character(0)\n  drop <- character(0)\n  for (d in dots) {\n    if (is.call(d) && identical(d[[1L]], as.name(\"-\"))) {\n      drop <- c(drop, as.character(d[[2L]]))\n    } else if (is.call(d) && identical(d[[1L]], as.name(\":\"))) {\n      a <- match(as.character(d[[2L]]), cols)\n      b <- match(as.character(d[[3L]]), cols)\n      keep <- c(keep, cols[a:b])\n    } else {\n      keep <- c(keep, as.character(d))\n    }\n  }\n  if (length(keep) == 0 && length(drop) > 0) {\n    keep <- setdiff(cols, drop)\n  } else if (length(drop) > 0) {\n    keep <- setdiff(keep, drop)\n  }\n  out <- .data[, keep, drop = FALSE]\n  attr(out, \"groups\") <- intersect(attr(.data, \"groups\"), keep)\n  if (length(attr(out, \"groups\")) == 0) attr(out, \"groups\") <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\npull <- function(.data, var = -1) {\n  v <- substitute(var)\n  if (is.name(v)) {\n    .data[[as.character(v)]]\n  } else {\n    idx <- eval(v, parent.frame())\n    if (idx < 0) idx <- ncol(.data) + idx + 1L\n    .data[[idx]]\n  }\n}\n\nfilter <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- as.environment(as.list(sub_df))\n    parent.env(env) <- pf\n    mask <- rep(TRUE, nrow(sub_df))\n    for (expr in dots) {\n      res <- eval(expr, envir = env)\n      res[is.na(res)] <- FALSE\n      mask <- mask & res\n    }\n    sub_df[mask, , drop = FALSE]\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    sp <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    parts <- lapply(sp, function(idx) eval_sub(.data[idx, , drop = FALSE]))\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nmutate <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    for (i in seq_along(dots)) {\n      nm <- nms[i]\n      val <- eval(dots[[i]], envir = env)\n      if (is.null(val)) {\n        sub_df[[nm]] <- NULL\n        if (exists(nm, envir = env, inherits = FALSE)) rm(list = nm, envir = env)\n      } else {\n        if (length(val) == 1L && nrow(sub_df) > 1L) val <- rep(val, nrow(sub_df))\n        assign(nm, val, envir = env)\n        sub_df[[nm]] <- val\n      }\n    }\n    sub_df\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    idx_groups <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    out <- .data\n    for (idx in idx_groups) {\n      sub_out <- eval_sub(.data[idx, , drop = FALSE])\n      for (cn in names(sub_out)) out[[cn]][idx] <- sub_out[[cn]]\n    }\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nsummarize <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_grp <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    res <- list()\n    for (i in seq_along(dots)) {\n      nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n      val <- eval(dots[[i]], envir = env)\n      assign(nm, val, envir = env)\n      res[[nm]] <- val\n    }\n    as.data.frame(res, stringsAsFactors = FALSE)\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_grp(.data)\n  } else {\n    key_df <- unique(.data[, gcols, drop = FALSE])\n    ord <- do.call(order, unname(as.list(key_df)))\n    key_df <- key_df[ord, , drop = FALSE]\n    parts <- vector(\"list\", nrow(key_df))\n    for (r in seq_len(nrow(key_df))) {\n      mask <- rep(TRUE, nrow(.data))\n      for (gc in gcols) mask <- mask & (.data[[gc]] == key_df[[gc]][r])\n      sub_df <- .data[mask, , drop = FALSE]\n      s_df <- eval_grp(sub_df)\n      parts[[r]] <- cbind(key_df[rep(r, nrow(s_df)), , drop = FALSE], s_df)\n    }\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  if (!is.null(gcols) && length(gcols) > 1L) {\n    attr(out, \"groups\") <- gcols[-length(gcols)]\n  } else {\n    attr(out, \"groups\") <- NULL\n  }\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\nsummarise <- summarize\n\ncount <- function(.data, ..., sort = FALSE) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) > 0L) {\n    g <- do.call(group_by, c(list(.data), dots))\n  } else {\n    g <- .data\n  }\n  out <- summarize(g, n = n())\n  out <- ungroup(out)\n  if (sort) out <- arrange(out, desc(n))\n  out\n}\n\nslice_head <- function(.data, n = 6L) {\n  k <- min(n, nrow(.data))\n  out <- .data[seq_len(k), , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nslice_sample <- function(.data, n = 1L, replace = FALSE) {\n  idx <- sample.int(nrow(.data), size = n, replace = replace)\n  out <- .data[idx, , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nprint.tbl_df <- function(x, ...) {\n  print.data.frame(x, row.names = FALSE, ...)\n  invisible(x)\n}\n\n\ncourse_surveys <- tibble(\n  student_id = c(1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060),\n  section = c(\"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Morning\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\", \"Afternoon\"),\n  major = c(\"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\", \"Data\", \"Econ\", \"Bio\"),\n  study_hours = c(2.3, 5.9, 3.1, 2.5, 6.9, 7.7, 6.3, 8.4, 10.8, 8.5, 6.0, 7.2, 6.6, 2.3, 6.0, 4.9, 2.8, 4.4, 9.5, 4.9, 7.5, 7.2, 4.6, 5.7, 6.3, 5.7, 5.3, 7.4, 7.0, 9.9, 6.9, 5.1, 9.0, 3.9, 9.4, 4.4, 9.9, 6.5, 4.3, 7.1, 7.2, 8.1, 5.5, 5.5, 7.1, 7.9, 3.3, 6.7, 7.7, 7.6, 6.2, 6.3, 5.3, 6.3, 9.2, 4.6, 7.5, 6.1, 9.0, 9.1),\n  attended_oh = c(0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1),\n  midterm_score = c(60.7, 71.2, 63.7, 63.8, 70.1, 72.3, 80.8, 74.1, 81.0, 88.3, 72.7, 74.8, 86.1, 59.2, 77.3, 74.6, 76.9, 66.9, 85.8, 81.6, 73.0, 71.3, 77.8, 62.6, 78.7, 66.5, 71.1, 66.2, 75.1, 82.9, 78.6, 67.4, 89.6, 65.2, 89.5, 69.2, 72.1, 71.0, 75.4, 79.6, 70.0, 78.7, 72.3, 69.5, 79.6, 80.2, 67.6, 83.7, 79.3, 76.3, 65.9, 64.4, 67.5, 73.3, 79.6, 74.4, 80.6, 80.1, 73.5, 82.5),\n  final_score = c(65.8, 83.5, 65.1, 69.9, 78.2, 74.9, 83.4, 85.6, 89.5, 93.1, 81.8, 79.0, 90.5, 62.8, 85.0, 75.0, 85.8, 72.3, 86.4, 80.4, 80.6, 70.3, 80.9, 66.0, 89.3, 68.4, 71.1, 68.7, 78.6, 83.1, 82.0, 79.9, 92.2, 72.2, 98.3, 69.3, 85.3, 74.3, 76.8, 85.9, 78.2, 85.8, 80.4, 74.8, 85.0, 86.2, 72.3, 86.7, 91.4, 90.2, 74.8, 74.9, 82.3, 78.4, 92.0, 74.6, 81.5, 87.7, 83.3, 90.6)\n)\n\nwarranty_pmf <- tibble(\n  payout = c(-20, 0, 15, 40, 100),\n  prob = c(0.35, 0.25, 0.2, 0.15, 0.05),\n  cdf = c(0.35, 0.6, 0.8, 0.95, 1.0)\n)\n\nbattery_pairs <- tibble(\n  cell_id = c(\"C01\", \"C02\", \"C03\", \"C04\", \"C05\", \"C06\", \"C07\", \"C08\", \"C09\", \"C10\", \"C11\", \"C12\", \"C13\", \"C14\", \"C15\", \"C16\", \"C17\", \"C18\", \"C19\", \"C20\", \"C21\", \"C22\", \"C23\", \"C24\", \"C25\", \"C26\", \"C27\", \"C28\", \"C29\", \"C30\"),\n  hrs_cool = c(13.42, 25.49, 19.45, 23.66, 22.37, 18.12, 18.01, 27.80, 16.90, 20.75, 20.45, 21.09, 13.81, 25.47, 21.86, 26.01, 24.59, 21.57, 17.99, 25.70, 26.62, 16.64, 15.06, 13.84, 22.09, 21.21, 28.95, 23.17, 27.69, 16.22),\n  hrs_warm = c(12.12, 21.47, 12.50, 19.30, 20.77, 15.48, 13.12, 23.79, 11.71, 17.82, 16.84, 17.87, 11.29, 21.30, 17.32, 21.69, 22.29, 19.53, 14.37, 21.75, 20.78, 13.17, 13.91, 11.53, 19.89, 17.48, 25.21, 17.06, 23.91, 11.90)\n)\n\nbattery_lot <- tibble(\n  battery_id = c(\"B01\", \"B02\", \"B03\", \"B04\", \"B05\", \"B06\", \"B07\", \"B08\", \"B09\", \"B10\", \"B11\", \"B12\", \"B13\", \"B14\", \"B15\", \"B16\", \"B17\", \"B18\", \"B19\", \"B20\", \"B21\", \"B22\", \"B23\", \"B24\", \"B25\", \"B26\", \"B27\", \"B28\", \"B29\", \"B30\", \"B31\", \"B32\", \"B33\", \"B34\", \"B35\", \"B36\", \"B37\", \"B38\", \"B39\", \"B40\"),\n  type = c(\"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"A\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\", \"B\"),\n  hours = c(12.29, 12.03, 17.63, 22.01, 32.5, 27.89, 13.77, 12.12, 16.58, 14.82, 13.9, 20.88, 16.52, 15.24, 14.04, 12.55, 15.78, 14.91, 13.27, 12.12, 20.6, 17.37, 16.68, 28.67, 21.81, 22.34, 16.85, 26.94, 16.38, 24.33, 23.71, 22.44, 23.86, 17.27, 18.38, 16.6, 25.04, 18.76, 16.1, 15.57)\n)\n\nhousing_predict <- tibble(\n  house_id = c(\"H01\", \"H02\", \"H03\", \"H04\", \"H05\", \"H06\", \"H07\", \"H08\", \"H09\", \"H10\", \"H11\", \"H12\", \"H13\", \"H14\", \"H15\", \"H16\", \"H17\", \"H18\", \"H19\", \"H20\", \"H21\", \"H22\", \"H23\", \"H24\", \"H25\", \"H26\", \"H27\", \"H28\", \"H29\", \"H30\", \"H31\", \"H32\", \"H33\", \"H34\", \"H35\", \"H36\", \"H37\", \"H38\", \"H39\", \"H40\", \"H41\", \"H42\", \"H43\", \"H44\", \"H45\", \"H46\", \"H47\", \"H48\", \"H49\", \"H50\", \"H51\", \"H52\", \"H53\", \"H54\", \"H55\", \"H56\", \"H57\", \"H58\", \"H59\", \"H60\", \"H61\", \"H62\", \"H63\", \"H64\", \"H65\", \"H66\", \"H67\", \"H68\", \"H69\", \"H70\", \"H71\", \"H72\", \"H73\", \"H74\", \"H75\", \"H76\", \"H77\", \"H78\", \"H79\", \"H80\"),\n  sqft = c(1458, 1830, 1889, 2338, 1691, 1606, 1742, 956, 1130, 1324, 1987, 1803, 1031, 987, 2543, 1254, 958, 1589, 2292, 941, 1998, 1608, 1957, 1493, 2074, 1889, 2027, 1884, 2027, 1125, 2161, 2375, 2334, 2043, 1441, 2109, 1092, 2319, 2431, 2517, 943, 2527, 936, 1213, 2154, 1955, 1144, 1874, 2430, 990, 965, 1249, 1562, 1914, 1187, 1830, 1379, 2363, 1274, 1808, 1458, 931, 2065, 1624, 890, 2148, 2348, 1387, 1558, 2488, 1643, 1073, 2256, 2270, 1449, 1510, 1181, 856, 1148, 2424),\n  bedrooms = c(2, 3, 3, 3, 3, 2, 3, 1, 2, 2, 4, 2, 2, 2, 5, 2, 1, 2, 4, 1, 2, 2, 3, 2, 3, 4, 3, 3, 3, 1, 4, 4, 3, 4, 2, 5, 1, 4, 4, 5, 1, 4, 1, 1, 3, 3, 1, 4, 5, 1, 1, 2, 2, 3, 2, 3, 2, 4, 2, 3, 2, 2, 4, 2, 1, 3, 3, 2, 2, 4, 3, 1, 3, 4, 1, 2, 2, 1, 1, 4),\n  transit_km = c(3.3, 1.11, 1.17, 1.61, 2.79, 1.35, 2.07, 1.09, 1.34, 4.49, 4.75, 0.71, 1.56, 4.24, 4.36, 3.44, 1.76, 0.87, 1.23, 1.12, 0.73, 2.4, 1.44, 3.14, 3.45, 1.36, 1.71, 3.08, 3.81, 3.66, 5.46, 1.78, 1.75, 3.3, 4.64, 5.1, 2.72, 3.88, 5.32, 0.42, 2.97, 4.68, 5.44, 2.03, 3.37, 3.02, 3.14, 1.13, 4.79, 4.95, 4.29, 0.81, 5.22, 0.83, 3.62, 3.57, 0.56, 1.96, 5.49, 3.84, 2.78, 2.26, 2.92, 4.42, 5.41, 2.36, 1.38, 3.89, 2.33, 1.78, 4.29, 0.81, 3.11, 3.27, 1.44, 3.34, 3.35, 4.57, 2.79, 0.75),\n  price_k = c(678.5, 815.7, 826.9, 917.5, 749.7, 723.8, 794.1, 552.1, 600.9, 584.9, 786.3, 748.0, 599.1, 585.5, 977.8, 552.8, 535.8, 734.8, 938.4, 534.4, 760.7, 671.6, 795.9, 690.5, 812.2, 818.7, 838.5, 804.1, 802.7, 536.6, 838.5, 946.5, 892.6, 848.7, 598.9, 840.0, 550.7, 883.4, 837.2, 1043.8, 498.5, 921.1, 435.8, 563.9, 858.2, 747.8, 578.8, 765.9, 995.9, 449.9, 475.6, 677.9, 631.9, 786.5, 584.8, 743.8, 659.1, 828.1, 532.1, 764.8, 656.6, 571.4, 912.6, 674.8, 449.8, 865.7, 871.7, 626.5, 733.2, 997.7, 699.7, 515.1, 875.3, 874.8, 650.9, 603.6, 574.8, 443.7, 538.0, 942.9),\n  high_value = c(0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1)\n)\n\ntutoring_obs <- tibble(\n  student_id = c(\"T01\", \"T02\", \"T03\", \"T04\", \"T05\", \"T06\", \"T07\", \"T08\", \"T09\", \"T10\", \"T11\", \"T12\", \"T13\", \"T14\", \"T15\", \"T16\", \"T17\", \"T18\", \"T19\", \"T20\", \"T21\", \"T22\", \"T23\", \"T24\", \"T25\", \"T26\", \"T27\", \"T28\", \"T29\", \"T30\", \"T31\", \"T32\", \"T33\", \"T34\", \"T35\", \"T36\", \"T37\", \"T38\", \"T39\", \"T40\", \"T41\", \"T42\", \"T43\", \"T44\", \"T45\", \"T46\", \"T47\", \"T48\", \"T49\", \"T50\", \"T51\", \"T52\", \"T53\", \"T54\", \"T55\", \"T56\", \"T57\", \"T58\", \"T59\", \"T60\", \"T61\", \"T62\", \"T63\", \"T64\"),\n  pre_score = c(57.9, 51.6, 52.8, 75.8, 64.3, 66.2, 58.5, 50.7, 57.1, 73.6, 62.2, 65.3, 74.6, 73.3, 60.7, 60.4, 69.6, 57.5, 75.7, 69.2, 74.7, 65.3, 74.8, 54.9, 56.3, 64.1, 55.3, 64.2, 54.2, 51.4, 57.7, 74.3, 57.6, 52.5, 59.1, 51.9, 63.6, 72.4, 65.9, 50.1, 56.2, 70.7, 74.3, 75.7, 69.3, 73.8, 59.2, 53.4, 66.4, 64.8, 54.8, 66.5, 88.4, 88.2, 95.9, 92.7, 94.5, 91.5, 88.6, 96.6, 89.0, 91.3, 91.9, 88.4),\n  work_hours = c(15.1, 16.7, 17.1, 14.1, 13.7, 15.5, 16.0, 16.0, 16.1, 13.3, 14.5, 17.8, 13.6, 16.5, 14.8, 15.5, 15.8, 16.8, 13.2, 14.7, 14.7, 14.4, 12.9, 15.7, 16.3, 14.5, 17.1, 15.5, 17.0, 16.6, 16.3, 13.1, 18.0, 17.4, 17.1, 17.3, 15.9, 13.7, 15.0, 15.8, 16.1, 14.4, 14.4, 13.5, 15.5, 13.3, 16.7, 17.0, 14.3, 15.5, 15.6, 15.5, 0.8, 4.3, 3.6, 4.5, 1.7, 2.1, 4.5, 2.9, 2.1, 2.7, 1.1, 2.2),\n  program = c(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),\n  post_study_hours = c(7.4, 7.6, 8.5, 7.9, 7.5, 7.8, 7.8, 7.3, 7.2, 8.3, 7.3, 7.2, 8.2, 8.6, 7.6, 8.3, 7.1, 7.3, 7.6, 6.9, 6.0, 4.4, 6.1, 5.0, 5.3, 4.0, 4.5, 5.2, 3.6, 4.9, 5.0, 4.7, 4.0, 4.6, 5.1, 4.6, 5.9, 4.8, 5.8, 4.2, 4.5, 5.7, 5.4, 5.3, 4.7, 4.5, 4.9, 5.5, 5.2, 5.0, 5.2, 4.7, 5.6, 5.1, 6.1, 5.4, 5.2, 5.1, 5.8, 6.6, 5.8, 6.4, 5.8, 5.2),\n  post_score = c(68.7, 63.6, 65.4, 85.6, 76.7, 77.1, 68.6, 63.1, 68.9, 84.6, 73.0, 74.8, 85.3, 83.0, 72.1, 72.3, 78.3, 68.1, 84.4, 76.7, 82.3, 71.1, 81.5, 63.4, 62.7, 69.0, 62.6, 71.1, 59.3, 59.2, 64.2, 79.0, 60.9, 57.7, 66.3, 58.0, 71.1, 80.2, 71.8, 57.0, 63.6, 78.0, 79.3, 82.7, 72.5, 79.1, 67.4, 59.9, 72.4, 72.6, 63.1, 71.5, 98.0, 93.8, 100.0, 100.0, 98.6, 96.5, 95.7, 100.0, 98.3, 100.0, 100.0, 95.2)\n)";
 const CHECKS = {
-  "f1a": "assert_true(exists(\"major_summary\", envir = env) && exists(\"section_oh\", envir = env),\n            \"Assign major_summary and section_oh\")\nms <- get(\"major_summary\", envir = env)\nso <- get(\"section_oh\", envir = env)\nassert_true(nrow(ms) == 3 && all(c(\"major\", \"n\", \"mean_final\") %in% names(ms)),\n            \"major_summary must have 3 rows and columns major, n, mean_final\")\nassert_true(abs(ms$mean_final[ms$major == \"Data\"] - 84.47333) < 0.05 &&\n            ms$n[ms$major == \"Econ\"] == 9,\n            \"major_summary must filter study_hours >= 6 before summarizing\")\nassert_true(nrow(so) == 2 && abs(so$oh_rate[so$section == \"Morning\"] - (13/30)) < 1e-4,\n            \"section_oh oh_rate mismatch\")",
-  "f1b": "assert_true(abs(get(\"p_joint_morn_oh\", envir = env) - (13/60)) < 1e-4, \"p_joint_morn_oh = 13/60\")\nassert_true(abs(get(\"p_oh_given_morn\", envir = env) - (13/30)) < 1e-4, \"p_oh_given_morn = 13/30\")\nassert_true(abs(get(\"p_morn_given_oh\", envir = env) - (13/38)) < 1e-4, \"p_morn_given_oh = 13/38\")\nassert_true(abs(get(\"p_marg_oh\", envir = env) - (38/60)) < 1e-4, \"p_marg_oh = 38/60\")\nassert_true(abs(get(\"mean_final\", envir = env) - 80.205) < 0.05, \"mean_final mismatch\")",
-  "f2a": "assert_true(abs(get(\"p_binom_6\", envir = env) - 0.2508227) < 1e-4, \"p_binom_6 mismatch\")\nassert_true(abs(get(\"p_hyper_6\", envir = env) - 0.3058471) < 1e-4, \"p_hyper_6 mismatch\")\nsd3 <- get(\"sim_dice_3\", envir = env)\nassert_true(length(sd3) == 3000 && min(sd3) >= 3 && max(sd3) <= 18,\n            \"sim_dice_3 must simulate 3000 sums of 3 dice\")\nassert_true(abs(mean(sd3) - 10.5) < 0.25 && abs(var(sd3) - 8.75) < 0.9,\n            \"sim_dice_3 mean (~10.5) or variance (~8.75) wrong: use sum(sample(1:6, 3, replace = TRUE))\")",
-  "f2b": "bm <- get(\"boot_means\", envir = env)\nci <- unname(get(\"boot_ci_95\", envir = env))\nassert_true(length(bm) == 1000 && sd(bm) > 0.35,\n            \"boot_means needs 1000 replicates with replace = TRUE\")\nassert_true(length(ci) == 2 && abs(ci[1] - (18.51375 - 1.96 * 0.8013)) < 0.50 &&\n            abs(ci[2] - (18.51375 + 1.96 * 0.8013)) < 0.50,\n            \"boot_ci_95 must use 2.5th and 97.5th quantiles\")\nassert_true(abs(get(\"obs_diff\", envir = env) - 3.9425) < 0.02, \"obs_diff mismatch\")\npv <- get(\"perm_p_val\", envir = env)\nassert_true(is.numeric(pv) && pv > 0 && pv < 0.05, \"perm_p_val should be two-sided (~0.012)\")",
-  "f3a": "tr <- get(\"train_df\", envir = env); te <- get(\"test_df\", envir = env)\nassert_true(nrow(tr) == 48 && nrow(te) == 32 &&\n            length(unique(tr$house_id)) == 48 &&\n            length(intersect(tr$house_id, te$house_id)) == 0,\n            \"Use slice_sample(n = 48, replace = FALSE) and keep disjoint 32-row test_df\")\nassert_true(get(\"train_mse_poly\", envir = env) < get(\"train_mse_lin\", envir = env),\n            \"Overfitted m_poly must achieve lower training MSE than m_lin\")\nassert_true(get(\"test_mse_poly\", envir = env) > get(\"test_mse_lin\", envir = env),\n            \"Overfitted m_poly must achieve higher test MSE than m_lin\")\nexpected_r1 <- te$price_k[1] - unname(predict(get(\"m_lin\", envir = env), newdata = te)[1])\nassert_true(abs(get(\"first_test_resid\", envir = env) - expected_r1) < 1e-4,\n            \"first_test_resid must equal obs - pred (not pred - obs)\")",
-  "f3b": "te <- get(\"test_df\", envir = env)\nmhv <- get(\"m_hv\", envir = env)\nassert_true(mhv$family$family == \"binomial\", \"m_hv must use family = 'binomial'\")\np_te <- predict(mhv, newdata = te, type = \"response\")\nyh <- as.integer(p_te >= 0.5); yt <- te$high_value\ntp <- sum(yt == 1 & yh == 1); fp <- sum(yt == 0 & yh == 1); fn <- sum(yt == 1 & yh == 0)\ncm <- get(\"cls_metrics\", envir = env)\nassert_true(abs(cm[\"misclass\"] - mean(yt != yh)) < 1e-4, \"misclass = (FP+FN)/n mismatch\")\nassert_true(abs(cm[\"precision\"] - tp / (tp + fp)) < 1e-4, \"precision = TP/(TP+FP) mismatch\")\nassert_true(abs(cm[\"recall\"] - tp / (tp + fn)) < 1e-4, \"recall = TP/(TP+FN) mismatch\")",
-  "f4a": "assert_true(abs(get(\"tut_naive\", envir = env) - (-2.453167)) < 0.05, \"tut_naive mismatch\")\nassert_true(abs(get(\"smd_pre_score_pre\", envir = env) - (-0.5567)) < 0.03, \"smd_pre_score_pre mismatch\")\nassert_true(abs(get(\"smd_work_pre\", envir = env) - 0.7756) < 0.03, \"smd_work_pre mismatch\")\nmc <- get(\"matched_c\", envir = env)\nassert_true(nrow(mc) == 20 && length(unique(mc$student_id)) == 20,\n            \"matched_c must have 20 unique control rows without replacement\")\nassert_true(abs(get(\"smd_pre_score_post\", envir = env)) < 0.1 &&\n            abs(get(\"smd_work_post\", envir = env)) < 0.1,\n            \"Post-matching SMDs must both satisfy |SMD| < 0.1\")\nassert_true(abs(get(\"matched_att\", envir = env) - 4.55) < 0.05, \"matched_att mismatch\")",
-  "f4b": "cs_est <- get(\"tut_cs_est\", envir = env)\nmed_tr <- get(\"tut_med_trap\", envir = env)\nassert_true(is.numeric(cs_est) && cs_est > 3.5 && cs_est < 5.2,\n            \"tut_cs_est must recover positive common-support estimate (~ +4.29)\")\nassert_true(is.numeric(med_tr) && med_tr < 1.2,\n            \"tut_med_trap must show mediator shrinkage (~ +0.51) when post_study_hours is added\")"
+  "f1a": "assert_true(exists(\"major_summary\", envir = env) && exists(\"section_oh\", envir = env),\n            \"Assign major_summary and section_oh\")\nms <- get(\"major_summary\", envir = env)\nso <- get(\"section_oh\", envir = env)\nassert_true(nrow(ms) == 3 && all(c(\"major\", \"n\", \"mean_final\") %in% names(ms)),\n            \"major_summary must have 3 rows and columns major, n, mean_final\")\nassert_true(identical(as.character(ms$major), c(\"Data\", \"Bio\", \"Econ\")),\n            \"major_summary must be arranged descending by mean_final (Data, Bio, Econ)\")\nassert_true(abs(ms$mean_final[1] - 84.47333) < 0.05 && ms$n[ms$major == \"Econ\"] == 9,\n            \"major_summary must filter study_hours >= 6 before summarizing\")\nassert_true(nrow(so) == 2 && identical(as.character(so$section), c(\"Afternoon\", \"Morning\")),\n            \"section_oh must be arranged descending by oh_rate (Afternoon, Morning)\")\nassert_true(abs(so$oh_rate[1] - (25 / 30)) < 1e-4 && abs(so$oh_rate[2] - (13 / 30)) < 1e-4,\n            \"section_oh oh_rate mismatch\")",
+  "f1b": "assert_true(abs(get(\"p_joint_morn_oh\", envir = env) - (13 / 60)) < 1e-4, \"p_joint_morn_oh = 13/60\")\nassert_true(abs(get(\"p_oh_given_morn\", envir = env) - (13 / 30)) < 1e-4, \"p_oh_given_morn = 13/30\")\nassert_true(abs(get(\"p_morn_given_oh\", envir = env) - (13 / 38)) < 1e-4, \"p_morn_given_oh = 13/38\")\nassert_true(abs(get(\"p_marg_oh\", envir = env) - (38 / 60)) < 1e-4, \"p_marg_oh = 38/60\")\nmo <- get(\"major_oh_rates\", envir = env)\nassert_true(nrow(mo) == 3 && identical(as.character(mo$major), c(\"Econ\", \"Bio\", \"Data\")),\n            \"major_oh_rates must group by major and arrange descending by oh_rate (Econ, Bio, Data)\")\nassert_true(max(abs(mo$oh_rate - c(0.75, 0.65, 0.50))) < 1e-4,\n            \"major_oh_rates values mismatch (expected 0.75, 0.65, 0.50)\")",
+  "f1c": "assert_true(exists(\"fixed_mid_summary\", envir = env), \"Assign fixed_mid_summary\")\nfm <- get(\"fixed_mid_summary\", envir = env)\nassert_true(nrow(fm) == 3 && all(c(\"major\", \"n\", \"avg_mid\") %in% names(fm)),\n            \"fixed_mid_summary must group by major (3 rows) with columns major, n, avg_mid\")\nassert_true(!any(is.na(fm$avg_mid)),\n            \"avg_mid is NA: remove quotes around midterm_score inside mean()\")\nassert_true(identical(as.character(fm$major), c(\"Data\", \"Bio\", \"Econ\")),\n            \"fixed_mid_summary must arrange(desc(avg_mid)) (Data, Bio, Econ)\")\nassert_true(abs(fm$avg_mid[1] - 77.7125) < 0.05 && fm$n[3] == 14,\n            \"fixed_mid_summary values mismatch (filter study_hours >= 5)\")",
+  "f2a": "assert_true(abs(get(\"p_binom_6\", envir = env) - 0.2508227) < 1e-4, \"p_binom_6 mismatch\")\nassert_true(abs(get(\"p_hyper_6\", envir = env) - 0.3058471) < 1e-4, \"p_hyper_6 mismatch\")\nassert_true(abs(get(\"p_binom_ge8\", envir = env) - 0.1672898) < 1e-4,\n            \"p_binom_ge8 must equal 1 - pbinom(7, 10, 18/30)\")\nsd3 <- get(\"sim_dice_3\", envir = env)\nassert_true(length(sd3) == 3000 && min(sd3) >= 3 && max(sd3) <= 18,\n            \"sim_dice_3 must simulate 3000 sums of 3 dice\")\nassert_true(abs(mean(sd3) - 10.5) < 0.25 && abs(var(sd3) - 8.75) < 0.9,\n            \"sim_dice_3 mean (~10.5) or variance (~8.75) wrong: use sum(sample(1:6, 3, replace = TRUE))\")",
+  "f2b": "assert_true(abs(get(\"p_exact_10\", envir = env) - 0) < 1e-8, \"p_exact_10 must be 0\")\nassert_true(abs(get(\"cdf_at_15\", envir = env) - 0.80) < 1e-6, \"cdf_at_15 must be 0.80\")\nassert_true(abs(get(\"ev_x\", envir = env) - 7.0) < 1e-4, \"ev_x must equal 7\")\nassert_true(abs(get(\"var_x\", envir = env) - 876.0) < 1e-3, \"var_x must equal 876\")\nassert_true(abs(get(\"sd_x\", envir = env) - sqrt(876)) < 1e-3, \"sd_x mismatch\")\nassert_true(abs(get(\"ev_y\", envir = env) - 4.0) < 1e-4, \"ev_y = -3*E(X) + 25 = 4\")\nassert_true(abs(get(\"sd_y\", envir = env) - (3 * sqrt(876))) < 1e-3,\n            \"sd_y must equal |-3| * SD(X) > 0 (never negative)\")",
+  "f3a": "assert_true(abs(get(\"obs_paired_diff\", envir = env) - 3.627667) < 1e-3, \"obs_paired_diff mismatch\")\nbd <- get(\"boot_paired_diffs\", envir = env)\nci <- unname(get(\"boot_ci_95\", envir = env))\nassert_true(length(bd) == 1000 && sd(bd) > 0.12 && sd(bd) < 0.45,\n            \"boot_paired_diffs must resample n_cells row indices with replace = TRUE (preserving pairs)\")\nassert_true(length(ci) == 2 && abs(ci[1] - 3.13) < 0.35 && abs(ci[2] - 4.13) < 0.35,\n            \"boot_ci_95 must use probs = c(0.025, 0.975)\")",
+  "f3b": "assert_true(abs(get(\"obs_diff\", envir = env) - 3.9425) < 0.02, \"obs_diff mismatch\")\npd <- get(\"perm_diffs\", envir = env)\nassert_true(length(pd) == 1000 && sd(pd) > 1.0,\n            \"perm_diffs must shuffle type labels with replace = FALSE\")\np1 <- get(\"perm_p_one\", envir = env)\np2 <- get(\"perm_p_two\", envir = env)\nassert_true(is.numeric(p1) && p1 > 0 && p1 < 0.03, \"perm_p_one should be ~0.006-0.015\")\nassert_true(abs(p2 - min(1, 2 * p1)) < 1e-6, \"perm_p_two must equal min(1, 2 * perm_p_one)\")",
+  "f4a": "tr <- get(\"train_df\", envir = env); te <- get(\"test_df\", envir = env)\nassert_true(nrow(tr) == 56 && nrow(te) == 24 &&\n            length(unique(tr$house_id)) == 56 &&\n            length(intersect(tr$house_id, te$house_id)) == 0,\n            \"Use slice_sample(n = 56, replace = FALSE) and keep disjoint 24-row test_df\")\nassert_true(get(\"train_mse_poly\", envir = env) < get(\"train_mse_lin\", envir = env),\n            \"Overfitted m_poly must achieve lower training MSE than m_lin\")\nassert_true(get(\"test_mse_poly\", envir = env) > get(\"test_mse_lin\", envir = env),\n            \"Overfitted m_poly must achieve higher test MSE than m_lin\")\nexpected_r1 <- te$price_k[1] - unname(predict(get(\"m_lin\", envir = env), newdata = te)[1])\nassert_true(abs(get(\"first_test_resid\", envir = env) - expected_r1) < 1e-4,\n            \"first_test_resid must equal obs - pred (not pred - obs)\")",
+  "f4b": "assert_true(exists(\"train_df\", envir = env) && exists(\"test_df\", envir = env),\n            \"Run task 4a first to define train_df and test_df\")\nte <- get(\"test_df\", envir = env)\nmhv <- get(\"m_hv\", envir = env)\nassert_true(mhv$family$family == \"binomial\", \"m_hv must use family = 'binomial'\")\npt <- get(\"p_test\", envir = env)\nassert_true(all(pt >= 0 & pt <= 1), \"Use predict(..., type = 'response') so p_test lies in [0, 1]\")\np_te <- predict(mhv, newdata = te, type = \"response\")\nyh <- as.integer(p_te >= 0.5); yt <- te$high_value\ntp <- sum(yt == 1 & yh == 1); fp <- sum(yt == 0 & yh == 1)\nfn <- sum(yt == 1 & yh == 0); tn <- sum(yt == 0 & yh == 0)\ncm <- get(\"cls_metrics\", envir = env)\nassert_true(abs(cm[\"accuracy\"] - (tp + tn) / length(yt)) < 1e-4, \"accuracy = (TP+TN)/n mismatch\")\nassert_true(abs(cm[\"misclass\"] - (fp + fn) / length(yt)) < 1e-4, \"misclass = (FP+FN)/n mismatch\")\nassert_true(abs(cm[\"precision\"] - tp / (tp + fp)) < 1e-4, \"precision = TP/(TP+FP) mismatch\")\nassert_true(abs(cm[\"recall\"] - tp / (tp + fn)) < 1e-4, \"recall = TP/(TP+FN) mismatch\")",
+  "f4c": "assert_true(exists(\"test_mse_lin\", envir = env) && exists(\"p_test\", envir = env),\n            \"Run tasks 4a and 4b first\")\nte <- get(\"test_df\", envir = env)\ntml <- get(\"test_mse_lin\", envir = env)\ntmb <- mean((te$price_k - mean(te$price_k))^2)\nr2u <- get(\"test_r2_lin\", envir = env)\nr2e <- get(\"test_r2_eur\", envir = env)\ntme <- get(\"test_mse_eur\", envir = env)\nassert_true(abs(r2u - (1 - tml / tmb)) < 1e-4, \"test_r2_lin = 1 - test_mse_lin / test_mse_base mismatch\")\nassert_true(abs(tme - (0.92^2 * tml)) < 1e-3, \"test_mse_eur must equal 0.92^2 * test_mse_lin\")\nassert_true(abs(r2e - r2u) < 1e-6, \"Dimensionless R^2 must be unchanged under currency scaling\")\npt <- get(\"p_test\", envir = env)\nyh07 <- as.integer(pt >= 0.7); yt <- te$high_value\ntp07 <- sum(yt == 1 & yh07 == 1); fp07 <- sum(yt == 0 & yh07 == 1); fn07 <- sum(yt == 1 & yh07 == 0)\nassert_true(abs(get(\"precision_07\", envir = env) - tp07 / (tp07 + fp07)) < 1e-4, \"precision_07 mismatch\")\nassert_true(abs(get(\"recall_07\", envir = env) - tp07 / (tp07 + fn07)) < 1e-4, \"recall_07 mismatch\")",
+  "f5a": "assert_true(abs(get(\"tut_naive\", envir = env) - (-2.453167)) < 0.05, \"tut_naive mismatch\")\nassert_true(abs(get(\"smd_pre_score_pre\", envir = env) - (-0.5567)) < 0.03, \"smd_pre_score_pre mismatch\")\nassert_true(abs(get(\"smd_work_pre\", envir = env) - 0.7756) < 0.03, \"smd_work_pre mismatch\")\ntcs <- get(\"tut_cs\", envir = env)\nassert_true(nrow(tcs) == 51 && max(tcs$pre_score) <= 75.8,\n            \"tut_cs must filter to treated pre_score common support (51 rows)\")\nmc <- get(\"matched_c\", envir = env)\nassert_true(nrow(mc) == 20 && length(unique(mc$student_id)) == 20,\n            \"matched_c must have 20 unique control rows without replacement\")\nassert_true(abs(get(\"smd_pre_score_post\", envir = env)) < 0.1 &&\n            abs(get(\"smd_work_post\", envir = env)) < 0.1,\n            \"Post-matching SMDs must both satisfy |SMD| < 0.1\")\nassert_true(abs(get(\"matched_att\", envir = env) - 4.245) < 0.05, \"matched_att mismatch\")",
+  "f5b": "assert_true(exists(\"tut_cs\", envir = env) && exists(\"matched_att\", envir = env),\n            \"Run task 5a first to define tut_cs and matched_att\")\ncs_est <- get(\"tut_cs_est\", envir = env)\nmed_tr <- get(\"tut_med_trap\", envir = env)\nassert_true(is.numeric(cs_est) && cs_est > 3.5 && cs_est < 5.2,\n            \"tut_cs_est must recover positive common-support estimate (~ +4.29)\")\nassert_true(is.numeric(med_tr) && med_tr < 1.2,\n            \"tut_med_trap must show mediator shrinkage (~ +0.51) when post_study_hours is added\")\nma <- get(\"matched_att\", envir = env)\nasens <- get(\"att_sens\", envir = env)\ngstar <- get(\"gamma_star\", envir = env)\nassert_true(length(asens) == 5 && max(abs(asens - (ma - c(0, 2, 4, 6, 8) * 0.30))) < 1e-4,\n            \"att_sens must equal matched_att - gammas * 0.30\")\nassert_true(is.numeric(gstar) && length(gstar) == 1 && abs(gstar - (ma / 0.30)) < 1e-4,\n            \"gamma_star must equal matched_att / 0.30 (~ 14.15)\")"
 };
-const STORAGE_PREFIX = "stat20_final_rev_v1_";
-const TOTAL_TASKS = 8;
+const STORAGE_PREFIX = "stat20_final_rev_v2_";
+const TOTAL_TASKS = 12;
 
 let webR = null;
 let isRunning = false;
@@ -560,9 +744,7 @@ async function initSession() {
   statusEl.textContent = 'loading R...';
   setButtonsEnabled(false);
   for (const k of Object.keys(EDITORS)) {
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
+    invalidateEditor(k);
   }
   updateScore();
 
@@ -614,9 +796,9 @@ async function runEditor(key) {
             (function(env) {
               ${CHECKS[key]}
             })(globalenv())
-            cat("__CHECK_PASS__\n")
+            cat("__CHECK_PASS__\\n")
           }, error = function(e) {
-            cat("__CHECK_FAIL__:", conditionMessage(e), "\n")
+            cat("__CHECK_FAIL__:", conditionMessage(e), "\\n")
           })
         `;
         checkRes = await shelter.captureR(checkWrapper, { withAutoprint: false, captureStreams: true, captureConditions: true });
@@ -682,11 +864,7 @@ document.querySelectorAll('.btn-reset').forEach(b => {
     const k = b.dataset.target;
     localStorage.removeItem(STORAGE_PREFIX + k);
     setEditorValue(k, EDITORS[k].starter);
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-    document.getElementById('output-' + k).style.display = 'none';
-    updateScore();
+    invalidateEditor(k);
   });
 });
 
@@ -707,13 +885,8 @@ document.getElementById('btn-reset-all').addEventListener('click', () => {
   for (const k of Object.keys(EDITORS)) {
     localStorage.removeItem(STORAGE_PREFIX + k);
     setEditorValue(k, EDITORS[k].starter);
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-    const out = document.getElementById('output-' + k);
-    if (out) out.style.display = 'none';
+    invalidateEditor(k);
   }
-  updateScore();
 });
 
 window.addEventListener('DOMContentLoaded', async () => {

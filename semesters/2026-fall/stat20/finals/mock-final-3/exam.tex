@@ -1,0 +1,1271 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{array}
+\title{STAT 20: Final Exam --- Practice Version 3 (100\% Boss)}
+\subtitle{Fall 2026 Cross-Vignette Synthesis \& PrairieLearn Trap Gauntlet (Weeks 1--15)}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Time Limit} & 180 minutes (3 hours), closed book, no calculators or electronic devices \\
+\textbf{Format} & 45 Multiple-Choice Questions (1 pt each) $+$ 5 Multi-Part Short Answer Questions (4 pts each) \\
+\textbf{Total Score} & 65 points across 5 interconnected \textbf{AeroMed} data vignettes \\
+\textbf{Permitted Aid} & One $8.5'' \times 11''$ double-sided handwritten or printed cheat sheet \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip\noindent\textbf{Before You Begin.}
+\begin{enumerate}[1.]
+  \ii Store all electronic devices out of reach. No calculators are needed; clean powers, factorials, and exponentials such as $1/(1+e^{-0.5})$ may be left unsimplified where stated.
+  \ii Select a single best option unless the prompt explicitly instructs \textbf{Select all that apply}. Boss multi-select items frequently combine traps from different lectures.
+  \ii For \textbf{Short Answer} questions, justify every numerical step, write syntactically complete R code, and avoid vague prose.
+  \ii Residuals are always $\text{residual} = \text{observed} - \text{predicted}$ ($y_i - \hat y_i$). Unless a question specifies another threshold, logistic classification predicts $\cd{1}$ when $\hat p \ge 0.5$.
+\end{enumerate}
+
+\medskip\noindent\textbf{Exam Structure and Point Distribution.}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Section} & \textbf{AeroMed Vignette Stage} & \textbf{MCQs} & \textbf{Short Answer} & \textbf{Points} \\
+\midrule
+1 & Summarization: Drone Flight Logs \& Multiple Regression & Q1--Q9 & SA1 (Parts a--b) & 13 \\
+2 & Probability: Routing Independence, CDFs \& Simulations & Q10--Q18 & SA2 (Parts a--c) & 13 \\
+3 & Generalization: Clinic Turnaround, Bootstrap \& Power & Q19--Q30 & SA3 (Parts a--b) & 16 \\
+4 & Causation: Simpson's Reversal, Common Support \& DAGs & Q31--Q37 & SA4 (Parts a--b) & 11 \\
+5 & Prediction: Flight Cost Polynomials, Thresholds \& GLMs & Q38--Q45 & SA5 (Parts a--c) & 12 \\
+\midrule
+\textbf{Total} & & \textbf{45} & \textbf{5} & \textbf{65} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip\noindent\textbf{Notation and R Conventions.}
+\begin{itemize}
+  \ii Categorical predictors in \cd{lm()} and \cd{glm()} use alphabetical treatment contrasts against the first level.
+  \ii Interval ranges written ``$a$--$b$'' include $a$ and exclude $b$.
+  \ii Standardized mean differences follow $\mathrm{SMD}(Z) = (\bar Z_t - \bar Z_c)/\sqrt{\tfrac{1}{2}s_t^2 + \tfrac{1}{2}s_c^2}$, requiring $|\mathrm{SMD}| < 0.1$ for balance.
+\end{itemize}
+
+\newpage
+\section{Summarization: Drone Flight Logs \& Multiple Regression}
+
+\noindent\textbf{AeroMed Flight Logs Vignette.} AeroMed operates medical delivery drones across Northern California. Analysts compile $600$ randomly sampled flights in \cd{flights\_df} with variables \cd{flight\_id} (integers \cd{4101}--\cd{4700}), \cd{tier\_code} (urgency rank \cd{1} = Standard, \cd{2} = Priority, \cd{3} = Emergency), \cd{payload\_kg} (mass in kg), \cd{flight\_min} (airborne time in minutes), \cd{aircraft} (\cd{"FixedWing"}, \cd{"Quad"}, or \cd{"TiltRotor"}), \cd{weather} (\cd{"Clear"}, \cd{"Fog"}, or \cd{"Wind"}), and \cd{night} (logical \cd{TRUE}/\cd{FALSE}). Eight sample rows appear below.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rrrrlll@{}}
+\toprule
+\cd{flight\_id} & \cd{tier\_code} & \cd{payload\_kg} & \cd{flight\_min} & \cd{aircraft} & \cd{weather} & \cd{night} \\
+\midrule
+4101 & 2 & 3.4 & 24.5 & FixedWing & Clear & FALSE \\
+4102 & 3 & 5.0 & 27.0 & TiltRotor & Fog   & TRUE  \\
+4103 & 1 & 2.1 & 22.8 & Quad      & Clear & FALSE \\
+4104 & 2 & 4.6 & 31.2 & Quad      & Wind  & TRUE  \\
+4105 & 3 & 6.2 & 25.4 & FixedWing & Fog   & FALSE \\
+4106 & 1 & 1.8 & 19.6 & TiltRotor & Clear & FALSE \\
+4107 & 2 & 3.9 & 28.0 & Quad      & Fog   & TRUE  \\
+4108 & 3 & 5.5 & 24.1 & FixedWing & Wind  & FALSE \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{prob}\textbf{Question 1.}
+  Which statements accurately classify the variables in \cd{flights\_df}? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii \cd{flight\_id} is nominal categorical, even though it uses integer digits.
+    \ii \cd{tier\_code} is ordinal categorical because its integer codes represent ordered urgency tiers.
+    \ii \cd{flight\_id} is discrete numerical because flight numbers can be ordered sequentially.
+    \ii \cd{payload\_kg} and \cd{flight\_min} are continuous numerical.
+    \ii \cd{night} is continuous numerical once coerced to $0/1$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 2.}
+  An analyst wants to visualize \cd{aircraft} on the $x$-axis against \cd{flight\_min} on the $y$-axis. Which \cd{ggplot2} geometries are appropriate? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii \cd{geom\_bar(position = "fill")}
+    \ii \cd{geom\_boxplot()}
+    \ii \cd{geom\_violin()}
+    \ii \cd{geom\_point()}
+    \ii \cd{geom\_density()}
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 3.}
+  Heavy flights satisfy \cd{payload\_kg >= 4.0}. Which \cd{dplyr} pipelines return the mean \cd{flight\_min} of heavy flights for each \cd{aircraft} type? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii \cd{flights\_df |> filter(payload\_kg >= 4.0) |> group\_by(aircraft) |> summarize(m = mean(flight\_min))}
+    \ii \cd{flights\_df |> group\_by(aircraft) |> filter(payload\_kg >= 4.0) |> summarize(m = mean(flight\_min))}
+    \ii \cd{flights\_df |> mutate(heavy = payload\_kg >= 4.0) |> group\_by(aircraft) |> summarize(m = mean(flight\_min))}
+    \ii \cd{flights\_df |> filter(payload\_kg >= 4.0) |> group\_by(aircraft) |> summarize(m = mean("flight\_min"))}
+    \ii \cd{flights\_df |> filter(payload\_kg >= 4.0) |> summarize(m = mean(flight\_min))}
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 4.}
+  Consider three claims written from \cd{flights\_df}:
+  \begin{itemize}
+    \ii Claim I: ``In \cd{flights\_df}, \cd{Quad} flights averaged $3.8$ minutes longer than \cd{FixedWing} flights.''
+    \ii Claim II: ``Across all medical drone routes statewide, \cd{FixedWing} aircraft fly faster on average than \cd{Quad} aircraft.''
+    \ii Claim III: ``An incoming $4.5\text{ kg}$ \cd{TiltRotor} night flight scheduled tomorrow will likely arrive in under $29$ minutes.''
+  \end{itemize}
+  How are Claims I, II, and III classified?
+  \begin{enumerate}[(A)]
+    \ii I: Generalization, II: Summarization, III: Prediction
+    \ii I: Summarization, II: Generalization, III: Prediction
+    \ii I: Summarization, II: Causal claim, III: Generalization
+    \ii I: Prediction, II: Generalization, III: Causal claim
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 5--6} refer to the following $320$-flight subset of Priority and Emergency deliveries cross-tabulated by \cd{weather} and \cd{aircraft}, plus its stacked normalized bar chart.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\cd{aircraft}} & \\
+\cmidrule(lr){2-4}
+\cd{weather} & FixedWing & Quad & TiltRotor & Total \\
+\midrule
+Clear & 50 & 60 & 30 & 140 \\
+Fog   & 30 & 24 & 26 & 80  \\
+Wind  & 40 & 36 & 24 & 100 \\
+\midrule
+Total & 120 & 120 & 80 & 320 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    ybar stacked,
+    bar shift=0pt,
+    bar width=26pt,
+    width=8.8cm,height=4.0cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.4,xmax=3.6,ymin=0,ymax=1.05,
+    xtick={1,2,3},
+    xticklabels={FixedWing,Quad,TiltRotor},
+    ytick={0,0.25,0.50,0.75,1.00},
+    yticklabels={0.00,0.25,0.50,0.75,1.00},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={\cd{aircraft}},
+    ylabel={Proportion},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    legend style={at={(1.03,0.5)},anchor=west,draw=none,fill=none,font=\scriptsize},
+    clip=false
+  ]
+    \addplot[ink v3 stroke,fill=inkblue!65,draw=inkblue] coordinates {(1,0.417) (2,0.500) (3,0.375)};
+    \addlegendentry{Clear}
+    \addplot[ink v3 stroke,fill=inkamber!55,draw=inkamber] coordinates {(1,0.250) (2,0.200) (3,0.325)};
+    \addlegendentry{Fog}
+    \addplot[ink v3 stroke,fill=inkred!55,draw=inkred] coordinates {(1,0.333) (2,0.300) (3,0.300)};
+    \addlegendentry{Wind}
+  \end{axis}
+\end{tikzpicture}
+\figcap{Stacked normalized bar chart produced by \cd{ggplot(sub, aes(x = aircraft, fill = weather)) + geom\_bar(position = "fill")}.}
+\end{fig}
+
+\begin{prob}\textbf{Question 5.}
+  Which proportion types from the contingency table can have a numerator of $24$? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii Joint
+    \ii Marginal
+    \ii Conditional
+    \ii Independent
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 6.}
+  Of the \cd{Fog} flights in the table, what proportion used \cd{TiltRotor}, and what proportions are plotted in each vertical segment of the stacked bar chart?
+  \begin{enumerate}[(A)]
+    \ii $26/320$; Conditional proportions of \cd{aircraft} given \cd{weather}
+    \ii $26/80$; Conditional proportions of \cd{weather} given \cd{aircraft}
+    \ii $26/80$; Conditional proportions of \cd{aircraft} given \cd{weather}
+    \ii $26/120$; Joint proportions
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 7--8} refer to the scatter plot below, made in one pipeline from \cd{flights\_df} for daytime (\cd{night == FALSE}) \cd{FixedWing} and \cd{Quad} flights.
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    width=9.6cm,height=4.2cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=1.0,xmax=7.0,ymin=15,ymax=40,
+    xtick={1,2,3,4,5,6,7},
+    ytick={15,20,25,30,35,40},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Payload mass (kg)},
+    ylabel={Flight time (min)},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    title={Daytime FixedWing vs Quad durations},
+    title style={font=\small\bfseries,at={(0.5,1.13)},anchor=south},
+    legend style={at={(1.03,0.5)},anchor=west,draw=none,fill=none,font=\scriptsize},
+    clip=false
+  ]
+    \addplot[only marks,mark=inkdot,mark size=1.7pt,inkblue] coordinates {
+      (1.5,23) (2.1,24) (2.8,25.5) (3.4,26.5) (4.2,28) (4.9,29) (5.6,30.5) (6.3,32)
+    };
+    \addlegendentry{Quad}
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.7pt},mark size=1.7pt] coordinates {
+      (1.6,17) (2.3,18.5) (3.0,19.5) (3.8,21) (4.5,22) (5.2,23.5) (5.9,24.5) (6.5,26)
+    };
+    \addlegendentry{FixedWing}
+    \InkStroke[ink plot,inkblue,line width=0.85pt]{(axis cs:1.3,22.5) -- (axis cs:6.6,32.5)}
+    \InkStroke[ink plot,inkred,line width=0.85pt]{(axis cs:1.3,16.5) -- (axis cs:6.7,26.3)}
+  \end{axis}
+\end{tikzpicture}
+\figcap{Daytime \cd{flight\_min} versus \cd{payload\_kg} for \cd{Quad} and \cd{FixedWing} aircraft, with OLS lines.}
+\end{fig}
+
+\begin{prob}\textbf{Question 7.}
+  A colleague claims the code below generated the plot above:
+  \begin{rcode}
+flights_df |> filter(!night, aircraft != "TiltRotor") |>
+  ggplot(aes(x = flight_min, y = payload_kg, color = aircraft)) +
+  geom_point() + geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Daytime FixedWing vs Quad durations",
+       x = "Payload mass (kg)", y = "Flight time (min)")
+  \end{rcode}
+  What is wrong with this code?
+  \begin{enumerate}[(A)]
+    \ii \cd{geom\_smooth()} cannot appear after \cd{geom\_point()}.
+    \ii \cd{aes()} swaps $x$ and $y$, so \cd{labs(x = "Payload mass (kg)", y = "Flight time (min)")} mismatches the plotted variables.
+    \ii \cd{filter(!night)} filters out daytime flights instead of night flights.
+    \ii Nothing is wrong; the code matches the plot exactly.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 8.}
+  In the scatter plot above, which variables from \cd{flights\_df} are mapped inside \cd{aes()}? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii \cd{payload\_kg}
+    \ii \cd{flight\_min}
+    \ii \cd{aircraft}
+    \ii \cd{night}
+    \ii \cd{weather}
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 9.}
+  Analysts fit the following multiple regression model on all $600$ rows of \cd{flights\_df}:
+  \begin{plain}
+Call:
+lm(formula = flight_min ~ payload_kg + aircraft + night, data = flights_df)
+
+Coefficients:
+      (Intercept)         payload_kg       aircraftQuad  aircraftTiltRotor
+             14.0                1.8                6.4                2.9
+        nightTRUE
+              3.5
+
+Residual standard error: 2.15 on 595 degrees of freedom
+Multiple R-squared:  0.794,   Adjusted R-squared:  0.792
+  \end{plain}
+  Which statements are true? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii Holding \cd{payload\_kg} and \cd{night} fixed, a \cd{Quad} flight is predicted to take $3.5$ minutes longer than a \cd{TiltRotor} flight.
+    \ii Holding \cd{payload\_kg} and \cd{night} fixed, a \cd{Quad} flight is predicted to take $6.4$ minutes longer than a \cd{TiltRotor} flight.
+    \ii \cd{FixedWing} daytime flights are the baseline category, with predicted duration $14.0$ minutes at \cd{payload\_kg = 0}.
+    \ii Controlling for \cd{aircraft} and \cd{night}, each additional kilogram of payload adds $1.8$ minutes to predicted flight time.
+    \ii The model implies $6$ parallel lines (one per \cd{aircraft} $\times$ \cd{night} combination), all with slope $1.8$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Short Answer 1 (4 pts).}
+  \begin{enumerate}[(a)]
+    \ii Write a complete \cd{dplyr} pipeline starting from \cd{flights\_df} that filters to daytime (\cd{!night}) \cd{"Fog"} flights, groups by \cd{aircraft}, computes each aircraft's average \cd{flight\_min} in a column named \cd{mean\_min}, and sorts the summary rows in descending order of \cd{mean\_min}.
+    \ii Using the \cd{lm()} output in Question~9, compute the predicted duration and residual (\cd{obs - pred}) for row \cd{4102} (\cd{TiltRotor}, \cd{payload\_kg = 5.0}, \cd{night = TRUE}, observed \cd{flight\_min = 27.0}), and state whether the model overpredicted or underpredicted.
+  \end{enumerate}
+\end{prob}
+
+\newpage
+\section{Probability: Routing Independence, CDFs \& Simulations}
+
+\noindent\textbf{AeroMed Probability Vignette.} Dispatchers model route disruptions, sensor battery batches, and automated simulation logs across the flight network.
+
+\medskip\noindent\textbf{Questions 10--11.} Let $A$ be the event of coastal fog ($P(A) = 0.62$) and $B$ be the event of high winds ($P(B) = 0.54$).
+
+\begin{prob}\textbf{Question 10.}
+  What are the minimum and maximum possible values of $P(A \cap B)$?
+  \begin{enumerate}[(A)]
+    \ii $\min = 0$, $\max = 0.54$
+    \ii $\min = 0.16$, $\max = 0.54$
+    \ii $\min = 0.08$, $\max = 0.62$
+    \ii $\min = 0.16$, $\max = 0.3348$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 11.}
+  Can events $A$ and $B$ be \textbf{mutually exclusive}? Why or why not?
+  \begin{enumerate}[(A)]
+    \ii Yes, because $P(A) + P(B) > 1$ guarantees zero overlap.
+    \ii No, because $P(A) + P(B) = 1.16 > 1$ forces $P(A \cap B) \ge 0.16 > 0$.
+    \ii Yes, if $A$ and $B$ are independent.
+    \ii Cannot tell without knowing $P(A \mid B)$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 12.}
+  A backup dispatcher rolls two fair six-sided dice. Let $A$ be the event that the first die shows $\{1, 2, 3\}$ and $B$ be the event that the sum of the two dice is $7$. Which statement is true?
+  \begin{enumerate}[(A)]
+    \ii $A$ and $B$ are mutually exclusive.
+    \ii $A$ and $B$ are independent.
+    \ii $A$ and $B$ are dependent because knowing the first die changes the required second die.
+    \ii $P(A \cap B) = 1/6$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 13.}
+  Three fair six-sided dice are rolled. Let $C$ be the event that all three rolls lie in $\{2, 3, 5, 6\}$, and let $D$ be the event that the \emph{largest} roll equals $5$. What is $P(D \mid C)$?
+  \begin{enumerate}[(A)]
+    \ii $8/64$
+    \ii $19/64$
+    \ii $27/64$
+    \ii $37/64$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 14.}
+  A storage case holds $30$ thermal batteries: $18$ pass load calibration and $12$ fail. An engineer selects $8$ batteries \emph{without replacement}. Which R expression gives the exact probability that \emph{exactly} $5$ pass?
+  \begin{enumerate}[(A)]
+    \ii \cd{dbinom(5, size = 8, prob = 18/30)}
+    \ii \cd{dhyper(5, m = 18, n = 12, k = 8)}
+    \ii \cd{phyper(5, m = 18, n = 12, k = 8)}
+    \ii \cd{dhyper(8, m = 18, n = 12, k = 5)}
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 15.}
+  Every drone launch has an independent $85\%$ chance of an on-time departure ($15\%$ chance of delay). Engineers monitor launches one by one \emph{until} the first delayed launch occurs. Meanwhile, across $10$ independent launches, what is the probability of \emph{exactly} $9$ on-time departures, and what distribution describes the wait until the first delay?
+  \begin{enumerate}[(A)]
+    \ii $\binom{10}{9}(0.85)^9(0.15)^1$; Geometric distribution
+    \ii $(0.85)^9(0.15)^1$; Geometric distribution
+    \ii $\binom{10}{9}(0.85)^9(0.15)^1$; Hypergeometric distribution
+    \ii $\binom{10}{9}(0.85)^1(0.15)^9$; Binomial distribution
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 16.}
+  A clinic fleet has $90$ drones that each complete an independent delivery with probability $4/5$, plus $2$ backup courier vans that always run, giving total completed deliveries $T = 2 + X_{\text{drones}}$. What are $E(T)$ and $\mathrm{SD}(T)$?
+  \begin{enumerate}[(A)]
+    \ii $E(T) = 72$, $\mathrm{SD}(T) = \sqrt{14.4} \approx 3.79$
+    \ii $E(T) = 74$, $\mathrm{SD}(T) = \sqrt{14.4} \approx 3.79$
+    \ii $E(T) = 74$, $\mathrm{SD}(T) = 2 + \sqrt{14.4} \approx 5.79$
+    \ii $E(T) = 74$, $\mathrm{SD}(T) = 14.4$
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Question 17} refers to the discrete random variable $X$ (net flight bonus points) whose cumulative distribution function $F(x) = P(X \le x)$ is plotted below.
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    width=9.2cm,height=4.2cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.2,xmax=6.2,ymin=-0.05,ymax=1.10,
+    xtick={-2,-1,0,1,2,3,4,5},
+    ytick={0,0.20,0.50,0.75,1.0},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$x$},
+    ylabel={$F(x)$},
+    ylabel style={rotate=-90},
+    clip=false
+  ]
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:-3.1,0.0) -- (axis cs:-2.0,0.0)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:-2.0,0.20) -- (axis cs:0.0,0.20)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:0.0,0.50) -- (axis cs:2.0,0.50)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:2.0,0.75) -- (axis cs:5.0,0.75)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:5.0,1.00) -- (axis cs:6.0,1.00)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:-2.0,0.0) -- (axis cs:-2.0,0.20)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:0.0,0.20) -- (axis cs:0.0,0.50)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:2.0,0.50) -- (axis cs:2.0,0.75)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:5.0,0.75) -- (axis cs:5.0,1.00)}
+    \addplot[only marks,mark=inkdot,mark size=1.8pt,inkblue] coordinates {(-2,0.20) (0,0.50) (2,0.75) (5,1.00)};
+    \addplot[only marks,mark=inkring,mark options={draw=inkblue,fill=white,line width=0.7pt},mark size=1.8pt] coordinates {(-2,0.0) (0,0.20) (2,0.50) (5,0.75)};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Step-function CDF $F(x) = P(X \le x)$ of discrete net flight bonus points $X$.}
+\end{fig}
+
+\begin{prob}\textbf{Question 17.}
+  Using the CDF above, what are $P(X = 3)$, $P(X = 5 \mid X > 0)$, and $E(X)$?
+  \begin{enumerate}[(A)]
+    \ii $P(X = 3) = 0$; $P(X = 5 \mid X > 0) = 0.50$; $E(X) = 1.35$
+    \ii $P(X = 3) = 0.75$; $P(X = 5 \mid X > 0) = 0.50$; $E(X) = 1.35$
+    \ii $P(X = 3) = 0$; $P(X = 5 \mid X > 0) = 0.3125$; $E(X) = 1.35$
+    \ii $P(X = 3) = 0$; $P(X = 5 \mid X > 0) = 0.25$; $E(X) = 1.25$
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  % 2x2 cumulative on-time proportion over 30 days (true p = 0.80)
+  \begin{axis}[
+    name=rA,
+    width=5.4cm,height=3.3cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=1,xmax=30,ymin=0.0,ymax=1.08,
+    xtick={1,10,20,30},ytick={0,0.4,0.8,1.0},
+    tick label style={font=\scriptsize,text=black},
+    title={Run A},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    \InkStroke[ink guide,draw=black!45]{(axis cs:1,0.80) -- (axis cs:30,0.80)}
+    \InkStroke[ink plot,inkblue,line width=0.75pt]{
+      (axis cs:1,1.0) -- (axis cs:2,0.50) -- (axis cs:3,0.67) -- (axis cs:4,0.75) -- (axis cs:5,0.60) --
+      (axis cs:7,0.71) -- (axis cs:9,0.78) -- (axis cs:12,0.75) -- (axis cs:15,0.80) -- (axis cs:18,0.78) --
+      (axis cs:22,0.82) -- (axis cs:26,0.79) -- (axis cs:30,0.80)
+    }
+  \end{axis}
+  \begin{axis}[
+    name=rB,at={(rA.east)},anchor=west,xshift=1.1cm,
+    width=5.4cm,height=3.3cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=1,xmax=30,ymin=0.0,ymax=1.08,
+    xtick={1,10,20,30},ytick={0,0.4,0.8,1.0},
+    tick label style={font=\scriptsize,text=black},
+    title={Run B},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    \InkStroke[ink guide,draw=black!45]{(axis cs:1,0.80) -- (axis cs:30,0.80)}
+    \InkStroke[ink plot,inkblue,line width=0.75pt]{
+      (axis cs:1,0.0) -- (axis cs:2,0.50) -- (axis cs:4,0.25) -- (axis cs:7,0.29) -- (axis cs:10,0.20) --
+      (axis cs:15,0.27) -- (axis cs:20,0.20) -- (axis cs:25,0.22) -- (axis cs:30,0.20)
+    }
+  \end{axis}
+  \begin{axis}[
+    name=rC,at={(rA.south)},anchor=north,yshift=-1.0cm,
+    width=5.4cm,height=3.3cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=1,xmax=30,ymin=0.0,ymax=1.08,
+    xtick={1,10,20,30},ytick={0,0.4,0.8,1.0},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={Day},label style={font=\footnotesize,text=black},
+    title={Run C},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    \InkStroke[ink guide,draw=black!45]{(axis cs:1,0.80) -- (axis cs:30,0.80)}
+    \InkStroke[ink plot,inkblue,line width=0.75pt]{(axis cs:1,0.80) -- (axis cs:30,0.80)}
+  \end{axis}
+  \begin{axis}[
+    name=rD,at={(rC.east)},anchor=west,xshift=1.1cm,
+    width=5.4cm,height=3.3cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=1,xmax=30,ymin=0.0,ymax=1.08,
+    xtick={1,10,20,30},ytick={0,0.4,0.8,1.0},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={Day},label style={font=\footnotesize,text=black},
+    title={Run D},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    \InkStroke[ink guide,draw=black!45]{(axis cs:1,0.80) -- (axis cs:30,0.80)}
+    \InkStroke[ink plot,inkblue,line width=0.75pt]{(axis cs:1,0.10) -- (axis cs:10,0.40) -- (axis cs:20,0.70) -- (axis cs:30,1.00)}
+  \end{axis}
+\end{tikzpicture}
+\figcap{Four simulated cumulative proportions of on-time flights across $30$ days when true on-time probability is $p = 0.80$ (dotted line).}
+\end{fig}
+
+\begin{prob}\textbf{Question 18.}
+  An engineer intends to simulate one daily Bernoulli($p = 0.80$) flight for $30$ days and plot the cumulative on-time proportion. Which run matches a valid simulation of on-time rate $0.80$?
+  \begin{enumerate}[(A)]
+    \ii Run A
+    \ii Run B
+    \ii Run C
+    \ii Run D
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Short Answer 2 (4 pts).}
+  \begin{enumerate}[(a)]
+    \ii Identify the two bugs in this R simulation intended to generate $10$ independent $3$-die sums:
+    \begin{rcode}
+box <- 3:18
+replicate(10, sample(box, size = 12))
+    \end{rcode}
+    and write the exact corrected R code.
+    \ii Using $X$ from Question~17 ($E(X) = 1.35$, $\operatorname{Var}(X) = 6.2275$), define $Y = 10 - 2X$. Compute exact $E(Y)$ and $\operatorname{Var}(Y)$.
+    \ii Write an exact R call using \cd{pbinom()} or \cd{dbinom()} for the probability that at least $8$ of $10$ independent flights depart on time when each departs on time with probability $0.85$.
+  \end{enumerate}
+\end{prob}
+
+\newpage
+\section{Generalization: Clinic Turnaround, Bootstrap \& Power}
+
+\noindent\textbf{Clinic Turnaround Vignette.} Hospital lab turnaround time (in minutes) has a strongly right-skewed population distribution. Analysts take a simple random sample of $n = 100$ lab samples (\cd{lab\_df}), observing $\bar x = 28.5$ minutes and $s = 15$ minutes. Six rows and the empirical histogram appear below.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rllrr@{}}
+\toprule
+\cd{sample\_id} & \cd{region} & \cd{intake\_mode} & \cd{turnaround\_min} & \cd{priority} \\
+\midrule
+601 & Urban & Digital & 19.0 & 2 \\
+602 & Urban & Digital & 24.5 & 1 \\
+603 & Urban & Digital & 68.0 & 3 \\
+604 & Urban & Digital & 15.2 & 2 \\
+605 & Urban & Digital & 31.8 & 1 \\
+606 & Urban & Digital & 22.4 & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    ybar interval,
+    width=9.6cm,height=3.6cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0,xmax=85,ymin=0,ymax=36,
+    xtick={0,15,30,45,60,75},
+    ytick={0,10,20,30},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Turnaround time (min)},
+    ylabel={Count},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink v3 stroke,fill=inkblue!60,draw=inkblue] coordinates {
+      (0,8) (10,26) (20,28) (30,17) (40,10) (50,6) (60,3) (70,2) (80,0)
+    };
+    \InkStroke[ink guide,draw=inkred,line width=0.75pt]{(axis cs:28.5,0) -- (axis cs:28.5,33)}
+    \node[font=\scriptsize,text=inkred,anchor=west] at (axis cs:30,30) {\InkLabel{$\bar x = 28.5$ min ($s = 15$, $n = 100$)}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Empirical histogram of turnaround times for the $n = 100$ sampled lab specimens in \cd{lab\_df}.}
+\end{fig}
+
+\begin{prob}\textbf{Question 19.}
+  Compare (i) the histogram of a new SRS of $100$ turnaround times with (ii) the sampling distribution of $\bar X$ across repeated size-$100$ SRSs.
+  \begin{enumerate}[(A)]
+    \ii Both are skewed right.
+    \ii The new SRS histogram mirrors the right-skewed population; the sampling distribution of $\bar X$ is approximately Normal (symmetric).
+    \ii Both are Normal because $n = 100 \ge 30$.
+    \ii The new SRS histogram is symmetric; the sampling distribution of $\bar X$ is skewed right.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 20.}
+  Using the Normal approximation for $\bar X$ around $\bar x = 28.5$ with $s = 15$ and $n = 100$, about what percent of repeated size-$100$ SRSs would have sample mean $\bar X \ge 31.5$ minutes?
+  \begin{enumerate}[(A)]
+    \ii $2.5\%$
+    \ii $5\%$
+    \ii $16\%$
+    \ii $32\%$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 21.}
+  To make a $95\%$ confidence interval four times narrower (increase precision by a factor of $4$), how many lab samples must be collected relative to the current size $n$?
+  \begin{enumerate}[(A)]
+    \ii $4n$
+    \ii $8n$
+    \ii $16n$
+    \ii $64n$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 22.}
+  Auditors notice every row in \cd{lab\_df} came from \cd{Urban} clinics with \cd{Digital} intake, excluding rural paper-intake clinics whose waits are substantially longer. Which flaw does this represent?
+  \begin{enumerate}[(A)]
+    \ii Sampling variability
+    \ii Selection bias
+    \ii Non-response bias
+    \ii Measurement variability
+  \end{enumerate}
+\end{prob}
+
+\Needspace{20\baselineskip}
+\noindent\textbf{Question 23} displays an original $6$-point scatter sample $(x, y)$ and three candidate resamples A, B, and C, with observation counts printed beside each dot.
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  % Original 6 points: (1,1), (1,4), (2,2), (3,3), (4,1), (4,4)
+  \begin{axis}[
+    name=cOrig,
+    width=4.8cm,height=3.4cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0,xmax=5,ymin=0,ymax=5,
+    xtick={1,2,3,4},ytick={1,2,3,4},
+    tick label style={font=\scriptsize,text=black},
+    title={Original ($n=6$)},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    \addplot[only marks,mark=inkdot,mark size=1.8pt,inkblue] coordinates {(1,1) (1,4) (2,2) (3,3) (4,1) (4,4)};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:1,1) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:1,4) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:2,2) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:3,3) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:4,1) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:4,4) {\InkLabel{1}};
+  \end{axis}
+  \begin{axis}[
+    name=cA,at={(cOrig.east)},anchor=west,xshift=0.9cm,
+    width=4.8cm,height=3.4cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0,xmax=5,ymin=0,ymax=5,
+    xtick={1,2,3,4},ytick={1,2,3,4},
+    tick label style={font=\scriptsize,text=black},
+    title={Resample A},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    % Trap: permutes y's! (1,2), (1,3) were NOT original pairs!
+    \addplot[only marks,mark=inkdot,mark size=1.8pt,inkblue] coordinates {(1,2) (1,3) (2,1) (3,4) (4,1) (4,4)};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:1,2) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:1,3) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:2,1) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:3,4) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:4,1) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:4,4) {\InkLabel{1}};
+  \end{axis}
+  \begin{axis}[
+    name=cB,at={(cOrig.south)},anchor=north,yshift=-0.95cm,
+    width=4.8cm,height=3.4cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0,xmax=5,ymin=0,ymax=5,
+    xtick={1,2,3,4},ytick={1,2,3,4},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={$x$},label style={font=\footnotesize,text=black},
+    title={Resample B},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    % Valid: 2*(1,4) + 1*(2,2) + 3*(4,1) = 6
+    \addplot[only marks,mark=inkdot,mark size=1.8pt,inkblue] coordinates {(1,4) (2,2) (4,1)};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:1,4) {\InkLabel{2}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:2,2) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:4,1) {\InkLabel{3}};
+  \end{axis}
+  \begin{axis}[
+    name=cC,at={(cB.east)},anchor=west,xshift=0.9cm,
+    width=4.8cm,height=3.4cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0,xmax=5,ymin=0,ymax=5,
+    xtick={1,2,3,4},ytick={1,2,3,4},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={$x$},label style={font=\footnotesize,text=black},
+    title={Resample C},title style={font=\footnotesize\bfseries,at={(0.5,1.02)},anchor=south},
+    clip=false
+  ]
+    % Trap: 5 points total
+    \addplot[only marks,mark=inkdot,mark size=1.8pt,inkblue] coordinates {(1,1) (2,2) (3,3) (4,4)};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:1,1) {\InkLabel{2}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:2,2) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:3,3) {\InkLabel{1}};
+    \node[font=\scriptsize,above right=1pt] at (axis cs:4,4) {\InkLabel{1}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Original $6$-point dataset and three candidate resamples A, B, and C with point multiplicities.}
+\end{fig}
+
+\begin{prob}\textbf{Question 23.}
+  Which plot shows a valid bootstrap resample of $(x, y)$ pairs?
+  \begin{enumerate}[(A)]
+    \ii Resample A (same marginal $x$ and $y$ counts)
+    \ii Resample B ($2 + 1 + 3 = 6$ intact pairs)
+    \ii Resample C ($5$ intact pairs)
+    \ii Both A and B
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 24--28.} AeroMed tests whether the true proportion $p$ of clinics preferring automated drone dispatch differs from $60\%$ ($H_0\colon p = 0.60$ vs.\ $H_A\colon p \neq 0.60$). In a random sample of $120$ clinics, $81$ prefer drone dispatch ($\hat p = 0.675$). The \cd{infer} null distribution ($1{,}000$ replicates) appears below.
+
+\begin{plain}
+Response: prefer_drone (factor)
+Null Hypothesis: point
+# A tibble: 5 x 2
+  replicate  stat
+      <int> <dbl>
+1         1 0.583
+2         2 0.642
+3         3 0.550
+4         4 0.683
+5         5 0.608
+\end{plain}
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    ybar interval,
+    width=9.2cm,height=3.6cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.425,xmax=0.775,ymin=0,ymax=175,
+    xtick={0.45,0.525,0.60,0.675,0.75},
+    xticklabels={0.45,0.525,0.60,0.675,0.75},
+    ytick={0,50,100,150},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Simulated null proportion \cd{stat}},
+    ylabel={Count},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink v3 stroke,fill=inkred!65,draw=inkred] coordinates {
+      (0.45,6) (0.475,14) (0.50,26) (0.525,0)
+    };
+    \addplot[ink v3 stroke,fill=inkslate!35,draw=inkslate] coordinates {
+      (0.525,68) (0.55,118) (0.575,160) (0.60,160) (0.625,118) (0.65,68) (0.675,0)
+    };
+    \addplot[ink v3 stroke,fill=inkred!65,draw=inkred] coordinates {
+      (0.675,26) (0.70,14) (0.725,6) (0.75,0)
+    };
+    \InkStroke[ink guide,draw=inkred,line width=0.7pt]{(axis cs:0.525,0) -- (axis cs:0.525,150)}
+    \InkStroke[ink guide,draw=inkred,line width=0.7pt]{(axis cs:0.675,0) -- (axis cs:0.675,150)}
+    \node[font=\scriptsize,text=inkred,anchor=west] at (axis cs:0.680,140) {\InkLabel{\cd{obs\_stat} = 0.675}};
+    \node[font=\scriptsize,text=inkred,anchor=east] at (axis cs:0.520,140) {\InkLabel{0.525}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Null distribution \cd{null\_dist} centered at $p_0 = 0.60$ with two-sided cutoffs at $0.525$ and \cd{obs\_stat = 0.675}.}
+\end{fig}
+
+\begin{prob}\textbf{Question 24.}
+  Which procedures validly simulate one sample proportion under $H_0\colon p = 0.60$? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii Draw $120$ cards \emph{with replacement} from a box of $5$ cards ($3$ ``Yes'', $2$ ``No'') and divide by $120$.
+    \ii Draw $120$ cards \emph{without replacement} from a box of $120$ cards ($72$ ``Yes'', $48$ ``No'') and divide by $120$.
+    \ii Draw $120$ cards \emph{with replacement} from a box of $100$ cards ($60$ ``Yes'', $40$ ``No'') and divide by $120$.
+    \ii Draw $120$ cards \emph{with replacement} from a box of $120$ cards ($81$ ``Yes'', $39$ ``No'') and divide by $120$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 25.}
+  Given \cd{obs\_stat <- 0.675} and \cd{null\_dist}, which \cd{summarize()} call computes the two-sided $p$-value?
+  \begin{enumerate}[(A)]
+    \ii \cd{summarize(null\_dist, p = 2 * mean(stat <= obs\_stat))}
+    \ii \cd{summarize(null\_dist, p = 2 * mean(stat >= obs\_stat))}
+    \ii \cd{summarize(null\_dist, p = mean(stat >= obs\_stat))}
+    \ii \cd{summarize(null\_dist, p = 2 * mean(stat != obs\_stat))}
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 26.}
+  Which statement correctly describes constructing and centering a $95\%$ bootstrap percentile CI versus \cd{null\_dist}?
+  \begin{enumerate}[(A)]
+    \ii Bootstrap centers near $\hat p = 0.675$ and uses \cd{quantile(boot, probs = c(0.025, 0.975))}; \cd{null\_dist} centers at $0.60$.
+    \ii Bootstrap centers at $0.60$ and uses \cd{quantile(boot, probs = c(0.05, 0.95))}; \cd{null\_dist} centers at $0.675$.
+    \ii Bootstrap uses \cd{0.675 + c(-1, 1) * 1.96 * sd(boot) / sqrt(B)}, where $B$ is the number of replicates.
+    \ii Increasing $B$ from $1{,}000$ to $16{,}000$ shrinks the $95\%$ CI width by a factor of $4$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 27.}
+  Suppose the test returns $p\text{-value} = 0.094$. Which statement is valid?
+  \begin{enumerate}[(A)]
+    \ii Assuming $60\%$ of all clinics prefer drone dispatch, there is a $9.4\%$ chance of observing a sample proportion at least $0.075$ away from $0.60$ in a size-$120$ SRS.
+    \ii There is a $9.4\%$ probability that $H_0\colon p = 0.60$ is true.
+    \ii At $\alpha = 0.05$, we accept $H_0$ and prove $p = 0.60$.
+    \ii At $\alpha = 0.10$, we fail to reject $H_0$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 28.}
+  Which statement is a valid interpretation of a $95\%$ confidence interval $[0.59, 0.76]$ for $p$?
+  \begin{enumerate}[(A)]
+    \ii $95\%$ of all clinics in the region have preference between $0.59$ and $0.76$.
+    \ii We are $95\%$ confident that the true population proportion $p$ of all clinics preferring drones lies between $0.59$ and $0.76$.
+    \ii There is a $95\%$ chance that the observed sample proportion $\hat p = 0.675$ lies between $0.59$ and $0.76$.
+    \ii Because $0.60$ lies inside $[0.59, 0.76]$, $H_0\colon p = 0.60$ is guaranteed true.
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 29--30} refer to the two-curve density diagram below ($H_0$ in black, $H_A$ in blue, critical cutoff $c$).
+
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=10.4cm,height=4.0cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.2,xmax=6.0,ymin=0,ymax=0.45,
+    xtick={0,1.645,2.60},
+    xticklabels={$p_0$,$c$,$p_A$},
+    ytick=\empty,
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Test statistic},
+    ylabel={Density},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[forget plot,domain=1.645:5.8,samples=60,fill=white,pattern=inkgrain,pattern color=inkblue,draw=none] {exp(-0.5*(x-2.6)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=-1.2:1.645,samples=50,fill=white,pattern=inkgrain,pattern color=inkslate,draw=none] {exp(-0.5*(x-2.6)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=1.645:4.0,samples=45,fill=white,pattern=inkgrain,pattern color=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[ink plot,domain=-3.1:4.0,samples=100,black,line width=0.68pt] {exp(-0.5*x^2)/sqrt(2*pi)};
+    \addplot[ink plot,domain=-1.2:5.8,samples=100,inkblue,line width=0.68pt] {exp(-0.5*(x-2.6)^2)/sqrt(2*pi)};
+    \InkStroke[ink guide,draw=black!75]{(axis cs:1.645,0) -- (axis cs:1.645,0.42)}
+    \node[font=\scriptsize,text=inkblue] at (axis cs:2.95,0.23) {\InkLabel{Power}};
+    \node[font=\scriptsize,text=black,anchor=east] at (axis cs:0.35,0.12) {\InkLabel{Type II ($\beta$)}};
+    \InkStroke[ink arrow,draw=black!75,line width=0.45pt]{(axis cs:0.38,0.115) -- (axis cs:1.25,0.08)}
+    \node[font=\scriptsize,text=inkred,anchor=west] at (axis cs:4.2,0.12) {\InkLabel{Type I ($\alpha$)}};
+    \InkStroke[ink arrow,draw=inkred,line width=0.45pt]{(axis cs:4.15,0.115) -- (axis cs:2.05,0.025)}
+  \end{axis}
+\end{tikzpicture}
+\figcap{Sampling distributions under $H_0$ (black) and $H_A$ (blue) separated by cutoff $c$.}
+\end{fig}
+
+\begin{prob}\textbf{Question 29.}
+  Holding sample size $n$ fixed, suppose the team lowers $\alpha$ from $0.05$ to $0.01$. Then later, keeping $\alpha = 0.01$ fixed, the team quadruples sample size from $n$ to $4n$. Which statements are true? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii Lowering $\alpha$ ($0.05 \to 0.01$) decreases Power and increases $P(\text{Type II error})$.
+    \ii Lowering $\alpha$ ($0.05 \to 0.01$) increases the $p$-value of the original dataset.
+    \ii Quadrupling sample size ($n \to 4n$) narrows both sampling distributions, increasing Power without raising $\alpha$.
+    \ii Lowering $\alpha$ shifts the $H_A$ curve farther away from $H_0$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 30.}
+  If AeroMed wants to minimize the risk of failing to detect a genuine decline in safety compliance ($H_A\colon p < 0.99$), which error should they prioritize reducing, and what direction should $\alpha$ move?
+  \begin{enumerate}[(A)]
+    \ii Type I error; decrease $\alpha$
+    \ii Type II error; increase $\alpha$
+    \ii Type II error; decrease $\alpha$
+    \ii Type I error; increase $\alpha$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Short Answer 3 (4 pts).}
+  Read the following clinic survey excerpt:
+  \begin{quote}
+    \small To estimate the proportion of all clinic nurses who support drone night-shifts, hospital administrators send an optional web form only to full-time day-shift staff listed on the headquarters intranet. Exactly $55\%$ of contacted nurses never submit the form, and several night-shift contractors who happen to receive forwarded links report false high support out of fear that managers can trace their responses.
+  \end{quote}
+  \begin{enumerate}[(a)]
+    \ii Name \textbf{three} distinct forms of statistical bias present, state where each occurs in the polling process, and explain their combined direction of bias on estimated nurse support.
+    \ii Explain why increasing bootstrap replicates $B$ from $1{,}000$ to $10{,}000$ does \emph{not} shrink a $95\%$ percentile CI width, whereas increasing the actual random sample size $n$ from $100$ to $400$ cuts the CI width roughly in half.
+  \end{enumerate}
+\end{prob}
+
+\newpage
+\section{Causation: Simpson's Reversal, Common Support \& DAGs}
+
+\noindent\textbf{AeroMed Dispatch Study Vignette.} An observational study tracks $200$ clinics ($100$ dispatched by \cd{drone = 1}, $100$ by ground \cd{courier = 0}), recording \cd{clinic\_id}, \cd{severity} (\cd{"Low"} or \cd{"High"}), \cd{distance\_km}, \cd{elevation\_m}, \cd{drone}, post-dispatch \cd{post\_triage\_delay}, and \cd{on\_time} (\cd{1}/\cd{0}). Eight sample rows and the stratified outcome summary appear below.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+\cd{clinic\_id} & \cd{severity} & \cd{distance\_km} & \cd{elevation\_m} & \cd{drone} & \cd{post\_triage\_delay} & \cd{on\_time} \\
+\midrule
+1 & Low  & 12.0 & 140 & 0 & 4.2 & 1 \\
+2 & High & 26.4 & 420 & 1 & 1.5 & 1 \\
+3 & High & 26.0 & 415 & 0 & 9.4 & 0 \\
+4 & Low  & 14.5 & 180 & 1 & 1.2 & 1 \\
+5 & High & 38.0 & 610 & 0 & 11.0 & 0 \\
+6 & Low  & 14.2 & 175 & 0 & 5.0 & 1 \\
+7 & High & 21.0 & 310 & 1 & 2.0 & 0 \\
+8 & Low  & 9.5  & 90  & 0 & 4.8 & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Needspace{18\baselineskip}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Severity Stratum} & \textbf{Drone ($n$)} & \textbf{On-Time (Drone)} & \textbf{Courier ($n$)} & \textbf{On-Time (Courier)} \\
+\midrule
+Low-Severity  & 20 & $19/20 = 95\%$ & 80 & $68/80 = 85\%$ \\
+High-Severity & 80 & $48/80 = 60\%$ & 20 & $10/20 = 50\%$ \\
+\midrule
+Pooled (All $200$) & 100 & $67/100 = 67\%$ & 100 & $78/100 = 78\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{prob}\textbf{Question 31.}
+  Inside both \cd{Low-Severity} and \cd{High-Severity} strata, drone dispatch beats couriers by $+10$ percentage points, yet overall pooled drone on-time rate is $11$ points \emph{lower} ($67\%$ vs.\ $78\%$). Which statement explains this reversal?
+  \begin{enumerate}[(A)]
+    \ii Simpson's paradox: drones are disproportionately dispatched to hard \cd{High-Severity} clinics ($80/100$), confounding the pooled comparison.
+    \ii Collider bias induced by reporting stratified percentages.
+    \ii Violation of SUTVA because couriers communicate with drones.
+    \ii Overfitting of \cd{on\_time} by \cd{severity}.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 32.}
+  What study design produced \cd{clinics\_df}, and in the $8$-row preview table above, which clinic is the closest counterfactual match for \cd{clinic\_id = 2} (\cd{High}, \cd{distance\_km = 26.4}, \cd{elevation\_m = 420}, \cd{drone = 1})?
+  \begin{enumerate}[(A)]
+    \ii Randomized controlled trial; \cd{clinic\_id = 7}
+    \ii Observational study; \cd{clinic\_id = 3}
+    \ii Natural experiment; \cd{clinic\_id = 5}
+    \ii Observational study; \cd{clinic\_id = 1}
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 33--34.} Analysts inspect common support on \cd{distance\_km}: $15$ of the $100$ drone clinics sit in a remote $32$--$44\text{ km}$ band with zero courier matches, whereas all remaining $85$ drone clinics find unique $1$-to-$1$ matched couriers without replacement. Panel~(a) displays distance support, and Panel~(b) shows post-matching SMDs alongside two-sample $t$-test $p$-values.
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  % (a) Common support strip
+  \begin{axis}[
+    name=cs3,
+    width=6.0cm,height=3.6cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0,xmax=48,ymin=0.5,ymax=2.5,
+    xtick={5,15,25,30,40},
+    ytick={1,2},
+    yticklabels={Courier,Drone},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Distance (km)},
+    title={(a) Distance common support},title style={font=\footnotesize\bfseries,at={(0.5,1.03)},anchor=south},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:30,0.5) rectangle (axis cs:48,2.5)}
+    \InkStroke[ink guide,draw=black!55]{(axis cs:30,0.5) -- (axis cs:30,2.5)}
+    \addplot[only marks,mark=inkdot,mark size=1.8pt,inkblue] coordinates {
+      (5,2) (9,2) (14,2) (19,2) (24,2) (28,2) (34,2) (39,2) (43,2)
+    };
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.7pt},mark size=1.8pt] coordinates {
+      (6,1) (10,1) (15,1) (20,1) (24,1) (27,1) (29,1)
+    };
+    \node[font=\scriptsize,text=black,align=center] at (axis cs:40,1.50) {\InkLabel{No courier}\\[-1pt]\InkLabel{peers}};
+  \end{axis}
+  % (b) Love plot with residual imbalance!
+  \begin{axis}[
+    name=lp3,at={(cs3.east)},anchor=west,xshift=1.4cm,
+    width=6.0cm,height=3.6cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-0.3,xmax=0.75,ymin=0.5,ymax=2.5,
+    xtick={-0.2,0,0.2,0.4,0.6},
+    ytick={1,2},
+    yticklabels={\cd{elevation\_m},\cd{distance\_km}},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$\mathrm{SMD}$},
+    title={(b) Post-matching balance},title style={font=\footnotesize\bfseries,at={(0.5,1.03)},anchor=south},
+    legend style={at={(0.5,-0.40)},anchor=north,legend columns=2,column sep=8pt,draw=none,fill=none,font=\scriptsize},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:-0.1,0.5) rectangle (axis cs:0.1,2.5)}
+    \InkStroke[ink guide,draw=black!50]{(axis cs:-0.1,0.5) -- (axis cs:-0.1,2.5)}
+    \InkStroke[ink guide,draw=black!50]{(axis cs:0.1,0.5) -- (axis cs:0.1,2.5)}
+    \InkStroke[ink v3 stroke,black!45,line width=0.55pt]{(axis cs:0.50,2) -- (axis cs:0.04,2)}
+    \InkStroke[ink v3 stroke,black!45,line width=0.55pt]{(axis cs:0.62,1) -- (axis cs:0.18,1)}
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.75pt},mark size=2.1pt] coordinates {(0.50,2) (0.62,1)};
+    \addlegendentry{Before match}
+    \addplot[only marks,mark=inkdot,mark size=2.1pt,inkblue] coordinates {(0.04,2) (0.18,1)};
+    \addlegendentry{After match}
+    \node[font=\scriptsize,text=inkblue,anchor=south west] at (axis cs:0.18,1.18) {\InkLabel{($p=0.24$)}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{\textbf{(a)} Common support fails above $30\text{ km}$. \textbf{(b)} After $1$-to-$1$ matching, \cd{distance\_km} enters $|\mathrm{SMD}| < 0.1$, whereas \cd{elevation\_m} stays at $\mathrm{SMD} = +0.18$ despite a two-sample $t$-test $p = 0.24$.}
+\end{fig}
+
+\begin{prob}\textbf{Question 33.}
+  After trimming the $15$ unsupported drone clinics above $30\text{ km}$ and $1$-to-$1$ matching the remaining $85$ drone clinics without replacement, how many rows are analyzed and what causal estimand is targeted?
+  \begin{enumerate}[(A)]
+    \ii $85$ rows; ATE
+    \ii $170$ rows; trimmed ATT (for drone clinics within common support)
+    \ii $200$ rows; ATE
+    \ii $170$ rows; ATE across all clinics including $>30\text{ km}$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 34.}
+  In Panel~(b), a junior analyst argues \cd{elevation\_m} is well balanced after matching because its $t$-test yields $p = 0.24 > 0.05$. Why is this argument flawed?
+  \begin{enumerate}[(A)]
+    \ii Dropping unmatched units lowers $n$, inflating $p$-values even when meaningful imbalance ($|\mathrm{SMD}| = 0.18 \ge 0.1$) persists.
+    \ii A $p$-value $> 0.05$ proves unmeasured confounders are balanced.
+    \ii Balance requires $p < 0.05$ rather than $p > 0.05$.
+    \ii Standardized mean differences are invalid unless $n \ge 500$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 35.}
+  When modeling the \emph{total} causal effect of \cd{drone} on \cd{on\_time}, which variable(s) should \textbf{not} be added as regression controls? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii \cd{distance\_km} (pre-treatment confounder)
+    \ii \cd{post\_triage\_delay} (post-treatment mediator caused by \cd{drone} that affects \cd{on\_time})
+    \ii \cd{insurance\_audit} (triggered whenever either \cd{drone == 1} or \cd{on\_time == 0})
+    \ii \cd{severity} (pre-treatment confounder)
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 36.}
+  In a separate survey of $200$ clinics, distance and on-time rate have correlation $r = -0.48$ ($p < 0.001$). Which statements are true? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii Farther clinics in the sample tend to have lower on-time rates than closer clinics.
+    \ii Because $p < 0.001$, moving a clinic $10\text{ km}$ closer is proved to raise its on-time rate.
+    \ii Saying ``Because we deployed drones, on-time rates rose'' is equivalent to ``Had we not deployed drones, on-time rates would not have risen.''
+    \ii Random assignment in an RCT balances both measured and unmeasured baseline covariates in expectation.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 37.}
+  Before matching, why is estimating the effect for the $15$ clinics above $30\text{ km}$ invalid without extra structural assumptions?
+  \begin{enumerate}[(A)]
+    \ii Positivity (common support) fails above $30\text{ km}$ because zero courier controls exist there, forcing pure extrapolation.
+    \ii SUTVA fails whenever distances exceed $30\text{ km}$.
+    \ii Bootstrap variance vanishes outside overlap.
+    \ii Precision always equals zero when $n = 15$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Short Answer 4 (4 pts).}
+  \begin{enumerate}[(a)]
+    \ii Prior to matching, drone clinics averaged $\bar Z_t = 28.6\text{ km}$ ($s_t = 17\text{ km}$) while courier clinics averaged $\bar Z_c = 22.1\text{ km}$ ($s_c = 7\text{ km}$). Compute the exact pre-matching $\mathrm{SMD}$ for \cd{distance\_km} (note $17^2 + 7^2 = 338$) and state whether it satisfies $|\mathrm{SMD}| < 0.1$.
+    \ii Even if both \cd{distance\_km} and \cd{elevation\_m} achieved $|\mathrm{SMD}| < 0.1$ and the matched ATT gave $+11$ percentage points with $p = 0.0002$, explain in at most three plain-language sentences why AeroMed still cannot be certain drones \emph{caused} the $+11$-point gain.
+  \end{enumerate}
+\end{prob}
+
+\newpage
+\section{Prediction: Flight Cost Polynomials, Thresholds \& GLMs}
+
+\noindent\textbf{AeroMed Cost \& Delay Vignette.} AeroMed predicts mission cost (\cd{cost\_usd}) and severe delay risk (\cd{delay\_risk}, $1 =$ delayed $>10$ min, $0 =$ on time) across $240$ flights in \cd{cost\_df}. Predictors include \cd{dist\_km} (numerical), \cd{wind\_kts} (numerical), \cd{is\_rush} (logical), and \cd{region} ($4$ levels: \cd{"Bay"}, \cd{"Central"}, \cd{"North"}, \cd{"Sierras"}). Eight sample rows appear below.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rrrrlr@{}}
+\toprule
+\cd{flight\_id} & \cd{cost\_usd} & \cd{dist\_km} & \cd{wind\_kts} & \cd{is\_rush} & \cd{region} \\
+\midrule
+701 & 24.0 & 11.2 & 8  & FALSE & Bay     \\
+702 & 38.5 & 22.0 & 14 & TRUE  & Central \\
+703 & 19.0 & 7.5  & 5  & FALSE & North   \\
+704 & 44.0 & 26.8 & 16 & TRUE  & Sierras \\
+705 & 27.5 & 13.4 & 10 & FALSE & Bay     \\
+706 & 31.0 & 17.0 & 11 & TRUE  & North   \\
+707 & 22.0 & 9.8  & 7  & FALSE & Central \\
+708 & 41.5 & 24.5 & 15 & TRUE  & Sierras \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{prob}\textbf{Question 38.}
+  How many total coefficients (including intercept) does \cd{lm(cost\_usd \textasciitilde{} is\_rush + poly(dist\_km, 3, raw = TRUE) + region, data = cost\_df)} estimate, and is predicting \cd{delay\_risk} a Regression or Classification task?
+  \begin{enumerate}[(A)]
+    \ii $7$; Regression
+    \ii $8$; Classification
+    \ii $8$; Regression
+    \ii $9$; Classification
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 39.}
+  Analysts split the $240$ rows using \cd{train <- cost\_df |> slice\_sample(prop = 0.75, replace = FALSE)} and put the remaining $60$ rows in \cd{test}. Why is \cd{replace = FALSE} required, and if the test set size is doubled from $25\%$ to $50\%$, what percentage of rows remain in training?
+  \begin{enumerate}[(A)]
+    \ii Prevents duplicate rows in \cd{train}; training drops from $75\%$ to $50\%$.
+    \ii Prevents duplicate rows in \cd{train}; training drops from $75\%$ to $37.5\%$.
+    \ii Ensures equal mean \cd{cost\_usd} across splits; training stays $75\%$.
+    \ii Allows bootstrap SEs; training drops from $75\%$ to $62.5\%$.
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 40--41} refer to predictions on four held-out test flights (in USD):
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Flight} & \textbf{Predicted \cd{cost\_usd}} & \textbf{Actual \cd{cost\_usd}} \\
+\midrule
+F1 & 17 & 15 \\
+F2 & 23 & 25 \\
+F3 & 27 & 25 \\
+F4 & 33 & 35 \\
+\midrule
+\textbf{Mean} & 25 & 25 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{prob}\textbf{Question 40.}
+  What are (i) the residual (\cd{obs - pred}) on Flight F1 and (ii) the test MSE across F1--F4?
+  \begin{enumerate}[(A)]
+    \ii $+2$; $4.0$ USD
+    \ii $-2$; $4.0$ $\text{USD}^2$
+    \ii $-2$; $16.0$ $\text{USD}^2$
+    \ii $+2$; $50.0$ $\text{USD}^2$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 41.}
+  What is the test $R^2$ relative to the constant baseline $\bar y = 25$?
+  \begin{enumerate}[(A)]
+    \ii $0.08$
+    \ii $0.84$
+    \ii $0.92$
+    \ii $0.96$
+  \end{enumerate}
+\end{prob}
+
+\Needspace{18\baselineskip}
+\noindent\textbf{Questions 42--43} refer to the two diagnostic panels below: Panel~(a) shows Training vs.\ Test MSE across polynomial degrees $d = 1$ to $15$, and Panel~(b) plots residuals (\cd{obs - pred}) vs.\ fitted values for the degree-$1$ linear model.
+
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  % (a) Train vs Test MSE
+  \begin{axis}[
+    name=m3,
+    width=6.2cm,height=3.8cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=1,xmax=15,ymin=0,ymax=65,
+    xtick={1,3,6,9,12,15},ytick={0,20,40,60},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Polynomial degree $d$},
+    ylabel={MSE ($\text{USD}^2$)},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    title={(a) Bias--variance curve},title style={font=\footnotesize\bfseries,at={(0.55,1.18)},anchor=south},
+    legend style={at={(0.04,0.94)},anchor=north west,draw=none,fill=none,font=\scriptsize},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:6,0) rectangle (axis cs:15,62)}
+    \addplot[ink plot,inkblue,line width=0.8pt] coordinates {(1,19) (2,9) (3,4) (5,3.2) (8,2.3) (12,1.2) (15,0.6)};
+    \addlegendentry{Train MSE}
+    \addplot[ink plot,inkred,line width=0.8pt] coordinates {(1,20.5) (2,10.2) (3,4.8) (5,9.5) (8,21.0) (12,42.0) (15,60.0)};
+    \addlegendentry{Test MSE}
+    \addplot[only marks,mark=inkdot,mark size=1.9pt,inkred] coordinates {(3,4.8)};
+  \end{axis}
+  % (b) Degree-1 residual plot showing curved underfitting!
+  \begin{axis}[
+    name=res3,at={(m3.east)},anchor=west,xshift=1.4cm,
+    width=6.0cm,height=3.8cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=15,xmax=45,ymin=-8,ymax=8,
+    xtick={20,30,40},ytick={-6,-3,0,3,6},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Fitted $\hat y$ (USD)},
+    ylabel={Residual ($y - \hat y$)},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    title={(b) Degree-$1$ residuals},title style={font=\footnotesize\bfseries,at={(0.55,1.18)},anchor=south},
+    clip=false
+  ]
+    \InkStroke[ink guide,draw=black!55]{(axis cs:15,0) -- (axis cs:45,0)}
+    \addplot[only marks,mark=inkdot,mark size=1.7pt,inkblue] coordinates {
+      (17,5.2) (19,3.8) (22,1.1) (25,-2.4) (28,-4.8) (30,-5.3) (33,-4.1) (36,-1.6) (39,2.2) (42,5.6)
+    };
+  \end{axis}
+\end{tikzpicture}
+\figcap{\textbf{(a)} Training vs.\ Test MSE across polynomial degree $d$. \textbf{(b)} Curved U-shaped residuals for the degree-$1$ linear model.}
+\end{fig}
+
+\begin{prob}\textbf{Question 42.}
+  Which statements accurately diagnose Panels~(a) and~(b)? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii Degree $1$ exhibits \textbf{underfitting}, evidenced by high Test MSE ($20.5$) and the systematic U-shaped residual curve in Panel~(b).
+    \ii Degree $3$ minimizes Test MSE ($4.8$) and should be selected over Degree $15$.
+    \ii Degrees $8$--$15$ overfit training noise, driving Training MSE down while Test MSE climbs sharply.
+    \ii Degree $15$ should be selected because lower Training MSE is always preferred.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 43.}
+  AeroMed shares its $R^2 = 0.92$ and $\mathrm{MSE} = 4.0\text{ USD}^2$ model (distances in km) with a Canadian partner fitting the same specification in CAD and miles ($1\text{ mi} \approx 1.61\text{ km}$). Which statements are true? \textbf{Select all that apply.}
+  \begin{enumerate}[(A)]
+    \ii The Canadian slope per mile will naturally be larger than the US slope per km, even in identical operating conditions.
+    \ii Comparing raw $\mathrm{USD}^2$ MSE directly against raw $\mathrm{CAD}^2$ MSE without conversion is invalid.
+    \ii Dimensionless $R^2$ can be compared cleanly across both models.
+    \ii Converting km to miles multiplies $R^2$ by $1.61$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 44.}
+  On $250$ test flights, the logistic classifier (\cd{delay\_risk} $= 1$ vs.\ $0$) at cutoff $0.5$ yields $TP = 45$, $FP = 15$, $FN = 5$, and $TN = 185$. What are its \textbf{misclassification rate}, \textbf{precision}, and \textbf{recall}?
+  \begin{enumerate}[(A)]
+    \ii Misclassification $= 0.08$, Precision $= 0.75$, Recall $= 0.90$
+    \ii Misclassification $= 0.08$, Precision $= 0.90$, Recall $= 0.75$
+    \ii Misclassification $= 0.92$, Precision $= 0.75$, Recall $= 0.90$
+    \ii Misclassification $= 0.06$, Precision $= 0.75$, Recall $= 0.90$
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Question 45.}
+  If AeroMed raises its classification cutoff from $\hat p \ge 0.50$ to $\hat p \ge 0.80$ (making it stricter to flag a flight as delayed), what happens to False Positives ($FP$), False Negatives ($FN$), and Recall?
+  \begin{enumerate}[(A)]
+    \ii $FP$ decreases (or stays same), $FN$ increases (or stays same), and Recall decreases (or stays same).
+    \ii $FP$ increases, $FN$ decreases, and Recall increases.
+    \ii $FP$ decreases, $FN$ decreases, and both Precision and Recall increase.
+    \ii Confusion-matrix counts never depend on the probability cutoff.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{Short Answer 5 (4 pts).}
+  AeroMed fits a logistic regression model predicting severe delay risk (\cd{1} vs.\ \cd{0}):
+  \begin{plain}
+Call:
+glm(formula = delay_risk ~ dist_km + wind_kts,
+    family = "binomial", data = train_df)
+
+Coefficients:
+(Intercept)      dist_km     wind_kts
+       -1.9          0.2          0.1
+  \end{plain}
+  \begin{enumerate}[(a)]
+    \ii Write an exact unsimplified mathematical expression for the predicted probability $\hat p$ that a flight with \cd{dist\_km = 9} and \cd{wind\_kts = 6} suffers a severe delay.
+    \ii Without using a calculator, determine the predicted class ($\cd{1}$ or $\cd{0}$) under: (i) standard cutoff $\hat p \ge 0.50$, and (ii) strict cutoff $\hat p \ge 0.75$. (Hint: compare $e^{0.5}$ against $2$.)
+    \ii If an engineer runs \cd{predict(mod, newdata = test\_df)} without specifying \cd{type = "response"}, what scale does R return, and what threshold on that returned output corresponds to $\hat p \ge 0.50$?
+  \end{enumerate}
+\end{prob}
+
+\end{document}

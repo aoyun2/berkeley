@@ -1,4 +1,4 @@
--- Schema and sample dataset for CS 61A Final Review SQL exercises (E7-E8).
+-- Schema and sample dataset for CS 61A Final Review SQL exercises (S1-S4).
 
 CREATE TABLE students (
   sid INTEGER PRIMARY KEY,

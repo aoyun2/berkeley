@@ -2,11 +2,14 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{figure-ink}
+\usepackage{array}
 
 \newcommand{\mc}{\mbox{$\bigcirc$}\ }
 \newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
 \newcommand{\cb}{\mbox{$\square$}\ }
 \newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
+\newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
 
 \title{CS 61A --- Fall 2026 Practice Final 2 (Solutions)}
 \subtitle{Adapted from John DeNero's Spring 2025 Final (Scheme converted to Fall 2026 Gleam)}
@@ -15,19 +18,44 @@
 \begin{document}
 \maketitle
 
-\section*{1. What Would Python Display?}
-\begin{prob}\textbf{1(a)--(c).}
-\textbf{Answers:} (a) \cd{-3}; \quad (b) \cd{[[2, 2]]}; \quad (c) \cd{[7, 5, 3]}.
+\examsec{1. What Would Python Display?}
+
+\examsub{1(a) \cd{next(map(lambda x: 6 // (x - 2), range(5)))}}
+\textbf{Answer:} \pycd@-3@.
 \begin{steps}
-  \ii For (a), \pycd@map@ yields values lazily for \cd{x = 0, 1, 2, 3, 4}. Calling \pycd@next@ pulls only \cd{x = 0}, returning \cd{6 // (0 - 2) = -3}, before \cd{x = 2} can divide by zero.
-  \ii For (b), \cd{nest} has outer elements for \cd{y = 1} and \cd{y = 2}. At \cd{nest[1]} (\cd{y = 2}), \cd{range(2, 3)} has only \cd{x = 2}, giving \cd{[[2, 2]]}.
-  \ii For (c), \cd{dip([5])} yields \cd{5}; \cd{dip([4, 5])} increments \cd{5} to \cd{6} and then yields \cd{4}; \cd{dip([3, 4, 5])} increments \cd{6} and \cd{4} to \cd{7} and \cd{5}, then yields \cd{3}.
+  \ii \pycd@range(5)@ yields \cd{0, 1, 2, 3, 4} lazily, and \pycd@map(...)@ wraps it in a lazy map iterator without calling the lambda yet.
+  \ii Calling \pycd@next(...)@ requests only the first item, evaluating the lambda at \cd{x = 0}: \pycd@6 // (0 - 2) = 6 // -2 = -3@.
+  \ii Because evaluation stops after the first item, \cd{x = 2} is never reached and \pycd@ZeroDivisionError@ does not occur.
 \end{steps}
-\end{prob}
 
-\section*{2. Square Bears on Stairs}
-\textbf{Answers:} (a) \cd{[16]}; \quad (b) \cd{[3, [4], 5]}; \quad (c) \mcsel exponential; \quad (d) \mcsel linear.
+\examsub{1(b) \cd{nest[1]}}
+\textbf{Answer:} \pycd@[[2, 2]]@.
+\begin{steps}
+  \ii In \pycd@[[[x, y] for x in range(y, 3)] for y in range(1, 3)]@, the outer comprehension binds \cd{y = 1}, then \cd{y = 2}.
+  \ii At \cd{y = 1}, \pycd@range(1, 3)@ gives \cd{x = 1, 2}, forming \cd{nest[0] = [[1, 1], [2, 1]]}.
+  \ii At \cd{y = 2}, \pycd@range(2, 3)@ gives only \cd{x = 2}, forming \cd{nest[1] = [[2, 2]]}.
+\end{steps}
 
+\examsub{1(c) \cd{list(dip([3, 4, 5]))}}
+\textbf{Answer:} \pycd@[7, 5, 3]@.
+\begin{steps}
+  \ii \textbf{Base and tail behavior:} \cd{dip([])} yields nothing (\pycd@if s:@ is falsy). For a non-empty list \cd{s}, \cd{dip(s)} increments every value yielded by \cd{dip(s[1:])} by \cd{1}, and yields \cd{s[0]} last.
+  \ii \textbf{Bottom-up trace:}
+  \begin{itemize}
+    \ii \cd{dip([5])} loops over \cd{dip([])} (0 items), then yields \cd{5}.
+    \ii \cd{dip([4, 5])} pulls \cd{5} from \cd{dip([5])}, yields \cd{5 + 1 = 6}, then yields \cd{4}.
+    \ii \cd{dip([3, 4, 5])} pulls \cd{6} (yielding \cd{7}) and \cd{4} (yielding \cd{5}), then yields \cd{3}, producing \pycd@[7, 5, 3]@.
+  \end{itemize}
+\end{steps}
+
+\begin{trapbox}
+  \ii \textbf{Reversing the yield order:} Putting \pycd@yield s[0]@ mentally before the \cd{for} loop would give \cd{[3, 4, 5]} or \cd{[3, 5, 7]}. Because \pycd@yield s[0]@ is \emph{after} the recursive loop, earlier elements leave last and deeper elements get incremented once per enclosing frame.
+\end{trapbox}
+
+\examsec{2. Square Bears on Stairs}
+\textbf{Answers:} (a) \pycd@[16]@; \quad (b) \pycd@[3, [4], 5]@; \quad (c) \mcsel exponential; \quad (d) \mcsel linear.
+
+\Needspace{16\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\ttfamily\scriptsize, node distance=9mm]
   \node[figbox, anchor=north west, align=left] (glob) at (0,0) {\textbf{Global}\\
@@ -54,119 +82,324 @@
   \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(l1.south) -- (l2.north)}
   \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(f1.east) -- (l2.west)}
 \end{tikzpicture}
-\figcap{Environment diagram at line 9: \cd{f1}'s parameter \cd{squares} holds a new list \cd{[3, L2, 16]} sharing \cd{L2 = [4, 5]} with \cd{L1 = stairs[1]}. Line 6 pops \cd{5} from \cd{L2} and appends it to \cd{L1}; line 7 mutates \cd{f1}'s list while \cd{where(1)} looks up \cd{squares} in \cd{Global}.}
+\figcap{Environment diagram at line 9: \cd{f1}'s parameter \cd{squares} holds a new list \cd{[3, L2, 16]} sharing \cd{L2 = [4, 5]} with \cd{L1 = stairs[1]}. Line 6 pops \cd{5} from \cd{L2} and appends it to \cd{L1}; line 7 mutates \cd{f1}'s list while \cd{where(1)} reads \cd{squares} in \cd{Global}.}
 \end{fig}
 
 \begin{steps}
-  \ii In \cd{f1}, \cd{squares} is bound to the new list \cd{stairs[1] + squares[1] = [3, [4, 5], 16]}, whose middle element aliases \cd{stairs[1][1]}.
-  \ii Line 6 pops \cd{5} from that shared inner list (leaving \cd{[4]}) and appends \cd{5} to \cd{stairs[1]}, producing \cd{[3, [4], 5]}.
-  \ii Line 7 mutates slot 2 of \cd{f1}'s local \cd{squares} to \cd{36}; \cd{Global}'s \cd{squares} is unchanged, so \cd{where(1)} returns \cd{[16]}.
-  \ii Without memoization, \cd{skipsum(s)} makes two recursive calls at lengths $n-2$ and $n-3$, forming a Fibonacci-like recursion tree of exponential size. Memoizing on \cd{len(s)} (or suffix index) reduces distinct subproblems to $n+1$, giving linear time (assuming $O(1)$ indexing rather than $O(n)$ slicing, or per standard 61A memoized subproblem count).
+  \ii \textbf{Lines 1--3:} \cd{stairs} binds \cd{[2, L1]} where \cd{L1 = [3, L2]} and \cd{L2 = [4, 5]}. \cd{squares} in \cd{Global} binds \cd{[[9], [16], [25]]}. \cd{where} binds \cd{lambda i: squares[i]} with parent \cd{Global}.
+  \ii \textbf{Line 11 argument evaluation:} \pycd@stairs[1] + squares[1]@ concatenates \cd{[3, L2]} with \cd{[16]} into a brand-new list \cd{[3, L2, 16]}. Inside \cd{f1}, parameter \cd{squares} shadows the global name \cd{squares} and points to this new list, whose slot 1 aliases \cd{L2}.
+  \ii \textbf{Line 6:} \pycd@squares[1].pop()@ removes and returns \cd{5} from \cd{L2}, shrinking \cd{L2} to \cd{[4]}. Then \pycd@stairs[1].append(5)@ appends \cd{5} to \cd{L1}, turning \cd{L1} into \pycd@[3, [4], 5]@.
+  \ii \textbf{Lines 7--9:} \pycd@squares[2] = 36@ mutates slot 2 of \cd{f1}'s local \cd{squares} (leaving \cd{Global.squares} untouched). Calling \pycd@where(1)@ opens \cd{f2} with parent \cd{Global} (lexical scoping, not dynamic scoping), looks up \cd{Global.squares[1]}, and prints \pycd@[16]@. Line 9 then prints \cd{L1 = [3, [4], 5]}.
+  \ii \textbf{Parts (c) and (d) order of growth:} Unmemoized \pycd@skipsum(s)@ branches into two recursive calls on suffixes of lengths $n - 2$ and $n - 3$, generating an exponential recursion tree of size $\Theta(\alpha^n)$ ($\alpha \approx 1.325$). With memoization on suffix length (assuming constant-time indexing or counting distinct subproblems per CS 61A convention), there are only $n + 1$ distinct suffixes, reducing the runtime to \textbf{linear}.
 \end{steps}
 
-\section*{3. Swap Meet}
-\begin{prob}\textbf{3(a)--(d) \cd{swap}.}
+\examsec{3. Swap Meet}
+\textbf{Contract and invariant:} \pycd@swap(s, t, u)@ returns a brand-new list of length \cd{len(s)} without mutating \cd{s}, placing \cd{s[u]} at index \cd{t}, \cd{s[t]} at index \cd{u}, and \cd{s[i]} at every other index \cd{i}. The algebraic swap formula $t + u - i$ maps $t \mapsto u$ and $u \mapsto t$ symmetrically.
+
+\begin{py}
+def swap(s, t, u):
+    assert min(t, u) >= 0 and max(t, u) < len(s)
+    def select(i):
+        if i == t or i == u:                 # (a) [also: i in [t, u]]
+            return s[t + u - i]              # (b)
+        else:
+            return s[i]                      # (c)
+    return [select(x) for x in range(len(s))]  # (d)
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Blank-by-blank breakdown:}
+\begin{center}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \cbsel \pycd@i == t or i == u@ \newline \cbsel \pycd@i in [t, u]@ & Selects only the two swapped indices \cd{t} and \cd{u}. & Writing \pycd@i == t or u@ parses as \pycd@(i == t) or u@, which is always truthy whenever \cd{u != 0}. \\
+\coderowsep
+(b) & \pycd@s[t + u - i]@ & Evaluates to \cd{s[u]} when \cd{i == t} and \cd{s[t]} when \cd{i == u}. & Returning \cd{t + u - i} alone returns the swapped \emph{index} rather than the element \cd{s[...]}. \\
+\coderowsep
+(c) & \mcsel \pycd@s[i]@ & Preserves the original value at all unswapped positions. & Returning \cd{i} emits indices instead of list elements. \\
+\coderowsep
+(d) & \mcsel \pycd@range(len(s))@ & Generates valid indices \cd{0, 1, ..., len(s) - 1} for \cd{select(x)}. & Iterating over \cd{s} passes element strings like \cd{'p'} to \cd{select}, failing indexing. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\examsec{4. Tree Spree}
+
+\examsub{4(a) \cd{offspring}}
+\textbf{Contract and invariant:} \pycd@offspring(t, x)@ returns a list of labels of all nodes whose direct parent in \cd{t} has label \cd{x}. At node \cd{t}, every branch \cd{b} is a child of \cd{t} (contributing \cd{b.label} if \cd{t.label == x}), and every deeper match in \cd{b}'s subtree is collected recursively by \pycd@offspring(b, x)@.
+
+\begin{py}
+def offspring(t, x):
+    result = []
+    for b in t.branches:
+        if t.label == x:                     # (a)
+            result.append(b.label)           # (b)
+        result.extend(offspring(b, x))       # (c)
+    return result
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Blank-by-blank breakdown:}
+\begin{center}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \mcsel \pycd@t.label == x@ & Tests whether the parent \cd{t} of branch \cd{b} is labeled \cd{x}. & Checking \pycd@b.label == x@ appends \cd{b.label} (the node itself) instead of \cd{b}'s children. \\
+\coderowsep
+(b) & \mcsel \pycd@b.label@ & Appends the label of child \cd{b} (an element, not a \cd{Tree}). & Appending \cd{b} puts \pycd@Tree@ instances in \cd{result}. \\
+\coderowsep
+(c) & \pycd@extend(offspring(b, x))@ & Flattens all matches from subtree \cd{b} into \cd{result}. & Using \cd{append(offspring(b, x))} nests sublists inside \cd{result}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\examsub{4(b) \cd{graft}}
+\textbf{Contract and invariant:} \pycd@graft(t, u, x)@ mutates \cd{t} in place by replacing the unique child node labeled \cd{x} with the exact \pycd@Tree@ object \cd{u}. Because \cd{x} is never the root label of \cd{t}, \cd{x} always appears as a branch of some node; checking \cd{s = [b.label for b in t.branches]} detects when \cd{x} is a direct child of \cd{t} so \cd{t.branches[...]} can be mutated in place.
+
+\begin{py}
+def graft(t, u, x):
+    s = [b.label for b in t.branches]        # (d)
+    if x in s:
+        t.branches[s.index(x)] = u           # (e)
+    else:
+        for b in t.branches:
+            graft(b, u, x)                   # (f)
+\end{py}
+
+\noindent\textbf{Blank-by-blank breakdown and trap:}
 \begin{steps}
-  \ii \textbf{(a):} \cbsel \pycd@i == t or i == u@, \quad \cbsel \pycd@i in [t, u]@. (Note \pycd@i == t or u@ fails whenever \cd{u} is nonzero because a nonzero integer is truthy.)
-  \ii \textbf{(b):} \pycd@s[t + u - i]@. When \cd{i == t}, \cd{t + u - t = u}; when \cd{i == u}, \cd{t + u - u = t}.
-  \ii \textbf{(c):} \mcsel \pycd@s[i]@.
-  \ii \textbf{(d):} \mcsel \pycd@range(len(s))@.
+  \ii \textbf{Blank (d) \mcsel \pycd@[b.label for b in t.branches]@:} Extracts the labels of all immediate children of \cd{t} in matching list index order so \cd{s.index(x)} equals the exact index in \cd{t.branches}.
+  \ii \textbf{Blank (e) \pycd@t.branches[s.index(x)] = u@:} Mutates the list \cd{t.branches} at that index directly to \cd{u}, ensuring \pycd@lime.branches[0].branches[1] is lemon@ evaluates to \pycd@True@.
+  \ii \textbf{Blank (f) \mcsel \pycd@graft(b, u, x)@:} Recurses into every branch \cd{b} when \cd{x} is not an immediate child of \cd{t}.
+  \ii \textbf{Common trap:} Returning early inside the \cd{else} loop (\pycd@return graft(b, u, x)@) stops after searching only the first branch \cd{t.branches[0]}, missing \cd{x} if it lives in \cd{t.branches[1]}.
 \end{steps}
-\end{prob}
 
-\section*{4. Tree Spree}
-\begin{prob}\textbf{4(a) \cd{offspring}.}
+\examsec{5. Row, Row, Row Your Boat}
+\textbf{Contract and OOP invariants:} Each \pycd@Boat@ stores a dictionary \cd{self.where} mapping seated \pycd@Rower@ objects to sequential integer seats \cd{0, 1, ...}. Each \pycd@Rower@ stores \cd{self.boat} (initially \pycd@None@), allowing \cd{sit(boat)} to succeed at most once. \pycd@Captain@ subclasses \pycd@Rower@ and uses class attribute \pycd@Captain.claimed@ (mapping each \pycd@Boat@ to its unique \pycd@Captain@) so at most one captain can sit in any boat.
+
+\begin{py}
+class Boat:
+    def __init__(self, number):
+        self.number = number
+        self.where = {}
+    def add(self, folks):
+        for p in folks:
+            if p.sit(self):                  # (a)
+                self.where[p] = len(self.where)  # (b)
+\end{py}
+\begin{py}
+class Rower:
+    def __init__(self, name):
+        self.name = name
+        self.boat = None
+    def sit(self, boat):
+        if self.boat is None:
+            self.boat = boat
+            return True
+        print(self, 'already has a seat!')
+    def __str__(self):
+        return f'{self.name} in Boat {self.boat.number} Seat {self.boat.where[self]}'  # (c)
+\end{py}
+\begin{py}
+class Captain(Rower):
+    claimed = {}
+    def sit(self, boat):
+        if boat not in Captain.claimed:
+            if super().sit(boat):            # (d) [also: Rower.sit(self, boat)]
+                Captain.claimed[boat] = self # (e) [also: self.claimed[boat] = self]
+                return True
+        else:
+            cap = Captain.claimed[boat].name # (f)
+            print(f"{self.name} won't sit. {cap} is captain of Boat {boat.number}!")
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Blank-by-blank breakdown:}\par\smallskip\centering
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \mcsel \pycd@self@ & Passes the \pycd@Boat@ instance to \cd{p.sit(boat)}. & Passing \cd{self.number} passes an \cd{int}, crashing \cd{self.boat.number}. \\
+\coderowsep
+(b) & \pycd@self.where[p] =@ \newline \pycd@len(self.where)@ & Assigns seat \cd{0, 1, ...} equal to the current number of seated rowers. & Assigning \cd{len(self.where) + 1} skips seat 0. \\
+\coderowsep
+(c) & \pycd@self.boat.where[self]@ & Looks up this rower's seat number in their boat's \cd{where} dict. & Looking up \cd{self.where[self]} fails because \cd{where} lives on \cd{Boat}. \\
+\coderowsep
+(d) & \cbsel \pycd@super().sit(boat)@ \newline \cbsel \pycd@Rower.sit(self, boat)@ & Invokes \pycd@Rower.sit@ on \cd{self} so already-seated captains cannot sit twice. & Writing \pycd@super().sit(self, boat)@ passes \cd{self} twice (\pycd@TypeError@); checking \cd{self.boat is not None} inverts the condition. \\
+\coderowsep
+(e) & \mcsel \pycd@self.claimed[boat] = self@ & Mutates the shared class dictionary \cd{Captain.claimed} (also \cd{Captain.claimed[boat] = self}). & Writing \cd{claimed[boat] = self} treats \cd{claimed} as an unbound local name (\pycd@NameError@). \\
+\coderowsep
+(f) & \pycd@Captain.claimed[boat].name@ & Reads the \cd{.name} string of the captain stored for \cd{boat} (or \cd{self.claimed[boat].name}). & Omitting \cd{.name} formats the full \cd{Captain.\_\_str\_\_} instead of just \cd{Hank}. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\noindent\textbf{Trace of \cd{Boat(7).add([Rower('Daisy'), finn, hank, bella, Captain('Ellie')])}:} \cd{Daisy} takes Seat 0. \cd{finn} is not in \cd{Captain.claimed} for Boat 7, calls \pycd@super().sit(Boat 7)@, sees \cd{finn.boat} is already Boat 5, prints \cd{Finn in Boat 5 Seat 3 already has a seat!}, and returns \pycd@None@ so \cd{Captain.claimed[Boat 7]} is \emph{not} set. Next, \cd{hank} sits in Seat 1 and claims Boat 7. \cd{bella} prints \cd{already has a seat!}. Finally, \cd{Ellie} sees \cd{Boat 7 in Captain.claimed} and prints \cd{Ellie won't sit. Hank is captain of Boat 7!}.
+
+\examsec{6. Arithmetic}
+
+\examsub{6(a) \cd{can\_equal}}
+\textbf{Contract and invariant:} \pycd@can_equal(digits, n)@ returns \pycd@True@ if the non-empty digit string \cd{digits} can be partitioned into one or more prefixes \cd{digits[:k]} with signs $\pm 1$ whose signed sum equals \cd{n}. Subtracting \cd{sign * int(digits[:k])} reduces the remaining target on the strictly shorter suffix \cd{digits[k:]}, with base case \cd{digits == '' and n == 0}.
+
+\begin{py}
+def can_equal(digits, n):
+    if digits == '' and n == 0:               # (a)
+        return True
+    for k in range(1, len(digits) + 1):      # (b)
+        if any([can_equal(digits[k:], n - sign * int(digits[:k])) for sign in [1, -1]]):
+            # (c)         (d)                    (e)
+            return True
+    return False                             # (f)
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Blank-by-blank breakdown:}
+\begin{center}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \mcsel \pycd@digits == '' and n == 0@ & Success only when every digit is consumed \emph{and} residual target is 0. & Checking \cd{n == 0} alone succeeds prematurely when unused digits remain; checking \cd{digits == ''} alone ignores nonzero remainders. \\
+\coderowsep
+(b) & \mcsel \pycd@len(digits) + 1@ & Allows prefix lengths $k = 1, \dots, \text{len}(\cd{digits})$ (including taking all remaining digits). & Stopping at \pycd@len(digits)@ omits the full-string single number case (such as \cd{32} in \cd{4+5-3+32}). \\
+\coderowsep
+(c) & \mcsel \pycd@any@ & Succeeds if either $+$\cd{int(digits[:k])} or $-$\cd{int(digits[:k])} works. & Using \pycd@all@ requires both signs to reach \cd{n}, which is impossible. \\
+\coderowsep
+(d) & \pycd@digits[k:]@ & Passes the unconsumed suffix after the \cd{k}-digit prefix. & Passing \cd{digits[k+1:]} skips digit \cd{digits[k]}. \\
+\coderowsep
+(e) & \pycd@int(digits[:k])@ & Converts the \cd{k}-digit prefix string into an integer operand. & Writing \cd{digits[:k]} subtracts a string from integer \cd{n} (\pycd@TypeError@). \\
+\coderowsep
+(f) & \mcsel \pycd@False@ & Returns \pycd@False@ after all prefix splits and signs fail (including empty \cd{digits} with \cd{n != 0}). & Returning \cd{n == 0} fails when \cd{digits == '45'} and \cd{n == 0}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\examsub{6(b) \cd{join\_link} and \cd{to\_link}}
+\textbf{Contract and evaluation order:} \pycd@join_link(s)@ recursively concatenates the string labels in a \pycd@Link@. \pycd@to_link(t)@ converts a finite iterator \cd{t} to a \pycd@Link@ by calling \pycd@next(t)@ before recursing on the same mutated iterator \cd{t}; when \pycd@next(t)@ raises \pycd@StopIteration@, the \cd{except} block supplies the terminating \pycd@Link.empty@.
+
+\begin{py}
+def join_link(s):
+    if s is Link.empty:
+        return ''
+    return s.first + join_link(s.rest)       # (g)
+
+def to_link(t):
+    try:
+        return Link(next(t), to_link(t))     # (h)
+    except StopIteration:
+        return Link.empty
+\end{py}
+
+\noindent\textbf{Trace of \cd{to\_link(iter([3, 5]))}:} Python evaluates \cd{Link}'s first argument \pycd@next(t)@ $\to 3$, then evaluates the second argument \pycd@to_link(t)@, which pulls $5$, then recurses; the third call hits \pycd@StopIteration@ and returns \pycd@Link.empty@, assembling \pycd@Link(3, Link(5, Link.empty))@.
+
+\examsub{6(c) \cd{terms}}
+\textbf{Contract and invariant:} Given \cd{can\_equal(digits, n) == True}, \pycd@terms(digits, n)@ converts \cd{digits} into a \pycd@Link@ of single-digit strings and scans left to right. Variable \cd{first} accumulates the unsigned integer value of the current multi-digit token; at each digit, \cd{rest = join\_link(digits.rest)} checks whether \cd{+first} or \cd{-first} leaves a feasible suffix. Once committed, \cd{first} resets to \cd{0} and \cd{n} updates to the residual target.
+
+\begin{py}
+def terms(digits, n):
+    assert can_equal(digits, n)
+    digits = to_link(iter(digits))
+    first = 0
+    while digits:
+        first = first * 10 + int(digits.first)   # (i)
+        rest = join_link(digits.rest)            # (j)
+        if can_equal(rest, n - first):
+            yield first
+            first, n = 0, n - first
+        elif can_equal(rest, n + first):
+            yield -first                         # (k)
+            first, n = 0, n + first
+        digits = digits.rest
+\end{py}
+
+\noindent\textbf{Trace on \cd{terms('45332', 38)}:} At \cd{'4'}, \cd{first = 4}, \cd{rest = '5332'}, and \cd{can\_equal('5332', 38 - 4)} (\cd{34 = 5 - 3 + 32}) is \pycd@True@, so it yields \cd{4} and updates \cd{n = 34}. Next, \cd{'5'} yields \cd{5} (\cd{n = 29}). Next, \cd{'3'} fails \cd{can\_equal('32', 26)} (because $3+2=5$, $3-2=1$, $32$, $-32$ none equal $26$), so it enters \cd{elif}, passes \cd{can\_equal('32', 29 + 3)} (\cd{32 == 32}), yields \cd{-3}, and updates \cd{n = 32}. Next, at the second \cd{'3'}, neither \cd{can\_equal('2', 29)} nor \cd{can\_equal('2', 35)} holds, so \cd{first} stays \cd{3}. At the final \cd{'2'}, \cd{first} becomes \cd{3 * 10 + 2 = 32}, \cd{rest = ''}, \cd{can\_equal('', 0)} holds, and \cd{32} is yielded.
+
+\examsec{7. Finally Some Gleam [Converted from Scheme to Fall 2026 Gleam]}
+
+\examsub{7(a) \cd{except\_last} and \cd{except\_last\_k}}
+\textbf{ADT and pattern-matching order:} In Gleam, \cd{case s} tries patterns top-to-bottom. Placing the or-pattern \gleamcd@[] | [_] -> []@ first handles both the 0-element list and the 1-element list (whose single element is the last element and must be dropped) before \gleamcd@[first, ..rest]@ matches lists of length $\ge 2$.
+
+\begin{gleam}
+pub fn except_last(s: List(a)) -> List(a) {
+  case s {
+    [] | [_] -> []                           // (a)
+    [first, ..rest] -> [first, ..except_last(rest)]  // (b)
+  }
+}
+
+pub fn except_last_k(k: Int, s: List(a)) -> List(a) {
+  case k {
+    0 -> s
+    _ -> except_last_k(k - 1, except_last(s))        // (c)
+  }
+}
+\end{gleam}
+
+\noindent\textbf{Trace on \cd{except\_last([2, 3, 4, 5])}:} Matches \cd{[2, ..[3, 4, 5]]} $\to$ \cd{[2, ..except\_last([3, 4, 5])]} $\to$ \cd{[2, 3, ..except\_last([4, 5])]} $\to$ \cd{[2, 3, 4, ..except\_last([5])]} $\to$ \cd{[2, 3, 4, ..[]]} $=$ \gleamcd@[2, 3, 4]@. Calling \gleamcd@except_last_k(2, [2, 3, 4, 5])@ calls \gleamcd@except_last_k(1, [2, 3, 4])@ $\to$ \gleamcd@except_last_k(0, [2, 3])@ $\to$ \gleamcd@[2, 3]@.
+
+\examsub{7(b) AST rewriting with \cd{mystery} and \cd{eval}}
+\textbf{ADT definitions and evaluation order:} \gleamcd@Expr@ has two variants: \gleamcd@Lit(Val)@ and \gleamcd@Call(String, List(Expr))@. Notice \gleamcd@mystery(expr, other)@ operates on \emph{syntax} (\gleamcd@Expr@), replacing the last argument expression inside a \gleamcd@Call@ with \gleamcd@other@ \emph{before} \gleamcd@eval@ traverses the tree. Inside \gleamcd@eval@, \gleamcd@use x <- result.try(...)@ short-circuits immediately if any subexpression returns \gleamcd@Error(...)@.
+
 \begin{steps}
-  \ii \textbf{i (a):} \mcsel \pycd@t.label == x@. Checks whether the current parent node \cd{t} has label \cd{x}.
-  \ii \textbf{ii (b):} \mcsel \pycd@b.label@. Appends each child's label when \cd{t.label == x}.
-  \ii \textbf{iii (c):} \pycd@extend(offspring(b, x))@. Collects all matching children from every subtree \cd{b}.
+  \ii \textbf{Part i:} \mcsel \gleamcd@Ok(ListVal([IntVal(2), IntVal(3), IntVal(4)]))@.
+  \begin{itemize}
+    \ii First, \gleamcd@mystery@ runs on \gleamcd@Call("cons", [Lit(IntVal(3)), Lit(ListVal([]))])@ with \cd{other} equal to \gleamcd@Lit(ListVal([IntVal(4)]))@; \gleamcd@except_last@ drops \gleamcd@Lit(ListVal([]))@ and appends \cd{other}, producing \gleamcd@Call("cons",@ \gleamcd@[Lit(IntVal(3)), Lit(ListVal([IntVal(4)]))])@.
+    \ii Piping the outer \gleamcd@Call("cons",@\allowbreak\gleamcd@[Lit(IntVal(2)),@\allowbreak\gleamcd@...])@ into \gleamcd@eval@ evaluates the inner \cd{cons} to \gleamcd@Ok(ListVal(@\allowbreak\gleamcd@[IntVal(3),@\allowbreak\gleamcd@IntVal(4)]))@, then prepends \gleamcd@IntVal(2)@ to yield \gleamcd@Ok(ListVal(@\allowbreak\gleamcd@[IntVal(2),@\allowbreak\gleamcd@IntVal(3), IntVal(4)]))@.
+  \end{itemize}
+  \ii \textbf{Part ii:} \mcsel \gleamcd@Ok(IntVal(15))@.
+  \begin{itemize}
+    \ii First, \gleamcd@mystery@ runs on \gleamcd@Call("*", [arg1, arg2])@, where \cd{arg1} is \cd{2 + 3} and \cd{arg2} is \cd{4 + (2 / 0)}. Because \gleamcd@except_last([arg1, arg2])@ returns \gleamcd@[arg1]@, the entire \cd{2 / 0} subtree is discarded \emph{before} \gleamcd@eval@ ever sees it.
+    \ii Appending \gleamcd@other = Call("-", [Lit(IntVal(5)), Lit(IntVal(2))])@ yields \gleamcd@Call("*", [2 + 3, 5 - 2])@. Evaluating both arguments gives \cd{5 * 3 = 15}, returning \gleamcd@Ok(IntVal(15))@.
+  \end{itemize}
 \end{steps}
-\end{prob}
 
-\begin{prob}\textbf{4(b) \cd{graft}.}
+\examsec{8. WHERE Brainrot='Italian'}
+
+\examsub{8(a) Total size of living characters}
+\begin{sql}
+SELECT SUM(size) AS total FROM who JOIN kinds ON kind=what WHERE living='yes';
+\end{sql}
+
+\noindent\textbf{6-stage execution trace on the sample rows:}
 \begin{steps}
-  \ii \textbf{i (d):} \mcsel \pycd@[b.label for b in t.branches]@.
-  \ii \textbf{ii (e):} \pycd@t.branches[s.index(x)] = u@. Replaces the branch at the index of \cd{x} directly inside \cd{t.branches} so \cd{u} itself becomes the child node.
-  \ii \textbf{iii (f):} \mcsel \pycd@graft(b, u, x)@. Recurses into each branch when \cd{x} is not an immediate child of \cd{t}.
+  \ii \textbf{FROM / JOIN:} \sqlcd@who JOIN kinds ON kind=what@ matches each of the 7 rows in \cd{who} with its unique kind row in \cd{kinds} (\cd{reptile} $\to$ \cd{yes}, \cd{mammal} $\to$ \cd{yes}, \cd{object} $\to$ \cd{no}).
+  \ii \textbf{WHERE \sqlcd@living='yes'@:} Drops the two \cd{object} rows (\cd{capuchino assassino}, \cd{tung tung tung sahur}), keeping 5 rows: \cd{800.0}, \cd{600.0}, \cd{1500.0}, \cd{80.0}, \cd{90.0}. (Single quotes around \cd{'yes'} mark a string literal; bare \cd{yes} would be treated as a column name.)
+  \ii \textbf{GROUP BY / HAVING:} Omitted, so all 5 surviving rows form one single group.
+  \ii \textbf{SELECT \sqlcd@SUM(size) AS total@:} Computes $800.0 + 600.0 + 1500.0 + 80.0 + 90.0 = 3070.0$, matching \cd{Result Part (a)}.
 \end{steps}
-\end{prob}
 
-\section*{5. Row, Row, Row Your Boat}
-\begin{prob}\textbf{5(a)--(f).}
+\examsub{8(b) Battle pairs}
+\textbf{Answers:}
+\begin{itemize}
+  \ii \cbsel \sqlcd@a.size >= b.size * 0.5 AND b.size >= a.size * 0.5@
+  \ii \cbsel \sqlcd@MIN(a.size, b.size) >= MAX(a.size, b.size) * 0.5@
+  \ii \cbsel \sqlcd@MIN(a.size / b.size, b.size / a.size) >= 0.5@
+\end{itemize}
+
 \begin{steps}
-  \ii \textbf{(a):} \mcsel \pycd@self@. Passes the \pycd@Boat@ instance to \cd{p.sit(...)}.
-  \ii \textbf{(b):} \pycd@self.where[p] = len(self.where)@. Since seats are assigned sequentially from \cd{0} and never removed, \cd{len(self.where)} is the lowest unassigned seat number.
-  \ii \textbf{(c):} \pycd@self.boat.where[self]@.
-  \ii \textbf{(d):} \cbsel \pycd@super().sit(boat)@, \quad \cbsel \pycd@Rower.sit(self, boat)@. Calls \cd{Rower.sit} to check whether the captain already has a seat (and bind \cd{self.boat} if not).
-  \ii \textbf{(e):} \mcsel \pycd@self.claimed[boat] = self@ (or \pycd@Captain.claimed[boat] = self@).
-  \ii \textbf{(f):} \pycd@self.claimed[boat].name@ (or \pycd@Captain.claimed[boat].name@).
+  \ii \textbf{FROM / JOIN:} \sqlcd@who AS a, who AS b@ forms the $7 \times 7 = 49$-row Cartesian self-product.
+  \ii \textbf{WHERE:} \sqlcd@a.name != b.name@ removes the 7 self-pairs. Notice the condition ``smaller $\ge 0.5 \times$ larger'' holds for positive sizes $x, y$ if and only if \emph{both} $x \ge 0.5 y$ and $y \ge 0.5 x$ (equivalently $\min(x, y) \ge 0.5 \max(x, y)$, or $\min(x/y, y/x) \ge 0.5$ since sizes are stored as floats like \cd{800.0}). Using \sqlcd@OR@ would accept every pair since one of $x \ge 0.5 y$ or $y \ge 0.5 x$ is always true when $x \ge y$ or $y \ge x$.
+  \ii \textbf{GROUP BY \sqlcd@a.name@ and SELECT:} Pairs passing the filter are: \cd{tralalero (800)} with \cd{bombardiro (600), lirili (1500)} (count 2); \cd{bombardiro (600)} with \cd{tralalero (800)} (1); \cd{lirili (1500)} with \cd{tralalero (800)} (1); and \cd{capuchino (60)}, \cd{brr (80)}, \cd{chimpanzini (90)} pairwise with each other (2 each). \cd{tung tung tung sahur (200)} matches nobody (its closest neighbors \cd{90} and \cd{600} fail $90 \ge 100$ and $200 \ge 300$), so it produces 0 rows before \cd{GROUP BY} and is automatically omitted.
 \end{steps}
-\end{prob}
 
-\section*{6. Arithmetic}
-\begin{prob}\textbf{6(a) \cd{can\_equal}.}
-\begin{steps}
-  \ii \textbf{i (a):} \mcsel \pycd@digits == '' and n == 0@. All digits are consumed and the remaining target sum is zero.
-  \ii \textbf{ii (b):} \mcsel \pycd@len(digits) + 1@. Prefix lengths range from \cd{1} through \cd{len(digits)} inclusive.
-  \ii \textbf{iii (c):} \mcsel \pycd@any@. Either \cd{+int(digits[:k])} or \cd{-int(digits[:k])} may succeed.
-  \ii \textbf{iv (d):} \pycd@digits[k:]@.
-  \ii \textbf{v (e):} \pycd@int(digits[:k])@.
-  \ii \textbf{vi (f):} \mcsel \pycd@False@.
-\end{steps}
-\end{prob}
+\examsec{9. A+ Questions}
 
-\begin{prob}\textbf{6(b) \cd{join\_link} and \cd{to\_link}.}
-\begin{steps}
-  \ii \textbf{i (g):} \mcsel \pycd@s.first + join_link(s.rest)@.
-  \ii \textbf{ii (h):} \mcsel \pycd@Link(next(t), to_link(t))@. Pulls one item from iterator \cd{t} before recursing on the same iterator until \pycd@StopIteration@.
-\end{steps}
-\end{prob}
-
-\begin{prob}\textbf{6(c) \cd{terms}.}
-\begin{steps}
-  \ii \textbf{i (i):} \pycd@first * 10 + int(digits.first)@. Extends the current multi-digit prefix by one digit.
-  \ii \textbf{ii (j):} \pycd@join_link(digits.rest)@. Forms the remaining suffix string to test feasibility.
-  \ii \textbf{iii (k):} \mcsel \pycd@yield -first@.
-\end{steps}
-\end{prob}
-
-\section*{7. Finally Some Gleam [Converted from Scheme to Fall 2026 Gleam]}
-\begin{prob}\textbf{7(a) \cd{except\_last} and \cd{except\_last\_k}.}
-\begin{steps}
-  \ii \textbf{i (a):} \gleamcd@[] | [_]@. Returns \gleamcd@[]@ when the list has zero or one element.
-  \ii \textbf{ii (b):} \mcsel \gleamcd@except_last(rest)@.
-  \ii \textbf{iii (c):} \gleamcd@except_last_k(k - 1, except_last(s))@. Drops one trailing element per step until \cd{k == 0}.
-\end{steps}
-\end{prob}
-
-\begin{prob}\textbf{7(b) AST rewriting with \cd{mystery} and \cd{eval}.}
-\begin{steps}
-  \ii \textbf{i:} \mcsel \gleamcd@Ok(ListVal([IntVal(2), IntVal(3), IntVal(4)]))@. \cd{mystery} rewrites \cd{Call("cons", [Lit(IntVal(3)), Lit(ListVal([]))])} into \cd{Call("cons", [Lit(IntVal(3)), Lit(ListVal([IntVal(4)]))])}, which evaluates to \cd{ListVal([IntVal(3), IntVal(4)])}; prepending \cd{2} gives \cd{[2, 3, 4]}.
-  \ii \textbf{ii:} \mcsel \gleamcd@Ok(IntVal(15))@. \cd{mystery} strips the unevaluated second argument containing \cd{2 / 0} \emph{before} \cd{eval} runs, leaving \cd{(2 + 3) * (5 - 2) = 15}.
-\end{steps}
-\end{prob}
-
-\section*{8. WHERE Brainrot='Italian'}
-\begin{prob}\textbf{8(a)--(b).}
-\begin{steps}
-  \ii \textbf{(a):} \mcsel \sqlcd@who JOIN kinds ON kind=what WHERE living='yes'@.
-  \ii \textbf{(b):}
-  \cbsel \sqlcd@a.size >= b.size * 0.5 AND b.size >= a.size * 0.5@, \quad
-  \cbsel \sqlcd@MIN(a.size, b.size) >= MAX(a.size, b.size) * 0.5@, \quad
-  \cbsel \sqlcd@MIN(a.size / b.size, b.size / a.size) >= 0.5@.
-  (All three check that the smaller of \cd{a.size} and \cd{b.size} is at least half the larger; \cd{MIN}/\cd{MAX} with two arguments are scalar functions in SQLite.)
-\end{steps}
-\end{prob}
-
-\section*{9. A+ Questions}
-\begin{prob}\textbf{9(a) \cd{swap} with a dictionary.}
+\examsub{9(a) \cd{swap} with a dictionary}
 \textbf{Answer:} \pycd@s[{t: u, u: t}.get(x, x)]@.
-Mapping \cd{t -> u} and \cd{u -> t} while defaulting every other index \cd{x} to \cd{x} performs the swap without any branching or helper calls.
-\end{prob}
+\begin{steps}
+  \ii For each index \cd{x} in \pycd@range(len(s))@, \pycd@{t: u, u: t}.get(x, x)@ looks up \cd{x} in the 2-entry swap dictionary, returning \cd{u} when \cd{x == t}, \cd{t} when \cd{x == u}, and defaulting to \cd{x} otherwise.
+  \ii Indexing \pycd@s[...]@ with that mapped index avoids \pycd@if@, \pycd@and@, \pycd@or@, \pycd@lambda@, and helper calls completely, and works even when \cd{t == u} (since \cd{\{t: t\}.get(t, t)} returns \cd{t}).
+\end{steps}
 
-\begin{prob}\textbf{9(b) \cd{equal}.}
+\examsub{9(b) \cd{equal}}
 \textbf{Answer:} \pycd@next(filter(lambda x: eval(x) == n, f(digits)))@.
-Because \cd{f(digits)} is a lazy generator and \cd{filter} evaluates lazily, \cd{next(...)} stops as soon as the first valid expression string evaluates to \cd{n}, avoiding generating unnecessary later candidates.
-\end{prob}
+\begin{steps}
+  \ii \cd{f(digits)} is a generator yielding candidate arithmetic expression strings one at a time in lazy fashion.
+  \ii Wrapping \cd{f(digits)} in \pycd@filter(lambda x: eval(x) == n, ...)@ builds a lazy filter iterator that evaluates \cd{eval(x) == n} only as items are requested.
+  \ii Calling \pycd@next(...)@ pulls values until the first valid expression evaluates to \cd{n}, returning it immediately without generating the remaining exponential candidates.
+\end{steps}
 
 \end{document}

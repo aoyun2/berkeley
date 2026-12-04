@@ -1,6 +1,8 @@
 import cs61a_gleam_practice.{
-  Add, BinOp, Div, Let, Mul, Num, Sub, Tree, Var, count_matching, eval_env,
-  longest_filtered_increasing, rename_var, tree_count, tree_flatten, tree_fold,
+  Add, App, BinOp, Cell, Div, EAdd, EInt, ELet, EVar, Empty, Lam, Let, Mul,
+  Num, Sub, Tree, VInt, Var, count_matching, eval_closure, eval_env, fib_stream,
+  longest_filtered_increasing, map_stream, rename_var, take_stream, tree_count,
+  tree_flatten, tree_fold, zip_add,
 }
 import gleam/dict
 import gleam/list
@@ -131,4 +133,60 @@ pub fn g4_tree_hof_test() {
   let st = Tree("root", [Tree("a", []), Tree("bb", [Tree("ccc", [])])])
   assert tree_flatten(st) == ["root", "a", "bb", "ccc"]
   assert tree_count(st, fn(s) { s == "a" || s == "ccc" }) == 2
+}
+
+pub fn g5_eval_closure_test() {
+  let empty = dict.new()
+
+  // Lexical scope check:
+  // let x = 10 in let f = (lam y -> x + y) in let x = 99 in f(5) => 15 (not 104!)
+  let lexical_expr =
+    ELet(
+      "x",
+      EInt(10),
+      ELet(
+        "f",
+        Lam("y", EAdd(EVar("x"), EVar("y"))),
+        ELet("x", EInt(99), App(EVar("f"), EInt(5))),
+      ),
+    )
+  assert eval_closure(lexical_expr, empty) == Ok(VInt(15))
+
+  // Curried higher-order closure returning a closure:
+  // let make_adder = lam a -> lam b -> a + b in (make_adder(7))(8) => 15
+  let curried_expr =
+    ELet(
+      "make_adder",
+      Lam("a", Lam("b", EAdd(EVar("a"), EVar("b")))),
+      App(App(EVar("make_adder"), EInt(7)), EInt(8)),
+    )
+  assert eval_closure(curried_expr, empty) == Ok(VInt(15))
+
+  // Error propagation: unbound var, non-int addition, non-function application
+  assert eval_closure(EVar("missing"), empty) == Error("unbound variable: missing")
+  assert eval_closure(EAdd(Lam("x", EVar("x")), EInt(1)), empty)
+    == Error("expected int")
+  assert eval_closure(App(EInt(42), EInt(1)), empty)
+    == Error("cannot apply non-function")
+}
+
+pub fn g6_waitlist_stream_test() {
+  // Finite stream + take_stream bounds
+  let finite = Cell(10, fn() { Cell(20, fn() { Cell(30, fn() { Empty }) }) })
+  assert take_stream(finite, 0) == []
+  assert take_stream(finite, 2) == [10, 20]
+  assert take_stream(finite, 5) == [10, 20, 30]
+  assert take_stream(Empty, 3) == []
+
+  // Infinite stream transformed lazily with map_stream
+  let doubled_fibs = map_stream(fib_stream(), fn(x) { x * 2 })
+  assert take_stream(doubled_fibs, 8) == [0, 2, 2, 4, 6, 10, 16, 26]
+
+  // zip_add over streams of unequal length
+  let s1 = Cell(1, fn() { Cell(2, fn() { Cell(3, fn() { Empty }) }) })
+  let s2 = Cell(10, fn() { Cell(20, fn() { Empty }) })
+  assert take_stream(zip_add(s1, s2), 5) == [11, 22]
+
+  // Fibonacci stream first 10 terms
+  assert take_stream(fib_stream(), 10) == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
 }

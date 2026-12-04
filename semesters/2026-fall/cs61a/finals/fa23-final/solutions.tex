@@ -2,18 +2,26 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{figure-ink}
+\usepackage{array}
+
+\newcommand{\mc}{\mbox{$\bigcirc$}\ }
+\newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
+\newcommand{\cb}{\mbox{$\square$}\ }
+\newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
+\newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
+
 \title{CS 61A --- Fall 2026 Practice Final Solutions}
 \subtitle{Fall 2023 Adaptation (John DeNero) --- Scheme converted to Fall 2026 Gleam}
 \author{}\date{}\ihead{}
+
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{1. Copying Copies.}
-\begin{steps}
-  \ii \textbf{(a) They contain arrows to the same list.} \pycd@copy = result@ aliases the single global list object rather than copying it.
-  \ii \textbf{(b) No error occurs.} In \cd{f2} (\cd{p = True}), \cd{copy.append(1)} mutates \cd{result} to \cd{[5, 1]}, \cd{result.append(list(copy))} appends a shallow snapshot \cd{[5, 1]}, and \cd{then(not p, add\_copy)} calls \cd{add\_copy(False, add\_copy)} in \cd{f3}. In \cd{f3} (\cd{p = False}), \cd{copy.append(2)} mutates \cd{result} again and returns \cd{None}.
-  \ii \textbf{(c) \cd{[5, 1, [5, 1], 2]}.}
-\end{steps}
+\examsec{1. Copying Copies}
+\textbf{Answers:} (a) \mcsel They contain arrows to the same list; \quad (b) \mcsel No error occurs; \quad (c) \pycd@[5, 1, [5, 1], 2]@.
+
+\Needspace{16\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\ttfamily\scriptsize]
   \node[figpanel, minimum width=4.6cm, minimum height=1.75cm, anchor=north west] (glob) at (0,0) {};
@@ -53,102 +61,256 @@
 \end{tikzpicture}
 \figcap{Completed environment diagram: \cd{result} and \cd{copy} in both \cd{f2} and \cd{f3} point to the same mutated outer list (blue), whose third element is the independent shallow copy \cd{[5, 1]} (red).}
 \end{fig}
-\end{prob}
 
-\begin{prob}\textbf{2. Path Math.}
 \begin{steps}
-  \ii \textbf{(a)} \pycd@t.is_leaf() and low <= t.label and t.label <= high@. Only leaves end root-to-leaf paths, and \cd{t.label} holds the integer label.
-  \ii \textbf{(b)} \pycd@sum@ sums the counts across all branches.
-  \ii \textbf{(c)} \pycd@bounds(b, low - t.label, high - t.label)@ shifts both bounds by \cd{t.label} so the recursive call checks the remaining path sum.
+  \ii \textbf{Global and \cd{f1: chain(add\_copy)}:} \cd{result} binds \cd{[5]}. \cd{chain(add\_copy)} opens \cd{f1} with \cd{g = add\_copy} and calls \pycd@g(True, g)@.
+  \ii \textbf{\cd{f2: add\_copy(True, add\_copy)}:} Executing \pycd@copy = result@ binds local \cd{copy} to the \emph{exact same list object} as \cd{Global.result} (no copy is made). Because \cd{p} is \pycd@True@, \pycd@copy.append(1)@ mutates \cd{result} to \cd{[5, 1]}. Next, \pycd@list(copy)@ allocates a distinct shallow copy \cd{[5, 1]} and appends it to \cd{result}, making \cd{result} equal \cd{[5, 1, [5, 1]]}.
+  \ii \textbf{\cd{f3: add\_copy(False, add\_copy)}:} Calling \pycd@then(not p, add_copy)@ opens \cd{f3} with \cd{p = False}. Again \pycd@copy = result@ aliases the same list; the \cd{else} branch executes \pycd@copy.append(2)@, mutating \cd{result} to \pycd@[5, 1, [5, 1], 2]@ and returning \pycd@None@ (terminating cleanly with no infinite recursion).
 \end{steps}
-\end{prob}
 
-\begin{prob}\textbf{3. Talk Like a Pirate Day.}
-\begin{steps}
-  \ii \textbf{(a)} \pycd@Word(w, self, previous)@ links each new word \cd{w} in \cd{original} so its \cd{then} points to the word processed just before it, reversing the list.
-  \ii \textbf{(b)} \pycd@previous = current@ advances \cd{previous}.
-  \ii \textbf{(c)} \pycd@current@ (the last element of \cd{original} becomes the first \cd{Word} in the reversed sequence).
-  \ii \textbf{(d)} \pycd@str(self.first)@.
-  \ii \textbf{(e)} \pycd@self.exp.dialect.get(self.w, self.w)@ performs a live lookup in \cd{self.exp.dialect} each time \cd{say} runs, so later updates to \cd{e.dialect} take effect immediately.
-  \ii \textbf{(f)} \pycd@self.say()@.
-\end{steps}
-\end{prob}
+\examsec{2. Path Math}
+\textbf{Contract and shifted-bounds invariant:} \pycd@bounds(t, low, high)@ counts root-to-leaf paths in \cd{t} whose sum lies in $[\cd{low}, \cd{high}]$. Passing \cd{low - t.label} and \cd{high - t.label} to each branch \cd{b} shifts the required sum window downward by \cd{t.label}, so at any leaf, the path sum lies in the original window if and only if \cd{low <= t.label <= high}.
 
-\begin{prob}\textbf{4(a)--(c). Six Pages of Pairings.}
-\begin{steps}
-  \ii \textbf{4(a):}
-  (a) \pycd@len(s) % 3 == 2@.
-  (b) \pycd@not skip@ (append \cd{x} to \cd{pair} only when not skipping the separator element).
-  (c) \pycd@skip = False@ (clear the skip flag after skipping one element).
-  (d) \pycd@len(pair) == 2@ (flush the completed pair).
-  (e) \pycd@append((pair[0], pair[1]))@ and \pycd@append(tuple(pair))@ both add a two-element tuple to \cd{result}.
-  \ii \textbf{4(b):}
-  (f) \pycd@type(x) == tuple@ and \pycd@isinstance(x, tuple)@ both check that \cd{x} is a tuple.
-  (g) \pycd@lambda x: len(x) == 2@.
-  \ii \textbf{4(c):}
-  (h) \pycd@len(s) < 2@ (cannot match a non-empty \cd{pairs} if fewer than two elements remain in \cd{s}).
-  (i) \pycd@pairs[0]@ (check whether the next pair in \cd{pairs} matches the front two elements of \cd{s}).
-  (j) \pycd@pairs[1:]@ (advance \cd{pairs} after skipping one separator element via \cd{s[3:]}).
-  (k) \pycd@is_pairing(s[1:], pairs)@ (otherwise skip \cd{s[0]} and keep looking for \cd{pairs[0]}).
-\end{steps}
-\end{prob}
+\begin{py}
+def bounds(t, low, high):
+    count = 0
+    if t.is_leaf() and low <= t.label and t.label <= high:  # (a)
+        count = 1
+    return count + sum([bounds(b, low - t.label, high - t.label) for b in t.branches])  # (b), (c)
+\end{py}
 
-\begin{prob}\textbf{4(d)--(e). Six Pages of Pairings (Generators and Linked Lists).}
 \begin{steps}
-  \ii \textbf{4(d):}
-  (l) \pycd@unequal_pairs(s[1:])@ yields all pairings that do not start with \cd{(s[0], s[1])}.
-  (m) \pycd@s[0] != s[1]@ enforces unequal elements in the pair.
-  (n) \pycd@yield [pair]@ yields the single-pair list itself.
-  (o) \pycd@[pair] + rest@ prepends \cd{pair} to each valid pairing of \cd{s[3:]}.
-  \ii \textbf{4(e):}
-  (p) \pycd@s is Link.empty or s.rest is Link.empty@ (either order with \cd{s is Link.empty} first is safe; writing \pycd@s.rest is Link.empty or s is Link.empty@ would crash when \cd{s} is \cd{Link.empty}).
-  (q) \pycd@s.first + s.rest.first@.
-  (r) \pycd@s.rest.rest.rest@ (taking the first pair requires skipping the third node \cd{s.rest.rest}).
-  (s) \pycd@s.rest@ (skipping \cd{s.first} leaves \cd{s.rest}).
+  \ii \textbf{(a) \mcsel \pycd@t.is_leaf() and low <= t.label and t.label <= high@:} Only leaves terminate root-to-leaf paths (omitting \cd{t.is\_leaf()} would mistakenly count internal nodes whose partial prefix sum happens to fall in $[\cd{low}, \cd{high}]$), and \cd{t.label} extracts the integer label (\cd{low <= t} compares a \cd{Tree} with an \cd{int}).
+  \ii \textbf{(b) \mcsel \pycd@sum@} and \textbf{(c) \pycd@bounds(b, low - t.label, high - t.label)@:} Sums matching path counts across all subtrees. For \cd{bounds(Tree(3, [Tree(4), Tree(5, [Tree(1), Tree(2)]), Tree(7)]), 7, 10)}, the root subtracts \cd{3} and asks each child for sums in $[4, 7]$: \cd{Tree(4)} (leaf, $4 \in [4, 7] \to 1$), \cd{Tree(5)} asks leaves for $[-1, 2]$ (\cd{1} and \cd{2} both match $\to 2$), \cd{Tree(7)} (leaf, $7 \in [4, 7] \to 1$), totaling $1 + 2 + 1 = 4$.
 \end{steps}
-\end{prob}
 
-\begin{prob}\textbf{5. What Would Gleam Do? \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}.}
-\begin{steps}
-  \ii \textbf{(a) \gleamcd@[2, 9, 1, 1]@.} Starting with \cd{k = 3}, \cd{shrink} inspects elements left to right: \cd{3 == 3} increments \cd{k} to \cd{4}; \cd{1 != 4} prepends \cd{1} to \cd{t}; \cd{4 == 4} increments \cd{k} to \cd{5}; \cd{1 != 5} gives \cd{t = [1, 1]}; \cd{5 == 5} increments \cd{k} to \cd{6}; \cd{9 != 6} gives \cd{t = [9, 1, 1]}; \cd{2 != 6} gives \cd{t = [2, 9, 1, 1]}; \cd{6 == 6} increments \cd{k} to \cd{7}; empty list returns \cd{t = [2, 9, 1, 1]}.
-  \ii \textbf{(b) Linear} ($\Theta(n)$): each recursive step consumes one element of \cd{s} and performs $O(1)$ prepend or integer increment work.
-  \ii \textbf{(c) \gleamcd@head(tail(twos())())@.} \gleamcd@twos()@ is \gleamcd@Cell(2, fn() { double(twos()) })@. Calling \gleamcd@tail(twos())@ returns the thunk \gleamcd@fn() -> WaitList@; invoking it with \gleamcd@()@ yields \gleamcd@Cell(4, ...)@, whose \gleamcd@head@ is \gleamcd@4@.
-  \ii \textbf{(d) \gleamcd@head(tail(tail(twos())())())@.} Forcing the tail twice advances two cells along the stream of powers of two ($2 \to 4 \to 8$).
-\end{steps}
-\end{prob}
+\examsec{3. Talk Like a Pirate Day}
+\textbf{Contract and reversed-chain invariant:} \pycd@Expression(original)@ constructs a singly-linked chain of \pycd@Word@ objects in reverse order by prepending each successive word \cd{w} in \cd{original} ahead of \cd{previous}. Each \pycd@Word@ stores a reference \cd{self.exp} back to its owning \pycd@Expression@ so \pycd@say()@ looks up \cd{self.exp.dialect} dynamically at print time rather than copying it at construction time.
 
-\begin{prob}\textbf{6. How to Get Promoted \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}.}
-\begin{steps}
-  \ii \textbf{(a)} \gleamcd@list.append@.
-  \ii \textbf{(b)} \gleamcd@list.filter(s, f)@ collects all elements satisfying \gleamcd@f@ in order.
-  \ii \textbf{(c)} \gleamcd@fn(x) { !f(x) }@ collects all elements for which \gleamcd@f@ returns \gleamcd@False@.
-  \ii \textbf{(d) (A+):} \gleamcd@curry_call(promote)(curry(lt), first_elem)@. On input \gleamcd@s@, \gleamcd@first_elem(s)@ extracts the head \cd{h}, \gleamcd@curry(lt)(h)@ produces the predicate \gleamcd@fn(y) { h < y }@, and \gleamcd@promote@ moves all elements strictly larger than \cd{h} to the front.
-\end{steps}
-\end{prob}
+\begin{py}
+class Expression:
+    def __init__(self, original):
+        assert len(original) > 0
+        self.dialect = {'yes': 'aye', 'hi': 'ahoy', 'said': 'says', 'are': 'arrrr'}
+        previous = None
+        for w in original:
+            current = Word(w, self, previous)  # (a)
+            previous = current                 # (b)
+        self.first = current                   # (c)
+    def __str__(self):
+        return str(self.first)                 # (d)
 
-\begin{prob}\textbf{7. Don't Skip This \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}.}
-\begin{steps}
-  \ii \textbf{(a)} \gleamcd@[[m]]@ (the single-element skip-partition when \cd{m == n}).
-  \ii \textbf{(b)} \gleamcd@list.map@.
-  \ii \textbf{(c)} \gleamcd@part(n - m, m + 2)@ (choosing \cd{m} forbids \cd{m + 1}, so remaining elements must be at least \cd{m + 2}).
-  \ii \textbf{(d)} Checked: \gleamcd@IfExpr(...)@, \gleamcd@Gt(IntLit(1), IntLit(2))@, \gleamcd@IntLit(1)@, and \gleamcd@IntLit(2)@. Unchecked: \gleamcd@Add(IntLit(1), IntLit(2))@. Because \gleamcd@eval@ evaluates \gleamcd@cond@ first and gets \gleamcd@Ok(VBool(False))@, it short-circuits past \gleamcd@conseq@ (\gleamcd@Add(...)@) and evaluates only \gleamcd@alt@ (\gleamcd@IntLit(2)@).
-\end{steps}
-\end{prob}
+class Word:
+    def __init__(self, w, exp, then):
+        self.w, self.exp, self.then = w, exp, then
+    def say(self):
+        return self.exp.dialect.get(self.w, self.w)  # (e)
+    def __str__(self):
+        first = self.say()                     # (f)
+        return first + ' ' + str(self.then) if self.then else first
+\end{py}
 
-\begin{prob}\textbf{8. Cheap Donuts.}
-\begin{steps}
-  \ii \textbf{(a)} \sqlcd@MIN(price) * k@ (each flavor group has a constant \cd{k}, so multiplying the cheapest matching dough price by \cd{k} gives the minimum total cost).
-  \ii \textbf{(b)} \sqlcd@quantity, donuts, prices@.
-  \ii \textbf{(c)} \sqlcd@kind = dough AND choice = flavor@ (join \cd{donuts} to \cd{prices} by dough kind and to \cd{quantity} by flavor).
-  \ii \textbf{(d)} \sqlcd@flavor@.
-\end{steps}
-\end{prob}
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Blank-by-blank breakdown:}\par\smallskip\centering
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \pycd@Word(w, self, previous)@ & Links new node \cd{w} before \cd{previous}, reversing \cd{original}. & Passing \cd{None} for \cd{then} drops all prior words. \\
+\coderowsep
+(b) & \pycd@previous = current@ & Advances \cd{previous} to the newly prepended node. & Omitting this keeps \cd{previous = None} on every iteration. \\
+\coderowsep
+(c) & \mcsel \pycd@current@ & Last created \cd{Word} becomes the head of the reversed chain. & Setting \cd{self.first = current.then} skips the final word of \cd{original}. \\
+\coderowsep
+(d) & \mcsel \pycd@str(self.first)@ & Delegates string formatting to \cd{Word.\_\_str\_\_}. & Calling \cd{str(self)} recurses infinitely on \cd{Expression.\_\_str\_\_}. \\
+\coderowsep
+(e) & \pycd@self.exp.dialect.get(self.w, self.w)@ & Live lookup in \cd{self.exp.dialect}, defaulting to \cd{self.w}. & Precomputing translation in \cd{\_\_init\_\_} ignores later updates like \cd{e.dialect['you'] = 'ye'}. \\
+\coderowsep
+(f) & \mcsel \pycd@self.say()@ & Calls method \cd{say} to fetch the dialect string. & Writing \cd{self.say} binds a bound method object instead of a \cd{str}. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
 
-\begin{prob}\textbf{9. A+ Questions.}
+\examsec{4. Six Pages of Pairings}
+
+\examsub{4(a) \cd{longest\_pairing}}
+\textbf{Contract and invariant:} A sequence of length $3n - 1$ ($n \ge 1$) partitions into $n$ pairs separated by $n - 1$ gap elements ($2n + (n - 1) = 3n - 1$), so \cd{len(s) \% 3 == 2}. Loop flag \cd{skip} is \pycd@True@ immediately after flushing a 2-element pair so the next element is skipped as the required gap.
+
+\begin{py}
+def longest_pairing(s):
+    assert len(s) > 0 and len(s) % 3 == 2, 's must have length 3*n-1 for a positive integer n'  # (a)
+    result, pair, skip = [], [], False
+    for x in s:
+        if not skip:                         # (b)
+            pair.append(x)
+        else:
+            skip = False                     # (c)
+        if len(pair) == 2:                   # (d)
+            result.append(tuple(pair))       # (e) [also: append((pair[0], pair[1]))]
+            pair, skip = [], True
+    return result
+\end{py}
+
 \begin{steps}
-  \ii \textbf{(a) [Converted from Scheme to Fall 2026 Gleam]} \gleamcd@add(fib(), tail(fib())())@. The stream \gleamcd@fib()@ starts with $0, 1, \dots$ and \gleamcd@tail(fib())()@ starts with $1, 1, \dots$; adding them elementwise produces $1, 2, 3, 5, 8, \dots$ starting at index $2$.
-  \ii \textbf{(b)} \pycd@(len(pairs) == 1 and pairs[0] == first) or not pairs@. A pairing ending at \cd{[first]} is valid to yield if either all required pairs were already matched (\pycd@not pairs@) or \cd{first} matches the single remaining required pair (\pycd@len(pairs) == 1 and pairs[0] == first@).
+  \ii \textbf{(a)} \mcsel \pycd@len(s) % 3 == 2@\textbf{:} Since $3n - 1 \equiv 2 \pmod 3$, this characterizes valid lengths without referencing undefined \cd{n}. (Note \cd{(len(s) - 1) \% 3 == 0} tests $3n + 1$, which is off by 1.)
+  \ii \textbf{(b) \mcsel \pycd@not skip@}, \textbf{(c) \mcsel \pycd@skip = False@}, \textbf{(d) \mcsel \pycd@len(pair) == 2@:} On \cd{[1..8]}, \cd{1, 2} fill \cd{pair} and flush \cd{(1, 2)} with \cd{skip = True}; \cd{3} hits \cd{else:} and resets \cd{skip = False}; \cd{4, 5} flush \cd{(4, 5)}; \cd{6} is skipped; \cd{7, 8} flush \cd{(7, 8)}.
+  \ii \textbf{(e) \cbsel \pycd@append((pair[0], pair[1]))@ and \cbsel \pycd@append(tuple(pair))@:} Appends one 2-tuple to \cd{result}. Using \cd{extend(...)} unpacks the two integers directly into \cd{result}; using \cd{append(pair)} appends a mutable list instead of a tuple.
 \end{steps}
-\end{prob}
+
+\examsub{4(b) \cd{is\_pair\_sequence}}
+\begin{py}
+def is_pair_sequence(s):
+    return all([type(x) == tuple for x in s]) and all(map(lambda x: len(x) == 2, s))  # (f), (g)
+\end{py}
+\begin{steps}
+  \ii \textbf{(f) \cbsel \pycd@type(x) == tuple@ and \cbsel \pycd@isinstance(x, tuple)@:} Both verify each element \cd{x} is a tuple (since \cd{tuple} has no subclasses). Writing \cd{tuple(x)} fails on integers and treats empty tuples as falsy.
+  \ii \textbf{(g) \mcsel \pycd@lambda x: len(x) == 2@:} \pycd@map@ requires a 1-argument function applied to each element \cd{x} of \cd{s}.
+\end{steps}
+
+\examsub{4(c) \cd{is\_pairing}}
+\begin{py}
+def is_pairing(s, pairs):
+    assert is_pair_sequence(pairs)
+    if not pairs:
+        return True
+    if len(s) < 2:                           # (h)
+        return False
+    if pairs[0] == tuple(s[:2]):             # (i)
+        return is_pairing(s[3:], pairs[1:])  # (j)
+    return is_pairing(s[1:], pairs)          # (k)
+\end{py}
+\begin{steps}
+  \ii \textbf{(h) \mcsel \pycd@len(s) < 2@:} Once \cd{pairs} is non-empty, fewer than 2 remaining elements in \cd{s} cannot match \cd{pairs[0]}.
+  \ii \textbf{(i) \pycd@pairs[0]@}, \textbf{(j) \mcsel \pycd@pairs[1:]@}, \textbf{(k) \pycd@is_pairing(s[1:], pairs)@:} Why is greedy matching safe here? Any valid match of \cd{pairs[0]} occurring later in \cd{s} uses indices strictly to the right of \cd{s[0], s[1]}, leaving a strictly smaller suffix for \cd{pairs[1:]}. So taking the earliest occurrence \cd{s[:2]} and skipping separator \cd{s[2]} (via \cd{s[3:]}) never misses a valid pairing, and if \cd{s[:2]} fails, \cd{s[1:]} shifts forward by 1.
+\end{steps}
+
+\examsub{4(d) \cd{unequal\_pairs}}
+\begin{py}
+def unequal_pairs(s):
+    if len(s) >= 2:
+        yield from unequal_pairs(s[1:])      # (l)
+        if s[0] != s[1]:                     # (m)
+            pair = (s[0], s[1])
+            yield [pair]                     # (n)
+            for rest in unequal_pairs(s[3:]):
+                yield [pair] + rest          # (o)
+\end{py}
+\begin{steps}
+  \ii \textbf{(l) \pycd@unequal_pairs(s[1:])@:} Yields all non-empty unequal pairings that do \emph{not} use \cd{(s[0], s[1])} as their first pair.
+  \ii \textbf{(m) \mcsel \pycd@s[0] != s[1]@}, \textbf{(n) \pycd@yield [pair]@}, \textbf{(o) \pycd@[pair] + rest@:} When \cd{s[0] != s[1]}, we yield the 1-pair list \cd{[pair]} itself plus every extension \cd{[pair] + rest} formed with non-empty pairings of \cd{s[3:]} (leaving gap \cd{s[2]}).
+\end{steps}
+
+\examsub{4(e) \cd{max\_pair\_sum}}
+\begin{py}
+def max_pair_sum(s):
+    if s is Link.empty or s.rest is Link.empty:  # (p)
+        return 0
+    n = s.first + s.rest.first                   # (q)
+    if s.rest.rest is Link.empty:
+        return n
+    else:
+        return max(n + max_pair_sum(s.rest.rest.rest), max_pair_sum(s.rest))  # (r), (s)
+\end{py}
+\begin{steps}
+  \ii \textbf{(p) \cbsel \pycd@s is Link.empty or s.rest is Link.empty@:} Must check \cd{s is Link.empty} \emph{first} via short-circuit \pycd@or@; checking \cd{s.rest} first raises \pycd@AttributeError@ when \cd{s} is \cd{Link.empty} (e.g., if a 3-element list steps to \cd{s.rest.rest.rest}).
+  \ii \textbf{(q) \pycd@s.first + s.rest.first@}, \textbf{(r) \mcsel \pycd@s.rest.rest.rest@}, \textbf{(s) \mcsel \pycd@s.rest@:} Either take the front pair with sum \cd{n} (skipping separator node \cd{s.rest.rest} and recursing on \cd{s.rest.rest.rest}) or skip \cd{s.first} and recurse on \cd{s.rest}.
+\end{steps}
+
+\examsec{5. What Would Gleam Do? [Converted from Scheme to Fall 2026 Gleam]}
+\textbf{Answers:} (a) \gleamcd@[2, 9, 1, 1]@; \quad (b) \mcsel linear; \quad (c) \mcsel \gleamcd@head(tail(twos())())@; \quad (d) \mcsel \gleamcd@head(tail(tail(twos())())())@.
+
+\Needspace{10\baselineskip}
+\noindent\textbf{Trace of \cd{shrink(3, [])([3, 1, 4, 1, 5, 9, 2, 6])} (5a):}
+Whenever \cd{first == k}, \cd{shrink} increments \cd{k} and skips prepending \cd{first}; otherwise it prepends \cd{first} onto accumulator \cd{t} (reversing kept elements):
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Step} & \cd{k} & \cd{s} & \cd{t} (after step) \\
+\midrule
+1 & \cd{3} & \cd{[3, 1, 4, 1, 5, 9, 2, 6]} & \cd{[]} \quad (\cd{3 == 3} $\Rightarrow$ \cd{k} $\to 4$) \\
+2 & \cd{4} & \cd{[1, 4, 1, 5, 9, 2, 6]} & \cd{[1]} \quad (\cd{1 != 4}) \\
+3 & \cd{4} & \cd{[4, 1, 5, 9, 2, 6]} & \cd{[1]} \quad (\cd{4 == 4} $\Rightarrow$ \cd{k} $\to 5$) \\
+4 & \cd{5} & \cd{[1, 5, 9, 2, 6]} & \cd{[1, 1]} \quad (\cd{1 != 5}) \\
+5 & \cd{5} & \cd{[5, 9, 2, 6]} & \cd{[1, 1]} \quad (\cd{5 == 5} $\Rightarrow$ \cd{k} $\to 6$) \\
+6--7 & \cd{6} & \cd{[9, 2, 6]} & \cd{[2, 9, 1, 1]} \quad (\cd{9 != 6}, then \cd{2 != 6}) \\
+8 & \cd{6} & \cd{[6]} & \cd{[2, 9, 1, 1]} \quad (\cd{6 == 6} $\Rightarrow$ \cd{k} $\to 7$) \\
+9 & \cd{7} & \cd{[]} & returns \gleamcd@[2, 9, 1, 1]@ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each element of \cd{s} is matched once in $O(1)$ time, so (b) is \textbf{linear} ($\Theta(n)$).
+
+\begin{steps}
+  \ii \textbf{How \cd{WaitList} thunks work (5c--5d):} \gleamcd@WaitList@ has variants \gleamcd@Empty@ and \gleamcd@Cell(Int, fn() -> WaitList)@, where the tail is a zero-argument closure (thunk) delaying evaluation.
+  \ii Evaluating \gleamcd@twos()@ returns \gleamcd@Cell(2, fn() { double(twos()) })@. Calling \gleamcd@tail(twos())@ extracts that thunk of type \gleamcd@fn() -> WaitList@; invoking it with \gleamcd@()@ evaluates \gleamcd@double(twos())@, returning \gleamcd@Cell(4, fn() { double(tail(twos())()) })@. Applying \gleamcd@head(...)@ gives \gleamcd@4@.
+  \ii Applying \gleamcd@tail(...)()@ a second time forces the next delayed \gleamcd@double(...)@ step, returning \gleamcd@Cell(8, ...)@, whose \gleamcd@head@ is \gleamcd@8@. (Calling \gleamcd@head(tail(twos()))@ fails type checking because \gleamcd@tail(...)@ is a function, not a \gleamcd@WaitList@.)
+\end{steps}
+
+\examsec{6. How to Get Promoted [Converted from Scheme to Fall 2026 Gleam]}
+\begin{gleam}
+pub fn promote(f: fn(a) -> Bool, s: List(a)) -> List(a) {
+  list.append(list.filter(s, f), list.filter(s, fn(x) { !f(x) }))  // (a), (b), (c)
+}
+\end{gleam}
+\begin{steps}
+  \ii \textbf{(a) \mcsel \gleamcd@list.append@}, \textbf{(b) \gleamcd@list.filter(s, f)@}, \textbf{(c) \gleamcd@fn(x) { !f(x) }@:} Concatenates all elements satisfying \cd{f} in original order followed by all elements failing \cd{f} in original order.
+  \ii \textbf{(d) (A+) \gleamcd@curry_call(promote)(curry(lt), first_elem)@:} Tracing the types makes the composition exact:
+  \begin{itemize}
+    \ii \gleamcd@curry(lt)@ has type \gleamcd@fn(Int) -> fn(Int) -> Bool@, taking \cd{h} and returning \gleamcd@fn(y) { h < y }@.
+    \ii \gleamcd@first_elem@ has type \gleamcd@fn(List(Int)) -> Int@.
+    \ii \gleamcd@curry_call(promote)@ expects \cd{(x, g)} and returns \gleamcd@fn(s) { promote(x(g(s)), s) }@. On \cd{s = [3, 1, 4, 1, 5, 9, 2, 6]}, \cd{g(s) = 3}, \cd{x(3) = fn(y) { 3 < y }}, and \cd{promote} places all elements strictly greater than \cd{3} (\cd{[4, 5, 9, 6]}) before \cd{[3, 1, 1, 2]}.
+  \end{itemize}
+\end{steps}
+
+\examsec{7. Don't Skip This [Converted from Scheme to Fall 2026 Gleam]}
+\begin{gleam}
+pub fn part(n: Int, m: Int) -> List(List(Int)) {
+  case m == n {
+    True -> [[m]]                                      // (a)
+    False ->
+      case m > n {
+        True -> []
+        False ->
+          list.append(
+            list.map(part(n - m, m + 2), cons_me(m)),  // (b), (c)
+            part(n, m + 1),
+          )
+      }
+  }
+}
+\end{gleam}
+\begin{steps}
+  \ii \textbf{(a) \gleamcd@[[m]]@}, \textbf{(b) \mcsel \gleamcd@list.map@}, \textbf{(c) \gleamcd@part(n - m, m + 2)@:} When \cd{m == n}, the only skip-partition of \cd{n} with minimum element \cd{m} is the singleton \cd{[m]}, returned inside a list of partitions \cd{[[m]]}. When \cd{m < n}, either \cd{m} is included—forcing the remaining sum to \cd{n - m} and forbidding \cd{m + 1} by jumping to lower bound \cd{m + 2}—or \cd{m} is excluded (\cd{part(n, m + 1)}).
+  \ii \textbf{(d) Evaluated AST nodes:} \cbsel \gleamcd@IfExpr(...)@, \cbsel \gleamcd@Gt(IntLit(1), IntLit(2))@, \cbsel \gleamcd@IntLit(1)@, \cbsel \gleamcd@IntLit(2)@ (leaving \gleamcd@Add(IntLit(1), IntLit(2))@ unevaluated). Evaluating \cd{IfExpr} first evaluates \cd{cond = Gt(IntLit(1), IntLit(2))}, which calls \cd{eval(IntLit(1))} $\to$ \cd{Ok(VInt(1))} and \cd{eval(IntLit(2))} $\to$ \cd{Ok(VInt(2))}, returning \cd{Ok(VBool(False))}. The \cd{case eval(cond)} arm then branches exclusively to \cd{eval(alt)} (\cd{IntLit(2)}), short-circuiting past \cd{conseq = Add(...)}.
+\end{steps}
+
+\examsec{8. Cheap Donuts}
+\begin{sql}
+SELECT flavor, MIN(price) * k AS total FROM quantity, donuts, prices
+WHERE kind = dough AND choice = flavor GROUP BY flavor;
+\end{sql}
+\noindent\textbf{6-stage execution trace on the sample tables:}
+\begin{steps}
+  \ii \textbf{FROM (\sqlcd@quantity, donuts, prices@):} Takes the $3 \times 5 \times 2 = 30$-row Cartesian product across all three tables.
+  \ii \textbf{WHERE (\sqlcd@kind = dough AND choice = flavor@):} Links each menu option in \cd{donuts} to its unit \cd{price} (\cd{kind = dough}) and to the desired count \cd{k} (\cd{choice = flavor}). Notice \cd{lemon} is dropped because \cd{quantity} has no \cd{lemon} row; \cd{chocolate} produces two rows (\cd{cake} at price \cd{2} with \cd{k=6}, and \cd{raised} at price \cd{3} with \cd{k=6}); \cd{cinnamon} produces one row (\cd{raised}, price \cd{3}, \cd{k=3}); \cd{vanilla} produces one row (\cd{cake}, price \cd{2}, \cd{k=3}).
+  \ii \textbf{GROUP BY \sqlcd@flavor@:} Forms 3 groups: \cd{chocolate} (2 rows), \cd{cinnamon} (1 row), \cd{vanilla} (1 row).
+  \ii \textbf{SELECT \sqlcd@flavor, MIN(price) * k AS total@:} Within each flavor group, \cd{k} is constant across all rows, so \sqlcd@MIN(price) * k@ computes $2 \times 6 = 12$ for \cd{chocolate}, $3 \times 3 = 9$ for \cd{cinnamon}, and $2 \times 3 = 6$ for \cd{vanilla}.
+\end{steps}
+
+\examsec{9. A+ Questions}
+
+\examsub{9(a) Gleam \cd{fib} [Converted from Scheme to Fall 2026 Gleam]}
+\begin{gleam}
+pub fn fib() -> WaitList {
+  Cell(0, fn() { Cell(1, fn() { add(fib(), tail(fib())()) }) })
+}
+\end{gleam}
+\noindent\textbf{Lazy stream trace:} \gleamcd@fib()@ produces $0, 1, \dots$ and \gleamcd@tail(fib())()@ forces the first thunk to produce $1, \dots$ (the stream shifted left by 1). Passing both to \gleamcd@add@ adds them elementwise: index 2 gets $0 + 1 = 1$, index 3 gets $1 + 1 = 2$, index 4 gets $1 + 2 = 3$, index 5 gets $2 + 3 = 5$, and so on, yielding \gleamcd@[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]@ for \gleamcd@prefix(fib(), 10)@.
+
+\examsub{9(b) Python \cd{match}}
+\begin{py}
+        if (len(pairs) == 1 and pairs[0] == first) or not pairs:
+\end{py}
+\noindent\textbf{Why both clauses are needed:} Yielding \cd{[first]} ends the pairing at the current pair \cd{first = tuple(s[:2])}. That single-pair suffix is a valid completion of the remaining required \cd{pairs} in exactly two cases: either all required pairs were already matched earlier (\pycd@not pairs@), so \cd{first} is an optional trailing pair; or \cd{first} itself matches the single remaining required pair (\pycd@len(pairs) == 1 and pairs[0] == first@). Checking only \pycd@not pairs@ misses pairings that end with \cd{(8, 9)}, whereas omitting \pycd@len(pairs) == 1@ yields incomplete pairings before matching \cd{(8, 9)}.
 
 \end{document}

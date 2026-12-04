@@ -2,34 +2,97 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{figure-ink}
+\usepackage{array}
+
+\newcommand{\mc}{\mbox{$\bigcirc$}\ }
+\newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
+\newcommand{\cb}{\mbox{$\square$}\ }
+\newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
+\newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
+
 \title{CS 61A --- Fall 2026 Practice Final Solutions (Challenge Exam)}
 \subtitle{\textbf{Older Harder Challenge Exam --- Hilfinger, Spring 2016} (Scheme converted to Fall 2026 Gleam)}
 \author{}\date{}\ihead{}
+
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{1. Silence of the Lambdas.}
-\begin{steps}
-  \ii \pycd@foster@ $\to$ \cd{1} (global \cd{foster} is untouched by \cd{f(5)}, which binds its own parameter \cd{foster = 5} and local \cd{hopkins = 6}).
-  \ii \pycd@demme@ $\to$ \cd{<Function>}.
-  \ii \pycd@tally = demme()@ $\to$ \pycd@tally[0]@ is \cd{5}, \pycd@tally[1]@ is \cd{6}.
-  \ii \pycd@print(levine(9))@ $\to$ \cd{None} (\cd{levine} is \cd{g}, which returns \cd{None}; \pycd@nonlocal foster@ rebinds \cd{f}'s \cd{foster} to \cd{9}, while \pycd@hopkins = 2 * glenn@ creates a new local \cd{hopkins} inside \cd{g}'s frame without changing \cd{f}'s \cd{hopkins}).
-  \ii \pycd@foster@ $\to$ \cd{1} (global \cd{foster} is still \cd{1}).
-  \ii \pycd@tally = demme()@ $\to$ \pycd@tally[0]@ is \cd{9}, \pycd@tally[1]@ is \cd{6}.
-\end{steps}
-\end{prob}
+\examsec{1. Silence of the Lambdas}
+\textbf{Answers:} \cd{foster} $\to$ \cd{1}; \quad \cd{demme} $\to$ \cd{<Function>}; \quad \cd{tally[0]} $\to$ \cd{5}; \quad \cd{tally[1]} $\to$ \cd{6}; \quad \cd{print(levine(9))} $\to$ \cd{None}; \quad \cd{foster} $\to$ \cd{1}; \quad \cd{tally[0]} $\to$ \cd{9}; \quad \cd{tally[1]} $\to$ \cd{6}.
 
-\begin{prob}\textbf{2. Point(er) of Order.}
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize, node distance=9mm]
+  \node[figbox, anchor=north west, align=left] (glob) at (0,0) {\textbf{Global}\\
+    foster $\rightarrow$ 1\\
+    f $\rightarrow$ func f(foster) [Global]\\
+    levine $\rightarrow$ func g(glenn) [f1]\\
+    demme $\rightarrow$ func $\lambda$() [f1]};
+  \node[figbox, right=12mm of glob.north east, anchor=north west, align=left] (f1) {\textbf{f1: f [parent=Global]}\\
+    foster $\rightarrow$ 9 \ (5 $\to$ 9 via nonlocal)\\
+    hopkins $\rightarrow$ 6\\
+    g $\rightarrow$ func g(glenn) [f1]};
+  \node[figbox, below=6mm of f1.south west, anchor=north west, align=left] (f2) {\textbf{f2: g [parent=f1]}\\
+    glenn $\rightarrow$ 9\\
+    hopkins $\rightarrow$ 18 \ (local to f2!)\\
+    Return value: None};
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(glob.east) -- (f1.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(f2.north) -- (f1.south)}
+\end{tikzpicture}
+\figcap{Environment state after \cd{levine(9)}: \pycd@nonlocal foster@ updates \cd{f1.foster} from \cd{5} to \cd{9}, whereas \cd{hopkins = 2 * glenn} creates a new local \cd{hopkins = 18} inside \cd{f2} without changing \cd{f1.hopkins = 6}.}
+\end{fig}
+
 \begin{steps}
-  \ii \textbf{(a)} Construct the outer structure with placeholder \cd{None}s first, then assign the cyclic back-edges:
+  \ii \textbf{\cd{levine, demme = f(5)}:} Opens \cd{f1} with parameter \cd{foster = 5} (shadowing \cd{Global.foster = 1}) and local \cd{hopkins = 6}. Unpacks the returned tuple to bind \cd{levine} to \cd{g [parent=f1]} and \cd{demme} to \cd{lambda: [foster, hopkins] [parent=f1]}. Global \cd{foster} remains \cd{1}.
+  \ii \textbf{First \cd{tally = demme()}:} Evaluates \cd{[foster, hopkins]} in \cd{f1}, returning \cd{[5, 6]}, so \cd{tally[0]} is \cd{5} and \cd{tally[1]} is \cd{6}.
+  \ii \textbf{\cd{print(levine(9))}:} Calls \cd{g(9)} in \cd{f2} (parent \cd{f1}). Because \pycd@nonlocal foster@ declares \cd{foster} from \cd{f1}, \cd{foster = glenn} mutates \cd{f1.foster} to \cd{9} (not \cd{Global.foster}). By contrast, \cd{hopkins} is \emph{not} declared \pycd@nonlocal@, so \cd{hopkins = 2 * glenn} binds a fresh local \cd{hopkins = 18} inside \cd{f2}. Function \cd{g} has no \cd{return}, so it returns \pycd@None@.
+  \ii \textbf{Final checks:} Global \cd{foster} is still \cd{1}. Calling \cd{demme()} again reads \cd{f1.foster = 9} and \cd{f1.hopkins = 6}, giving \cd{tally[0] = 9} and \cd{tally[1] = 6}.
+\end{steps}
+
+\examsec{2. Point(er) of Order}
+
+\examsub{2(a)--(b) Cyclic lists vs.\ immutable tuples}
 \begin{py}
 P = [[1, 2, None], [3, 4, None], None]
 P[0][2] = P
 P[1][2] = P[0]
 P[2] = P[1]
 \end{py}
-  \ii \textbf{(b)} Tuples are immutable once created, and every element of a tuple must already exist before the tuple itself is constructed. Because \cd{P} contains \cd{P[0]} and \cd{P[0][2]} must refer to \cd{P}, neither can be fully constructed first.
-  \ii \textbf{(c)} Build from the tail backwards, keeping \cd{r} as the current head and \cd{p} as the node one step ahead of \cd{r} (which becomes two steps ahead of \cd{t = Link(p, r)}):
+
+\Needspace{12\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  \node[anchor=east] (plbl) at (0,0) {\InkLabel{P:}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (pvar) at (0.1,0) {};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (p0) at (1.5,0) {};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (p1) at (2.05,0) {};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (p2) at (2.60,0) {};
+
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (a0) at (0.1,-1.55) {\InkLabel{1}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (a1) at (0.65,-1.55) {\InkLabel{2}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (a2) at (1.20,-1.55) {};
+
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (b0) at (2.9,-1.55) {\InkLabel{3}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (b1) at (3.45,-1.55) {\InkLabel{4}};
+  \node[figbox, minimum width=0.55cm, minimum height=0.42cm, anchor=west] (b2) at (4.00,-1.55) {};
+
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(pvar.east) -- (p0.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(p0.south west) -- (a0.north)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(p1.south) -- (b0.north west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(p2.east) -| (4.7,-0.75) -| (b0.north east)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(a2.north) -- (p0.south east)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(b2.south) -- ++(0,-0.45) -| (a0.south)}
+\end{tikzpicture}
+\figcap{Completed list structure for 2(a): the outer 3-element list \cd{P} holds \cd{P[0] = [1, 2, P]}, \cd{P[1] = [3, 4, P[0]]}, and \cd{P[2] = P[1]} (back-edges shown in red).}
+\end{fig}
+
+\begin{steps}
+  \ii \textbf{2(a) Two-phase allocation:} First allocate all three mutable lists with \pycd@None@ placeholders so every list object exists in memory; then assign the three back-edges (\cd{P[0][2] = P}, \cd{P[1][2] = P[0]}, \cd{P[2] = P[1]}). Notice \cd{P[1]} and \cd{P[2]} point to the \emph{same} list \cd{[3, 4, P[0]]}.
+  \ii \textbf{2(b) Why tuples cannot represent this:} Python tuples are immutable once constructed, so every element inside a tuple must already exist when the tuple is created. Because \cd{P} contains \cd{P[0]} and \cd{P[0]} contains \cd{P}, neither tuple could be constructed first.
+\end{steps}
+
+\examsub{2(c) Skip-linked \cd{Link} chain}
 \begin{py}
 r = Link.empty
 p = Link.empty
@@ -37,18 +100,60 @@ while N > 0:
     t = Link(p, r)
     p, r, N = r, t, N - 1
 \end{py}
-\end{steps}
-\end{prob}
+\noindent\textbf{Loop invariant and trace:} Building backwards from the tail maintains two invariants before each iteration: \cd{r} is the head of the already-built chain, and \cd{p} is the node one step after \cd{r} (namely \cd{r.rest} once \cd{r} is non-empty, or \pycd@Link.empty@ initially). Creating \cd{t = Link(p, r)} places \cd{t} directly before \cd{r} (\cd{t.rest is r}), so \cd{t.rest.rest} equals \cd{p} whenever \cd{r} is non-empty—meaning \cd{t.first} points exactly two links ahead. Simultaneous update \cd{p, r, N = r, t, N - 1} advances \cd{r} to \cd{t} and \cd{p} to \cd{t.rest}. For \cd{N = 3}: step 1 creates $L_3(\text{/}, \text{/})$; step 2 creates $L_2(\text{/}, L_3)$; step 3 creates $L_1(L_3, L_2)$.
 
-\begin{prob}\textbf{3. Environmentally Sound.}
+\examsec{3. Environmentally Sound}
+
+\examsub{3(a) Tracing the environment diagram}
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\scriptsize]
+  \node[figpanel, minimum width=5.1cm, minimum height=1.55cm, anchor=north west] at (0,0) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-0.07) {\InkLabel{Global}};
+  \node[anchor=east] at (1.6,-0.45) {\InkLabel{g}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.33cm, anchor=west] (gg) at (1.8,-0.45) {};
+  \node[anchor=east] at (1.6,-0.85) {\InkLabel{p}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.33cm, anchor=west] (gp) at (1.8,-0.85) {};
+  \node[anchor=east] at (1.6,-1.25) {\InkLabel{x}};
+  \node[figbox, minimum width=1.6cm, minimum height=0.33cm, anchor=west] (gx) at (1.8,-1.25) {\InkLabel{1}};
+
+  \node[anchor=west] (fg) at (5.8,-0.45) {\InkLabel{func g(x) [Global]}};
+  \node[anchor=west] (fh1) at (5.8,-1.35) {\InkLabel{func h() [f1]}};
+  \node[anchor=west] (ff1) at (5.8,-2.25) {\InkLabel{func f(x) [f1]}};
+  \node[anchor=west] (fh3) at (5.8,-3.15) {\InkLabel{func h() [f3]}};
+  \node[anchor=west] (ff3) at (5.8,-4.05) {\InkLabel{func f(x) [f3]}};
+  \node[anchor=west] (lam) at (5.8,-5.00) {\InkLabel{$\lambda$ () <line 3> [f4]}};
+
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(gg.east) -- (fg.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(gp.east) -- ++(0.95,0) |- (lam.west)}
+
+  \node[figpanel, minimum width=5.1cm, minimum height=1.80cm, anchor=north west] at (0,-1.70) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-1.77) {\InkLabel{f1: g [parent=Global]}};
+  \node[anchor=west] at (0.3,-2.20) {\InkLabel{x $\rightarrow$ 1, \ h $\rightarrow$ func h() [f1]}};
+  \node[anchor=west] at (0.3,-2.60) {\InkLabel{f $\rightarrow$ func f(x) [f1]}};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.3,-2.95) {\InkLabel{Return value: func h() [f1]}};
+
+  \node[figpanel, minimum width=5.1cm, minimum height=2.10cm, anchor=north west] at (0,-3.65) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-3.72) {\InkLabel{f3: g [parent=Global]}};
+  \node[anchor=west] at (0.3,-4.15) {\InkLabel{x $\rightarrow$ func h() [f1]}};
+  \node[anchor=west] at (0.3,-4.52) {\InkLabel{h $\rightarrow$ func h() [f3]}};
+  \node[anchor=west] at (0.3,-4.89) {\InkLabel{f $\rightarrow$ func f(x) [f3]}};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.3,-5.22) {\InkLabel{Return value: func h() [f1]}};
+
+  \node[figpanel, minimum width=5.1cm, minimum height=0.95cm, anchor=north west] at (0,-5.90) {};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.1,-5.97) {\InkLabel{f4: h [parent=f1]}};
+  \node[anchor=north west, font=\rmfamily\scriptsize] at (0.3,-6.40) {\InkLabel{Return value: $\lambda$ () <line 3> [f4]}};
+\end{tikzpicture}
+\figcap{Completed environment diagram for 3(a): omitted frame \cd{f2} is \cd{f(5) [parent=f1]}, which passes \cd{f1}'s \cd{h} to \cd{g(h)} in \cd{f3}.}
+\end{fig}
+
 \begin{steps}
-  \ii \textbf{(a)} Tracing frame by frame:
-  \begin{itemize}[leftmargin=1.5em]
-    \ii \cd{f1}: \cd{g} [parent=Global], \cd{x = 1}, \cd{h} $\to$ \cd{func h() [f1]}, \cd{f} $\to$ \cd{func f(x) [f1]}. Calls \cd{f(5)} in omitted frame \cd{f2} (\cd{x = 5}), which calls \cd{g(h)} in \cd{f3}.
-    \ii \cd{f3}: \cd{g} [parent=Global], \cd{x} $\to$ \cd{func h() [f1]}, \cd{h} $\to$ \cd{func h() [f3]}, \cd{f} $\to$ \cd{func f(x) [f3]}. Since \cd{x != 1}, \cd{f3} returns \cd{func h() [f1]} (so \cd{f1}'s return value is also \cd{func h() [f1]}).
-    \ii \cd{f4}: \cd{h} [parent=f1] (from \cd{g(1)()}), returning \cd{$\lambda$ () <line 3> [parent=f4]}. Thus Global \cd{p} points to that $\lambda$, and \cd{x = p()} looks up \cd{x} in \cd{f4}'s parent \cd{f1}, setting Global \cd{x = 1}.
-  \end{itemize}
-  \ii \textbf{(b)} \cd{f1} is \cd{f [parent=Global]} containing \cd{h} and \cd{p}; \cd{f2} is \cd{p [parent=f1]} returning \cd{$\lambda$ () [parent=f2]}; \cd{f3} is that lambda returning \cd{$\lambda$ () [parent=f3]} (for instance returning \cd{h}):
+  \ii \textbf{\cd{g(1)} opens \cd{f1}:} \cd{x = 1}, creating local \cd{h [f1]} and \cd{f [f1]}. Because \cd{x == 1}, it calls \cd{f(5)} in omitted frame \cd{f2 [parent=f1]} (\cd{x = 5}), which returns \cd{g(h)} using \cd{h = func h() [f1]}.
+  \ii \textbf{\cd{g(h)} opens \cd{f3}:} \cd{f3.x} is \cd{func h() [f1]}. \cd{f3} defines its own \cd{h [f3]} and \cd{f [f3]}, sees \cd{x != 1}, and returns \cd{x} = \cd{func h() [f1]}. That value propagates back as the return value of \cd{f2} and \cd{f1}.
+  \ii \textbf{\cd{g(1)()} opens \cd{f4} and \cd{p()} sets \cd{x = 1}:} Calling \cd{func h() [f1]} opens \cd{f4 [parent=f1]} and returns \cd{lambda () [parent=f4]}, bound to \cd{Global.p}. Calling \cd{p()} opens \cd{f5 [parent=f4]} (not drawn), walks up \cd{f5} $\to$ \cd{f4} $\to$ \cd{f1}, finds \cd{f1.x = 1}, and assigns \cd{Global.x = 1}.
+\end{steps}
+
+\examsub{3(b) Reconstructing code from a partial environment diagram}
 \begin{py}
 def f():
     def h():
@@ -57,13 +162,13 @@ def f():
         return lambda: lambda: h
     return p()
 \end{py}
-\end{steps}
-\end{prob}
+\noindent\textbf{Matching every constraint in the diagram:}
+The diagram shows two \cd{def}-created functions with \cd{parent=f1} (we name them \cd{h} and \cd{p}), so \cd{f1} is \cd{f [parent=Global]}. Calling \cd{p()} from \cd{return p()} opens \cd{f2: p [parent=f1]}, whose return value is \cd{$\lambda$ () [parent=f2]} (bound to \cd{q}). Calling \cd{q()} opens \cd{f3: $\lambda$ () [parent=f2]}, which returns \cd{$\lambda$ () [parent=f3]} (bound to \cd{x}), achieved by \cd{return lambda: lambda: h} inside \cd{p} (4 lines total inside \cd{f}).
 
-\begin{prob}\textbf{4. Tiptoe through the Links.}
+\examsec{4. Tiptoe through the Links}
 \begin{steps}
-  \ii \textbf{(a) $\Theta(N^2)$.} Indexing \cd{L[k]} walks $k$ nodes from the front, so $k = 0, 1, \dots, N-1$ takes $1 + 2 + \dots + N = \Theta(N^2)$ steps.
-  \ii \textbf{(b)} Note: check \pycd@self.lst is Link.empty@ (checking \cd{self} instead of \cd{self.lst} would fail to raise \cd{StopIteration}):
+  \ii \textbf{4(a) \mcsel $\Theta(N^2)$:} \cd{L[k]} traverses $k$ links from the front of \cd{L}. Iterating $k = 0, 1, \dots, N-1$ performs $1 + 2 + \dots + N = \frac{N(N+1)}{2} = \Theta(N^2)$ steps.
+  \ii \textbf{4(b) \cd{ListIter} and \cd{Link.\_\_iter\_\_}:} Store cursor \cd{self.lst = lst} and advance it by one node per \cd{\_\_next\_\_} call:
 \begin{py}
 class ListIter:
     def __init__(self, lst):
@@ -80,8 +185,9 @@ class Link:
     def __iter__(self):
         return ListIter(self)
 \end{py}
-  \ii \textbf{(c) $\Theta(N)$.} Each of the $N$ calls to \cd{\_\_next\_\_} does $O(1)$ work.
-  \ii \textbf{(d)} Generator version:
+  \textbf{Trap:} Checking \pycd@if self is Link.empty:@ checks the \cd{ListIter} object instead of \cd{self.lst}, so \cd{StopIteration} is never raised and \cd{self.lst.first} crashes on \cd{EmptyLink}.
+  \ii \textbf{4(c) \mcsel $\Theta(N)$:} Each of the $N$ calls to \cd{\_\_next\_\_} does $O(1)$ pointer/attribute work.
+  \ii \textbf{4(d) Generator version of \cd{Link.\_\_iter\_\_}:}
 \begin{py}
 class Link:
     ...
@@ -91,33 +197,50 @@ class Link:
             yield L.first
             L = L.rest
 \end{py}
+  Calling \cd{iter(link)} invokes \cd{\_\_iter\_\_}, returning a generator iterator that yields each \cd{L.first} lazily and exits cleanly (raising \pycd@StopIteration@) when \cd{L is Link.empty}.
 \end{steps}
-\end{prob}
 
-\begin{prob}\textbf{5. Triangular!}
-\begin{steps}
-  \ii \textbf{(a)} Recursive solution:
+\examsec{5. Triangular!}
+
+\examsub{5(a)--(b) Top-down recursion}
 \begin{py}
+def triangle_sum(tri):
+    rows = len(tri)
+    def partial_sum(r, k):
         if r >= rows:
             return 0
         else:
             return tri[r][k] + max(partial_sum(r + 1, k), partial_sum(r + 1, k + 1))
     return partial_sum(0, 0)
 \end{py}
-  \ii \textbf{(b) $\Theta(2^R)$.} Each call branches into two recursive calls at row $r + 1$ down to depth $R$.
-  \ii \textbf{(c)} Bottom-up dynamic programming from row \cd{rows - 2} up to \cd{0}:
+\noindent\textbf{Complexity (5b): \mcsel $\Theta(2^R)$.} Every position $(r, k)$ for $r < R$ branches into two recursive calls at row $r + 1$ without memoization, creating a binary call tree of height $R$ with $2^R - 1 = \Theta(2^R)$ calls.
+
+\examsub{5(c)--(d) Bottom-up dynamic programming}
 \begin{py}
+def triangle_sum(tri):
+    tri = [list(row) for row in tri]
+    rows = len(tri)
+    r = rows - 2
     while r >= 0:
         for k in range(len(tri[r])):
             tri[r][k] += max(tri[r + 1][k], tri[r + 1][k + 1])
         r -= 1
     return tri[0][0]
 \end{py}
-  \ii \textbf{(d) $\Theta(R^2)$.} Row $r$ performs $r + 1$ constant-time updates, totaling $\sum_{r=0}^{R-2} (r + 1) = \Theta(R^2)$.
-\end{steps}
-\end{prob}
+\noindent\textbf{Invariant, trace on \cd{tri1}, and complexity (5d):}
+Row copying \pycd@[list(row) for row in tri]@ ensures the caller's list of lists is unmutated. Working upwards from \cd{r = rows - 2} to \cd{0} maintains the invariant that \cd{tri[r][k]} holds \cd{partial\_sum(r, k)}:
+\begin{itemize}
+  \ii Row 3 (base): \cd{[3, 3, 1, 1]}.
+  \ii Row 2: \cd{[-2 + max(3, 3), -1 + max(3, 1), 1 + max(1, 1)] = [1, 2, 2]}.
+  \ii Row 1: \cd{[2 + max(1, 2), 1 + max(2, 2)] = [4, 3]}.
+  \ii Row 0: \cd{[1 + max(4, 3)] = [5]}, returning \cd{tri[0][0] = 5}.
+\end{itemize}
+Row $r$ executes $r + 1$ constant-time updates, giving complexity \mcsel $\Theta(R^2)$:
+\[
+  \sum_{r=0}^{R-2} (r + 1) = \frac{(R - 1)R}{2} = \Theta(R^2).
+\]
 
-\begin{prob}\textbf{6. Six Degrees of Separation.}
+\examsec{6. Six Degrees of Separation}
 \begin{sql}
 CREATE TABLE linked AS
   WITH sep(S1, S2, degrees) AS (
@@ -128,10 +251,15 @@ CREATE TABLE linked AS
   )
   SELECT DISTINCT S1, S2 FROM sep WHERE S1 < S2;
 \end{sql}
-Using \cd{UNION} deduplicates paths of identical length, \cd{degrees < N} stops chains at $N$ steps, and \cd{S1 < S2} removes self-pairs and reverses while ensuring alphabetical ordering.
-\end{prob}
 
-\begin{prob}\textbf{7. Tail Recursing the Dog \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}.}
+\noindent\textbf{Recursive CTE and deduplication trace:}
+\begin{steps}
+  \ii \textbf{Base case (\sqlcd@SELECT F1, F2, 1 FROM friends@):} Seeds all 10 directed degree-1 edges, such as \cd{(Peter, Paul, 1)}, \cd{(Paul, Peter, 1)}, \cd{(Jack, Paul, 1)}, etc.
+  \ii \textbf{Recursive step (\sqlcd@WHERE degrees < N AND F2 = S1@):} Prepends one friend hop \cd{F1 -> F2} onto an existing path \cd{S1 -> S2} of length \cd{degrees < N} (stopping at \cd{degrees = N}). Using \sqlcd@UNION@ (not \sqlcd@UNION ALL@) deduplicates identical \cd{(S1, S2, degrees)} triples on cyclic graphs so paths do not explode exponentially.
+  \ii \textbf{Outer query (\sqlcd@SELECT DISTINCT S1, S2 FROM sep WHERE S1 < S2@):} For \cd{N = 2}, \cd{sep} contains both \cd{(Peter, Paul, 1)} and \cd{(Peter, Peter, 2)} (via \cd{Paul}) as well as both \cd{(Cindy, Jack, 2)} and \cd{(Jack, Cindy, 2)}. Filtering \sqlcd@S1 < S2@ removes self-pairs (\cd{Peter = Peter}) and keeps only alphabetically ordered pairs (\cd{Cindy < Jack}), while \sqlcd@DISTINCT@ merges pairs reachable at both 1 and 2 degrees (since \cd{degrees} is omitted from the outer \sqlcd@SELECT@).
+\end{steps}
+
+\examsec{7. Tail Recursing the Dog [Converted from Scheme to Fall 2026 Gleam]}
 \begin{gleam}
 pub fn iota(n: Int) -> List(Int) {
   add_iota([], n)
@@ -144,16 +272,16 @@ fn add_iota(lst: List(Int), m: Int) -> List(Int) {
   }
 }
 \end{gleam}
-Building backwards from \cd{m = n} down to \cd{1} lets us use $O(1)$ prepending \gleamcd@[m, ..lst]@ while keeping \gleamcd@add_iota(...)@ in tail position.
-\end{prob}
+\noindent\textbf{Tail-recursion invariant and trace on \cd{iota(5)}:}
+Gleam lists support $O(1)$ prepending \gleamcd@[head, ..tail]@ (whereas appending to the end would require $O(n)$ traversal or wrapping the recursive call inside \cd{list.append}, breaking tail position). Starting from \cd{m = n} and counting \emph{down} to \cd{1} prepends larger integers first so smaller integers end up at the front:
+\cd{add\_iota([], 5)} $\to$ \cd{add\_iota([5], 4)} $\to$ \cd{add\_iota([4, 5], 3)} $\to$ \cd{add\_iota([3, 4, 5], 2)} $\to$ \cd{add\_iota([2, 3, 4, 5], 1)} $\to$ \cd{add\_iota([1, 2, 3, 4, 5], 0)} $\to$ \gleamcd@[1, 2, 3, 4, 5]@. For \cd{n <= 0}, \cd{m < 1} holds immediately and returns \gleamcd@[]@.
 
-\begin{prob}\textbf{8. Sum of Human Knowledge.}
-\textbf{A snark} (from Lewis Carroll's \emph{The Hunting of the Snark}).
-\end{prob}
+\examsec{8. Sum of Human Knowledge}
+\textbf{Answer:} \textbf{A snark} (the five unmistakable marks of a Snark from Lewis Carroll's \emph{The Hunting of the Snark}, Fit the Second).
 
-\begin{prob}\textbf{9. In the Trees.}
-Always recurse into both children when \cd{t} is non-empty; do \emph{not} wrap the recursive calls in an \cd{else:} branch, because descendants of a node in column \cd{col} can return to column \cd{col} (for example, nodes \cd{1} and \cd{7} also lie in column \cd{0} beneath root \cd{6}):
+\examsec{9. In the Trees}
 \begin{py}
+def print_column(tree, col):
     def print_inner(t, k):
         if t is BinTree.empty:
             return
@@ -163,12 +291,13 @@ Always recurse into both children when \cd{t} is non-empty; do \emph{not} wrap t
         print_inner(t.right, k + 1)
     print_inner(tree, 0)
 \end{py}
-\end{prob}
+\noindent\textbf{Traversal invariant and trap:} Helper \cd{print\_inner(t, k)} tracks the column \cd{k} of node \cd{t}. Both recursive calls \cd{print\_inner(t.left, k - 1)} and \cd{print\_inner(t.right, k + 1)} must execute unconditionally even when \cd{k == col}: putting them inside an \cd{else:} branch would stop traversing below a matching node, missing deeper descendants whose left/right steps cancel out back to column \cd{col} (for instance, under root \cd{6} in column \cd{0}, both \cd{1} (left-then-right) and \cd{7} (left-left-right-right) also lie in column \cd{0}).
 
-\begin{prob}\textbf{10. Treebeard's Revenge.}
-\begin{steps}
-  \ii \textbf{(a)} Accumulate matching labels into \cd{L} via \cd{nonlocal L}:
+\examsec{10. Treebeard's Revenge}
+
+\examsub{10(a) \cd{tree\_search}}
 \begin{py}
+def tree_search(tr, pred):
     L = Link.empty
     def subtree_search(subtr):
         nonlocal L
@@ -179,8 +308,14 @@ Always recurse into both children when \cd{t} is non-empty; do \emph{not} wrap t
     subtree_search(tr)
     return L
 \end{py}
-  \ii \textbf{(b)} Track \cd{labels\_seen} across categories inside \cd{categorize}:
+\noindent\textbf{Why \cd{nonlocal L} is required:} Because \cd{L = Link(subtr.label, L)} assigns to \cd{L} inside \cd{subtree\_search}, omitting \pycd@nonlocal L@ makes Python treat \cd{L} as a local variable of \cd{subtree\_search}, raising \pycd@UnboundLocalError@ when reading \cd{L} on the right-hand side.
+
+\examsub{10(b) \cd{Organizer.categorize}}
 \begin{py}
+class Organizer:
+    def __init__(self, categories):
+        self._categories = categories
+    def categorize(self, tr):
         result = []
         labels_seen = []
         def take_it(x):
@@ -192,11 +327,9 @@ Always recurse into both children when \cd{t} is non-empty; do \emph{not} wrap t
             result.append(tree_search(tr, take_it))
         return result
 \end{py}
-\end{steps}
-\end{prob}
+\noindent\textbf{Trace and short-circuit order:} Checking \pycd@x not in labels_seen@ \emph{before} \pycd@pred(x)@ skips duplicate label values (such as the two \cd{9}s and two \cd{4}s in the doctest) and prevents labels already claimed by an earlier predicate (such as \cd{6}, which satisfies both \cd{x > 4} and \cd{x \% 2 == 0}) from appearing in a second category. Notice also that \cd{pred} inside \cd{take\_it} is looked up dynamically in \cd{categorize}'s frame, reading the current loop predicate on each iteration.
 
-\begin{prob}\textbf{11. Exstream!}
-Each stream multiplies or adds elementwise against shifted streams:
+\examsec{11. Exstream!}
 \begin{py}
 def e2x(x):
     powers_of_x = Stream(x, lambda: mul_streams(const_stream(x), powers_of_x))
@@ -204,7 +337,14 @@ def e2x(x):
     r           = Stream(1, lambda: add_streams(r, div_streams(powers_of_x, factorials)))
     return r
 \end{py}
-Notice \cd{powers\_of\_x} starts at $x^1$, \cd{factorials} starts at $1! = 1$ and multiplies by \cd{positives.rest} ($2, 3, 4, \dots$), and \cd{r} starts at $1$ and adds $\frac{x^1}{1!}$, $\frac{x^2}{2!}$, $\dots$ term by term.
-\end{prob}
+\noindent\textbf{Co-recursive stream trace:} Each \cd{Stream(first, lambda: ...)} evaluates \cd{first} eagerly and delays its tail behind a zero-argument lambda, allowing mutually self-referential definitions:
+\begin{steps}
+  \ii \cd{powers\_of\_x} starts at $x^1$; multiplying elementwise by \cd{const\_stream(x)} shifts it to $x^1, x^2, x^3, \dots$.
+  \ii \cd{factorials} starts at $1! = 1$; multiplying by \cd{positives.rest} ($2, 3, 4, \dots$) produces $1!, 2!, 3!, 4!, \dots$ (using \cd{positives} instead of \cd{positives.rest} would multiply by $1$ first, repeating $1, 1, 2, 6, \dots$).
+  \ii \cd{div\_streams(powers\_of\_x, factorials)} yields terms $x^k / k!$, and \cd{r} starts at $1$ and adds that stream to itself, generating the partial sums:
+  \[
+    1,\quad 1 + x,\quad 1 + x + \frac{x^2}{2!},\quad 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!},\quad \dots
+  \]
+\end{steps}
 
 \end{document}

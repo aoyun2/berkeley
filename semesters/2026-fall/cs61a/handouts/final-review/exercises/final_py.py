@@ -1,4 +1,4 @@
-"""Starter file for CS 61A Final Review Python exercises (E1-E6)."""
+"""Starter file for CS 61A Final Review Python exercises (E1-E8)."""
 
 
 class Link:
@@ -102,3 +102,85 @@ def make_profiler():
 def deepest_error_call(events):
     """E6b: Independent transfer — return (depth, name, exc_name) for the deepest error event, or None."""
     raise NotImplementedError("TODO: implement deepest_error_call")
+
+
+class Account:
+    """E7a: Base bank account with deposit, withdraw, and a lazy `deposits` generator property."""
+
+    min_balance = 0
+
+    def __init__(self, owner, balance=0):
+        raise NotImplementedError("TODO: implement Account")
+
+    def deposit(self, amount):
+        raise NotImplementedError("TODO: implement Account.deposit")
+
+    def withdraw(self, amount):
+        raise NotImplementedError("TODO: implement Account.withdraw")
+
+    @property
+    def deposits(self):
+        raise NotImplementedError("TODO: implement Account.deposits")
+
+
+class AuditedMixin(Account):
+    """E7b: Cooperative mixin recording (kind, amount, new_balance) in self.audit_log."""
+
+    def __init__(self, *args, **kwargs):
+        raise NotImplementedError("TODO: implement AuditedMixin")
+
+    def deposit(self, amount):
+        raise NotImplementedError("TODO: implement AuditedMixin.deposit")
+
+    def withdraw(self, amount):
+        raise NotImplementedError("TODO: implement AuditedMixin.withdraw")
+
+
+class FeeMixin(Account):
+    """E7c: Cooperative mixin deducting self.withdraw_fee on withdrawals and tracking self.total_fees."""
+
+    withdraw_fee = 2
+
+    def __init__(self, *args, **kwargs):
+        raise NotImplementedError("TODO: implement FeeMixin")
+
+    def withdraw(self, amount):
+        raise NotImplementedError("TODO: implement FeeMixin.withdraw")
+
+
+class CheckingAccount(AuditedMixin, FeeMixin):
+    """E7d: Diamond-inheritance checking account with withdraw_fee = 1 and min_balance = 10."""
+
+    withdraw_fee = 1
+    min_balance = 10
+
+    def __init__(self, owner, balance=0):
+        raise NotImplementedError("TODO: implement CheckingAccount")
+
+
+class TransactionFilter:
+    """E7e: Lazy iterator yielding transactions matching `pred`."""
+
+    def __init__(self, transactions, pred):
+        raise NotImplementedError("TODO: implement TransactionFilter")
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        raise NotImplementedError("TODO: implement TransactionFilter.__next__")
+
+
+def tree_to_path_links(t):
+    """E8a: A+ Boss — return list of Link chains for all root-to-leaf paths of Tree `t` left-to-right."""
+    raise NotImplementedError("TODO: implement tree_to_path_links")
+
+
+def partition_link(s, pred):
+    """E8b: A+ Boss — mutate Link `s` in place into (yes_head, no_head) preserving relative order."""
+    raise NotImplementedError("TODO: implement partition_link")
+
+
+def make_dag_counter(adj):
+    """E8c: A+ Boss — return (count_paths, get_stats) memoizing directed DAG paths across queries."""
+    raise NotImplementedError("TODO: implement make_dag_counter")

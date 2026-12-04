@@ -1,4 +1,4 @@
-"""Reference solutions for CS 61A Final Review Python exercises (E1-E6)."""
+"""Reference solutions for CS 61A Final Review Python exercises (E1-E8)."""
 
 
 class Link:
@@ -270,3 +270,154 @@ def deepest_error_call(events):
             if best is None or d > best[0]:
                 best = (d, name, exc_name)
     return best
+
+
+# E7: Cooperative diamond MRO + lazy generator property + iterator class
+class Account:
+    min_balance = 0
+
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+        self._transactions = []
+        self.init_order = ["Account"]
+
+    def deposit(self, amount):
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
+            raise ValueError("deposit amount must be positive")
+        self.balance += amount
+        self._transactions.append(("deposit", amount))
+        return self.balance
+
+    def withdraw(self, amount):
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
+            raise ValueError("withdraw amount must be positive")
+        if self.balance - amount < self.min_balance:
+            raise ValueError("insufficient funds")
+        self.balance -= amount
+        self._transactions.append(("withdraw", amount))
+        return self.balance
+
+    @property
+    def deposits(self):
+        for kind, amt in self._transactions:
+            if kind == "deposit":
+                yield amt
+
+
+class AuditedMixin(Account):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.audit_log = []
+        self.init_order.append("AuditedMixin")
+
+    def deposit(self, amount):
+        new_bal = super().deposit(amount)
+        self.audit_log.append(("deposit", amount, new_bal))
+        return new_bal
+
+    def withdraw(self, amount):
+        new_bal = super().withdraw(amount)
+        self.audit_log.append(("withdraw", amount, new_bal))
+        return new_bal
+
+
+class FeeMixin(Account):
+    withdraw_fee = 2
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.total_fees = 0
+        self.init_order.append("FeeMixin")
+
+    def withdraw(self, amount):
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
+            raise ValueError("withdraw amount must be positive")
+        new_bal = super().withdraw(amount + self.withdraw_fee)
+        self.total_fees += self.withdraw_fee
+        return new_bal
+
+
+class CheckingAccount(AuditedMixin, FeeMixin):
+    withdraw_fee = 1
+    min_balance = 10
+
+    def __init__(self, owner, balance=0):
+        super().__init__(owner, balance)
+        self.init_order.append("CheckingAccount")
+
+
+class TransactionFilter:
+    def __init__(self, transactions, pred):
+        self._it = iter(transactions)
+        self.pred = pred
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        while True:
+            item = next(self._it)
+            if self.pred(item):
+                return item
+
+
+# E8: A+ Boss — Tree-to-Link paths, in-place Link partition, memoized DAG path counter
+def tree_to_path_links(t):
+    if t.is_leaf():
+        return [Link(t.label)]
+    paths = []
+    for b in t.branches:
+        for tail_link in tree_to_path_links(b):
+            paths.append(Link(t.label, tail_link))
+    return paths
+
+
+def partition_link(s, pred):
+    yes_head = yes_tail = Link.empty
+    no_head = no_tail = Link.empty
+    while s is not Link.empty:
+        nxt = s.rest
+        s.rest = Link.empty
+        if pred(s.first):
+            if yes_head is Link.empty:
+                yes_head = yes_tail = s
+            else:
+                yes_tail.rest = s
+                yes_tail = s
+        else:
+            if no_head is Link.empty:
+                no_head = no_tail = s
+            else:
+                no_tail.rest = s
+                no_tail = s
+        s = nxt
+    return yes_head, no_head
+
+
+def make_dag_counter(adj):
+    memo = {}
+    stats = {"calls": 0, "misses": 0}
+
+    def count_paths(start, target):
+        def helper(node):
+            stats["calls"] += 1
+            key = (node, target)
+            if key in memo:
+                return memo[key]
+            stats["misses"] += 1
+            if node == target:
+                ans = 1
+            else:
+                ans = 0
+                for nxt in adj.get(node, ()):
+                    ans += helper(nxt)
+            memo[key] = ans
+            return ans
+
+        return helper(start)
+
+    def get_stats():
+        return dict(stats)
+
+    return count_paths, get_stats

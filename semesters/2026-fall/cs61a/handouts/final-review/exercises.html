@@ -20,14 +20,14 @@
 
 <p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
 
-<h1>Final review exercises: Python, SQL, and Gleam</h1>
+<h1>Final review exercises: Python, SQL, and Gleam (18 tasks)</h1>
 <p class="sub">Fall 2026</p>
 
 <p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
 
 <div class="top-bar">
   <div class="top-bar-left">
-    <button id="btn-run-all" disabled>Run all (E1&ndash;E8)</button>
+    <button id="btn-run-all" disabled>Run all (E1&ndash;E8, S1&ndash;S4)</button>
     <button id="btn-restart-py" disabled>Restart Python</button>
     <button id="btn-reset-all">Reset all</button>
     <button id="btn-download-py">Download final_py.py</button>
@@ -35,38 +35,38 @@
     <button id="btn-download-gleam">Download cs61a_gleam_practice.gleam</button>
   </div>
   <div class="top-bar-right">
-    <span id="score" class="sub">0 / 8 live ok</span>
+    <span id="score" class="sub">0 / 12 live ok</span>
     <span id="engine-status" class="sub" style="margin-left: 8px;">loading Python &amp; SQLite...</span>
   </div>
 </div>
 
 <nav class="toc-bar" aria-label="Sections">
   <a href="#code-guide">Code Anatomy Guide</a>
-  <a href="#py-exercises">E1&ndash;E6 Python (Live)</a>
+  <a href="#py-exercises">E1&ndash;E8 Python (Live)</a>
   <a href="#sql-schema">SQL Schema</a>
-  <a href="#sql-exercises">E7&ndash;E8 SQL (Live)</a>
-  <a href="#gleam-exercises">G1&ndash;G4 Gleam (Offline)</a>
+  <a href="#sql-exercises">S1&ndash;S4 SQL (Live)</a>
+  <a href="#gleam-exercises">G1&ndash;G6 Gleam (Offline)</a>
 </nav>
 
 <section class="code-guide" id="code-guide">
   <h2>Code Anatomy Guide: Python, Gleam ADTs, and SQL</h2>
-  <p>Before solving the exercises, review the core patterns shared across the final review: lexical closures and in-place mutation in Python, shadow-safe pattern guards and <code>result.try</code> in Gleam, and multi-stage grouping with <code>NULL</code> safety in SQL.</p>
+  <p>Before solving the 18 exercises, review the core patterns shared across the final review: lexical closures, cooperative diamond <code>super()</code>, and in-place mutation in Python; shadow-safe guards, <code>VClosure</code> lexical environments, and lazy <code>WaitList</code> thunks in Gleam; and <code>NULL</code>-safe anti-joins and correlated top-<em>k</em> ranking in SQL.</p>
   <table class="code-anatomy">
     <thead><tr><th>Construct / Pattern</th><th>Scope or Input &rarr; Output</th><th>Exact Rule &amp; Pitfall</th></tr></thead>
     <tbody>
       <tr><td><code>nonlocal accepted</code></td><td>Rebinds enclosing factory list</td><td>Required whenever an inner closure reassigns (rather than only mutates) an enclosing variable; prevents <code>UnboundLocalError</code>.</td></tr>
       <tr><td><code>was_leaf = t.is_leaf()</code> before pruning</td><td>Original leaf status &rarr; bool</td><td>Check <code>t.is_leaf()</code> <em>before</em> filtering <code>t.branches</code>, or an internal node whose branches all fail becomes a false leaf.</td></tr>
-      <tr><td><code>try: ... except: ... finally:</code></td><td>Guaranteed stack cleanup</td><td>Log errors in <code>except</code> and re-raise with bare <code>raise</code>; decrement shared recursion depth inside <code>finally</code>.</td></tr>
+      <tr><td><code>super().__init__(*args, **kwargs)</code></td><td>Cooperative C3 MRO dispatch</td><td>Advances once along <code>type(self).__mro__</code> across diamond mixins; hardcoding a parent class runs the base <code>__init__</code> twice.</td></tr>
       <tr><td><code>Var(name) if name == old_name</code></td><td>Pattern variable &rarr; guarded match</td><td>Writing <code>Var(old_name)</code> binds a fresh pattern variable shadowing the outer parameter; always bind a new name and use an <code>if</code> guard.</td></tr>
-      <tr><td><code>use v &lt;- result.try(eval_env(...))</code></td><td><code>Result(a, e)</code> &rarr; short-circuit chain</td><td>Unwraps <code>Ok(v)</code> into the rest of the block or propagates the first <code>Error(e)</code> immediately; check <code>r == 0</code> before <code>l / r</code>.</td></tr>
-      <tr><td><code>dict.insert(env, name, val)</code></td><td>Immutable <code>Dict</code> child scope</td><td>Returns a new <code>Dict</code> for the <code>Let</code> body without altering the caller's environment.</td></tr>
-      <tr><td><code>WHERE a.category = 'lab' AND sub.score IS NOT NULL</code></td><td>Joined rows &rarr; graded lab rows</td><td>Filter row category and <code>NULL</code> scores before <code>GROUP BY st.sid, st.name</code>; <code>HAVING COUNT(sub.score) &gt;= 2</code> filters groups.</td></tr>
+      <tr><td><code>VClosure(param, body, env)</code></td><td><code>Lam</code> value &rarr; lexical closure</td><td>Capture definition-time <code>env</code> inside <code>VClosure</code>; on <code>App</code>, extend <code>closure_env</code>, never the caller's environment.</td></tr>
+      <tr><td><code>Cell(val, fn() { ... })</code></td><td>Lazy <code>WaitList</code> stream node</td><td>Keep recursive calls inside the zero-argument thunk <code>fn() { ... }</code> so infinite streams only compute elements when forced by <code>rest()</code>.</td></tr>
+      <tr><td><code>WHERE NOT EXISTS (...)</code></td><td>NULL-safe anti-join filter</td><td>Unlike <code>NOT IN (SELECT col ...)</code>, which yields zero rows if any row has <code>col IS NULL</code>, <code>NOT EXISTS</code> tests row presence safely.</td></tr>
     </tbody>
   </table>
 </section>
 
 <!-- PYTHON EXERCISES -->
-<h2 id="py-exercises">Part I &mdash; Python Implementation (Live Browser Checks)</h2>
+<h2 id="py-exercises">Part I &mdash; Python Implementation (E1&ndash;E8, Live Browser Checks)</h2>
 
 <!-- E1 -->
 <div class="exercise-block" id="exercises-start">
@@ -378,11 +378,200 @@ def deepest_error_call(events):
   </details>
 </div>
 
+<!-- E7 -->
+<div class="exercise-block">
+  <h2>E7 &mdash; Diamond MRO &amp; Lazy Generators: <code>Account</code> / <code>CheckingAccount</code> &amp; <code>TransactionFilter</code></h2>
+  <p>Implement a cooperative multiple-inheritance diamond:</p>
+  <ul>
+    <li><code>Account(owner, balance=0)</code> with class attribute <code>min_balance = 0</code>, storing <code>self.owner</code>, <code>self.balance</code>, <code>self._transactions = []</code>, and <code>self.init_order = ["Account"]</code>. <code>deposit(amount)</code> and <code>withdraw(amount)</code> validate positive non-<code>bool</code> numbers (raising <code>ValueError</code> otherwise), enforce <code>self.balance - amount &gt;= self.min_balance</code> on withdrawal (raising <code>ValueError("insufficient funds")</code>), update <code>self.balance</code>, record <code>("deposit"|"withdraw", amount)</code> in <code>self._transactions</code>, and return the new balance. Expose a <code>@property</code> <code>deposits</code> returning a lazy generator yielding deposited amounts.</li>
+    <li><code>AuditedMixin(Account)</code> calls <code>super().__init__(*args, **kwargs)</code>, initializes <code>self.audit_log = []</code>, appends <code>"AuditedMixin"</code> to <code>self.init_order</code>, and wraps <code>deposit</code>/<code>withdraw</code> via <code>super()</code> to append <code>(kind, amount, new_bal)</code> to <code>self.audit_log</code>.</li>
+    <li><code>FeeMixin(Account)</code> sets class attribute <code>withdraw_fee = 2</code>, calls <code>super().__init__(*args, **kwargs)</code>, initializes <code>self.total_fees = 0</code>, appends <code>"FeeMixin"</code> to <code>self.init_order</code>, and charges <code>self.withdraw_fee</code> via <code>super().withdraw(amount + self.withdraw_fee)</code> (incrementing <code>self.total_fees</code> only if <code>super().withdraw</code> succeeds).</li>
+    <li><code>CheckingAccount(AuditedMixin, FeeMixin)</code> sets <code>withdraw_fee = 1</code>, <code>min_balance = 10</code>, calls <code>super().__init__(owner, balance)</code>, and appends <code>"CheckingAccount"</code> to <code>self.init_order</code>.</li>
+    <li><code>TransactionFilter(transactions, pred)</code> implements a lazy iterator (<code>__iter__</code>, <code>__next__</code>) yielding elements of <code>transactions</code> satisfying <code>pred</code>.</li>
+  </ul>
+  <textarea class="code-editor" id="code-e7" rows="24" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e7" disabled>Run</button>
+    <button class="btn-reset" data-target="e7">Reset</button>
+    <span class="exercise-status" id="status-e7"></span>
+  </div>
+  <div class="test-output" id="output-e7" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">class Account:
+    min_balance = 0
+
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+        self._transactions = []
+        self.init_order = ["Account"]
+
+    def deposit(self, amount):
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount &lt;= 0:
+            raise ValueError("deposit amount must be positive")
+        self.balance += amount
+        self._transactions.append(("deposit", amount))
+        return self.balance
+
+    def withdraw(self, amount):
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount &lt;= 0:
+            raise ValueError("withdraw amount must be positive")
+        if self.balance - amount &lt; self.min_balance:
+            raise ValueError("insufficient funds")
+        self.balance -= amount
+        self._transactions.append(("withdraw", amount))
+        return self.balance
+
+    @property
+    def deposits(self):
+        for kind, amt in self._transactions:
+            if kind == "deposit":
+                yield amt
+
+
+class AuditedMixin(Account):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.audit_log = []
+        self.init_order.append("AuditedMixin")
+
+    def deposit(self, amount):
+        new_bal = super().deposit(amount)
+        self.audit_log.append(("deposit", amount, new_bal))
+        return new_bal
+
+    def withdraw(self, amount):
+        new_bal = super().withdraw(amount)
+        self.audit_log.append(("withdraw", amount, new_bal))
+        return new_bal
+
+
+class FeeMixin(Account):
+    withdraw_fee = 2
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.total_fees = 0
+        self.init_order.append("FeeMixin")
+
+    def withdraw(self, amount):
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount &lt;= 0:
+            raise ValueError("withdraw amount must be positive")
+        new_bal = super().withdraw(amount + self.withdraw_fee)
+        self.total_fees += self.withdraw_fee
+        return new_bal
+
+
+class CheckingAccount(AuditedMixin, FeeMixin):
+    withdraw_fee = 1
+    min_balance = 10
+
+    def __init__(self, owner, balance=0):
+        super().__init__(owner, balance)
+        self.init_order.append("CheckingAccount")
+
+
+class TransactionFilter:
+    def __init__(self, transactions, pred):
+        self._it = iter(transactions)
+        self.pred = pred
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        while True:
+            item = next(self._it)
+            if self.pred(item):
+                return item</code></pre>
+  </details>
+</div>
+
+<!-- E8 -->
+<div class="exercise-block">
+  <h2>E8 &mdash; A+ Boss Synthesis: <code>tree_to_path_links</code>, <code>partition_link</code>, &amp; <code>make_dag_counter</code></h2>
+  <p>Implement three synthesis functions combining <code>Tree</code> recursion, in-place <code>Link</code> pointer rewiring, and closure-based DAG memoization:</p>
+  <ul>
+    <li><code>tree_to_path_links(t)</code>: Given a <code>Tree</code> <code>t</code>, return a Python list of <code>Link</code> chains representing all root-to-leaf paths in left-to-right pre-order.</li>
+    <li><code>partition_link(s, pred)</code>: Mutate <code>Link</code> chain <code>s</code> <strong>in place</strong> (creating zero new <code>Link</code> instances) and return <code>(yes_head, no_head)</code> preserving relative order within each chain, with both chains terminated at <code>Link.empty</code>.</li>
+    <li><code>make_dag_counter(adj)</code>: Given DAG adjacency dict <code>adj</code>, return <code>(count_paths, get_stats)</code>. Calling <code>count_paths(start, target)</code> returns the number of directed paths from <code>start</code> to <code>target</code> (where <code>start == target</code> counts as <code>1</code>) while memoizing <code>(node, target)</code> pairs across calls. <code>get_stats()</code> returns <code>{"calls": ..., "misses": ...}</code>.</li>
+  </ul>
+  <textarea class="code-editor" id="code-e8" rows="24" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e8" disabled>Run</button>
+    <button class="btn-reset" data-target="e8">Reset</button>
+    <span class="exercise-status" id="status-e8"></span>
+  </div>
+  <div class="test-output" id="output-e8" style="display: none;"></div>
+  <details>
+    <summary>Solution &mdash; after an independent attempt</summary>
+    <pre><code class="language-python">def tree_to_path_links(t):
+    if t.is_leaf():
+        return [Link(t.label)]
+    paths = []
+    for b in t.branches:
+        for tail_link in tree_to_path_links(b):
+            paths.append(Link(t.label, tail_link))
+    return paths
+
+
+def partition_link(s, pred):
+    yes_head = yes_tail = Link.empty
+    no_head = no_tail = Link.empty
+    while s is not Link.empty:
+        nxt = s.rest
+        s.rest = Link.empty
+        if pred(s.first):
+            if yes_head is Link.empty:
+                yes_head = yes_tail = s
+            else:
+                yes_tail.rest = s
+                yes_tail = s
+        else:
+            if no_head is Link.empty:
+                no_head = no_tail = s
+            else:
+                no_tail.rest = s
+                no_tail = s
+        s = nxt
+    return yes_head, no_head
+
+
+def make_dag_counter(adj):
+    memo = {}
+    stats = {"calls": 0, "misses": 0}
+
+    def count_paths(start, target):
+        def helper(node):
+            stats["calls"] += 1
+            key = (node, target)
+            if key in memo:
+                return memo[key]
+            stats["misses"] += 1
+            if node == target:
+                ans = 1
+            else:
+                ans = 0
+                for nxt in adj.get(node, ()):
+                    ans += helper(nxt)
+            memo[key] = ans
+            return ans
+
+        return helper(start)
+
+    def get_stats():
+        return dict(stats)
+
+    return count_paths, get_stats</code></pre>
+  </details>
+</div>
+
 <!-- SQL SCHEMA & EXERCISES -->
-<h2 id="sql-schema">Part II &mdash; SQL Implementation (Live Browser Checks)</h2>
+<h2 id="sql-schema">Part II &mdash; SQL Implementation (S1&ndash;S4, Live Browser Checks)</h2>
 
 <section class="schema-panel">
-  <p>Sample tables from <code>exercises/schema.sql</code>. Your queries must not modify <code>students</code>, <code>assignments</code>, or <code>submissions</code>, and are checked against the sample dataset, a tie/NULL/duplicate-name dataset, and an empty-submissions dataset.</p>
+  <p>Sample tables from <code>exercises/schema.sql</code>. Your queries must not modify <code>students</code>, <code>assignments</code>, or <code>submissions</code>, and are checked against four datasets: the sample dataset, a ties/NULL-mentor/duplicate-name dataset, a 3-way tie/NULL-only dataset, and an empty-submissions dataset.</p>
   <div class="schema-grid">
     <div class="tablewrap">
       <table>
@@ -431,20 +620,20 @@ def deepest_error_call(events):
   </div>
 </section>
 
-<!-- E7 -->
+<!-- S1 -->
 <div class="exercise-block" id="sql-exercises">
-  <h2>E7 &mdash; Multi-table join, <code>GROUP BY</code>, and <code>HAVING</code></h2>
-  <p>Write a query creating <code>e7</code> (or a bare <code>SELECT</code>) returning <code>name, graded_count, total_score</code> for each student with at least <code>2</code> graded (<code>score IS NOT NULL</code>) <code>'lab'</code> submissions, ordered by <code>total_score DESC, name ASC</code>. Handle duplicate student names cleanly by grouping on <code>sid</code> as well as <code>name</code>.</p>
-  <textarea class="code-editor" id="code-e7" rows="7" spellcheck="false"></textarea>
+  <h2>S1 &mdash; Multi-table join, <code>GROUP BY</code>, and <code>HAVING</code></h2>
+  <p>Write a query creating <code>s1</code> (or a bare <code>SELECT</code>) returning <code>name, graded_count, total_score</code> for each student with at least <code>2</code> graded (<code>score IS NOT NULL</code>) <code>'lab'</code> submissions, ordered by <code>total_score DESC, name ASC</code>. Handle duplicate student names cleanly by grouping on <code>sid</code> as well as <code>name</code>.</p>
+  <textarea class="code-editor" id="code-s1" rows="7" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e7" disabled>Run</button>
-    <button class="btn-reset" data-target="e7">Reset</button>
-    <span class="exercise-status" id="status-e7"></span>
+    <button class="btn-run" data-target="s1" disabled>Run</button>
+    <button class="btn-reset" data-target="s1">Reset</button>
+    <span class="exercise-status" id="status-s1"></span>
   </div>
-  <div class="test-output" id="output-e7" style="display: none;"></div>
+  <div class="test-output" id="output-s1" style="display: none;"></div>
   <details>
     <summary>Solution</summary>
-    <pre><code class="language-sql">CREATE TABLE e7 AS
+    <pre><code class="language-sql">CREATE TABLE s1 AS
   SELECT st.name AS name,
          COUNT(sub.score) AS graded_count,
          SUM(sub.score) AS total_score
@@ -458,20 +647,20 @@ def deepest_error_call(events):
   </details>
 </div>
 
-<!-- E8 -->
+<!-- S2 -->
 <div class="exercise-block">
-  <h2>E8 &mdash; Self-join / correlated subquery transfer</h2>
-  <p>Return <code>mentee, mentor, mentee_max, mentor_max</code> for every <code>(student, mentor)</code> pair where <strong>both</strong> have at least one graded submission (<code>score IS NOT NULL</code>) and the student's highest graded score across all assignments is strictly greater than their mentor's highest graded score, ordered by <code>mentee ASC, mentor ASC</code>.</p>
-  <textarea class="code-editor" id="code-e8" rows="7" spellcheck="false"></textarea>
+  <h2>S2 &mdash; Self-join / aggregation comparison</h2>
+  <p>Return <code>mentee, mentor, mentee_max, mentor_max</code> in table <code>s2</code> for every <code>(student, mentor)</code> pair where <strong>both</strong> have at least one graded submission (<code>score IS NOT NULL</code>) and the student's highest graded score across all assignments is strictly greater than their mentor's highest graded score, ordered by <code>mentee ASC, mentor ASC</code>.</p>
+  <textarea class="code-editor" id="code-s2" rows="7" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e8" disabled>Run</button>
-    <button class="btn-reset" data-target="e8">Reset</button>
-    <span class="exercise-status" id="status-e8"></span>
+    <button class="btn-run" data-target="s2" disabled>Run</button>
+    <button class="btn-reset" data-target="s2">Reset</button>
+    <span class="exercise-status" id="status-s2"></span>
   </div>
-  <div class="test-output" id="output-e8" style="display: none;"></div>
+  <div class="test-output" id="output-s2" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
-    <pre><code class="language-sql">CREATE TABLE e8 AS
+    <summary>Solution</summary>
+    <pre><code class="language-sql">CREATE TABLE s2 AS
   SELECT m.name AS mentee,
          r.name AS mentor,
          MAX(ms.score) AS mentee_max,
@@ -487,14 +676,86 @@ def deepest_error_call(events):
   </details>
 </div>
 
+<!-- S3 -->
+<div class="exercise-block">
+  <h2>S3 &mdash; <code>NULL</code>-safe anti-join (<code>NOT EXISTS</code>)</h2>
+  <p>Return <code>sid, name, track</code> in table <code>s3</code> for every student who does <strong>not</strong> mentor any other student (never appears as <code>mentor_sid</code>), ordered by <code>sid ASC</code>. Beware of <code>NULL</code> values in <code>mentor_sid</code>, which cause a naive <code>NOT IN</code> subquery to return zero rows.</p>
+  <textarea class="code-editor" id="code-s3" rows="7" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="s3" disabled>Run</button>
+    <button class="btn-reset" data-target="s3">Reset</button>
+    <span class="exercise-status" id="status-s3"></span>
+  </div>
+  <div class="test-output" id="output-s3" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-sql">CREATE TABLE s3 AS
+  SELECT s.sid AS sid,
+         s.name AS name,
+         s.track AS track
+  FROM students AS s
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM students AS m
+    WHERE m.mentor_sid = s.sid
+  )
+  ORDER BY s.sid ASC;</code></pre>
+  </details>
+</div>
+
+<!-- S4 -->
+<div class="exercise-block">
+  <h2>S4 &mdash; Top-2 per track with deterministic tie-breaking</h2>
+  <p>Using only graded submissions (<code>score IS NOT NULL</code>), compute each student's <code>total_graded</code> across all assignments (excluding students with zero graded submissions). Keep the top <code>2</code> students per <code>track</code> ranked by <code>total_graded DESC, sid ASC</code> (smaller <code>sid</code> wins ties). Return <code>track, sid, name, total_graded</code> in table <code>s4</code> ordered by <code>track ASC, total_graded DESC, sid ASC</code>.</p>
+  <textarea class="code-editor" id="code-s4" rows="10" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="s4" disabled>Run</button>
+    <button class="btn-reset" data-target="s4">Reset</button>
+    <span class="exercise-status" id="status-s4"></span>
+  </div>
+  <div class="test-output" id="output-s4" style="display: none;"></div>
+  <details>
+    <summary>Solution &mdash; after an independent attempt</summary>
+    <pre><code class="language-sql">CREATE TABLE s4 AS
+  WITH totals AS (
+    SELECT st.sid AS sid,
+           st.name AS name,
+           st.track AS track,
+           SUM(sub.score) AS total_graded
+    FROM students AS st
+    JOIN submissions AS sub ON st.sid = sub.sid
+    WHERE sub.score IS NOT NULL
+    GROUP BY st.sid, st.name, st.track
+  )
+  SELECT t1.track AS track,
+         t1.sid AS sid,
+         t1.name AS name,
+         t1.total_graded AS total_graded
+  FROM totals AS t1
+  WHERE (
+    SELECT COUNT(*)
+    FROM totals AS t2
+    WHERE t2.track = t1.track
+      AND (
+        t2.total_graded &gt; t1.total_graded
+        OR (t2.total_graded = t1.total_graded AND t2.sid &lt; t1.sid)
+      )
+  ) &lt; 2
+  ORDER BY t1.track ASC, t1.total_graded DESC, t1.sid ASC;</code></pre>
+  </details>
+</div>
+
 <!-- GLEAM EXERCISES -->
-<h2 id="gleam-exercises">Part III &mdash; Gleam Implementation (G1&ndash;G4, Offline Compiler Suite)</h2>
+<h2 id="gleam-exercises">Part III &mdash; Gleam Implementation (G1&ndash;G6, Offline Compiler Suite)</h2>
 
 <section class="code-guide">
-  <p><strong>Execution note:</strong> Exercises <code>G1&ndash;G4</code> edit here with Gleam syntax highlighting, clipboard copy, and <code>cs61a_gleam_practice.gleam</code> download; their type-checker and <code>gleeunit</code> test suite run locally after extracting <a href="exercises.zip">exercises.zip</a> via <code>cd gleam_practice &amp;&amp; gleam test --target javascript</code>. Shared ADT types in <code>src/cs61a_gleam_practice.gleam</code>:</p>
+  <p><strong>Execution note:</strong> Exercises <code>G1&ndash;G6</code> edit in-browser with Gleam syntax highlighting, clipboard Copy/Reset, and <code>cs61a_gleam_practice.gleam</code> download; because the Gleam compiler does not run inside the browser, their type-checker and <code>gleeunit</code> test suite execute offline after extracting <a href="exercises.zip">exercises.zip</a> via <code>cd gleam_practice &amp;&amp; gleam test --target javascript</code>. Shared ADT types in <code>src/cs61a_gleam_practice.gleam</code>:</p>
   <pre><code class="language-gleam">pub type Operator { Add Sub Mul Div }
 pub type Expr { Num(Int) Var(String) BinOp(Operator, Expr, Expr) Let(String, Expr, Expr) }
-pub type Tree(a) { Tree(label: a, branches: List(Tree(a))) }</code></pre>
+pub type Tree(a) { Tree(label: a, branches: List(Tree(a))) }
+pub type Expr2 { EInt(Int) EVar(String) EAdd(Expr2, Expr2) ELet(String, Expr2, Expr2) Lam(String, Expr2) App(Expr2, Expr2) }
+pub type Val { VInt(Int) VClosure(param: String, body: Expr2, env: Dict(String, Val)) }
+pub type WaitList { Empty Cell(Int, fn() -&gt; WaitList) }</code></pre>
 </section>
 
 <!-- G1 -->
@@ -646,7 +907,7 @@ pub fn rename_var(expr: Expr, old_name: String, new_name: String) -&gt; Expr {
     <span class="exercise-status" id="status-g4"></span>
   </div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-gleam">pub fn tree_fold(tree: Tree(a), combine: fn(a, List(b)) -&gt; b) -&gt; b {
   let branch_results = list.map(tree.branches, fn(b) { tree_fold(b, combine) })
   combine(tree.label, branch_results)
@@ -670,10 +931,110 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -&gt; Bool) -&gt; Int {
   </details>
 </div>
 
+<!-- G5 -->
+<div class="exercise-block">
+  <h2>G5 &mdash; Animator-style Closure Evaluator: <code>eval_closure(expr, env)</code></h2>
+  <p>Evaluate <code>expr: Expr2</code> under lexical environment <code>env: Dict(String, Val)</code> returning <code>Result(Val, String)</code> using <code>use ... &lt;- result.try(...)</code>:</p>
+  <ul>
+    <li><code>EInt(n)</code> &rarr; <code>Ok(VInt(n))</code>; <code>EVar(name)</code> &rarr; lookup returning <code>Error("unbound variable: " &lt;&gt; name)</code> if absent.</li>
+    <li><code>EAdd(l, r)</code> &rarr; evaluate <code>l</code> then <code>r</code>; sum two <code>VInt</code> values or return <code>Error("expected int")</code>.</li>
+    <li><code>ELet(name, val_expr, body)</code> &rarr; bind <code>name</code> in a new child <code>Dict</code> for <code>body</code>.</li>
+    <li><code>Lam(param, body)</code> &rarr; return <code>Ok(VClosure(param, body, env))</code> capturing definition-time scope.</li>
+    <li><code>App(fn_expr, arg_expr)</code> &rarr; evaluate <code>fn_expr</code> then <code>arg_expr</code>; if <code>fn_val</code> is <code>VClosure(param, body, closure_env)</code>, evaluate <code>body</code> in <code>dict.insert(closure_env, param, arg_val)</code>; otherwise return <code>Error("cannot apply non-function")</code>.</li>
+  </ul>
+  <textarea class="code-editor" id="code-g5" rows="18" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-copy" data-target="g5">Copy</button>
+    <button class="btn-reset" data-target="g5">Reset</button>
+    <span class="exercise-status" id="status-g5"></span>
+  </div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-gleam">pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -&gt; Result(Val, String) {
+  case expr {
+    EInt(n) -&gt; Ok(VInt(n))
+    EVar(name) -&gt;
+      dict.get(env, name)
+      |&gt; result.replace_error("unbound variable: " &lt;&gt; name)
+    EAdd(left, right) -&gt; {
+      use lv &lt;- result.try(eval_closure(left, env))
+      use rv &lt;- result.try(eval_closure(right, env))
+      case lv, rv {
+        VInt(a), VInt(b) -&gt; Ok(VInt(a + b))
+        _, _ -&gt; Error("expected int")
+      }
+    }
+    ELet(name, val_expr, body) -&gt; {
+      use val &lt;- result.try(eval_closure(val_expr, env))
+      eval_closure(body, dict.insert(env, name, val))
+    }
+    Lam(param, body) -&gt; Ok(VClosure(param, body, env))
+    App(fn_expr, arg_expr) -&gt; {
+      use fn_val &lt;- result.try(eval_closure(fn_expr, env))
+      use arg_val &lt;- result.try(eval_closure(arg_expr, env))
+      case fn_val {
+        VClosure(param, body, closure_env) -&gt;
+          eval_closure(body, dict.insert(closure_env, param, arg_val))
+        VInt(_) -&gt; Error("cannot apply non-function")
+      }
+    }
+  }
+}</code></pre>
+  </details>
+</div>
+
+<!-- G6 -->
+<div class="exercise-block">
+  <h2>G6 &mdash; Lazy Thunked Streams: <code>WaitList</code> (<code>take_stream</code>, <code>map_stream</code>, <code>zip_add</code>, <code>fib_stream</code>)</h2>
+  <p>Using <code>pub type WaitList { Empty Cell(Int, fn() -&gt; WaitList) }</code> (matching <code>fa23-final</code> / <code>sp16-final</code> Gleam stream conventions), implement <code>take_stream(wl, k)</code> (force at most <code>k</code> elements, returning <code>[]</code> for <code>k &lt;= 0</code> or <code>Empty</code>), <code>map_stream(wl, f)</code> (lazy elementwise map), <code>zip_add(s, t)</code> (lazy pairwise sum stopping when either stream ends), and <code>fib_stream()</code> (the infinite Fibonacci stream <code>0, 1, 1, 2, 3, 5, 8, ...</code>).</p>
+  <textarea class="code-editor" id="code-g6" rows="18" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-copy" data-target="g6">Copy</button>
+    <button class="btn-reset" data-target="g6">Reset</button>
+    <span class="exercise-status" id="status-g6"></span>
+  </div>
+  <details>
+    <summary>Solution &mdash; after an independent attempt</summary>
+    <pre><code class="language-gleam">pub fn take_stream(wl: WaitList, k: Int) -&gt; List(Int) {
+  case k &lt;= 0, wl {
+    True, _ | _, Empty -&gt; []
+    False, Cell(first, rest) -&gt; [first, ..take_stream(rest(), k - 1)]
+  }
+}
+
+pub fn map_stream(wl: WaitList, f: fn(Int) -&gt; Int) -&gt; WaitList {
+  case wl {
+    Empty -&gt; Empty
+    Cell(first, rest) -&gt; Cell(f(first), fn() { map_stream(rest(), f) })
+  }
+}
+
+pub fn zip_add(s: WaitList, t: WaitList) -&gt; WaitList {
+  case s, t {
+    Cell(a, ra), Cell(b, rb) -&gt; Cell(a + b, fn() { zip_add(ra(), rb()) })
+    _, _ -&gt; Empty
+  }
+}
+
+pub fn fib_stream() -&gt; WaitList {
+  Cell(0, fn() {
+    Cell(1, fn() {
+      let s = fib_stream()
+      case s {
+        Empty -&gt; Empty
+        Cell(_, rest) -&gt; zip_add(s, rest())
+      }
+    })
+  })
+}</code></pre>
+  </details>
+</div>
+
 <script>
-const PY_KEYS = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'];
-const SQL_KEYS = ['e7', 'e8'];
-const GLEAM_KEYS = ['g1', 'g2', 'g3', 'g4'];
+const PY_KEYS = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
+const SQL_KEYS = ['s1', 's2', 's3', 's4'];
+const GLEAM_KEYS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+const LIVE_KEYS = [...PY_KEYS, ...SQL_KEYS];
 const ALL_KEYS = [...PY_KEYS, ...SQL_KEYS, ...GLEAM_KEYS];
 
 const STARTER = {
@@ -734,8 +1095,88 @@ def merge_unique_sorted(*iterables):
 def deepest_error_call(events):
     """E6b: Independent transfer — return (depth, name, exc_name) for the deepest error event, or None."""
     raise NotImplementedError("TODO: implement deepest_error_call")`,
-  e7: `CREATE TABLE e7 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
-  e8: `CREATE TABLE e8 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
+  e7: `class Account:
+    """E7a: Base bank account with deposit, withdraw, and a lazy \`deposits\` generator property."""
+
+    min_balance = 0
+
+    def __init__(self, owner, balance=0):
+        raise NotImplementedError("TODO: implement Account")
+
+    def deposit(self, amount):
+        raise NotImplementedError("TODO: implement Account.deposit")
+
+    def withdraw(self, amount):
+        raise NotImplementedError("TODO: implement Account.withdraw")
+
+    @property
+    def deposits(self):
+        raise NotImplementedError("TODO: implement Account.deposits")
+
+
+class AuditedMixin(Account):
+    """E7b: Cooperative mixin recording (kind, amount, new_balance) in self.audit_log."""
+
+    def __init__(self, *args, **kwargs):
+        raise NotImplementedError("TODO: implement AuditedMixin")
+
+    def deposit(self, amount):
+        raise NotImplementedError("TODO: implement AuditedMixin.deposit")
+
+    def withdraw(self, amount):
+        raise NotImplementedError("TODO: implement AuditedMixin.withdraw")
+
+
+class FeeMixin(Account):
+    """E7c: Cooperative mixin deducting self.withdraw_fee on withdrawals and tracking self.total_fees."""
+
+    withdraw_fee = 2
+
+    def __init__(self, *args, **kwargs):
+        raise NotImplementedError("TODO: implement FeeMixin")
+
+    def withdraw(self, amount):
+        raise NotImplementedError("TODO: implement FeeMixin.withdraw")
+
+
+class CheckingAccount(AuditedMixin, FeeMixin):
+    """E7d: Diamond-inheritance checking account with withdraw_fee = 1 and min_balance = 10."""
+
+    withdraw_fee = 1
+    min_balance = 10
+
+    def __init__(self, owner, balance=0):
+        raise NotImplementedError("TODO: implement CheckingAccount")
+
+
+class TransactionFilter:
+    """E7e: Lazy iterator yielding transactions matching \`pred\`."""
+
+    def __init__(self, transactions, pred):
+        raise NotImplementedError("TODO: implement TransactionFilter")
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        raise NotImplementedError("TODO: implement TransactionFilter.__next__")`,
+  e8: `def tree_to_path_links(t):
+    """E8a: A+ Boss — return list of Link chains for all root-to-leaf paths of Tree \`t\` left-to-right."""
+    raise NotImplementedError("TODO: implement tree_to_path_links")
+
+
+def partition_link(s, pred):
+    """E8b: A+ Boss — mutate Link \`s\` in place into (yes_head, no_head) preserving relative order."""
+    raise NotImplementedError("TODO: implement partition_link")
+
+
+def make_dag_counter(adj):
+    """E8c: A+ Boss — return (count_paths, get_stats) memoizing directed DAG paths across queries."""
+    raise NotImplementedError("TODO: implement make_dag_counter")`,
+  s1: `CREATE TABLE s1 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
+  s2: `CREATE TABLE s2 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
+  s3: `CREATE TABLE s3 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
+  s4: `CREATE TABLE s4 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
   g1: `pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {
   let _ = #(xs, min_val)
   todo as "implement longest_filtered_increasing"
@@ -766,6 +1207,28 @@ pub fn tree_flatten(tree: Tree(a)) -> List(a) {
 pub fn tree_count(tree: Tree(a), pred: fn(a) -> Bool) -> Int {
   let _ = #(tree, pred)
   todo as "implement tree_count"
+}`,
+  g5: `pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) {
+  let _ = #(expr, env)
+  todo as "implement eval_closure"
+}`,
+  g6: `pub fn take_stream(wl: WaitList, k: Int) -> List(Int) {
+  let _ = #(wl, k)
+  todo as "implement take_stream"
+}
+
+pub fn map_stream(wl: WaitList, f: fn(Int) -> Int) -> WaitList {
+  let _ = #(wl, f)
+  todo as "implement map_stream"
+}
+
+pub fn zip_add(s: WaitList, t: WaitList) -> WaitList {
+  let _ = #(s, t)
+  todo as "implement zip_add"
+}
+
+pub fn fib_stream() -> WaitList {
+  todo as "implement fib_stream"
 }`
 };
 
@@ -987,6 +1450,89 @@ def _run_e6(ns):
     return "Exception-safe profiling, depth reset, and deepest error localization passed."
 
 
+def _run_e7(ns):
+    Account = ns["Account"]
+    AuditedMixin = ns["AuditedMixin"]
+    FeeMixin = ns["FeeMixin"]
+    CheckingAccount = ns["CheckingAccount"]
+    TransactionFilter = ns["TransactionFilter"]
+
+    assert CheckingAccount.__mro__ == (CheckingAccount, AuditedMixin, FeeMixin, Account, object)
+    acct = CheckingAccount("Ada", 100)
+    assert acct.init_order == ["Account", "FeeMixin", "AuditedMixin", "CheckingAccount"]
+    assert acct.deposit(25) == 125
+    assert acct.withdraw(20) == 104
+    assert acct.total_fees == 1
+    assert acct.audit_log == [("deposit", 25, 125), ("withdraw", 20, 104)]
+
+    raised = False
+    try:
+        acct.withdraw(94)
+    except ValueError:
+        raised = True
+    assert raised and acct.balance == 104 and acct.total_fees == 1 and len(acct.audit_log) == 2
+
+    dep_gen = acct.deposits
+    assert isinstance(dep_gen, types.GeneratorType)
+    assert next(dep_gen) == 25
+    acct.deposit(50)
+    assert next(dep_gen) == 50
+
+    big_tx = TransactionFilter(acct._transactions, lambda tx: tx[1] >= 25)
+    assert iter(big_tx) is big_tx
+    assert list(big_tx) == [("deposit", 25), ("deposit", 50)]
+    assert list(big_tx) == []
+    return "Diamond MRO super() dispatch, lazy generator property, and TransactionFilter passed."
+
+
+def _run_e8(ns):
+    tree_to_path_links = ns["tree_to_path_links"]
+    partition_link = ns["partition_link"]
+    make_dag_counter = ns["make_dag_counter"]
+
+    t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])
+    paths = tree_to_path_links(t)
+    assert [_link_to_list(p) for p in paths] == [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]]
+
+    s = _list_to_link([4, 1, 7, 2, 9, 3])
+    orig_ids = {id(n) for n in _link_nodes(s)}
+    orig_init = Link.__init__
+    allocs = 0
+
+    def guarded(self_obj, *args, **kwargs):
+        nonlocal allocs
+        allocs += 1
+        return orig_init(self_obj, *args, **kwargs)
+
+    Link.__init__ = guarded
+    try:
+        yes_l, no_l = partition_link(s, lambda x: x % 2 == 1)
+    finally:
+        Link.__init__ = orig_init
+
+    assert allocs == 0, "partition_link must rewire pointers in place without allocating new Link nodes"
+    assert _link_to_list(yes_l) == [1, 7, 9, 3]
+    assert _link_to_list(no_l) == [4, 2]
+    assert {id(n) for n in _link_nodes(yes_l) + _link_nodes(no_l)} == orig_ids
+    assert partition_link(Link.empty, lambda x: True) == (Link.empty, Link.empty)
+
+    adj = {}
+    for i in range(25):
+        adj[f"N{i}"] = (f"A{i}", f"B{i}")
+        adj[f"A{i}"] = (f"N{i + 1}",)
+        adj[f"B{i}"] = (f"N{i + 1}",)
+    adj["N25"] = ()
+    count_paths, get_stats = make_dag_counter(adj)
+    assert count_paths("N0", "N25") == 2 ** 25
+    st1 = get_stats()
+    assert st1["misses"] == 76 and st1["calls"] < 200
+    assert count_paths("N20", "N25") == 2 ** 5
+    assert get_stats()["misses"] == st1["misses"]
+    assert count_paths("N20", "N23") == 2 ** 3
+    assert count_paths("N20", "N20") == 1
+    return "A+ Boss Tree-to-Link paths, in-place Link partition, and memoized DAG counter passed."
+
+
 _RUNNERS = {
     "e1": _run_e1,
     "e2": _run_e2,
@@ -994,6 +1540,8 @@ _RUNNERS = {
     "e4": _run_e4,
     "e5": _run_e5,
     "e6": _run_e6,
+    "e7": _run_e7,
+    "e8": _run_e8,
 }
 
 
@@ -1067,14 +1615,24 @@ const SQL_FIXTURES = [
     name: "example",
     sql: BASE_SCHEMA_SQL,
     expected: {
-      e7: {
+      s1: {
         columns: ["name", "graded_count", "total_score"],
         rows: [["Ada", 2, 175], ["Ben", 2, 175], ["Dia", 2, 166]],
         ordered: true
       },
-      e8: {
+      s2: {
         columns: ["mentee", "mentor", "mentee_max", "mentor_max"],
         rows: [["Ben", "Ada", 95, 90], ["Cam", "Ada", 96, 90], ["Fay", "Dia", 86, 84]],
+        ordered: true
+      },
+      s3: {
+        columns: ["sid", "name", "track"],
+        rows: [[3, "Cam", "theory"], [5, "Eli", "systems"], [6, "Fay", "theory"]],
+        ordered: true
+      },
+      s4: {
+        columns: ["track", "sid", "name", "total_graded"],
+        rows: [["systems", 2, "Ben", 263], ["systems", 1, "Ada", 255], ["theory", 3, "Cam", 166], ["theory", 4, "Dia", 166]],
         ordered: true
       }
     }
@@ -1107,14 +1665,67 @@ const SQL_FIXTURES = [
         (9, 4, 4, 100);
     `,
     expected: {
-      e7: {
+      s1: {
         columns: ["name", "graded_count", "total_score"],
         rows: [["Amy", 2, 80], ["Bob", 2, 80]],
         ordered: true
       },
-      e8: {
+      s2: {
         columns: ["mentee", "mentor", "mentee_max", "mentor_max"],
         rows: [["Bob", "Amy", 100, 99]],
+        ordered: true
+      },
+      s3: {
+        columns: ["sid", "name", "track"],
+        rows: [[3, "Bob", "theory"], [4, "Bob", "theory"]],
+        ordered: true
+      },
+      s4: {
+        columns: ["track", "sid", "name", "total_graded"],
+        rows: [["systems", 2, "Amy", 179], ["theory", 4, "Bob", 150], ["theory", 3, "Bob", 80]],
+        ordered: true
+      }
+    }
+  },
+  {
+    name: "three-way-tie-and-null-only",
+    sql: BASE_SCHEMA_SQL + `
+      DELETE FROM submissions;
+      DELETE FROM assignments;
+      DELETE FROM students;
+      INSERT INTO students VALUES
+        (1, 'Ion', 'theory', NULL),
+        (2, 'Jax', 'theory', 1),
+        (3, 'Kip', 'theory', 1),
+        (4, 'Lea', 'theory', 2);
+      INSERT INTO assignments VALUES
+        (1, 'L1', 'lab', 100),
+        (2, 'L2', 'lab', 100);
+      INSERT INTO submissions VALUES
+        (1, 1, 1, NULL),
+        (2, 2, 1, 100),
+        (3, 3, 1, 100),
+        (4, 4, 1, 100);
+    `,
+    expected: {
+      s1: {
+        columns: ["name", "graded_count", "total_score"],
+        rows: [],
+        ordered: true
+      },
+      s2: {
+        columns: ["mentee", "mentor", "mentee_max", "mentor_max"],
+        rows: [],
+        ordered: true
+      },
+      s3: {
+        columns: ["sid", "name", "track"],
+        rows: [[3, "Kip", "theory"], [4, "Lea", "theory"]],
+        ordered: true
+      },
+      s4: {
+        columns: ["track", "sid", "name", "total_graded"],
+        rows: [["theory", 2, "Jax", 100], ["theory", 3, "Kip", 100]],
         ordered: true
       }
     }
@@ -1123,13 +1734,23 @@ const SQL_FIXTURES = [
     name: "empty-submissions",
     sql: BASE_SCHEMA_SQL + `DELETE FROM submissions;`,
     expected: {
-      e7: {
+      s1: {
         columns: ["name", "graded_count", "total_score"],
         rows: [],
         ordered: true
       },
-      e8: {
+      s2: {
         columns: ["mentee", "mentor", "mentee_max", "mentor_max"],
+        rows: [],
+        ordered: true
+      },
+      s3: {
+        columns: ["sid", "name", "track"],
+        rows: [[3, "Cam", "theory"], [5, "Eli", "systems"], [6, "Fay", "theory"]],
+        ordered: true
+      },
+      s4: {
+        columns: ["track", "sid", "name", "total_graded"],
         rows: [],
         ordered: true
       }
@@ -1141,8 +1762,13 @@ function registerGleamModes() {
   if (window.CodeMirror && !CodeMirror.modes.gleam) {
     CodeMirror.defineMode('gleam', function() {
       const keywords = new Set(['pub', 'fn', 'let', 'case', 'if', 'type', 'import', 'as', 'use', 'assert', 'todo', 'panic', 'echo', 'const', 'opaque']);
-      const atoms = new Set(['True', 'False', 'Ok', 'Error', 'Some', 'None', 'Nil']);
-      const types = new Set(['Int', 'Float', 'String', 'Bool', 'List', 'Dict', 'Option', 'Result', 'Operator', 'Expr', 'Tree', 'Add', 'Sub', 'Mul', 'Div', 'Num', 'Var', 'BinOp', 'Let']);
+      const atoms = new Set(['True', 'False', 'Ok', 'Error', 'Some', 'None', 'Nil', 'Empty']);
+      const types = new Set([
+        'Int', 'Float', 'String', 'Bool', 'List', 'Dict', 'Option', 'Result',
+        'Operator', 'Expr', 'Tree', 'Expr2', 'Val', 'WaitList',
+        'Add', 'Sub', 'Mul', 'Div', 'Num', 'Var', 'BinOp', 'Let',
+        'EInt', 'EVar', 'EAdd', 'ELet', 'Lam', 'App', 'VInt', 'VClosure', 'Cell'
+      ]);
       return {
         startState: () => ({ inString: false }),
         token: function(stream, state) {
@@ -1181,8 +1807,8 @@ function registerGleamModes() {
       name: 'Gleam',
       keywords: {
         keyword: 'pub fn let case if type import as use assert todo panic echo const opaque',
-        literal: 'True False Ok Error Some None Nil',
-        type: 'Int Float String Bool List Dict Option Result Operator Expr Tree Add Sub Mul Div Num Var BinOp Let'
+        literal: 'True False Ok Error Some None Nil Empty',
+        type: 'Int Float String Bool List Dict Option Result Operator Expr Tree Expr2 Val WaitList Add Sub Mul Div Num Var BinOp Let EInt EVar EAdd ELet Lam App VInt VClosure Cell'
       },
       contains: [
         hljs.C_LINE_COMMENT_MODE,
@@ -1196,9 +1822,12 @@ function registerGleamModes() {
 let pyodide = null;
 let SQL_ENGINE = null;
 let engineBusy = false;
-let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false, e7: false, e8: false };
+let passState = {
+  e1: false, e2: false, e3: false, e4: false, e5: false, e6: false, e7: false, e8: false,
+  s1: false, s2: false, s3: false, s4: false
+};
 const cmInstances = {};
-const STORAGE_PREFIX = 'cs61a_final_v1_';
+const STORAGE_PREFIX = 'cs61a_final_v2_';
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1264,8 +1893,8 @@ function loadSaved() {
         tabSize: isSql || GLEAM_KEYS.includes(k) ? 2 : 4,
         lineWrapping: true,
         extraKeys: {
-          'Ctrl-Enter': () => { if (PY_KEYS.includes(k) || SQL_KEYS.includes(k)) runExercise(k); },
-          'Cmd-Enter': () => { if (PY_KEYS.includes(k) || SQL_KEYS.includes(k)) runExercise(k); }
+          'Ctrl-Enter': () => { if (LIVE_KEYS.includes(k)) runExercise(k); },
+          'Cmd-Enter': () => { if (LIVE_KEYS.includes(k)) runExercise(k); }
         }
       });
       cm.on('change', () => {
@@ -1284,7 +1913,7 @@ function loadSaved() {
 
 function updateScore() {
   const n = Object.values(passState).filter(Boolean).length;
-  document.getElementById('score').textContent = `${n} / 8 live ok`;
+  document.getElementById('score').textContent = `${n} / ${LIVE_KEYS.length} live ok`;
 }
 
 function updateRunButtons() {
@@ -1530,7 +2159,7 @@ async function runAll() {
 }
 
 function assemblePyScript() {
-  const header = `"""CS 61A Final Review Python exercises (E1-E6)."""
+  const header = `"""CS 61A Final Review Python exercises (E1-E8)."""
 
 
 class Link:
@@ -1572,7 +2201,7 @@ class Tree:
 
 function assembleSqlScript() {
   const blocks = SQL_KEYS.map(k => `-- ${k.toUpperCase()}\n${normalizeSql(k, getCodeValue(k)).execSql}`);
-  return `-- CS 61A Final Review SQL exercises (E7-E8). Tables are in schema.sql.\n\n` + blocks.join('\n\n') + '\n';
+  return `-- CS 61A Final Review SQL exercises (S1-S4). Tables are in schema.sql.\n\n` + blocks.join('\n\n') + '\n';
 }
 
 function assembleGleamModule() {
@@ -1597,6 +2226,25 @@ pub type Expr {
 
 pub type Tree(a) {
   Tree(label: a, branches: List(Tree(a)))
+}
+
+pub type Expr2 {
+  EInt(Int)
+  EVar(String)
+  EAdd(Expr2, Expr2)
+  ELet(String, Expr2, Expr2)
+  Lam(String, Expr2)
+  App(Expr2, Expr2)
+}
+
+pub type Val {
+  VInt(Int)
+  VClosure(param: String, body: Expr2, env: Dict(String, Val))
+}
+
+pub type WaitList {
+  Empty
+  Cell(Int, fn() -> WaitList)
 }
 `;
   const blocks = GLEAM_KEYS.map(k => getCodeValue(k).trimEnd());
@@ -1636,14 +2284,7 @@ document.querySelectorAll('.btn-reset').forEach(b => {
     const k = b.dataset.target;
     localStorage.removeItem(STORAGE_PREFIX + k);
     setCodeValue(k, STARTER[k]);
-    document.getElementById('status-' + k).className = 'exercise-status';
-    document.getElementById('status-' + k).textContent = '';
-    const out = document.getElementById('output-' + k);
-    if (out) out.style.display = 'none';
-    if (k in passState) {
-      passState[k] = false;
-      updateScore();
-    }
+    invalidateExercise(k);
   });
 });
 
@@ -1651,10 +2292,7 @@ document.getElementById('btn-run-all').addEventListener('click', runAll);
 
 document.getElementById('btn-restart-py').addEventListener('click', async () => {
   if (engineBusy) return;
-  PY_KEYS.forEach(k => {
-    invalidateExercise(k);
-    document.getElementById('output-' + k).style.display = 'none';
-  });
+  PY_KEYS.forEach(k => invalidateExercise(k));
   pyodide = null;
   updateRunButtons();
   try {
@@ -1666,15 +2304,11 @@ document.getElementById('btn-restart-py').addEventListener('click', async () => 
 });
 
 document.getElementById('btn-reset-all').addEventListener('click', () => {
-  if (!confirm('Reset all exercises?')) return;
+  if (!confirm('Reset all 18 exercises?')) return;
   ALL_KEYS.forEach(k => {
     localStorage.removeItem(STORAGE_PREFIX + k);
     setCodeValue(k, STARTER[k]);
-    document.getElementById('status-' + k).className = 'exercise-status';
-    document.getElementById('status-' + k).textContent = '';
-    const out = document.getElementById('output-' + k);
-    if (out) out.style.display = 'none';
-    if (k in passState) passState[k] = false;
+    invalidateExercise(k);
   });
   updateScore();
 });

@@ -1,4 +1,4 @@
-"""Unit tests for CS 61A Final Review Python exercises (E1-E6).
+"""Unit tests for CS 61A Final Review Python exercises (E1-E8).
 
 Run offline:
     python -m unittest -v
@@ -200,6 +200,114 @@ class TestFinalPy(unittest.TestCase):
         self.assertEqual(tri(0), 0)
         self.assertEqual(stats["events"][-2:], [("enter", 0, "tri", (0,)), ("exit", 0, "tri", 0)])
         self.assertIsNone(final_py.deepest_error_call([("enter", 0, "tri", (0,)), ("exit", 0, "tri", 0)]))
+
+    def test_e7_diamond_mro_and_lazy_tx(self):
+        self.assertEqual(
+            final_py.CheckingAccount.__mro__,
+            (
+                final_py.CheckingAccount,
+                final_py.AuditedMixin,
+                final_py.FeeMixin,
+                final_py.Account,
+                object,
+            ),
+        )
+        acct = final_py.CheckingAccount("Ada", 100)
+        self.assertEqual(
+            acct.init_order,
+            ["Account", "FeeMixin", "AuditedMixin", "CheckingAccount"],
+        )
+        self.assertEqual(acct.deposit(25), 125)
+        # CheckingAccount.withdraw_fee is 1, so withdraw(20) deducts 21 -> 104
+        self.assertEqual(acct.withdraw(20), 104)
+        self.assertEqual(acct.total_fees, 1)
+        self.assertEqual(
+            acct.audit_log,
+            [("deposit", 25, 125), ("withdraw", 20, 104)],
+        )
+
+        # Insufficient funds below min_balance = 10 must not record fee or audit entry
+        with self.assertRaises(ValueError):
+            acct.withdraw(94)  # 104 - (94 + 1) = 9 < 10
+        self.assertEqual(acct.balance, 104)
+        self.assertEqual(acct.total_fees, 1)
+        self.assertEqual(len(acct.audit_log), 2)
+
+        with self.assertRaises(ValueError):
+            acct.deposit(0)
+        with self.assertRaises(ValueError):
+            acct.withdraw(False)
+
+        # Lazy generator property
+        dep_gen = acct.deposits
+        self.assertIsInstance(dep_gen, types.GeneratorType)
+        self.assertEqual(next(dep_gen), 25)
+        acct.deposit(50)
+        self.assertEqual(next(dep_gen), 50)
+        with self.assertRaises(StopIteration):
+            next(dep_gen)
+
+        # Custom iterator TransactionFilter
+        big_tx = final_py.TransactionFilter(acct._transactions, lambda tx: tx[1] >= 25)
+        self.assertEqual(iter(big_tx), big_tx)
+        self.assertEqual(list(big_tx), [("deposit", 25), ("deposit", 50)])
+        self.assertEqual(list(big_tx), [])
+
+    def test_e8_boss_tree_link_dag(self):
+        t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])
+        paths = final_py.tree_to_path_links(t)
+        self.assertEqual(
+            [link_to_list(p) for p in paths],
+            [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]],
+        )
+        self.assertEqual([link_to_list(p) for p in final_py.tree_to_path_links(Tree(9))], [[9]])
+
+        # In-place Link partition with 0 new Link allocations
+        s = list_to_link([4, 1, 7, 2, 9, 3])
+        orig_ids = {id(n) for n in link_nodes(s)}
+        orig_init = Link.__init__
+        allocs = 0
+
+        def guarded_init(self_obj, *args, **kwargs):
+            nonlocal allocs
+            allocs += 1
+            return orig_init(self_obj, *args, **kwargs)
+
+        Link.__init__ = guarded_init
+        try:
+            yes_l, no_l = final_py.partition_link(s, lambda x: x % 2 == 1)
+        finally:
+            Link.__init__ = orig_init
+
+        self.assertEqual(allocs, 0, "partition_link must rewire pointers in place without allocating new Link nodes")
+        self.assertEqual(link_to_list(yes_l), [1, 7, 9, 3])
+        self.assertEqual(link_to_list(no_l), [4, 2])
+        self.assertEqual({id(n) for n in link_nodes(yes_l) + link_nodes(no_l)}, orig_ids)
+        self.assertEqual(final_py.partition_link(Link.empty, lambda x: True), (Link.empty, Link.empty))
+
+        # Memoized DAG path counter on a 25-layer diamond DAG (2^25 paths)
+        adj = {}
+        for i in range(25):
+            base = f"N{i}"
+            a = f"A{i}"
+            b = f"B{i}"
+            nxt = f"N{i + 1}"
+            adj[base] = (a, b)
+            adj[a] = (nxt,)
+            adj[b] = (nxt,)
+        adj["N25"] = ()
+        count_paths, get_stats = final_py.make_dag_counter(adj)
+        self.assertEqual(count_paths("N0", "N25"), 2 ** 25)
+        st1 = get_stats()
+        self.assertEqual(st1["misses"], 76)  # 25*3 + 1 distinct nodes
+        self.assertLess(st1["calls"], 200)
+        # Second query with same target reuses cached subproblems
+        self.assertEqual(count_paths("N20", "N25"), 2 ** 5)
+        st2 = get_stats()
+        self.assertEqual(st2["misses"], st1["misses"])
+        # Querying a different target on the same counter must NOT collide in memo
+        self.assertEqual(count_paths("N20", "N23"), 2 ** 3)
+        self.assertEqual(count_paths("N20", "N20"), 1)
 
 
 if __name__ == "__main__":

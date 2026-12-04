@@ -2,21 +2,26 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{figure-ink}
+\usepackage{array}
+
+\newcommand{\mc}{\mbox{$\bigcirc$}\ }
+\newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
+\newcommand{\cb}{\mbox{$\square$}\ }
+\newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
+\newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
+
 \title{CS 61A --- Fall 2026 Practice Final Solutions}
 \subtitle{Spring 2024 Adaptation (John DeNero) --- Scheme converted to Fall 2026 Gleam}
 \author{}\date{}\ihead{}
+
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{1. What Would Python Display?}
-\begin{steps}
-  \ii \textbf{(a) \cd{False}}: \cd{s} is \cd{[2, 4, 2, 4]} while \cd{u} is the outer list \cd{[2, 0, s]}.
-  \ii \textbf{(b) \cd{True}}: \cd{v = t[2]} ran before \cd{t[2] = [6, 7]} rebound slot \cd{2} of \cd{t}, so \cd{v} still refers to the original list \cd{s}.
-  \ii \textbf{(c) \cd{True}}: \cd{u[2]} was initialized to \cd{s} and never reassigned; \cd{u[2].extend(s)} mutated \cd{s} in place from \cd{[2, 4]} to \cd{[2, 4, 2, 4]}.
-  \ii \textbf{(d) \cd{False}}: \cd{t[2]} was rebound to a brand-new list \cd{[6, 7]}.
-  \ii \textbf{(e) \cd{[2, 0, [6, 7], 5]}}: \cd{t.append(5)} added \cd{5} at index \cd{3}, and \cd{t[2] = [6, 7]} replaced index \cd{2}.
-  \ii \textbf{(f) \cd{[2, 0, [2, 4, 2, 4]]}}: \cd{u[2]} is still \cd{s}, whose contents were doubled by \cd{u[2].extend(s)}.
-\end{steps}
+\examsec{1. What Would Python Display?}
+\textbf{Answers:} (a) \cd{False}; \quad (b) \cd{True}; \quad (c) \cd{True}; \quad (d) \cd{False}; \quad (e) \pycd@[2, 0, [6, 7], 5]@; \quad (f) \pycd@[2, 0, [2, 4, 2, 4]]@.
+
+\Needspace{14\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[node distance=10mm, font=\ttfamily\scriptsize]
   \node[figbox] (sbox) {\InkLabel{s, v}};
@@ -35,50 +40,182 @@
 \end{tikzpicture}
 \figcap{Final pointer state for Problem 1: \cd{s}, \cd{v}, and \cd{u[2]} share the mutated list \cd{[2, 4, 2, 4]} (blue), whereas \cd{t[2]} was rebound to \cd{[6, 7]} (red).}
 \end{fig}
-\end{prob}
 
-\begin{prob}\textbf{2. Only Up.}
 \begin{steps}
-  \ii \textbf{(a)} Start with \pycd@result = []@ (blank (a)). Include \pycd@x@ if \pycd@result@ is empty or its last accepted element is strictly smaller than \pycd@x@: \pycd@not result or result[-1] < x@ (blank (b)), using short-circuit \pycd@or@ so \pycd@result[-1]@ is never indexed when \pycd@result@ is empty. Append the single element with \pycd@append@ (blank (c)).
-  \ii \textbf{(b)} When \pycd@next(t)@ raises \pycd@StopIteration@, return the empty list \pycd@return []@ (blank (d)). Otherwise \pycd@x@ is strictly greater than everything previously kept, so prepend \pycd@[x]@ (blank (e)) and recursively call \pycd@upiter@ (blank (f)) on \pycd@filter(lambda y: y > x, t)@ (blank (g)) to discard any subsequent element $\le x$.
+  \ii \textbf{Lines 1--2:} \cd{s} binds \cd{[2, 4]}. \cd{t} and \cd{u} bind two \emph{distinct} 3-element outer lists, both whose slot 2 points to the same list object \cd{s}.
+  \ii \textbf{Line 3:} \pycd@t.append(5)@ mutates only \cd{t} to \cd{[2, 0, s, 5]}; \cd{u} stays length 3.
+  \ii \textbf{Line 4:} \pycd@u[2].extend(s)@ follows \cd{u[2]} to \cd{s} and appends a snapshot of \cd{s}'s existing elements (\cd{2, 4}) onto \cd{s}, mutating \cd{s} in place to \cd{[2, 4, 2, 4]}.
+  \ii \textbf{Lines 5--6:} \pycd@v = t[2]@ binds \cd{v} to \cd{s} \emph{before} \pycd@t[2] = [6, 7]@ replaces slot 2 of \cd{t} with a brand-new list \cd{[6, 7]}.
+  \ii \textbf{Evaluating (a)--(f):} \cd{s} is not \cd{u} (\cd{False}); \cd{s} and \cd{v} point to the same object (\cd{True}); \cd{u[2]} still points to \cd{s} (\cd{True}); \cd{t[2]} was rebound to \cd{[6, 7]} (\cd{False}); \cd{t} prints as \pycd@[2, 0, [6, 7], 5]@ and \cd{u} prints as \pycd@[2, 0, [2, 4, 2, 4]]@.
 \end{steps}
-\end{prob}
 
-\begin{prob}\textbf{3(a)--(b). Dominos: Class and \cd{drop}.}
-\begin{steps}
-  \ii \textbf{3(a):}
-  (a) \pycd@first in self.ns@ (do not write \pycd@first == self.ns[0] or self.ns[1]@, which is always truthy when \pycd@self.ns[1]@ is nonzero).
-  (b) \pycd@first != self.ns[0]@: flip only when \pycd@first@ is not already at index \cd{0}.
-  (c) \pycd@self.ns = [self.ns[1], self.ns[0]]@.
-  (d) \pycd@self@ (required by \cd{d.align(4)} returning the same \cd{Domino} instance).
-  (e) \pycd@str(self.ns[0]) + '-' + str(self.ns[1])@.
-  \ii \textbf{3(b):}
-  (f) \pycd@[x for x in ds if x is not d]@: identity comparison \pycd@is not@ removes only the exact object \cd{d}, leaving distinct \cd{Domino} objects with equal numbers (such as the other \cd{3-4} in the doctest).
-  Trace (ii): \cd{ds[1].align(4)} mutates \cd{ds[1]} to \cd{4-3} and returns it; dropping \cd{ds[1]} leaves \cd{[5-2, 5-5, 4-3]}; then dropping \cd{ds[2]} (\cd{5-5}) gives \cd{[5-2, 4-3]}.
-\end{steps}
-\end{prob}
+\examsec{2. Only Up}
 
-\begin{prob}\textbf{3(c)--(d). Dominos: \cd{longest} and SQL.}
-\begin{steps}
-  \ii \textbf{3(c):}
-  (g) \pycd@repr(first)@ formats the leading domino.
-  (h) \pycd@d.align(first.ns[1])@ flips \cd{d} so its left number matches \cd{first}'s right number, and returns \cd{d}.
-  (i) \pycd@drop(d, rest)@ removes \cd{d} from the remaining pool.
-  (j) \pycd@first.ns[1] in d.ns@ restricts candidates \cd{d} to those containing \cd{first.ns[1]}.
-  (k) \pycd@repr(first)@ is the base case when no domino in \cd{rest} can follow \cd{first}.
-  (l) and (m) \pycd@len@: because every domino number is a single digit ($0$--$9$), every domino repr has length $3$ and spaces have length $1$, so a line of $k$ dominos has string length $4k - 1$; maximizing string length maximizes domino count.
-  \ii \textbf{3(d):}
-  (o) \sqlcd@a.id != b.id@ ensures \cd{b} is a \emph{different} domino from \cd{a}.
-  (p) \sqlcd@a.n = b.m OR a.n = b.n@ checks that either number on \cd{b} equals \cd{a.n}.
-  (q) \sqlcd@a.id@ groups matching rows per domino \cd{a} (grouping by \cd{a.m} or \cd{id} would merge distinct dominos or fail as ambiguous).
-\end{steps}
-\end{prob}
+\examsub{2(a) \cd{up}}
+\textbf{Contract and invariant:} \pycd@up(s)@ returns a new list containing each element of \cd{s} strictly larger than every earlier element of \cd{s}. Because accepted elements are strictly increasing, \cd{result[-1]} is always the maximum of all elements seen so far; an element \cd{x} belongs in \cd{result} if and only if \cd{result} is empty or \cd{result[-1] < x}.
 
-\begin{prob}\textbf{4. Merry-Go-Round.}
+\begin{py}
+def up(s):
+    result = []                              # (a)
+    for x in s:
+        if not result or result[-1] < x:     # (b)
+            result.append(x)                 # (c)
+    return result
+\end{py}
+
 \begin{steps}
-  \ii \textbf{(a) \cd{cycle(s)}:} After finding \cd{last} (the final node of \cd{s}), the simultaneous assignment \pycd@s.rest, last.rest, result = Link.empty, s, s.rest@ evaluates all three right-hand expressions before rebinding: \cd{result} captures \cd{s.rest} (the new head), \cd{last.rest} links to \cd{s} (moving the old head to the back), and \cd{s.rest} becomes \cd{Link.empty} (terminating the list). Blanks: (a) \pycd@Link.empty@, (b) \pycd@s@, (c) \pycd@s.rest@.
-  \ii \textbf{(b) \cd{repeat(s, k)}:} Loop \pycd@range(k)@ times (blank (d)), yield \pycd@s.first@ (blank (e)), and rotate the front node to the back via \pycd@s = cycle(s)@ (blank (f)).
+  \ii \textbf{(a) \mcsel \pycd@[]@:} Accumulates accepted elements starting from an empty list.
+  \ii \textbf{(b) \mcsel \pycd@not result or result[-1] < x@:} Short-circuit \pycd@or@ checks \pycd@not result@ first so \pycd@result[-1]@ is never evaluated on an empty list (which would raise \pycd@IndexError@). Writing \pycd@not result and result[-1] < x@ fails because both halves can never be true simultaneously.
+  \ii \textbf{(c) \mcsel \pycd@append@:} Adds the single integer \cd{x} to the end of \cd{result}.
 \end{steps}
+
+\examsub{2(b) \cd{upiter}}
+\textbf{Contract and invariant:} \pycd@upiter(t)@ takes a finite iterator \cd{t} and returns its increasing sublist recursively. Pulling \cd{x = next(t)} obtains the first element (which always belongs in the increasing sublist), and wrapping \cd{t} in \pycd@filter(lambda y: y > x, t)@ lazily strips all subsequent items $\le x$ before recursing on the filtered stream.
+
+\begin{py}
+def upiter(t):
+    try:
+        x = next(t)
+    except StopIteration:
+        return []                            # (d)
+    return [x] + upiter(filter(lambda y: y > x, t))  # (e), (f), (g)
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Blank-by-blank breakdown and trace:}
+\begin{center}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(d) & \mcsel \pycd@return []@ & Base case when iterator \cd{t} has zero items left. & Returning \pycd@None@ causes \pycd@[x] + None@ (\pycd@TypeError@) in the caller frame. \\
+\coderowsep
+(e) & \mcsel \pycd@[x]@ & Wraps \cd{x} as a 1-element list for \cd{+} concatenation. & Returning bare \cd{x} fails \cd{int + list}; calling \cd{next(t)} again skips an item. \\
+\coderowsep
+(f) & \mcsel \pycd@upiter@ & Recurses on the lazily filtered remaining iterator. & Calling \cd{list(...)} stops recursion and includes non-increasing elements after \cd{x}. \\
+\coderowsep
+(g) & \pycd@lambda y: y > x@ & Drops every future value $\le x$ from \cd{t} before the next \cd{next(...)} call. & Writing \cd{y >= x} includes duplicate maxima, violating strict increase. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Trace on \cd{iter([3, 1, 2, 5, 4, 7])}:} Call 1 pulls \cd{x = 3} and passes \cd{filter(> 3, t)}. Call 2 pulls \cd{1} (dropped), \cd{2} (dropped), and \cd{5} (kept, \cd{x = 5}), passing \cd{filter(> 5, ...)}. Call 3 pulls \cd{4} (dropped) and \cd{7} (kept). Call 4 hits \pycd@StopIteration@ and returns \cd{[]}, assembling \pycd@[3, 5, 7]@.
+
+\examsec{3. Dominos}
+
+\examsub{3(a) \cd{Domino}}
+\textbf{Contract and invariant:} \pycd@Domino(ns)@ stores a 2-element list \cd{self.ns}. \pycd@align(first)@ verifies \cd{first} is on the domino, flips \cd{self.ns} in place if \cd{first} is currently at index 1, and returns \cd{self} so callers can chain \pycd@d.align(...)@ as a \cd{Domino} expression.
+
+\begin{py}
+class Domino:
+    def __init__(self, ns):
+        assert len(ns) == 2 and ns[0] in range(10) and ns[1] in range(10)
+        self.ns = ns
+    def align(self, first):
+        assert first in self.ns, 'first must be a number on the domino.'  # (a)
+        if first != self.ns[0]:              # (b)
+            self.ns = [self.ns[1], self.ns[0]]  # (c) [also: self.ns.reverse()]
+        return self                          # (d)
+    def __repr__(self):
+        return str(self.ns[0]) + '-' + str(self.ns[1])  # (e)
+\end{py}
+
+\begin{steps}
+  \ii \textbf{(a) \cbsel \pycd@first in self.ns@:} Checks membership in the 2-element list. Tempting distractor \pycd@first == self.ns[0] or self.ns[1]@ evaluates \cd{self.ns[1]} as a truthy integer whenever \cd{self.ns[1] != 0}, silently letting invalid assertions pass.
+  \ii \textbf{(b) \mcsel \pycd@first != self.ns[0]@} and \textbf{(c) \pycd@self.ns = [self.ns[1], self.ns[0]]@:} Only flips when \cd{first} is not already at index 0.
+  \ii \textbf{(d) \mcsel \pycd@self@} and \textbf{(e) \mcsel \pycd@str(self.ns[0]) + '-' + str(self.ns[1])@:} Returns the mutated instance itself, and formats \cd{int} values as strings before concatenating with \cd{'-'}.
+\end{steps}
+
+\examsub{3(b) \cd{drop}}
+\begin{py}
+def drop(d, ds):
+    return [x for x in ds if x is not d]     # (f)
+\end{py}
+\begin{steps}
+  \ii \textbf{i (f) \pycd@[x for x in ds if x is not d]@:} Uses object identity \pycd@is not@ rather than \pycd@!=@ so only the exact \pycd@Domino@ object \cd{d} is omitted, keeping distinct \pycd@Domino@ instances with the same numbers.
+  \ii \textbf{ii Trace (\mcsel \pycd@[5-2, 4-3]@):} Starting with \cd{ds = [5-2, 3-4, 5-5, 4-3]}, \pycd@ds[1].align(4)@ mutates \cd{ds[1]} in place to \cd{4-3} and returns \cd{ds[1]}. Dropping \cd{ds[1]} leaves \cd{[5-2, 5-5, 4-3]}; dropping \cd{ds[2]} (\cd{5-5}) returns \pycd@[5-2, 4-3]@.
+\end{steps}
+
+\examsub{3(c) \cd{longest}}
+\textbf{Contract and invariant:} \pycd@finish(first, rest)@ returns the longest valid domino-line string beginning with already-oriented domino \cd{first} followed by dominos drawn from \cd{rest}. Because every domino number is a single digit ($0$--$9$), every domino formats as 3 characters (\cd{a-b}) and consecutive dominos are separated by 1 space, so a chain of $k$ dominos has string length $4k - 1$; maximizing string length maximizes domino count.
+
+\begin{py}
+def longest(ds):
+    def finish(first, rest):
+        s = [repr(first) + ' ' + finish(d.align(first.ns[1]), drop(d, rest))
+             for d in rest if first.ns[1] in d.ns]  # (g), (h), (i), (j)
+        if not s:
+            return repr(first)               # (k)
+        return max(s, key=len)               # (l)
+    candidates = []
+    for first in ds:
+        candidates.append(finish(first, drop(first, ds)))
+        candidates.append(finish(first.align(first.ns[1]), drop(first, ds)))
+    return max(candidates, key=len)          # (m)
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Blank-by-blank breakdown:}
+\begin{center}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(g) & \mcsel \pycd@repr(first)@ & Converts \cd{Domino} \cd{first} to \cd{str} for \cd{+} concatenation. & Bare \cd{first} raises \pycd@TypeError@ on \pycd@Domino + str@. \\
+\coderowsep
+(h) & \pycd@d.align(first.ns[1])@ & Mutates \cd{d} so its left face matches \cd{first.ns[1]} and returns \cd{d}. & Passing \cd{d} unaligned fails when \cd{first.ns[1]} is at \cd{d.ns[1]}. \\
+\coderowsep
+(i) & \mcsel \pycd@drop(d, rest)@ & Removes chosen domino \cd{d} from the remaining pool. & Passing \cd{rest} allows reusing the same domino infinitely. \\
+\coderowsep
+(j) & \pycd@first.ns[1] in d.ns@ & Filters \cd{rest} to dominos that can connect to \cd{first.ns[1]}. & Checking \cd{first.ns[1] == d.ns[0]} misses dominos that connect after flipping. \\
+\coderowsep
+(k) & \mcsel \pycd@repr(first)@ & Base case when no remaining domino matches \cd{first.ns[1]}. & Returning \cd{''} drops the final domino and leaves a trailing space. \\
+\coderowsep
+(l), (m) & \mcsel \pycd@len@ & Selects the string with most characters (hence most dominos). & Using \pycd@max@ without \cd{key=len} compares lexicographically, preferring \cd{'6-1'} over a 4-domino line starting with \cd{'4-3'}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\examsub{3(d) SQL self-join}
+\begin{sql}
+SELECT a.id, a.m, a.n, COUNT(*) FROM dominos AS a, dominos AS b
+  WHERE a.id != b.id AND (a.n = b.m OR a.n = b.n)
+  GROUP BY a.id;
+\end{sql}
+
+\noindent\textbf{6-stage execution trace on \cd{dominos}:}
+\begin{steps}
+  \ii \textbf{FROM (\sqlcd@dominos AS a, dominos AS b@):} Forms all $6 \times 6 = 36$ ordered pairs of dominos.
+  \ii \textbf{WHERE (\sqlcd@a.id != b.id AND (a.n = b.m OR a.n = b.n)@):} Excludes self-pairs (\sqlcd@a.id != b.id@) and keeps pairs where domino \cd{b} has either face matching \cd{a.n}:
+  \begin{itemize}
+    \ii \cd{a.id = 0 (3-2)}: \cd{a.n = 2} matches \cd{b.id = 4 (3-2)} and \cd{b.id = 5 (2-6)} $\to$ 2 rows.
+    \ii \cd{a.id = 1 (3-1)}: \cd{a.n = 1} matches no other domino $\to$ 0 rows (omitted).
+    \ii \cd{a.id = 2 (6-3)}: \cd{a.n = 3} matches \cd{b.id = 0 (3-2)}, \cd{1 (3-1)}, \cd{4 (3-2)} $\to$ 3 rows.
+    \ii \cd{a.id = 3 (4-4)}: \cd{a.n = 4} matches no other domino $\to$ 0 rows (omitted).
+    \ii \cd{a.id = 4 (3-2)}: \cd{a.n = 2} matches \cd{b.id = 0 (3-2)} and \cd{5 (2-6)} $\to$ 2 rows.
+    \ii \cd{a.id = 5 (2-6)}: \cd{a.n = 6} matches \cd{b.id = 2 (6-3)} $\to$ 1 row.
+  \end{itemize}
+  \ii \textbf{GROUP BY \sqlcd@a.id@ and SELECT:} Groups by \cd{a.id} (unique per domino \cd{a}, so \cd{a.m} and \cd{a.n} are well-defined) and emits \cd{(0,3,2,2)}, \cd{(2,6,3,3)}, \cd{(4,3,2,2)}, \cd{(5,2,6,1)}.
+\end{steps}
+
+\examsec{4. Merry-Go-Round}
+
+\examsub{4(a) \cd{cycle}}
+\textbf{Contract and pointer-rewiring invariant:} \pycd@cycle(s)@ moves the first node \cd{s} to the back of a non-empty \pycd@Link@ and returns the new head \cd{s.rest}. After walking \cd{last} to the final node (where \cd{last.rest is Link.empty}), simultaneous assignment evaluates all three right-hand expressions \emph{before} mutating any attributes, avoiding temporary variables or premature cycles.
+
+\begin{py}
+def cycle(s):
+    assert isinstance(s, Link)
+    if s.rest is Link.empty:
+        return s
+    last = s
+    while last.rest is not Link.empty:
+        last = last.rest
+    s.rest, last.rest, result = Link.empty, s, s.rest  # (a), (b), (c)
+    return result
+\end{py}
+
+\Needspace{12\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[node distance=8mm, font=\ttfamily\scriptsize]
   \node[figbox] (n5) {\InkLabel{5 $\mid$ $\bullet$}};
@@ -96,35 +233,94 @@
 \end{tikzpicture}
 \figcap{State after \cd{cycle(a)}: \cd{9}'s \cd{rest} now points to \cd{a} (red), \cd{a.rest} is \cd{Link.empty} (blue), and \cd{result} points to \cd{5}.}
 \end{fig}
-\end{prob}
 
-\begin{prob}\textbf{5. Trees.}
 \begin{steps}
-  \ii \textbf{(a) \cd{count\_ones(t)}:} Sum \pycd@count_ones(b)@ (blank (a)) across every branch without filtering out any branch, so blank (b) is \pycd@True@ (otherwise nodes with one child deeper in a multi-child branch would be skipped). Finally check \pycd@len(t.branches) == 1@ (blank (c)) to include the current node \cd{t}.
-  \ii \textbf{(b) \cd{shorten(t)}:}
-  Blank (d) must be a \cd{while} loop, \pycd@while len(t.branches) == 1@, because promoting a single child can expose another single child (as in \cd{Tree(1, [Tree(2, [Tree(3, [Tree(4)])])])}). Inside the loop, replace \pycd@t.branches@ (blank (e)) with \pycd@t.branches[0].branches@ (blank (f)).
-  \ii \textbf{(b)(iv):} \textbf{constant} ($\Theta(1)$): \cd{Tree(1, [t])} stores a single reference to \cd{t} inside a 1-element list without copying or traversing \cd{t}.
+  \ii \textbf{(a) \mcsel \pycd@Link.empty@:} Terminates the old head \cd{s} cleanly so it becomes the new tail (making \cd{print(a)} display \cd{<3>}).
+  \ii \textbf{(b) \mcsel \pycd@s@:} Links the old tail \cd{last} forward to \cd{s}.
+  \ii \textbf{(c) \mcsel \pycd@s.rest@:} Captures the original second node before \cd{s.rest} is overwritten with \pycd@Link.empty@.
 \end{steps}
-\end{prob}
 
-\begin{prob}\textbf{6. Nested Lists in Gleam \textnormal{\small[Converted from Scheme to Fall 2026 Gleam]}.}
+\examsub{4(b) \cd{repeat}}
+\begin{py}
+def repeat(s, k):
+    for x in range(k):                       # (d)
+        yield s.first                        # (e)
+        s = cycle(s)                         # (f)
+\end{py}
 \begin{steps}
-  \ii \textbf{(a)} When \gleamcd@first@ is \gleamcd@Leaf(_)@, return \gleamcd@1@ if \gleamcd@f(first)@ is \gleamcd@True@ and \gleamcd@0@ otherwise:
-  \begin{gleam}
-case f(first) {
-  True -> 1
-  False -> 0
+  \ii \textbf{(d) \mcsel \pycd@range(k)@:} Executes the loop \cd{k} times regardless of \cd{len(s)}.
+  \ii \textbf{(e) \mcsel \pycd@s.first@:} Yields the current head value lazily on each iteration.
+  \ii \textbf{(f) \mcsel \pycd@s = cycle(s)@:} Advances \cd{s} to the rotated head returned by \cd{cycle(s)}. Calling bare \pycd@cycle(s)@ without rebinding \cd{s} would leave \cd{s} pointing to the detached tail node \cd{<4>} after step 1, yielding \cd{4} forever.
+\end{steps}
+
+\examsec{5. Trees}
+
+\examsub{5(a) \cd{count\_ones}}
+\begin{py}
+def count_ones(t):
+    count = sum([count_ones(b) for b in t.branches if True])  # (a), (b)
+    if len(t.branches) == 1:                                  # (c)
+        return count + 1
+    else:
+        return count
+\end{py}
+\begin{steps}
+  \ii \textbf{(a) \mcsel \pycd@b@} and \textbf{(b) \mcsel \pycd@True@:} Must recurse into \emph{every} branch \cd{b}, even if \cd{b} itself does not have 1 child, because a multi-child branch can still contain 1-child nodes deeper down (filtering on \cd{len(b.branches) == 1} would skip node \cd{3} in \cd{Tree(1, [Tree(2), Tree(3, [Tree(4)])])}).
+  \ii \textbf{(c) \mcsel \pycd@len(t.branches) == 1@:} Adds \cd{1} if the current node \cd{t} itself has exactly one child.
+\end{steps}
+
+\examsub{5(b) \cd{shorten}}
+\textbf{Contract and invariant:} \pycd@shorten(t)@ removes every non-root node that has no siblings (i.e., is the sole branch of its parent) by promoting that child's branches up to replace \cd{t.branches}, mutating \cd{t} in place. Because the promoted grandchildren might consist of a single branch as well (for example, a unary chain \cd{1 -> 2 -> 3 -> 4}), promotion must repeat in a \cd{while} loop until \cd{len(t.branches) != 1} before recursing into the surviving branches.
+
+\begin{py}
+def shorten(t):
+    while len(t.branches) == 1:              # (d)
+        t.branches = t.branches[0].branches  # (e), (f)
+    for b in t.branches:
+        shorten(b)
+    return t
+\end{py}
+\begin{steps}
+  \ii \textbf{(d) \pycd@while len(t.branches) == 1@}, \textbf{(e) \mcsel \pycd@t.branches@}, \textbf{(f) \pycd@t.branches[0].branches@:} On \cd{Tree(1, [Tree(2, [Tree(3, [Tree(4)])])])}, iteration 1 promotes \cd{2}'s branches \cd{[Tree(3, [Tree(4)])]}; iteration 2 promotes \cd{3}'s branches \cd{[Tree(4)]}; iteration 3 promotes \cd{4}'s branches \cd{[]}, stopping the loop and returning \cd{Tree(1)}. Using \cd{if} instead of \cd{while} would stop after removing only \cd{2}.
+  \ii \textbf{iv (\mcsel constant):} \pycd@Tree(1, [t])@ calls \pycd@list([t])@, copying a 1-element list holding a reference to \cd{t} without traversing or copying \cd{t}'s nodes, so it takes $\Theta(1)$ time regardless of the size of \cd{t}.
+\end{steps}
+
+\examsec{6. Nested Lists in Gleam [Converted from Scheme to Fall 2026 Gleam]}
+\textbf{ADT and pattern matching:} \gleamcd@NestedInt@ has two variants: \gleamcd@Leaf(Int)@ and \gleamcd@Nested(List(NestedInt))@. In \gleamcd@truths@, matching \cd{first} against \gleamcd@Leaf(_)@ invokes predicate \cd{f(first)} (which expects a \gleamcd@NestedInt@, not an unwrapped \gleamcd@Int@), whereas \gleamcd@Nested(sub)@ unwraps the inner \gleamcd@List(NestedInt)@ \cd{sub} and recurses on \cd{sub}.
+
+\begin{gleam}
+pub fn truths(s: List(NestedInt), f: fn(NestedInt) -> Bool) -> Int {
+  case s {
+    [] -> 0
+    [first, ..rest] ->
+      case first {
+        Leaf(_) -> case f(first) { True -> 1  False -> 0 }  // (a)
+        Nested(sub) -> truths(sub, f)                       // (b)
+      }
+      + truths(rest, f)                                     // (c)
+  }
 }
-  \end{gleam}
-  \ii \textbf{(b)} \gleamcd@sub@ (recursively count inside the unwrapped \gleamcd@List(NestedInt)@).
-  \ii \textbf{(c)} \gleamcd@truths(rest, f)@ (add the count from the rest of \gleamcd@s@).
-  \ii \textbf{(d) (A+):} \gleamcd@case k < truths(sub, is_leaf) { True -> 0  False -> eights(rest) }@. If \gleamcd@k@ (the leading \cd{8}s in \gleamcd@sub@) equals \gleamcd@truths(sub, is_leaf)@ (the total number of integers in \gleamcd@sub@), then every integer inside \gleamcd@sub@ was \cd{8}, so the leading streak continues into \gleamcd@rest@; otherwise a non-\cd{8} integer appeared inside \gleamcd@sub@ and stops the streak.
-\end{steps}
-\end{prob}
+\end{gleam}
 
-\begin{prob}\textbf{7. (A+) Tree Swap.}
-Both blanks take \pycd@'t', lambda i: '.branches[' + str(i) + ']'@.
-Calling \cd{find} builds the Python path string to each node (for instance \cd{"t.branches[0].branches[0]"} and \cd{"t.branches[1]"}), and \cd{exec} swaps those two branch list slots simultaneously.
-\end{prob}
+\begin{steps}
+  \ii \textbf{(a)} \gleamcd@case f(first) { True -> 1  False -> 0 }@ converts a boolean predicate result to an integer \cd{1} or \cd{0}.
+  \ii \textbf{(b) \mcsel \gleamcd@sub@} and \textbf{(c) \mcsel \gleamcd@truths(rest, f)@:} Adds the count inside \cd{first} to the count across the remaining elements \cd{rest}.
+  \ii \textbf{(d) (A+) \cd{eights}:}
+  \begin{gleam}
+      k + case k < truths(sub, is_leaf) { True -> 0  False -> eights(rest) }
+  \end{gleam}
+  Because \cd{k = eights(sub)} counts leading \cd{8}s inside \cd{sub} and \gleamcd@truths(sub, is_leaf)@ counts \emph{all} leaves inside \cd{sub}, we always have \gleamcd@k <= truths(sub, is_leaf)@. Equality \gleamcd@k == truths(sub, is_leaf)@ holds if and only if every single integer inside \cd{sub} was an \cd{8} (note empty \cd{Nested([])} satisfies \cd{0 == 0} and is transparent), allowing the streak to continue into \cd{eights(rest)}; if \gleamcd@k < truths(sub, is_leaf)@, a non-\cd{8} integer ended the streak inside \cd{sub}, so \cd{0} is added.
+\end{steps}
+
+\examsec{7. (A+) Tree Swap}
+\begin{py}
+    px = find(t, x, 't', lambda i: '.branches[' + str(i) + ']')
+    py = find(t, y, 't', lambda i: '.branches[' + str(i) + ']')
+    exec(px + ',' + py + '=' + py + ',' + px)
+\end{py}
+\begin{steps}
+  \ii \textbf{How \cd{find} builds Python path strings:} Starting at \cd{s = 't'}, stepping down branch \cd{i} appends \pycd@'.branches[' + str(i) + ']'@. In the doctest, \cd{3} sits at \cd{'t.branches[0].branches[0]'} and \cd{6} sits at \cd{'t.branches[1]'}.
+  \ii \textbf{Simultaneous swap via \cd{exec}:} \cd{exec} runs \pycd@t.branches[0].branches[0],t.branches[1]=t.branches[1],t.branches[0].branches[0]@ in \cd{swap}'s frame, swapping the two branch slots simultaneously without mutating intermediate objects, so \cd{b is n.branches[1]} becomes \pycd@True@.
+\end{steps}
 
 \end{document}

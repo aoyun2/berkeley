@@ -2,12 +2,14 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{figure-ink}
+\usepackage{array}
 
 \newcommand{\mc}{\mbox{$\bigcirc$}\ }
 \newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
 \newcommand{\cb}{\mbox{$\square$}\ }
 \newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
-\newcommand{\examsec}[1]{\Needspace{12\baselineskip}\section*{#1}}
+\newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
+\newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
 
 \title{CS 61A --- Fall 2026 Practice Final 3 (Solutions)}
 \subtitle{Adapted from John DeNero's Fall 2024 Final (Scheme converted to Fall 2026 Gleam)}
@@ -17,177 +19,375 @@
 \maketitle
 
 \examsec{1. What Would Python Display?}
-\begin{prob}\textbf{1(a)--(c).}
 \textbf{Answers:} (a) \mcsel \pycd@[0, 4, 6, 8]@; \quad (b) \pycd@[-4, 0, 4]@; \quad (c) \pycd@[0, 2, 8]@.
+
+\examsub{1(a) \cd{list(cut(nums))}}
 \begin{steps}
-  \ii For (a), \cd{this} starts at \cd{1} (truthy): on \cd{x = 0}, \cd{this} becomes \cd{0} and \cd{0} is yielded. On \cd{x = 2}, \cd{this} is \cd{0} (falsy), so the \cd{else} branch resets \cd{this = True} without yielding. Then \cd{4, 6, 8} are yielded.
-  \ii For (b), \cd{map} subtracts \cd{4} from \cd{[0, 4, 6, 8]} to produce \cd{[-4, 0, 2, 4]}. Running \cd{cut} skips the element right after \cd{0} (which is \cd{2}), yielding \cd{-4, 0, 4}.
-  \ii For (c), \cd{paste(0)} yields \cd{0}, then pulls from \cd{paste(1)} (which yields \cd{1}), doubling it to \cd{2}, then pulls \cd{2} from \cd{paste(2)} (which came from \cd{paste(1)} doubling \cd{2} from \cd{paste(2)} to \cd{4}), doubling \cd{4} to \cd{8}.
+  \ii \cd{this} starts at \cd{1} (truthy), and \cd{nums = [0, 2, 4, 6, 8]}.
+  \ii At \cd{x = 0}: \cd{if this:} is \pycd@True@, so \cd{this} becomes \cd{0} and \cd{0} is yielded.
+  \ii At \cd{x = 2}: \cd{this} is \cd{0} (falsy), so \cd{else:} runs, resetting \cd{this = True} without yielding \cd{2}.
+  \ii At \cd{x = 4, 6, 8}: each previous yielded integer is nonzero (truthy), so \cd{4}, \cd{6}, and \cd{8} are all yielded in turn, producing \pycd@[0, 4, 6, 8]@.
 \end{steps}
-\end{prob}
+
+\examsub{1(b) \cd{list(cut(map(lambda x: x - 4, cut(nums))))}}
+\begin{steps}
+  \ii The inner \cd{cut(nums)} lazily yields \cd{0, 4, 6, 8}.
+  \ii Wrapping it in \pycd@map(lambda x: x - 4, ...)@ shifts each value by \cd{-4}, yielding \cd{-4, 0, 2, 4}.
+  \ii The outer \cd{cut} yields \cd{-4} (truthy), yields \cd{0} (making \cd{this = 0}, falsy), skips \cd{2} (resetting \cd{this = True}), and yields \cd{4}, giving \pycd@[-4, 0, 4]@.
+\end{steps}
+
+\examsub{1(c) \cd{copy(paste(0), 3)}}
+\begin{steps}
+  \ii \cd{copy(t, 3)} calls \pycd@next(t)@ three times on the generator \cd{g0 = paste(0)}.
+  \ii First \cd{next(g0)}: enters \cd{paste(0)} and pauses at \pycd@yield n@, returning \cd{0}.
+  \ii Second \cd{next(g0)}: enters \pycd@for x in paste(1):@, which pauses at \pycd@yield 1@ inside \cd{g1 = paste(1)}. \cd{g0} receives \cd{x = 1} and yields \cd{2 * 1 = 2}.
+  \ii Third \cd{next(g0)}: resumes \cd{g1 = paste(1)}, which enters \pycd@for x in paste(2):@ and pulls \cd{2} from \cd{g2 = paste(2)}. \cd{g1} yields \cd{2 * 2 = 4} back to \cd{g0}, and \cd{g0} yields \cd{2 * 4 = 8}. Thus \cd{copy(paste(0), 3)} returns \pycd@[0, 2, 8]@.
+\end{steps}
+
+\begin{trapbox}
+  \ii \textbf{Confusing \cd{0} with truthiness or forgetting doubled nesting:} In \cd{cut}, yielding \cd{0} sets \cd{this = 0}, which causes the \emph{next} element to be skipped; negative numbers like \cd{-4} are truthy. In \cd{paste(0)}, each recursive level multiplies pulled values by \cd{2}, so depth $d$ multiplies by $2^d$.
+\end{trapbox}
 
 \examsec{2. Line Diagram}
 \textbf{Answers:} (a) \mcsel \pycd@[[3]]@; \quad (b) \mcsel \pycd@4@.
 
+\Needspace{16\baselineskip}
 \begin{fig}
-\begin{tikzpicture}[font=\ttfamily\scriptsize, node distance=8mm]
+\begin{tikzpicture}[font=\ttfamily\scriptsize, node distance=9mm]
   \node[figbox, anchor=north west, align=left] (glob) at (0,0) {\textbf{Global}\\
     b $\rightarrow$ 6\\
-    log $\rightarrow$ [[3]]\\
+    log $\rightarrow$ L1\\
     make\_line $\rightarrow$ func make\_line(a) [p=Global]\\
     shift\_line $\rightarrow$ func shift\_line(f) [p=Global]\\
     z $\rightarrow$ 4};
 
-  \node[figbox, right=10mm of glob.north east, anchor=north west, align=left] (f1) {\textbf{f1: make\_line [p=Global]}\\
+  \node[figbox, right=12mm of glob.north east, anchor=north west, align=left] (f1) {\textbf{f1: make\_line [p=Global]}\\
     a $\rightarrow$ 2, \ b $\rightarrow$ 1\\
     Return value: func $\lambda$(x) [p=f1]};
 
-  \node[figbox, below=5mm of f1.south west, anchor=north west, align=left] (f2) {\textbf{f2: shift\_line [p=Global]}\\
+  \node[figbox, below=6mm of f1.south west, anchor=north west, align=left] (f2) {\textbf{f2: shift\_line [p=Global]}\\
     f $\rightarrow$ func $\lambda$(x) [p=f1], \ b $\rightarrow$ 3\\
     Return value: func $\lambda$(y) [p=f2]};
 
-  \node[figbox, below=5mm of glob.south west, anchor=north west, align=left] (f3) {\textbf{f3: $\lambda$(y) <line 12> [p=f2]}\\
+  \node[figbox, below=6mm of glob.south west, anchor=north west, align=left] (l1) {\textbf{L1 (log)}\\
+    {[[3]]}};
+
+  \node[figbox, below=5mm of l1.south west, anchor=north west, align=left] (f3) {\textbf{f3: $\lambda$(y) <line 12> [p=f2]}\\
     y $\rightarrow$ 0\\
     Return value: 4};
 
-  \node[figbox, below=5mm of f2.south west, anchor=north west, align=left] (f4) {\textbf{f4: $\lambda$(x) <line 7> [p=f1]}\\
+  \node[figbox, right=12mm of f3.east, anchor=west, align=left] (f4) {\textbf{f4: $\lambda$(x) <line 7> [p=f1]}\\
     x $\rightarrow$ 0\\
     Return value: 1};
 
-  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(f2.south west) -- (f1.south west)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(glob.south west) -- (l1.north west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(f2.north) -- (f1.south)}
   \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(f3.east) -- (f4.west)}
 \end{tikzpicture}
-\figcap{Completed environment diagram for \cd{shift\_line(make\_line(2))(0)}. Notice \cd{list(log).append(2)} mutates a temporary copy, while \cd{log.append([3])} mutates \cd{Global}'s \cd{log}.}
+\figcap{Completed environment diagram for \cd{shift\_line(make\_line(2))(0)}. Notice \cd{list(log).append(2)} mutates a temporary copy, whereas \cd{log.append([3])} mutates \cd{Global}'s \cd{log} (\cd{L1}).}
 \end{fig}
 
 \begin{steps}
-  \ii Calling \cd{make\_line(2)} creates frame \cd{f1} with \cd{a = 2, b = 1}. Line 6 calls \cd{list(log).append(2)}, which mutates a discarded copy of \cd{log} and leaves \cd{Global}'s \cd{log} empty.
-  \ii Calling \cd{shift\_line(...)} creates frame \cd{f2} with \cd{b = 3} and appends \cd{[3]} directly to \cd{log}, making \cd{log == [[3]]}.
-  \ii Calling the returned \cd{lambda y: f(y) + b} with \cd{y = 0} opens \cd{f3} (parent \cd{f2}), which calls \cd{f(0)} in \cd{f4} (parent \cd{f1}): \cd{2 * 0 + 1 = 1}. Adding \cd{b = 3} from \cd{f2} gives \cd{z = 4}.
+  \ii \textbf{Evaluating \cd{make\_line(2)} (frame \cd{f1}):} Binds \cd{a = 2} and \cd{b = 1} locally. Line 6 calls \pycd@list(log).append(a)@: \pycd@list(log)@ allocates a temporary shallow copy \cd{[]}, appends \cd{2} to that copy, and discards it because nothing binds the copy. \cd{Global.log} stays \cd{[]}. Line 7 returns \cd{lambda x: a * x + b} with parent \cd{f1}.
+  \ii \textbf{Evaluating \cd{shift\_line(...)} (frame \cd{f2}):} Binds \cd{f} to the returned lambda and \cd{b = 3} locally. Line 11 mutates \cd{Global.log} directly via \pycd@log.append([b])@, setting \cd{log} to \pycd@[[3]]@. Line 12 returns \cd{lambda y: f(y) + b} with parent \cd{f2}.
+  \ii \textbf{Evaluating \cd{...(0)} (frames \cd{f3} and \cd{f4}):} Calling \cd{lambda y: f(y) + b} with \cd{0} opens \cd{f3} (parent \cd{f2}), which calls \cd{f(0)} in \cd{f4} (parent \cd{f1}). In \cd{f4}, \cd{a * x + b} reads \cd{f1.a = 2} and \cd{f1.b = 1}, returning \cd{2 * 0 + 1 = 1}. Back in \cd{f3}, \cd{1 + b} reads \cd{f2.b = 3}, returning \cd{z = 4}. Global \cd{b = 6} is shadowed in both closures.
 \end{steps}
 
 \examsec{3. Make Tens}
-\begin{prob}\textbf{3(a)--(d) \cd{tens}.}
-\begin{steps}
-  \ii \textbf{(a):} \mcsel \pycd@t > 10@. If the running group sum exceeds 10 without hitting 10, that multiple of 10 was skipped as a prefix sum.
-  \ii \textbf{(b):} \cbsel \pycd@False@.
-  \ii \textbf{(c):} \mcsel \pycd@10@.
-  \ii \textbf{(d):} \pycd@0@. Resets the running group sum after completing a multiple-of-10 prefix.
-\end{steps}
-\end{prob}
+\textbf{Contract and invariant:} \pycd@tens(s)@ returns \pycd@True@ if and only if every positive multiple of \cd{10} up to \cd{sum(s)} appears as a prefix sum of positive-number list \cd{s}. Because every element \cd{x} in \cd{s} is strictly positive, the prefix sums increase strictly. Keeping \cd{t} as the running sum since the most recent multiple of \cd{10}, \cd{t} must hit \cd{10} without ever skipping past \cd{10}; if \cd{t > 10}, a multiple of \cd{10} was skipped and can never be recovered.
+
+\begin{py}
+def tens(s):
+    t = 0
+    for x in s:
+        t += x
+        if t > 10:                           # (g)
+            return False                     # (h)
+        if t == 10:                          # (i)
+            t = 0                            # (j)
+    return True
+\end{py}
+
+\noindent\textbf{Trace on \cd{[3, 2, 2, 3, 6, 2, 2, 4, 1, 5, 2]}:} Running \cd{t} hits \cd{10} at \cd{3+2+2+3} (resets to \cd{0}), hits \cd{10} at \cd{6+2+2} (resets to \cd{0}), hits \cd{10} at \cd{4+1+5} (resets to \cd{0}), and ends at \cd{t = 2 <= 10}, returning \pycd@True@.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Blank-by-blank breakdown:}\par\smallskip\centering
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(g) & \mcsel \pycd@t > 10@ & Detects when the running group sum overshoots 10, skipping a multiple of 10. & Testing \pycd@t != 10@ rejects intermediate partial sums like \cd{3 + 2 = 5}. \\
+\coderowsep
+(h) & \cbsel \pycd@False@ & Immediately returns \pycd@False@ once a multiple of 10 is missed. & Testing \pycd@t % 10 == 0@ fails for \cd{t = 20}; testing \pycd@sum(s) % 10 == 0@ wrongly returns \pycd@True@ when \cd{sum(s)} happens to be a multiple of 10. \\
+\coderowsep
+(i) & \mcsel \pycd@10@ & Recognizes completion of a 10-sum group. & Testing \cd{0} never resets \cd{t} after positive additions. \\
+\coderowsep
+(j) & \pycd@0@ & Resets \cd{t} to start measuring the gap to the next multiple of 10. & Leaving \cd{t = 10} causes the next element \cd{x > 0} to trigger \cd{t > 10}. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
 
 \examsec{4. Count Misses}
-\begin{prob}\textbf{4(a) \cd{Counter}.}
-\begin{steps}
-  \ii \textbf{i (a):} \pycd@self.count = 0@.
-  \ii \textbf{ii (b):} \mcsel \pycd@if self.parent is not None:@.
-  \ii \textbf{iii (c):} \mcsel \pycd@self.parent.inc()@. Propagates the increment recursively up the chain of ancestor counters.
-  \ii \textbf{iv (d):} \mcsel \pycd@Counter(self)@.
-\end{steps}
-\end{prob}
 
-\begin{prob}\textbf{4(b) \cd{MissDict}.}
+\examsub{4(a) \cd{Counter}}
+\textbf{Contract and invariant:} Each \pycd@Counter@ records its own \cd{count} (initially \cd{0}) and an optional \cd{parent} \pycd@Counter@. Calling \cd{inc()} increments \cd{self.count} and propagates the call recursively up the parent chain via \pycd@self.parent.inc()@, keeping every ancestor's \cd{count} equal to total \cd{inc()} calls across itself and all descendants.
+
+\begin{py}
+class Counter:
+    def __init__(self, parent=None):
+        self.parent = parent
+        self.count = 0                       # (a)
+
+    def inc(self):
+        self.count += 1
+        if self.parent is not None:          # (b)
+            self.parent.inc()                # (c)
+
+    def spawn(self):
+        return Counter(self)                 # (d)
+\end{py}
+
+\noindent\textbf{Blank-by-blank breakdown:}
 \begin{steps}
-  \ii \textbf{i (e):} \cbsel \pycd@MissDict.misses.spawn()@, \quad \cbsel \pycd@Counter(MissDict.misses)@. Both create a child \pycd@Counter@ whose parent is the shared class counter \cd{MissDict.misses}.
-  \ii \textbf{ii (f):} \pycd@result.append(self.d[k])@.
-  \ii \textbf{iii (g):} \mcsel \pycd@self.misses.inc()@. Increments both \cd{self.misses} and its parent \cd{MissDict.misses}.
-  \ii \textbf{iv (h):} \mcsel \pycd@{self.misses.count} / {MissDict.misses.count}@.
+  \ii \textbf{(a) \pycd@self.count = 0@:} Every newly constructed counter starts at zero.
+  \ii \textbf{(b) \mcsel \pycd@if self.parent is not None:@} and \textbf{(c) \mcsel \pycd@self.parent.inc()@:} A \cd{while} loop with \cd{self.parent.inc()} would loop forever because \cd{self.parent} never changes; using \cd{if} delegates upward recursion one hop at a time. (Using \cd{self.parent.count += 1} would update only the immediate parent and miss the grandparent \cd{total}.)
+  \ii \textbf{(d) \mcsel \pycd@Counter(self)@:} Passes \cd{self} as the \cd{parent} argument to construct a child \pycd@Counter@.
 \end{steps}
-\end{prob}
+
+\examsub{4(b) \cd{MissDict}}
+\textbf{Contract and invariant:} \pycd@MissDict.misses@ is a single class-level root \pycd@Counter@. Each instance \cd{self} creates a personal child counter \cd{self.misses} whose parent is \pycd@MissDict.misses@. Incrementing \cd{self.misses.inc()} updates both the instance's miss count and the class-wide miss total automatically.
+
+\begin{py}
+class MissDict:
+    misses = Counter()
+    def __init__(self, d):
+        assert isinstance(d, dict)
+        self.d = d
+        self.misses = MissDict.misses.spawn()  # (e) [also: Counter(MissDict.misses)]
+
+    def get(self, keys):
+        result = []
+        for k in keys:
+            if k in self.d:
+                result.append(self.d[k])       # (f)
+            else:
+                self.misses.inc()              # (g)
+        return result
+
+    def __str__(self):
+        return f'{self.misses.count} / {MissDict.misses.count} of the misses'  # (h)
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Blank-by-blank breakdown:}\par\smallskip\centering
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(e) & \cbsel \pycd@MissDict.misses.spawn()@ \newline \cbsel \pycd@Counter(MissDict.misses)@ & Links each instance's counter to the shared class counter \cd{MissDict.misses}. & Creating \pycd@Counter()@ creates an isolated counter that never updates \cd{MissDict.misses}. \\
+\coderowsep
+(f) & \pycd@result.append(self.d[k])@ & Collects the mapped value for each found key \cd{k}. & Appending \cd{k} returns keys instead of values. \\
+\coderowsep
+(g) & \mcsel \pycd@self.misses.inc()@ & Increments \cd{self.misses} and propagates to \cd{MissDict.misses}. & Calling \pycd@MissDict.misses.inc()@ skips updating \cd{self.misses.count}. \\
+\coderowsep
+(h) & \mcsel \pycd@{self.misses.count} /@ \newline \pycd@{MissDict.misses.count}@ & Formats both integer counts separated by \cd{' / '}. & Putting \cd{/} inside one \cd{\{...\}} computes float division like \cd{0.6666...} instead of \cd{'4 / 6'}. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
 
 \examsec{5. Promotion to CS 61B}
-\begin{prob}\textbf{5(a) \cd{promote}.}
-\begin{steps}
-  \ii \textbf{i (a):} \cbsel \pycd@[s[j]]@, \quad \cbsel \pycd@s[j:j+1]@.
-  \ii \textbf{ii (b):} \mcsel \pycd@s[i:j]@.
-  \ii \textbf{iii (c):} \mcsel \pycd@j+1@.
-\end{steps}
-\end{prob}
 
-\begin{prob}\textbf{5(b) \cd{promotions}.}
-\begin{steps}
-  \ii \textbf{i (d):} \mcsel \pycd@s[0] == t[0]@. When the first elements already match, no promotion is needed at position 0.
-  \ii \textbf{ii (e):} \pycd@promote(s, 0, j)[1:]@ (or \pycd@s[:j] + s[j+1:]@). Moves \cd{s[j]} (which equals \cd{t[0]}) to index 0 and recurses on the remaining suffix.
-  \ii \textbf{iii (f):} \mcsel \pycd@s[j] == t[0]@.
-\end{steps}
-\end{prob}
+\examsub{5(a) \cd{promote}}
+\textbf{Contract and invariant:} \pycd@promote(s, i, j)@ ($0 \le i < j < \text{len}(s)$) returns a new list moving \cd{s[j]} ahead of \cd{s[i:j]}, leaving \cd{s[:i]} and \cd{s[j+1:]} unchanged and \cd{s} unmutated.
 
-\begin{prob}\textbf{5(c) \cd{promote\_link}.}
+\begin{py}
+def promote(s, i, j):
+    assert i >= 0 and i < j and j < len(s)
+    return s[:i] + [s[j]] + s[i:j] + s[j+1:]   # (a), (b), (c)  [(a) also: s[j:j+1]]
+\end{py}
+
 \begin{steps}
-  \ii \textbf{i (g):} \mcsel \pycd@promote_link(s.rest, i-1, j-1)@. Advances both indices down \cd{s.rest} without returning early so the outer call still returns \cd{s}.
-  \ii \textbf{ii (h):} \pycd@insert, tail.first = tail.first, insert@. Shifts each value forward by one node while carrying the displaced value rightward until \cd{j == 0}.
-  \ii \textbf{iii (i):} \mcsel \pycd@s.first@. Places the value originally at index \cd{j} into the head node \cd{s.first}.
-  \ii \textbf{iv (j):} \mcsel \pycd@s@.
-  \ii \textbf{v:} \mcsel \pycd@<5 7 9 3>@. Each call \cd{promote\_link(odds, 0, 3)} rotates the last element to the front (\cd{9357}, then \cd{7935}, then \cd{5793}).
+  \ii \textbf{(a) \cbsel \pycd@[s[j]]@ and \cbsel \pycd@s[j:j+1]@:} Both produce a 1-element list containing \cd{s[j]} so list concatenation \cd{+} succeeds. Bare \cd{s[j]} is an integer (\pycd@TypeError@); \cd{s[j:j]} is \cd{[]}.
+  \ii \textbf{(b) \mcsel \pycd@s[i:j]@:} Shifts indices $i, i+1, \dots, j-1$ right by 1 behind \cd{s[j]}.
+  \ii \textbf{(c) \mcsel \pycd@j+1@:} Starts the trailing slice right after index \cd{j} so \cd{s[j]} is not duplicated.
 \end{steps}
-\end{prob}
+
+\examsub{5(b) \cd{promotions}}
+\textbf{Contract and invariant:} \pycd@promotions(s, t)@ returns the minimum promotions needed to transform multiset \cd{s} into \cd{t}. Because promoting an element only moves elements leftward, the element ending up at index 0 of \cd{t} (\cd{t[0]}) either already sits at \cd{s[0]} (0 promotions needed for index 0) or must be promoted from some index $j \ge 1$ where \cd{s[j] == t[0]} (1 promotion, then recurse on the remaining length-$(n-1)$ suffix).
+
+\begin{py}
+def promotions(s, t):
+    assert sorted(s) == sorted(t)
+    if len(s) == 0:
+        return 0
+    elif s[0] == t[0]:                       # (d)
+        return promotions(s[1:], t[1:])
+    else:
+        return 1 + min([promotions(promote(s, 0, j)[1:], t[1:]) for j in range(1, len(s)) if s[j] == t[0]])
+        #                          (e)                                                        (f)
+\end{py}
+
+\noindent\textbf{Blank-by-blank breakdown and trap:}
+\begin{steps}
+  \ii \textbf{(d) \mcsel \pycd@s[0] == t[0]@:} When the heads already match, advancing both lists incurs 0 cost at position 0.
+  \ii \textbf{(e) \pycd@promote(s, 0, j)[1:]@ (or \pycd@s[:j] + s[j+1:]@):} Moves \cd{s[j]} to index 0 (matching \cd{t[0]}) and drops index 0 to recurse on the remaining $n-1$ elements.
+  \ii \textbf{(f) \mcsel \pycd@s[j] == t[0]@:} Restricts candidate \cd{j} values to positions holding \cd{t[0]}. Note that when \cd{t[0]} appears multiple times in \cd{s} (as in \cd{promotions([6, 1, 6, 1, 6, 1], [1, 1, 6, 6, 1, 6])}), trying \emph{every} matching \cd{j} via \pycd@min(...)@ is essential because promoting a later copy can save promotions downstream.
+\end{steps}
+
+\examsub{5(c) \cd{promote\_link}}
+\textbf{Contract and pointer-free value-shifting invariant:} \pycd@promote_link(s, i, j)@ mutates \cd{s} in place and returns \cd{s}. Rather than rewiring \cd{.rest} pointers (which would change the head object when \cd{i == 0}), it recurses down \cd{s.rest} while \cd{i > 0}, and at \cd{i == 0} shifts each \cd{.first} value right by one node up to index \cd{j}, storing the displaced value from index \cd{j} back into \cd{s.first}.
+
+\begin{py}
+def promote_link(s, i, j):
+    assert i >= 0 and i < j
+    if i > 0:
+        promote_link(s.rest, i-1, j-1)       # (g)
+    else:
+        insert, tail = s.first, s.rest
+        while j > 0:
+            insert, tail.first = tail.first, insert  # (h)
+            tail, j = tail.rest, j - 1
+        s.first = insert                     # (i)
+    return s                                 # (j)
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Blank-by-blank breakdown and trace of \cd{odds}:}
+\begin{steps}
+  \ii \textbf{(g) \mcsel \pycd@promote_link(s.rest, i-1, j-1)@:} Decrements both indices as we step one node right. Must \emph{not} have \cd{return} in front, because \pycd@promote_link(a, 1, 3)@ must still return the original head \cd{a} (satisfies \pycd@promote_link(a, 1, 3) is a@).
+  \ii \textbf{(h) \pycd@insert, tail.first = tail.first, insert@:} Simultaneously writes the carried value \cd{insert} into \cd{tail.first} and picks up the old \cd{tail.first} to carry further right.
+  \ii \textbf{(i) \mcsel \pycd@s.first@} and \textbf{(j) \mcsel \pycd@s@:} After \cd{j} iterations, \cd{insert} holds the value originally at index \cd{j}; storing it in \cd{s.first} completes the promotion and returns \cd{s}.
+  \ii \textbf{Part v trace (\mcsel \pycd@<5 7 9 3>@):} Calling \cd{promote\_link(odds, 0, 3)} moves the last element (index 3) to index 0. Starting from \cd{<3 5 7 9>}: iteration 1 gives \cd{<9 3 5 7>}, iteration 2 gives \cd{<7 9 3 5>}, iteration 3 gives \cd{<5 7 9 3>}.
+\end{steps}
 
 \examsec{6. Fresh Produce}
-\begin{prob}\textbf{6(a) \cd{products}.}
-\begin{steps}
-  \ii \textbf{i (a):} \mcsel \pycd@n == t.label@.
-  \ii \textbf{ii (b):} \mcsel \pycd@n % t.label > 0@. Ensures \cd{n // t.label} is an exact integer divisor.
-  \ii \textbf{iii (c):} \pycd@all([products(b, n // t.label) for b in t.branches])@.
-\end{steps}
-\end{prob}
 
-\begin{prob}\textbf{6(b) \cd{produce}.}
+\examsub{6(a) \cd{products}}
+\textbf{Contract and invariant:} \pycd@products(t, n)@ checks whether every root-to-leaf path in \cd{t} multiplies to \cd{n}. At a leaf, the single remaining label must equal \cd{n}. At an internal node, \cd{t.label} must divide \cd{n} evenly (\cd{n \% t.label == 0}), and every branch must have all paths multiplying to \cd{n // t.label}.
+
+\begin{py}
+def products(t, n):
+    assert type(n) == int
+    if t.is_leaf():
+        return n == t.label                  # (a)
+    if n % t.label > 0:                      # (b)
+        return False
+    return all([products(b, n // t.label) for b in t.branches])  # (c)
+\end{py}
+
 \begin{steps}
-  \ii \textbf{i (d):} \mcsel \pycd@t.label + 1@. Enforces strictly increasing labels from parent to child.
-  \ii \textbf{ii (e):} \mcsel \pycd@x@.
-  \ii \textbf{iii (f):} \mcsel \pycd@grow(Tree(k), x // k)@.
-  \ii \textbf{iv (g):} \pycd@not branch.is_leaf() or x == k@. Prunes dead-end branches whose factor \cd{k} cannot be completed to \cd{x} with strictly larger factors.
+  \ii \textbf{(a) \mcsel \pycd@n == t.label@:} Checks exact product match at a leaf.
+  \ii \textbf{(b)} \mcsel \pycd@n % t.label > 0@\textbf{:} Guards against non-divisible labels before floor-dividing \cd{n // t.label} (because \cd{7 // 2 == 3} would silently lose the remainder).
+  \ii \textbf{(c) \pycd@all([products(b, n // t.label) for b in t.branches])@:} Uses integer division \cd{//} (required by \cd{assert type(n) == int}) and \pycd@all(...)@ so \emph{every} branch must succeed.
 \end{steps}
-\end{prob}
+
+\examsub{6(b) \cd{produce}}
+\textbf{Contract and invariant:} \pycd@grow(t, x)@ attaches all valid subtrees to node \cd{t} whose labels are strictly greater than \cd{t.label} and whose root-to-leaf products complete the remaining factor \cd{x}.
+
+\begin{py}
+def produce(n):
+    def grow(t, x):
+        for k in range(t.label + 1, x + 1):            # (d)
+            if x % k == 0:                             # (e)
+                branch = grow(Tree(k), x // k)         # (f)
+                if not branch.is_leaf() or x == k:     # (g)
+                    t.branches.append(branch)
+        return t
+    return grow(Tree(1), n)
+\end{py}
+
+\noindent\textbf{Blank-by-blank breakdown and trace of \cd{produce(12)}:}
+\begin{steps}
+  \ii \textbf{(d) \mcsel \pycd@t.label + 1@:} Enforces strictly increasing labels along paths (\cd{k > t.label}); iterating in ascending order automatically keeps siblings increasing.
+  \ii \textbf{(e) \mcsel \pycd@x@} and \textbf{(f) \mcsel \pycd@grow(Tree(k), x // k)@:} Tries each divisor \cd{k} of the remaining target \cd{x} and recursively grows a child \cd{Tree(k)} for the remaining quotient \cd{x // k}.
+  \ii \textbf{(g) \pycd@not branch.is_leaf() or x == k@:} Prunes dead-end divisors. For \cd{produce(12)}, the divisors of \cd{12} above \cd{1} are \cd{2, 3, 4, 6, 12}:
+  \begin{itemize}
+    \ii \cd{k = 2}: \cd{grow(Tree(2), 6)} tries \cd{k in 3..6} dividing \cd{6}: \cd{k = 3} gives \cd{grow(Tree(3), 2)} (empty range \cd{4..2}, leaf, \cd{6 != 3} $\Rightarrow$ pruned), and \cd{k = 6} gives \cd{Tree(6)} with \cd{x == k} $\Rightarrow$ kept. Thus \cd{Tree(2, [Tree(6)])} is non-leaf and kept.
+    \ii \cd{k = 3}: \cd{grow(Tree(3), 4)} finds \cd{k = 4} (\cd{4 == 4}), keeping \cd{Tree(3, [Tree(4)])}.
+    \ii \cd{k = 4}: \cd{grow(Tree(4), 3)} has empty range \cd{5..3}, so \cd{branch} is a leaf and \cd{12 != 4} $\Rightarrow$ pruned. Similarly \cd{k = 6} (\cd{x // k = 2 < 7}) is pruned.
+    \ii \cd{k = 12}: leaf with \cd{x == k} (\cd{12 == 12}) $\Rightarrow$ kept as \cd{Tree(12)}.
+  \end{itemize}
+\end{steps}
 
 \examsec{7. A Pair of Gleams [Converted from Scheme to Fall 2026 Gleam]}
-\begin{prob}\textbf{7(a) \cd{all\_pairs}.}
-\begin{steps}
-  \ii \textbf{i (a):} \mcsel \gleamcd@f(x, y)@.
-  \ii \textbf{ii (b):} \mcsel \gleamcd@[y, ..rest]@. Keeps \cd{y} as the first element of the next adjacent pair.
-\end{steps}
-\end{prob}
 
-\begin{prob}\textbf{7(b) \cd{show\_pairs} and \cd{unpair}.}
-\begin{steps}
-  \ii \textbf{i (a):} \mcsel \gleamcd@[] | [_]@.
-  \ii \textbf{ii (b):} \gleamcd@#(x, y)@.
-  \ii \textbf{iii (c):} \mcsel \gleamcd@[y, ..rest]@.
-  \ii \textbf{iv:} \mcsel linear. Each recursive step processes one tuple in $O(1)$ time and recurses on \cd{rest}.
-\end{steps}
-\end{prob}
+\examsub{7(a) \cd{all\_pairs}}
+\textbf{Pattern-matching order and overlapping tails:} \gleamcd@case s@ matches \gleamcd@[] | [_] -> True@ for lists of length 0 or 1 (vacuously true: zero adjacent pairs). When \cd{s} has at least two elements, \gleamcd@[x, y, ..rest]@ binds the first two elements and advances by \emph{one} element via \gleamcd@[y, ..rest]@ so adjacent pairs overlap (\cd{(x, y)}, then \cd{(y, ...)}).
 
-\begin{prob}\textbf{7(c) \cd{all\_pairs\_exp}.}
+\begin{gleam}
+pub fn all_pairs(f: fn(a, a) -> Bool, s: List(a)) -> Bool {
+  case s {
+    [] | [_] -> True
+    [x, y, ..rest] -> f(x, y) && all_pairs(f, [y, ..rest])  // (a), (b)
+  }
+}
+\end{gleam}
+
+\noindent\textbf{Trace on \cd{all\_pairs(inc, [3, 4, 5, 8, 7, 8])}:} \cd{inc(3, 4)} is \cd{True} $\to$ \cd{inc(4, 5)} is \cd{True} $\to$ \cd{inc(5, 8)} is \cd{False}, so short-circuit \gleamcd@&&@ returns \gleamcd@False@ immediately without inspecting \cd{[8, 7, 8]}. Common trap: recursing on \gleamcd@rest@ skips comparing \cd{y} with the third element.
+
+\examsub{7(b) \cd{show\_pairs} and \cd{unpair}}
+\begin{gleam}
+pub fn show_pairs(s: List(a)) -> List(#(a, a)) {
+  case s {
+    [] | [_] -> []                                     // (a)
+    [x, y, ..rest] -> [#(x, y), ..show_pairs([y, ..rest])]  // (b), (c)
+  }
+}
+\end{gleam}
 \begin{steps}
-  \ii \textbf{i (a):} \gleamcd@fn(pair) { Call(proc_name, [pair.0, pair.1]) }@ (or destructuring \gleamcd@let #(x, y) = pair@).
-  \ii \textbf{ii (b):} \mcsel \gleamcd@And@. Wraps the mapped \gleamcd@List(Expr)@ inside the \gleamcd@And@ constructor via the pipe operator.
+  \ii \textbf{(a) \mcsel \gleamcd@[] | [_]@:} Any list with fewer than 2 elements has zero adjacent pairs.
+  \ii \textbf{(b)} \gleamcd@#(x, y)@ and \textbf{(c)} \mcsel \gleamcd@[y, ..rest]@\textbf{:} Constructs the 2-tuple \gleamcd@#(x, y)@ and overlaps \cd{y} into the next call.
+  \ii \textbf{Part iv (\mcsel linear):} \gleamcd@unpair(s)@ pattern-matches one tuple in $O(1)$ time, prepends \cd{first} in $O(1)$ time, and recurses on \cd{rest} (length $n - 1$), running in $\Theta(n)$ time for input list length $n$.
 \end{steps}
-\end{prob}
+
+\examsub{7(c) \cd{all\_pairs\_exp}}
+\textbf{ADTs and pipe flow:} \gleamcd@Expr@ has constructors \gleamcd@Call(String, List(Int))@ and \gleamcd@And(List(Expr))@. Piping \gleamcd@show_pairs(s)@ into \gleamcd@list.map@ converts each 2-tuple \cd{pair} into \gleamcd@Call(proc_name, [pair.0, pair.1])@, and piping the resulting \gleamcd@List(Expr)@ into the \gleamcd@And@ constructor wraps it in \gleamcd@And(...)@.
+
+\begin{gleam}
+pub fn all_pairs_exp(proc_name: String, s: List(Int)) -> Expr {
+  show_pairs(s)
+  |> list.map(fn(pair) { Call(proc_name, [pair.0, pair.1]) })  // (a)
+  |> And                                                       // (b)
+}
+\end{gleam}
+
+\noindent\textbf{Trace on \cd{all\_pairs\_exp("inc", [3, 4, 5])}:} \gleamcd@show_pairs([3, 4, 5])@ produces \gleamcd@[#(3, 4), #(4, 5)]@; \gleamcd@list.map@ produces \gleamcd@[Call("inc", [3, 4]),@ \gleamcd@Call("inc", [4, 5])]@; \gleamcd@|> And@ applies constructor \gleamcd@And(...)@, yielding \gleamcd@And([Call("inc", [3, 4]),@ \gleamcd@Call("inc", [4, 5])])@.
 
 \examsec{8. Arcane Jobs}
-\begin{prob}\textbf{8(a)--(c).}
+\begin{sql}
+SELECT name, job FROM who, gov WHERE region = place AND ruler = "council" GROUP BY job HAVING COUNT(*) = 1;
+\end{sql}
+
+\noindent\textbf{6-stage execution trace on the sample \cd{who} and \cd{gov} tables:}
 \begin{steps}
-  \ii \textbf{(a):} \mcsel \sqlcd@who, gov@.
-  \ii \textbf{(b):} \mcsel \sqlcd@region = place@. Joins residents with the governing entity of their region.
-  \ii \textbf{(c):} \sqlcd@GROUP BY job HAVING COUNT(*) = 1@. Groups all council-governed residents by \cd{job} and retains only jobs held by a single resident.
+  \ii \textbf{FROM (\sqlcd@who, gov@):} Forms all $11 \times 4 = 44$ pairs combining every resident with every government row.
+  \ii \textbf{WHERE (\sqlcd@region = place AND ruler = "council"@):} Matches each resident to their region's government row (\sqlcd@region = place@) and keeps only rows ruled by \cd{"council"} (\cd{zaun} and \cd{piltover}). This drops \cd{mel} and \cd{ambessa} (\cd{noxus} is ruled by \cd{triumvirate}), leaving 9 council-governed residents.
+  \ii \textbf{GROUP BY \sqlcd@job@:} Partitions those 9 rows into 6 job groups: \cd{enforcer} (2: caitlyn, vi), \cd{scientist} (3: jayce, victor, heimerdinger), \cd{firelight} (1: ekko), \cd{rebel} (1: jinx), \cd{barkeep} (1: vander), \cd{chembaron} (1: silco).
+  \ii \textbf{HAVING \sqlcd@COUNT(*) = 1@:} Drops \cd{enforcer} (count 2) and \cd{scientist} (count 3), retaining only the 4 singleton job groups.
+  \ii \textbf{SELECT \sqlcd@name, job@:} Because each surviving group has \cd{COUNT(*) = 1}, \cd{name} is unambiguous in SQLite and outputs \cd{(vander, barkeep)}, \cd{(silco, chembaron)}, \cd{(ekko, firelight)}, \cd{(jinx, rebel)}.
 \end{steps}
-\end{prob}
+
+\begin{trapbox}
+  \ii \textbf{Self-joining \cd{who} or omitting \sqlcd@region = place@:} Omitting \sqlcd@region = place@ pairs every resident with \emph{both} \cd{zaun} and \cd{piltover} rows where \cd{ruler = "council"}, inflating every \cd{COUNT(*)} to 2 and returning zero rows.
+\end{trapbox}
 
 \examsec{9. Ape Pull Us (A+ Questions)}
-\begin{prob}\textbf{9(a) Gleam \cd{all\_next} [Converted from Scheme to Fall 2026 Gleam].}
-\textbf{Answer:}
-\begin{gleam}
-all_pairs(fn(x, y) { f(x) == y }, s)
-\end{gleam}
-Because \cd{use x <- all\_next(s)} followed by body expression \cd{e} passes \cd{fn(x) \{ e \}} as the second argument \cd{f}, checking \cd{f(x) == y} on every adjacent pair \cd{(x, y)} verifies that each element equals \cd{e} evaluated at the preceding element.
-\end{prob}
 
-\begin{prob}\textbf{9(b) Python \cd{make\_tens}.}
-\textbf{Answer:} \pycd@repromote(s[:j] + s[j+1:], k - min(1, j))@.
+\examsub{9(a) Gleam \cd{all\_next} [Converted from Scheme to Fall 2026 Gleam]}
+\begin{gleam}
+pub fn all_next(s: List(Int), f: fn(Int) -> Int) -> Bool {
+  all_pairs(fn(x, y) { f(x) == y }, s)
+}
+\end{gleam}
+\noindent\textbf{How \cd{use} desugars and traces:} Writing \gleamcd@{ use x <- all_next([3, 5, 7, 9])@ \gleamcd@x + 2 }@ desugars to \gleamcd@all_next([3, 5, 7, 9],@ \gleamcd@fn(x) { x + 2 })@. Inside \cd{all\_next}, passing \gleamcd@fn(x, y) { f(x) == y }@ to \gleamcd@all_pairs@ tests \cd{3 + 2 == 5}, \cd{5 + 2 == 7}, and \cd{7 + 2 == 9}, all returning \gleamcd@True@.
+
+\examsub{9(b) Python \cd{make\_tens}}
+\begin{py}
+            for rest in repromote(s[:j] + s[j+1:], k - min(1, j)):
+\end{py}
 \begin{steps}
-  \ii \cd{promute(s)} yields permutations in increasing order of minimum promotions \cd{k = 0, 1, 2, ...}, so the first permutation satisfying \cd{tens(t)} is optimal.
-  \ii Choosing \cd{s[j]} as the front element costs 0 promotions if \cd{j == 0} (\cd{min(1, 0) == 0}) and 1 promotion if \cd{j >= 1} (\cd{min(1, j) == 1}), leaving \cd{k - min(1, j)} promotions for the remaining list \cd{s[:j] + s[j+1:]}.
+  \ii \textbf{Iterative deepening over promotion count:} \cd{promute(s)} yields all permutations requiring $k = 0$, then $k = 1$, then $k = 2$, \dots promotions, so the first yielded permutation satisfying \cd{tens(t)} is guaranteed to use the minimum number of promotions.
+  \ii \textbf{Promotion budget update \cd{k - min(1, j)}:} Placing \cd{s[j]} at the front leaves \cd{s[:j] + s[j+1:]} for the remaining elements. If \cd{j == 0}, \cd{s[0]} is already at index 0, costing \cd{min(1, 0) = 0} promotions; if \cd{j >= 1}, promoting \cd{s[j]} to index 0 costs \cd{min(1, j) = 1} promotion, leaving \cd{k - 1} promotions for the suffix.
 \end{steps}
-\end{prob}
 
 \end{document}
