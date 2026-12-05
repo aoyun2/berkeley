@@ -77,129 +77,54 @@ class TestFinalPy(unittest.TestCase):
         with self.assertRaises(ValueError):
             final_py.count_constrained_ways(3, ())
 
-    def test_e3_interleave_dedup(self):
-        a = list_to_link([1, 2, 3, 2, 5])
-        b = list_to_link([2, 4, 3, 6])
-        orig_ids = {id(n) for n in link_nodes(a) + link_nodes(b)}
+    def test_e3_weave(self):
+        a, b = list_to_link([1, 2]), list_to_link([1, 3, 4])
+        out = final_py.weave(a, b)
+        self.assertEqual(link_to_list(out), [1, 1, 2, 3, 4])
+        self.assertEqual(link_to_list(a), [1, 2])
+        self.assertEqual(link_to_list(b), [1, 3, 4])
+        self.assertTrue(set(link_nodes(out)).isdisjoint(link_nodes(a) + link_nodes(b)))
+        self.assertIs(final_py.weave(Link.empty, Link.empty), Link.empty)
+        self.assertEqual(link_to_list(final_py.weave(Link.empty, a)), [1, 2])
 
-        orig_init = Link.__init__
-        allocs = 0
 
-        def guarded_init(self_obj, *args, **kwargs):
-            nonlocal allocs
-            allocs += 1
-            return orig_init(self_obj, *args, **kwargs)
+    def test_e4_keep_paths(self):
+        left, right = Tree(-6), Tree(4)
+        src = Tree(5, [left, right])
+        out = final_py.keep_paths(src, 9)
+        self.assertEqual([b.label for b in out.branches], [4])
+        self.assertIsNot(out.branches[0], right)
+        self.assertEqual(src.branches, [left, right])
+        self.assertIsNone(final_py.keep_paths(Tree(20, [Tree(-20)]), 10))
+        self.assertIsNone(final_py.keep_paths(src, 10))
+        self.assertEqual(final_py.keep_paths(Tree(-2), -2).label, -2)
 
-        Link.__init__ = guarded_init
-        try:
-            merged = final_py.interleave_dedup(a, b)
-        finally:
-            Link.__init__ = orig_init
 
-        self.assertEqual(allocs, 0, "interleave_dedup must mutate links in place without creating new Link nodes")
-        self.assertEqual(link_to_list(merged), [1, 2, 3, 4, 5, 6])
-        self.assertTrue({id(n) for n in link_nodes(merged)} <= orig_ids)
+    def test_e5_leaf_labels(self):
+        tail = Tree(3)
+        it = final_py.leaf_labels(Tree(0, [Tree(1), Tree(9, [Tree(2), tail])]))
+        self.assertIs(iter(it), it)
+        self.assertEqual(next(it), 1)
+        tail.label = 7
+        self.assertEqual(list(it), [2, 7])
+        self.assertEqual(list(it), [])
+        self.assertEqual(list(final_py.leaf_labels(Tree(8))), [8])
 
-        # Edge cases: empty and all-duplicate inputs
-        self.assertIs(final_py.interleave_dedup(Link.empty, Link.empty), Link.empty)
-        only_b = list_to_link([7, 7, 8])
-        self.assertEqual(link_to_list(final_py.interleave_dedup(Link.empty, only_b)), [7, 8])
 
-    def test_e4_tree_prune_and_fold(self):
-        t = Tree(5, [
-            Tree(2, [Tree(1), Tree(4)]),
-            Tree(10, [Tree(-3), Tree(6)]),
-            Tree(1, [Tree(2)]),
-        ])
-        self.assertEqual(final_py.root_to_leaf_sums(t), [8, 11, 12, 21, 8])
-        survived = final_py.prune_paths(t, 11)
-        self.assertTrue(survived)
-        # Branch 1 -> 2 (sum 8) pruned; leaf 1 inside branch 2 pruned (sum 8);
-        # branch 10 -> -3 (sum 12 >= 11) and 10 -> 6 (sum 21 >= 11) survive.
-        self.assertEqual(final_py.root_to_leaf_sums(t), [11, 12, 21])
-        self.assertEqual([b.label for b in t.branches], [2, 10])
+    def test_e6_counted_cache(self):
+        seen = []
+        def double(x):
+            seen.append(x)
+            return 2 * x
+        run, stats = final_py.counted_cache(double)
+        self.assertEqual(stats(), (0, 0, 0))
+        self.assertEqual([run(x) for x in [0, 2, 0, 2, 3]], [0, 4, 0, 4, 6])
+        self.assertEqual(seen, [0, 2, 3])
+        self.assertEqual(stats(), (5, 3, 2))
+        other, info = final_py.counted_cache(double)
+        self.assertEqual(other(2), 4)
+        self.assertEqual(info(), (1, 1, 0))
 
-        # Non-leaf whose branches all fail must return False (not become a valid leaf!)
-        trap = Tree(100, [Tree(-95)])
-        self.assertFalse(final_py.prune_paths(trap, 20))
-        self.assertEqual(trap.branches, [])
-
-    def test_e5_oop_stream_and_merge(self):
-        def naturals(start=0):
-            n = start
-            while True:
-                yield n
-                n += 1
-
-        fs = final_py.FilteredStream(naturals(1), lambda x: x % 2 == 0)
-        self.assertIsInstance(fs, final_py.Stream)
-        self.assertTrue(fs.has_next())
-        self.assertEqual(fs.peek(), 2)
-        self.assertEqual(fs.peek(), 2)
-        self.assertEqual(fs.take(4), [2, 4, 6, 8])
-        self.assertEqual(next(fs), 10)
-
-        # Exhausted stream raises StopIteration on peek/next
-        empty_s = final_py.FilteredStream([1, 3, 5], lambda x: x % 2 == 0)
-        self.assertFalse(empty_s.has_next())
-        with self.assertRaises(StopIteration):
-            empty_s.peek()
-
-        # Lazy merge of infinite and finite sorted streams
-        m3 = (3 * k for k in naturals(1))
-        m5 = (5 * k for k in naturals(1))
-        merged = final_py.merge_unique_sorted(m3, m5, [3, 4, 15])
-        self.assertIsInstance(merged, types.GeneratorType)
-        first_eight = [next(merged) for _ in range(8)]
-        self.assertEqual(first_eight, [3, 4, 5, 6, 9, 10, 12, 15])
-
-        # Finite empty merge
-        self.assertEqual(list(final_py.merge_unique_sorted([], [2, 2, 5])), [2, 5])
-
-    def test_e6_profiler_and_transfer(self):
-        profile, stats = final_py.make_profiler()
-
-        @profile
-        def tri(n):
-            if n <= 0:
-                return 0
-            return n + tri(n - 1)
-
-        self.assertEqual(tri.__name__, "tri")
-        self.assertEqual(tri(2), 3)
-        self.assertEqual(stats["calls"], 3)
-        self.assertEqual(stats["errors"], 0)
-        self.assertEqual(stats["max_depth"], 3)
-        self.assertEqual(
-            stats["events"],
-            [
-                ("enter", 0, "tri", (2,)),
-                ("enter", 1, "tri", (1,)),
-                ("enter", 2, "tri", (0,)),
-                ("exit", 2, "tri", 0),
-                ("exit", 1, "tri", 1),
-                ("exit", 0, "tri", 3),
-            ],
-        )
-
-        @profile
-        def explode(k):
-            if k == 0:
-                raise ZeroDivisionError("boom")
-            return explode(k - 1)
-
-        with self.assertRaises(ZeroDivisionError):
-            explode(2)
-
-        self.assertEqual(stats["errors"], 3)
-        self.assertEqual(
-            final_py.deepest_error_call(stats["events"]),
-            (2, "explode", "ZeroDivisionError"),
-        )
-        # Depth must reset cleanly to 0 after exception unwinding
-        self.assertEqual(tri(0), 0)
-        self.assertEqual(stats["events"][-2:], [("enter", 0, "tri", (0,)), ("exit", 0, "tri", 0)])
-        self.assertIsNone(final_py.deepest_error_call([("enter", 0, "tri", (0,)), ("exit", 0, "tri", 0)]))
 
     def test_e7_diamond_mro_and_lazy_tx(self):
         self.assertEqual(
@@ -263,28 +188,6 @@ class TestFinalPy(unittest.TestCase):
         self.assertEqual([link_to_list(p) for p in final_py.tree_to_path_links(Tree(9))], [[9]])
 
         # In-place Link partition with 0 new Link allocations
-        s = list_to_link([4, 1, 7, 2, 9, 3])
-        orig_ids = {id(n) for n in link_nodes(s)}
-        orig_init = Link.__init__
-        allocs = 0
-
-        def guarded_init(self_obj, *args, **kwargs):
-            nonlocal allocs
-            allocs += 1
-            return orig_init(self_obj, *args, **kwargs)
-
-        Link.__init__ = guarded_init
-        try:
-            yes_l, no_l = final_py.partition_link(s, lambda x: x % 2 == 1)
-        finally:
-            Link.__init__ = orig_init
-
-        self.assertEqual(allocs, 0, "partition_link must rewire pointers in place without allocating new Link nodes")
-        self.assertEqual(link_to_list(yes_l), [1, 7, 9, 3])
-        self.assertEqual(link_to_list(no_l), [4, 2])
-        self.assertEqual({id(n) for n in link_nodes(yes_l) + link_nodes(no_l)}, orig_ids)
-        self.assertEqual(final_py.partition_link(Link.empty, lambda x: True), (Link.empty, Link.empty))
-
         # Memoized DAG path counter on a 25-layer diamond DAG (2^25 paths)
         adj = {}
         for i in range(25):

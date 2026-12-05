@@ -28,9 +28,10 @@
   - *Self-review:* Both model MSE and baseline MSE scale by $0.92^2$, which cancels in $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{base}}$. Raising $\tau$ makes positive predictions stricter, lowering recall (more false negatives) while typically maintaining or raising precision.
 - **Tasks `4a`, `4b`, `4c`:** Deterministic 70/30 split + overfitting MSE comparison, logistic regression confusion-matrix metrics (`accuracy`, `misclass`, `precision`, `recall`), and held-out $R^2$ unit invariance + $\tau = 0.7$ trade-off.
 
-## Case Study 5: Tutoring Program (`datasets/tutoring_obs.csv`, n = 64)
-- **Q5.1:** Which causal assumption fails above `pre_score = 75.8`, and why check balance with $|\mathrm{SMD}| < 0.1$ rather than $t$-test $p$-values?
-  - *Self-review:* Positivity (common support) fails because 13 controls have `pre_score > 75.8` with zero treated peers. Dropping unmatched controls shrinks $n$, inflating $p$-values even when large imbalance remains; $|\mathrm{SMD}| < 0.1$ measures balance directly.
-- **Q5.2 (Self-Review Interpretation, 5b):** Contrast `tut_cs_est` ($\approx +4.29$) with the naive difference ($-2.45$) and mediator-adjusted estimate ($+0.51$), and interpret `gamma_star` ($\approx 14.15$) when $\Delta p = 0.30$.
-  - *Self-review:* Naive $-2.45$ suffers from Simpson's reversal and non-overlap; `tut_med_trap = +0.51` blocks the causal pathway through post-treatment `post_study_hours`. An unmeasured binary confounder with a $0.30$ prevalence gap would need an outcome effect exceeding $14.15$ points to completely explain away `matched_att = +4.245`.
-- **Tasks `5a`, `5b`:** Common-support filter + pooled SMD check + 1-to-1 matching (`which.min`), and independent mediator-bias + omitted-confounder sensitivity transfer.
+## Case Study 5. Tutoring program
+
+Use the 64 records in `datasets/tutoring_obs.csv`.
+
+- **5a.** Which students have a comparable peer in the other group? Define your target group. Check the balance of the pretreatment variables and compute the matched difference.
+- **5b.** Compare the raw difference, the estimate adjusted for pretreatment variables, and the estimate that also uses hours of study after enrollment. Explain which question each answers.
+- Under the specified sensitivity model, use a prevalence gap of 0.30. Find the outcome effect an omitted factor would need to explain the matched difference. Show how you checked that value.

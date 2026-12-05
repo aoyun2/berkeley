@@ -1,7 +1,7 @@
 -- Starter file for CS 61A Final Review SQL exercises (S1-S4).
 -- Keep source tables (students, assignments, submissions) unmodified.
 
--- S1: For each student with at least 2 graded (score IS NOT NULL) 'lab' submissions,
+-- S1: For each student with at least 2 graded (score IS NOT NULL) submissions whose assignment title matches LIKE 'Lab__',
 -- return columns: name, graded_count, total_score
 -- ordered by total_score DESC, name ASC.
 CREATE TABLE s1 AS

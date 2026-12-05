@@ -15,6 +15,5 @@
    - `Q3.2`: Interpret the sensitivity tipping point `gamma_star = 1.31` GPA points at prevalence gap `delta_p = 0.25`.
    - Code `w3a`, `w3b`: fit `m_ment_pre`, `m_ment_post`, and compute `att_adj` across `gammas` and `gamma_star`.
 
-4. **Case Study 4 — Independent Transfer (`study_habits_obs.csv`, simulated, n = 50):**
-   - Code `w4`: Estimate the effect of `dropin_lab` on `final_score` accounting for pre-treatment confounding (`prior_score`, `job_hours`) and common support (`prior_score` in `[50.1, 81.9]`), assigning the scalar result to `lab_est` (expected ~ `+4.2` to `+5.0`).
-   - Self-review: Apply the four-question Impromptu Science framework: state the causal estimand, trace self-selection and the 8 high-scoring non-overlapping controls (`prior_score >= 90`), explain why the naive `-2.01` estimate fails, and name one unmeasured confounder that could still bias `lab_est`.
+4. **Independent practice with the drop-in lab data**
+   Use `study_habits_obs.csv`. Who chose to attend the lab? Identify a pretreatment difference. Decide which students have peers in the other group. State which students your estimate describes. Compute `lab_est` and name an unmeasured factor that could still affect the comparison.

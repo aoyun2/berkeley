@@ -1,9 +1,7 @@
 import cs61a_gleam_practice.{
-  Add, App, BinOp, Cell, Div, EAdd, EInt, ELet, EVar, Empty, Lam, Let, Mul,
-  Num, Sub, Tree, VInt, Var, count_matching, eval_closure, eval_env, fib_stream,
-  longest_filtered_increasing, map_stream, rename_var, take_stream, tree_count,
-  tree_flatten, tree_fold, zip_add,
-}
+  FieldRow, set_field, Add, App, BinOp, Div, EAdd, EInt, ELet, EVar, Lam, Let, Mul,
+  Num, Sub, Tree, VInt, Var, count_matching, eval_closure, eval_env, longest_filtered_increasing, rename_var, tree_count,
+  tree_flatten, tree_fold, }
 import gleam/dict
 import gleam/list
 import gleeunit
@@ -170,23 +168,10 @@ pub fn g5_eval_closure_test() {
     == Error("cannot apply non-function")
 }
 
-pub fn g6_waitlist_stream_test() {
-  // Finite stream + take_stream bounds
-  let finite = Cell(10, fn() { Cell(20, fn() { Cell(30, fn() { Empty }) }) })
-  assert take_stream(finite, 0) == []
-  assert take_stream(finite, 2) == [10, 20]
-  assert take_stream(finite, 5) == [10, 20, 30]
-  assert take_stream(Empty, 3) == []
-
-  // Infinite stream transformed lazily with map_stream
-  let doubled_fibs = map_stream(fib_stream(), fn(x) { x * 2 })
-  assert take_stream(doubled_fibs, 8) == [0, 2, 2, 4, 6, 10, 16, 26]
-
-  // zip_add over streams of unequal length
-  let s1 = Cell(1, fn() { Cell(2, fn() { Cell(3, fn() { Empty }) }) })
-  let s2 = Cell(10, fn() { Cell(20, fn() { Empty }) })
-  assert take_stream(zip_add(s1, s2), 5) == [11, 22]
-
-  // Fibonacci stream first 10 terms
-  assert take_stream(fib_stream(), 10) == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+pub fn g6_field_row_test() {
+  let row = FieldRow(["id", "score", "level"], [2, 5, 9])
+  assert set_field(row, "score", 7) == Ok(FieldRow(row.names, [2, 7, 9]))
+  assert set_field(row, "id", 0) == Ok(FieldRow(row.names, [0, 5, 9]))
+  assert set_field(row, "missing", 0) == Error("missing")
+  assert set_field(FieldRow([], []), "x", 0) == Error("x")
 }

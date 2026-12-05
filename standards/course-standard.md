@@ -21,9 +21,9 @@ Do not manufacture unavailable course notes or silently substitute generic mater
 
 ## Instruction and practice
 
-Teach a difficult idea with a concrete example and an explanation of the relevant choices. Follow supported practice with at least one task that requires choosing the method independently. Use a timed mixed set when preparing for an assessment, with a stated time estimate and coverage rationale.
+Teach a difficult idea with a concrete example before abstraction, an annotated visual where helpful, and an explanation of the relevant choices (Evan Chen / Brilliant model). Use a compact Method-Selection Decision Map in cumulative reviews, and progress practice across tiers (foundational guided $\to$ exam-standard independent method selection $\to$ challenge/transfer) with progressive keyed hints rather than a single spoiler hint. Use a timed mixed set when preparing for an assessment, with a stated time estimate and coverage rationale.
 
-Preserve detail that supports understanding. Remove repeated narration rather than hypotheses or reasoning. Explain a concept fully at its first useful occurrence and refer precisely to it later. A code guide, Idea box, shortcut, or warning is optional when it would merely repeat nearby material. Do not fill a template for its own sake.
+Preserve detail that supports understanding. Remove repeated narration rather than hypotheses, intermediate computations, or sanity checks—never compress full solutions into terse stubs or run mechanical formatting passes that break smooth prose. Explain a concept fully at its first useful occurrence and refer precisely to it later. A code guide, Idea box, shortcut, or warning is optional when it would merely repeat nearby material; pair general code anatomy tables directly with common implementation pitfalls (USACO Guide model). Do not fill a template for its own sake.
 
 Separate exercise prompts from permitted hints and solutions. A task intended to assess method selection must not disclose that method in its title, starter comments, or immediately adjacent guide. Guided tasks may provide it, but must be identified as guided.
 

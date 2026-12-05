@@ -76,9 +76,9 @@ FIXTURES = [
               (3, 'Bob', 'theory', 2),
               (4, 'Bob', 'theory', 2);
             INSERT INTO assignments VALUES
-              (1, 'L1', 'lab', 50),
-              (2, 'L2', 'lab', 50),
-              (3, 'L3', 'lab', 50),
+              (1, 'Lab01', 'lab', 50),
+              (2, 'Lab02', 'lab', 50),
+              (3, 'Lab03', 'lab', 50),
               (4, 'H1', 'hw', 100);
             INSERT INTO submissions VALUES
               (1, 1, 1, NULL),
@@ -130,8 +130,8 @@ FIXTURES = [
               (3, 'Kip', 'theory', 1),
               (4, 'Lea', 'theory', 2);
             INSERT INTO assignments VALUES
-              (1, 'L1', 'lab', 100),
-              (2, 'L2', 'lab', 100);
+              (1, 'Lab01', 'lab', 100),
+              (2, 'Lab02', 'lab', 100);
             INSERT INTO submissions VALUES
               (1, 1, 1, NULL),
               (2, 2, 1, 100),

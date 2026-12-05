@@ -1,7 +1,7 @@
 # Offline behavioral checks for STAT 20 Final Exam Review exercises (12 tasks).
 # Run locally with Rscript (with tidyverse installed) after editing practice.R:
 #   Rscript tests.R practice.R
-#   Rscript tests.R ../solutions/solutions.R
+#   Rscript tests.R solutions.R
 suppressPackageStartupMessages(library(tidyverse))
 
 course_surveys  <- read_csv("datasets/course_surveys.csv", show_col_types = FALSE)

@@ -345,7 +345,7 @@ CREATE TABLE animals AS
   SELECT "penguin",     2,         10           UNION
   SELECT "bird",        2,         6;
 \end{sql}
-An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the entire filtered table collapses into one summary row:
+An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
 \begin{sql}
 SELECT MAX(legs), SUM(weight), COUNT(*), COUNT(DISTINCT legs) FROM animals;  -- 4|12056|6|2
 SELECT MIN(legs), MAX(weight) FROM animals WHERE name <> 't-rex';            -- 2|20
@@ -573,7 +573,7 @@ Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis wit
 \end{example*}
 
 \begin{example*}[Why \cd{NOT IN} fails when the list contains \cd{NULL}]
-Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. The \cd{NOT EXISTS} query still returns \cd{Cambridge}, because \cd{city = name} is simply not true for the \cd{NULL} row.
+Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. The \cd{NOT EXISTS} query still returns \cd{Cambridge}, because \cd{city = name} evaluates to \cd{NULL} for that row.
 \end{example*}
 
 \revisit \cd{SELECT name FROM cities WHERE NOT EXISTS (SELECT 1 FROM temps WHERE city = name);} (or the \cd{LEFT JOIN ... IS NULL} form) returns \cd{Cambridge}. If \cd{temps} contains a \cd{NULL} city, these two queries still work, but the \cd{NOT IN} version returns nothing, because a comparison with \cd{NULL} is never true.
@@ -624,7 +624,7 @@ Start with \cd{5}. The row \cd{5} satisfies \cd{n < 15}, so \cd{6} is added; and
 \section{Exam practice: real final exam questions}
 
 \begin{prob}
-\textbf{R1 (Sp26 Final Q3, music festival).} Consider the tables \cd{artists(aconst, name, genres, rec\_labels)} and \cd{performances(pconst, aconst, stage, start\_time, duration)}:
+\target{prob-R1}\textbf{R1 (Sp26 Final Q3, music festival).} Consider the tables \cd{artists(aconst, name, genres, rec\_labels)} and \cd{performances(pconst, aconst, stage, start\_time, duration)}:
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.12}
@@ -673,7 +673,7 @@ WHERE  first.start_time = second.start_time;
 \end{prob}
 
 \begin{prob}
-\textbf{R2 (Fa25 Final Q8, students in SQL).} Table \cd{students(name, discussion\_id, keyword)} has one row per student, and \cd{discussions(id, ta, room)} has one row per discussion section.
+\target{prob-R2}\textbf{R2 (Fa25 Final Q8, students in SQL).} Table \cd{students(name, discussion\_id, keyword)} has one row per student, and \cd{discussions(id, ta, room)} has one row per discussion section.
 \begin{enumerate}[(a)]
   \ii Choose the expressions for \cd{(a)} and \cd{(b)} so \cd{SELECT keyword, \_\_\_(a)\_\_\_ AS total FROM students \_\_\_(b)\_\_\_;} returns the single most frequent keyword and its student count (no ties):
   Options for \cd{(a)}: \cd{1}, \cd{name}, \cd{COUNT(*)}, \cd{MAX(keyword)}, \cd{MAX(COUNT(*))}.
@@ -683,7 +683,7 @@ WHERE  first.start_time = second.start_time;
 \end{prob}
 
 \begin{prob}
-\textbf{R3 (Su26 Final Q9, Formula 1).} Table \cd{drivers(id, nationality, team, points)} has two drivers per team (\cd{ANT/RUS} Mercedes \cd{204/154}; \cd{HAM/LEC} Ferrari \cd{159/126}; \cd{NOR/PIA} McLaren \cd{103/92}; \cd{VER/HAD} Red Bull Racing \cd{91/60}; \cd{LAW/LIN} Racing Bulls \cd{39/22}; \cd{GAS/COL} Alpine \cd{42/19}; \cd{BEA/OCO} Haas \cd{18/3}; \cd{BOR/HUL} Audi \cd{10/0}; \cd{SAI/ALB} Williams \cd{6/5}; \cd{ALO/STR} Aston Martin \cd{1/0}; \cd{BOT/PER} Cadillac \cd{0/0}), and \cd{races(date, winner, laps)} lists ten race winners (\cd{RUS, ANT, ANT, ANT, ANT, ANT, HAM, RUS, LEC, ANT}).
+\target{prob-R3}\textbf{R3 (Su26 Final Q9, Formula 1).} Table \cd{drivers(id, nationality, team, points)} has two drivers per team (\cd{ANT/RUS} Mercedes \cd{204/154}; \cd{HAM/LEC} Ferrari \cd{159/126}; \cd{NOR/PIA} McLaren \cd{103/92}; \cd{VER/HAD} Red Bull Racing \cd{91/60}; \cd{LAW/LIN} Racing Bulls \cd{39/22}; \cd{GAS/COL} Alpine \cd{42/19}; \cd{BEA/OCO} Haas \cd{18/3}; \cd{BOR/HUL} Audi \cd{10/0}; \cd{SAI/ALB} Williams \cd{6/5}; \cd{ALO/STR} Aston Martin \cd{1/0}; \cd{BOT/PER} Cadillac \cd{0/0}), and \cd{races(date, winner, laps)} lists ten race winners (\cd{RUS, ANT, ANT, ANT, ANT, ANT, HAM, RUS, LEC, ANT}).
 \begin{enumerate}[(a)]
   \ii Predict the exact output of \cd{SELECT team, COUNT(*) AS count FROM drivers AS d, races AS r WHERE d.id = r.winner GROUP BY team ORDER BY COUNT(*) DESC;}.
   \ii Complete the teammate point-difference query (showing only the higher-scoring teammate, or alphabetically first on a tie, sorted by difference descending then \cd{id}):
@@ -698,7 +698,7 @@ ORDER BY ___(g)___;
 \end{prob}
 
 \begin{prob}
-\textbf{R4 (Fa19 Final Q10, Big Game).} Table \cd{scoring(player, points, quarter)} holds \cd{(Donald Stewart, 7, 1)}, \cd{(Christopher Brown Jr., 7, 1)}, \cd{(Ryan Sanborn, 3, 2)}, \cd{(Greg Thomas, 3, 2)}, \cd{(Cameron Scarlett, 7, 3)}, \cd{(Nikko Remigio, 7, 4)}, \cd{(Ryan Sanborn, 3, 4)}, \cd{(Chase Garbers, 7, 4)}. Table \cd{players(name, team)} assigns Stewart, Sanborn, and Scarlett to \cd{Stanford} and Brown, Thomas, Remigio, and Garbers to \cd{Cal}.
+\target{prob-R4}\textbf{R4 (Fa19 Final Q10, Big Game).} Table \cd{scoring(player, points, quarter)} holds \cd{(Donald Stewart, 7, 1)}, \cd{(Christopher Brown Jr., 7, 1)}, \cd{(Ryan Sanborn, 3, 2)}, \cd{(Greg Thomas, 3, 2)}, \cd{(Cameron Scarlett, 7, 3)}, \cd{(Nikko Remigio, 7, 4)}, \cd{(Ryan Sanborn, 3, 4)}, \cd{(Chase Garbers, 7, 4)}. Table \cd{players(name, team)} assigns Stewart, Sanborn, and Scarlett to \cd{Stanford} and Brown, Thomas, Remigio, and Garbers to \cd{Cal}.
 \begin{enumerate}[(a)]
   \ii Complete \cd{SELECT quarter FROM scoring \_\_\_\_\_\_\_\_;} to return all quarters with more than 10 total points scored.
   \ii Complete \cd{SELECT team, SUM(points) FROM scoring, players \_\_\_\_\_\_\_\_;} to compute total points scored by each team.
@@ -742,20 +742,20 @@ Dawn & Ana & 5 \\
 \end{center}
 
 \begin{enumerate}[label=\textbf{E\arabic*.},leftmargin=2.4em,itemsep=4pt]
-  \ii Titles of books with more than 260 pages, longest first; break ties in page count by title.
-  \ii Each author with their number of books and total pages (only authors with at least two books), ordered by author.
-  \ii For each loan: \cd{member}, \cd{title}, and the book's \cd{author}.
-  \ii Every pair of distinct books by the same author, each pair once (earlier title first alphabetically).
-  \ii The member with the most total loan days, and that total; on a tie, the alphabetically first member; no row if \cd{loans} is empty.
-  \ii Authors whose books were borrowed by at least two distinct members.
-  \ii Each decade present in \cd{books} (e.g.\ 1965 maps to 1960) with its book count, oldest decade first.
-  \ii \textbf{Predict the output without running SQL:}
+  \ii \target{prob-E1}Titles of books with more than 260 pages, longest first; break ties in page count by title.
+  \ii \target{prob-E2}Each author with their number of books and total pages (only authors with at least two books), ordered by author.
+  \ii \target{prob-E3}For each loan: \cd{member}, \cd{title}, and the book's \cd{author}.
+  \ii \target{prob-E4}Every pair of distinct books by the same author, each pair once (earlier title first alphabetically).
+  \ii \target{prob-E5}The member with the most total loan days, and that total; on a tie, the alphabetically first member; no row if \cd{loans} is empty.
+  \ii \target{prob-E6}Authors whose books were borrowed by at least two distinct members.
+  \ii \target{prob-E7}Each decade present in \cd{books} (e.g.\ 1965 maps to 1960) with its book count, oldest decade first.
+  \ii \target{prob-E8}\textbf{Predict the output without running SQL:}
   \begin{enumerate}[(a)]
     \ii \cd{SELECT COUNT(*) FROM books, loans;}
     \ii \cd{SELECT author, MAX(pages) FROM books GROUP BY author HAVING COUNT(*) > 1;}
     \ii \cd{SELECT title, SUM(days) FROM loans GROUP BY title HAVING SUM(days) > 20;}
   \end{enumerate}
-  \ii Titles of books never borrowed, alphabetically, with a query that still works if a row of \cd{loans} has a \cd{NULL} title.
+  \ii \target{prob-E9}Titles of books never borrowed, alphabetically, with a query that still works if a row of \cd{loans} has a \cd{NULL} title.
 \end{enumerate}
 
 \end{document}

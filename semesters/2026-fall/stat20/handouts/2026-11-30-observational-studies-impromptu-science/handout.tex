@@ -68,7 +68,10 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
       E(Y(0) \mid X = 1, Z = z) = E(Y(0) \mid X = 0, Z = z) = E(Y \mid X = 0, Z = z).
     \]
     Because $\mathbb P(X = 1 \mid Z = z) < 1$, the conditioning event $\{X = 0, Z = z\}$ has positive probability, so $E(Y \mid X = 0, Z = z)$ is defined from data.
-    \ii Subtracting within stratum $Z=z$ gives $E(Y(1) - Y(0) \mid X = 1, Z = z) = E(Y \mid X = 1, Z = z) - E(Y \mid X = 0, Z = z)$. Averaging both sides over the distribution of $Z \mid X = 1$ yields $\mathrm{ATT}$.
+    \ii Subtracting within stratum $Z=z$ gives
+\[
+  E(Y(1) - Y(0) \mid X = 1, Z = z) = E(Y \mid X = 1, Z = z) - E(Y \mid X = 0, Z = z).
+\] Averaging both sides over the distribution of $Z \mid X = 1$ yields $\mathrm{ATT}$.
   \end{steps}
 \end{proof}
 
@@ -176,7 +179,7 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
   Weighting each within-stratum difference by its treated share $n_{t,s}/n_t$ gives an all-treated stratified ATT of $(8(6.3125) + 14(6.9929) + 18(1.7833))/40 = +4.51$. Restricting to common support ($\text{age} \le 65$, $n=66$) drops the six treated patients aged $73$--$81$ who have no control peers and yields $(8(6.3125) + 14(6.9929) + 12(5.1917))/34 = +6.20$ points.
 \end{example*}
 
-\medskip\noindent\textbf{The question answered.} Conditioning on pre-treatment covariates $Z$ supports a causal ATT estimate when conditional exchangeability $(Y(0),Y(1))\perp X \mid Z$ and positivity $0 < \mathbb P(X=1\mid Z=z) < 1$ hold. On the clinic data, stratifying by severity and restricting to the overlapping age range $25$--$65$ flips the estimate from $-3.11$ to $+6.20$, while variables affected by treatment (mediators $M$ and colliders $C$) must never be adjusted for.
+\medskip\noindent Conditioning on pre-treatment covariates $Z$ supports a causal ATT estimate when conditional exchangeability $(Y(0),Y(1))\perp X \mid Z$ and positivity $0 < \mathbb P(X=1\mid Z=z) < 1$ hold. On the clinic data, stratifying by severity and restricting to the overlapping age range $25$--$65$ flips the estimate from $-3.11$ to $+6.20$, while variables affected by treatment (mediators $M$ and colliders $C$) must never be adjusted for.
 
 \subsection{Matching, covariate balance, and sensitivity analysis}
 
@@ -190,7 +193,7 @@ Exact stratification works cleanly when $Z$ has a few discrete categories (such 
 \begin{enumerate}
   \ii \textbf{Exact stratification plus nearest neighbor:} Require exact agreement on key categorical indicators (such as \cd{first\_gen}) and minimize $|z_{t,\text{gpa}} - z_{c,\text{gpa}}|$ on the continuous covariate, either \emph{without replacement} (each control used at most once) or with a maximum distance \vocab{caliper}.
   \ii \textbf{Mahalanobis distance:} Measure multivariate distance $\sqrt{(z_t - z_c)^\top \hat\Sigma^{-1} (z_t - z_c)}$, which divides by covariate variances and accounts for correlations among covariates.
-  \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Review~9--12}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property (cited), units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
+  \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Review~9--12}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
 \end{enumerate}
 
 \medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} uses every observation by fitting a global hyperplane. If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls and weights strata by conditional treatment variance instead of treated counts. Matching restricts comparison to paired peers in the overlap region and makes no linearity assumption on $Y(0)$.
@@ -273,13 +276,23 @@ Exact stratification works cleanly when $Z$ has a few discrete categories (such 
 \begin{proof}
   \begin{steps}
     \ii Within any matched stratum $Z=z$, write $p_1 = \mathbb P(U=1 \mid X=1, Z=z)$ and $p_0 = \mathbb P(U=1 \mid X=0, Z=z)$, with $\Delta_p = p_1 - p_0$.
-    \ii Conditioning on $U$ inside stratum $Z=z$ gives $E(Y(0) \mid X=0, Z=z) = E(Y(0) \mid Z=z, U=0) + \gamma p_0$ and, by ignorability given $(Z,U)$, $E(Y(0) \mid X=1, Z=z) = E(Y(0) \mid Z=z, U=0) + \gamma p_1$.
-    \ii The $Z$-matched estimator compares $E(Y \mid X=1, Z=z) - E(Y \mid X=0, Z=z) = E(Y(1) - Y(0) \mid X=1, Z=z) + \gamma(p_1 - p_0)$. Averaging over $Z \mid X=1$ yields $\mathrm{ATT} + \gamma \Delta_p$.
+    \ii Conditioning on $U$ inside stratum $Z=z$ gives
+\[
+  E(Y(0) \mid X=0, Z=z) = E(Y(0) \mid Z=z, U=0) + \gamma p_0
+\]
+ and, by ignorability given $(Z,U)$,
+\[
+  E(Y(0) \mid X=1, Z=z) = E(Y(0) \mid Z=z, U=0) + \gamma p_1.
+\]
+    \ii The $Z$-matched estimator compares
+\[
+  E(Y \mid X=1, Z=z) - E(Y \mid X=0, Z=z) = E(Y(1) - Y(0) \mid X=1, Z=z) + \gamma(p_1 - p_0).
+\] Averaging over $Z \mid X=1$ yields $\mathrm{ATT} + \gamma \Delta_p$.
   \end{steps}
 \end{proof}
 
 \Needspace{16\baselineskip}
-\medskip\noindent\textbf{Piece-by-piece R code breakdown (matching, SMD, and sensitivity check).}
+\medskip\noindent\textbf{Matching, standardized mean differences, and sensitivity analysis in R.}
 \begin{rcode}
 # 1. Standardized Mean Difference (pooled sample variance denominator)
 calc_smd <- function(x_t, x_c) {
@@ -323,7 +336,7 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \bottomrule
 \end{tabular}}
 
-\medskip\noindent\textbf{The question answered.} Matching each of the $12$ mentored students $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and yields $\hat\tau_{\text{matched}} = +0.328$ term-GPA points. If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.328$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points (far larger than the effect of \cd{first\_gen}), indicating strong robustness to moderate unobserved confounding.
+\medskip\noindent Matching each of the $12$ mentored students $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and yields $\hat\tau_{\text{matched}} = +0.328$ term-GPA points. If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.328$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points (far larger than the effect of \cd{first\_gen}), indicating strong robustness to moderate unobserved confounding.
 
 \subsection{Impromptu Science: rapid critique of empirical claims (Notes: Impromptu Science)}
 
@@ -352,7 +365,7 @@ When reading any study outside a textbook, run the same four-question diagnostic
   \end{itemize}
 \end{example*}
 
-\medskip\noindent\textbf{The question answered.} Applying the four-question checklist immediately flags confounding and reverse causation in the sleep--GPA claim and severe nonresponse selection bias in the $18\%$ alumni survey, pointing directly to observable baseline comparisons and sensitivity bounds instead of trusting raw summaries.
+\medskip\noindent Applying the four-question checklist immediately flags confounding and reverse causation in the sleep--GPA claim and severe nonresponse selection bias in the $18\%$ alumni survey, pointing directly to observable baseline comparisons and sensitivity bounds instead of trusting raw summaries.
 
 \begin{shortcuts}
   \ii \textbf{ATT vs.\ ATE weighting:} Weight within-stratum differences by $n_{t,s}/n_t$ for ATT and by $(n_{t,s}+n_{c,s})/n$ for ATE.
@@ -364,7 +377,7 @@ When reading any study outside a textbook, run the same four-question diagnostic
 \begin{trapbox}
   \ii \textbf{Conditioning on post-treatment variables:} Adding a mediator (\cd{office\_hours}) or collider (program completion / admission) to a regression biases the causal estimate even when all pre-treatment confounders are included.
   \ii \textbf{Using $p$-values to test balance:} Discarding unmatched controls reduces $n$ and inflates $p$-values even if imbalance remains large; inspect SMDs directly.
-  \ii \textbf{Extrapolating outside common support:} Fitting \cd{lm} across non-overlapping regions (such as clinic patients aged $73$--$81$ with no controls) hides lack of empirical peers behind a straight line.
+  \ii \textbf{Extrapolating outside common support:} For clinic patients aged $73$--$81$, there are no controls of the same age. In that age range, \cd{lm} estimates the control response by extrapolation.
   \ii \textbf{Confusing matched ATT with ATE:} When treated units differ systematically from unmatched controls, matched estimates apply only to units resembling the matched treated sample.
 \end{trapbox}
 

@@ -8,7 +8,7 @@ Each exercise has a stable ID, learning objective, prerequisites, provenance, di
 
 The prompt specifies inputs, outputs, data types and shapes, allowed tools, and relevant edge behavior. State ordering, ties, duplicate handling, missing values, numeric tolerance, randomness, and mutation only where they affect the answer. Show a small example without revealing the implementation. Ask for an interpretation when the computation alone does not demonstrate the objective.
 
-Explain new syntax and execution behavior once in a worked example. Later tasks explain only new features and refer to the relevant guide. Do not reproduce a full argument-by-argument breakdown at every occurrence. Optional hints appear separately from prompts. Starter comments must not accidentally solve an independent task.
+Explain new syntax and execution behavior once in a problem-first worked example (USACO Guide style: state the problem class, show the general pattern, and pair it immediately with exact implementation pitfalls). Later tasks explain only new features and refer to the relevant guide. Keep any browser Code Anatomy Guide accurate, matched 1-to-1 to the page's actual tasks, and free of stale or gutted placeholder rows. Optional progressive hints appear separately from prompts. Starter comments must not accidentally solve an independent task.
 
 ## 2. Required artifacts and parity
 

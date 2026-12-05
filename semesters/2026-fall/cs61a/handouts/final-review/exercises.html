@@ -24,6 +24,10 @@
 <p class="sub">Fall 2026</p>
 
 <p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
+<details>
+  <summary>Download reference answers</summary>
+  <p><a href="solutions/final_py.py" download>Python</a> &middot; <a href="solutions/queries.sql" download>SQL</a> &middot; <a href="solutions/gleam_practice.gleam" download>Gleam</a></p>
+</details>
 
 <div class="top-bar">
   <div class="top-bar-left">
@@ -50,17 +54,51 @@
 
 <section class="code-guide" id="code-guide">
   <h2>Code Anatomy Guide: Python, Gleam ADTs, and SQL</h2>
-  <p>Before solving the 18 exercises, review the core patterns shared across the final review: lexical closures, cooperative diamond <code>super()</code>, and in-place mutation in Python; shadow-safe guards, <code>VClosure</code> lexical environments, and lazy <code>WaitList</code> thunks in Gleam; and <code>NULL</code>-safe anti-joins and correlated top-<em>k</em> ranking in SQL.</p>
+  <p>Before solving the 18 exercises, review the core patterns shared across the Fall 2026 final review: list-backed closures, call-counting memoization, non-mutating <code>Link</code>/<code>Tree</code> construction, <code>yield from</code> generators, and cooperative diamond <code>super()</code> in Python (<code>E1&ndash;E8</code>); shadow-safe <code>if</code> guards, immutable <code>FieldRow</code> record updates, and Animator Phase 1 lexical environments in Gleam (<code>G1&ndash;G6</code>); and <code>LIKE</code> patterns, <code>NULL</code>-safe <code>NOT EXISTS</code> anti-joins, and correlated top-<em>k</em> ranking without <code>WITH</code> CTEs in SQL (<code>S1&ndash;S4</code>).</p>
   <table class="code-anatomy">
-    <thead><tr><th>Construct / Pattern</th><th>Scope or Input &rarr; Output</th><th>Exact Rule &amp; Pitfall</th></tr></thead>
+    <thead>
+      <tr>
+        <th>Construct / Pattern</th>
+        <th>Mechanism / Role</th>
+        <th>Key Rule &amp; Pitfall</th>
+      </tr>
+    </thead>
     <tbody>
-      <tr><td><code>nonlocal accepted</code></td><td>Rebinds enclosing factory list</td><td>Required whenever an inner closure reassigns (rather than only mutates) an enclosing variable; prevents <code>UnboundLocalError</code>.</td></tr>
-      <tr><td><code>was_leaf = t.is_leaf()</code> before pruning</td><td>Original leaf status &rarr; bool</td><td>Check <code>t.is_leaf()</code> <em>before</em> filtering <code>t.branches</code>, or an internal node whose branches all fail becomes a false leaf.</td></tr>
-      <tr><td><code>super().__init__(*args, **kwargs)</code></td><td>Cooperative C3 MRO dispatch</td><td>Advances once along <code>type(self).__mro__</code> across diamond mixins; hardcoding a parent class runs the base <code>__init__</code> twice.</td></tr>
-      <tr><td><code>Var(name) if name == old_name</code></td><td>Pattern variable &rarr; guarded match</td><td>Writing <code>Var(old_name)</code> binds a fresh pattern variable shadowing the outer parameter; always bind a new name and use an <code>if</code> guard.</td></tr>
-      <tr><td><code>VClosure(param, body, env)</code></td><td><code>Lam</code> value &rarr; lexical closure</td><td>Capture definition-time <code>env</code> inside <code>VClosure</code>; on <code>App</code>, extend <code>closure_env</code>, never the caller's environment.</td></tr>
-      <tr><td><code>Cell(val, fn() { ... })</code></td><td>Lazy <code>WaitList</code> stream node</td><td>Keep recursive calls inside the zero-argument thunk <code>fn() { ... }</code> so infinite streams only compute elements when forced by <code>rest()</code>.</td></tr>
-      <tr><td><code>WHERE NOT EXISTS (...)</code></td><td>NULL-safe anti-join filter</td><td>Unlike <code>NOT IN (SELECT col ...)</code>, which yields zero rows if any row has <code>col IS NULL</code>, <code>NOT EXISTS</code> tests row presence safely.</td></tr>
+      <tr>
+        <td><code>accepted = []</code> / <code>accepted[:] = [...]</code></td>
+        <td>List-backed mutable closure state without <code>nonlocal</code></td>
+        <td>Slice assignment mutates the captured list object in place so every call sees the update; writing <code>accepted = [...]</code> rebinds a local variable (and triggers <code>UnboundLocalError</code> if read first).</td>
+      </tr>
+      <tr>
+        <td><code>Link(v, rest)</code> / <code>Tree(label, kept)</code></td>
+        <td>Non-mutating recursive structure construction</td>
+        <td>Check <code>s is Link.empty</code> or <code>t.is_leaf()</code> first, copy any unused suffix in <code>weave</code>, and return <code>None</code> when <code>kept</code> is empty (never <code>Tree(t.label, [])</code>, which creates a false leaf).</td>
+      </tr>
+      <tr>
+        <td><code>if key not in memo:</code> (or sentinel <code>_EMPTY</code>)</td>
+        <td>Exact call counting &amp; memoization over valid falsy values</td>
+        <td>Test <code>key not in memo</code> (or compare against a unique sentinel) rather than truthiness so valid <code>0</code> or <code>None</code> results cache on one miss; include every constraining parameter (like <code>(node, target)</code>) in the key.</td>
+      </tr>
+      <tr>
+        <td><code>super().method(...)</code> + <code>self.attr</code></td>
+        <td>Cooperative multiple-inheritance diamond MRO</td>
+        <td><code>super()</code> delegates to the next class after the <em>current</em> class in <code>type(self).__mro__</code>, visiting each ancestor once, while <code>self.attr</code> (e.g. <code>self.withdraw_fee</code>) still resolves from the subclass first.</td>
+      </tr>
+      <tr>
+        <td><code>FieldRow(..row, values: xs)</code> &amp; <code>Var(n) if n == old</code></td>
+        <td>Immutable Gleam record update &amp; shadow-safe guards</td>
+        <td><code>FieldRow(..row, ...)</code> copies all untouched fields; inside <code>case</code>, a bare lowercase identifier binds a fresh variable rather than comparing, so always bind <code>Var(n)</code> and test equality in an <code>if</code> guard.</td>
+      </tr>
+      <tr>
+        <td><code>Local(bindings, parent)</code> &amp; <code>VClosure</code> / <code>UserFn</code></td>
+        <td>Animator Phase 1 lexical environment &amp; closure application</td>
+        <td><code>Lambda</code> captures its definition-time <code>env</code> inside the function value; <code>App</code> / <code>Call</code> extends that captured <code>closure_env</code> (never the caller&rsquo;s <code>env</code>), while variable lookup walks <code>Local -&gt; parent -&gt; Global</code>.</td>
+      </tr>
+      <tr>
+        <td><code>LIKE 'Lab__'</code> &amp; <code>WHERE NOT EXISTS (...)</code></td>
+        <td>SQL text wildcards, <code>NULL</code>-safe anti-joins, &amp; derived ranking</td>
+        <td><code>%</code> matches 0+ chars and <code>_</code> matches 1 char; <code>NOT IN</code> returns zero rows whenever a subquery yields <code>NULL</code>, so use <code>NOT EXISTS</code>; replace <code>WITH</code> CTEs with derived tables in <code>FROM (...) AS t1</code>.</td>
+      </tr>
     </tbody>
   </table>
 </section>
@@ -83,15 +121,14 @@
     <summary>Solution</summary>
     <pre><code class="language-python">def make_rate_limiter(limit, window):
     if not isinstance(limit, int) or isinstance(limit, bool) or limit &lt; 1:
-        raise ValueError("limit must be a positive integer")
+        raise ValueError(&quot;limit must be a positive integer&quot;)
     if not isinstance(window, int) or isinstance(window, bool) or window &lt; 1:
-        raise ValueError("window must be a positive integer")
+        raise ValueError(&quot;window must be a positive integer&quot;)
     accepted = []
 
     def allow(timestamp):
-        nonlocal accepted
         cutoff = timestamp - window
-        accepted = [t for t in accepted if t &gt; cutoff]
+        accepted[:] = [t for t in accepted if t &gt; cutoff]
         if len(accepted) &lt; limit:
             accepted.append(timestamp)
             return True
@@ -145,8 +182,8 @@
 
 <!-- E3 -->
 <div class="exercise-block">
-  <h2>E3 &mdash; <code>interleave_dedup(a, b)</code></h2>
-  <p>Given two <code>Link</code> chains <code>a</code> and <code>b</code> (using the preloaded <code>Link</code> class with <code>Link.empty</code>), rewire <code>.rest</code> pointers <strong>in place</strong> without constructing any new <code>Link</code> objects. Alternate taking unseen values from <code>a</code> then <code>b</code>: on the active list's turn, advance past any nodes whose <code>.first</code> is already in <code>seen</code>; if a fresh node is found, attach it, add its <code>.first</code> to <code>seen</code>, and switch turns if the other list is non-empty. Ensure the final node's <code>.rest</code> is <code>Link.empty</code>.</p>
+  <h2>E3 &mdash; Copy alternating nodes</h2>
+  <p>Return a new Link containing the first value of a, the first of b, then the second of each, in order. Copy the unused suffix when one input ends. Preserve duplicates and both inputs. For [1, 2] and [1, 3, 4], return [1, 1, 2, 3, 4].</p>
   <textarea class="code-editor" id="code-e3" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e3" disabled>Run</button>
@@ -156,50 +193,19 @@
   <div class="test-output" id="output-e3" style="display: none;"></div>
   <details>
     <summary>Solution</summary>
-    <pre><code class="language-python">def interleave_dedup(a, b):
-    seen = set()
-    head = Link.empty
-    tail = Link.empty
-    turn = 0
-
-    while a is not Link.empty or b is not Link.empty:
-        if turn == 0 and a is not Link.empty:
-            node = a
-            a = a.rest
-            if node.first not in seen:
-                seen.add(node.first)
-                node.rest = Link.empty
-                if head is Link.empty:
-                    head = tail = node
-                else:
-                    tail.rest = node
-                    tail = node
-                if b is not Link.empty:
-                    turn = 1
-        elif turn == 1 and b is not Link.empty:
-            node = b
-            b = b.rest
-            if node.first not in seen:
-                seen.add(node.first)
-                node.rest = Link.empty
-                if head is Link.empty:
-                    head = tail = node
-                else:
-                    tail.rest = node
-                    tail = node
-                if a is not Link.empty:
-                    turn = 0
-        else:
-            turn = 1 - turn
-
-    return head</code></pre>
+    <pre><code class="language-python">def weave(a, b):
+    if a is Link.empty:
+        if b is Link.empty:
+            return Link.empty
+        return Link(b.first, weave(b.rest, Link.empty))
+    return Link(a.first, weave(b, a.rest))</code></pre>
   </details>
 </div>
 
 <!-- E4 -->
 <div class="exercise-block">
-  <h2>E4 &mdash; <code>prune_paths(t, min_sum)</code> &amp; <code>root_to_leaf_sums(t)</code></h2>
-  <p>Using the preloaded <code>Tree(label, branches)</code> class, implement <code>prune_paths(t, min_sum)</code> to mutate <code>t.branches</code> in place, keeping only branches that contain at least one root-to-leaf path from <code>t</code> with total sum <code>&gt;= min_sum</code>, and returning <code>True</code> iff <code>t</code> itself has a surviving path (a non-leaf whose branches are all pruned must return <code>False</code>). Also implement <code>root_to_leaf_sums(t)</code> returning all root-to-leaf sums in left-to-right pre-order.</p>
+  <h2>E4 &mdash; Keep qualifying paths</h2>
+  <p>Return a fresh tree with exactly the original root-to-leaf paths whose label sum is at least threshold. Return None if all paths fail. Keep branch order. Labels may be negative.</p>
   <textarea class="code-editor" id="code-e4" rows="15" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e4" disabled>Run</button>
@@ -209,30 +215,22 @@
   <div class="test-output" id="output-e4" style="display: none;"></div>
   <details>
     <summary>Solution</summary>
-    <pre><code class="language-python">def prune_paths(t, min_sum):
-    was_leaf = t.is_leaf()
-    if was_leaf:
-        return t.label &gt;= min_sum
-    rem = min_sum - t.label
-    t.branches = [b for b in t.branches if prune_paths(b, rem)]
-    return bool(t.branches)
-
-
-def root_to_leaf_sums(t):
+    <pre><code class="language-python">def keep_paths(t, threshold):
     if t.is_leaf():
-        return [t.label]
-    out = []
-    for b in t.branches:
-        for s in root_to_leaf_sums(b):
-            out.append(t.label + s)
-    return out</code></pre>
+        return Tree(t.label) if t.label &gt;= threshold else None
+    kept = []
+    for branch in t.branches:
+        copy = keep_paths(branch, threshold - t.label)
+        if copy is not None:
+            kept.append(copy)
+    return Tree(t.label, kept) if kept else None</code></pre>
   </details>
 </div>
 
 <!-- E5 -->
 <div class="exercise-block">
-  <h2>E5 &mdash; <code>Stream</code>, <code>FilteredStream</code>, &amp; <code>merge_unique_sorted(*iterables)</code></h2>
-  <p>Implement <code>Stream(iterable)</code> supporting lazy <code>has_next()</code>, non-consuming <code>peek()</code> (raising <code>StopIteration</code> when exhausted), <code>__iter__()</code>, <code>__next__()</code>, and <code>take(k)</code>. Subclass it with <code>FilteredStream(iterable, pred)</code> using <code>super()</code> to lazily yield only items where <code>pred(item)</code> is truthy. Finally, implement a lazy generator <code>merge_unique_sorted(*iterables)</code> merging sorted iterables (including infinite generators) in strictly increasing order.</p>
+  <h2>E5 &mdash; Read leaves on demand</h2>
+  <p>Write a generator yielding the leaf labels of a tree from left to right. Internal labels never appear. Read each branch when iteration reaches it.</p>
   <textarea class="code-editor" id="code-e5" rows="20" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e5" disabled>Run</button>
@@ -242,89 +240,19 @@ def root_to_leaf_sums(t):
   <div class="test-output" id="output-e5" style="display: none;"></div>
   <details>
     <summary>Solution</summary>
-    <pre><code class="language-python">class Stream:
-    _EMPTY = object()
-
-    def __init__(self, iterable):
-        self._it = iter(iterable)
-        self._buf = Stream._EMPTY
-
-    def _fill(self):
-        if self._buf is Stream._EMPTY:
-            try:
-                self._buf = next(self._it)
-            except StopIteration:
-                return False
-        return True
-
-    def has_next(self):
-        return self._fill()
-
-    def peek(self):
-        if not self._fill():
-            raise StopIteration
-        return self._buf
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        if not self._fill():
-            raise StopIteration
-        val = self._buf
-        self._buf = Stream._EMPTY
-        return val
-
-    def take(self, k):
-        out = []
-        for _ in range(k):
-            try:
-                out.append(next(self))
-            except StopIteration:
-                break
-        return out
-
-
-class FilteredStream(Stream):
-    def __init__(self, iterable, pred):
-        super().__init__(iterable)
-        self.pred = pred
-
-    def _fill(self):
-        while self._buf is Stream._EMPTY:
-            try:
-                candidate = next(self._it)
-            except StopIteration:
-                return False
-            if self.pred(candidate):
-                self._buf = candidate
-                return True
-        return True
-
-
-def merge_unique_sorted(*iterables):
-    streams = [Stream(it) for it in iterables]
-    has_last = False
-    last_val = None
-    while True:
-        active = [s for s in streams if s.has_next()]
-        if not active:
-            return
-        smallest = min(s.peek() for s in active)
-        for s in active:
-            if s.peek() == smallest:
-                next(s)
-        if not has_last or smallest != last_val:
-            has_last = True
-            last_val = smallest
-            yield smallest</code></pre>
+    <pre><code class="language-python">def leaf_labels(t):
+    if t.is_leaf():
+        yield t.label
+    else:
+        for branch in t.branches:
+            yield from leaf_labels(branch)</code></pre>
   </details>
 </div>
 
 <!-- E6 -->
 <div class="exercise-block">
-  <h2>E6 &mdash; Independent transfer: <code>make_profiler()</code> &amp; <code>deepest_error_call(events)</code></h2>
-  <p>Implement <code>make_profiler()</code> returning <code>(profile, stats)</code> where <code>stats = {"calls": 0, "errors": 0, "max_depth": 0, "events": []}</code>. The decorator <code>profile(fn)</code> preserves <code>fn.__name__</code>, tracks active recursion depth (starting at <code>0</code>), logs <code>("enter", depth, fn.__name__, args)</code> on entry, logs <code>("exit", depth, fn.__name__, val)</code> on normal return, logs <code>("error", depth, fn.__name__, type(exc).__name__)</code> and increments <code>stats["errors"]</code> before re-raising on exception, and always restores depth cleanly. Then implement <code>deepest_error_call(events)</code> returning <code>(depth, name, exc_name)</code> for the error event with maximum depth (ties broken by first occurrence), or <code>None</code> if no errors occurred.</p>
+  <h2>E6 &mdash; Measure repeated calls</h2>
+  <p>Return (run, stats) for a one-argument function on hashable inputs. Cache each value including zero. Each call to stats() returns a new (calls, misses, hits) tuple. Each wrapper owns its own cache.</p>
   <textarea class="code-editor" id="code-e6" rows="18" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e6" disabled>Run</button>
@@ -334,47 +262,19 @@ def merge_unique_sorted(*iterables):
   <div class="test-output" id="output-e6" style="display: none;"></div>
   <details>
     <summary>Solution &mdash; after an independent attempt</summary>
-    <pre><code class="language-python">def make_profiler():
-    stats = {"calls": 0, "errors": 0, "max_depth": 0, "events": []}
-    depth = 0
-
-    def profile(fn):
-        def wrapped(*args):
-            nonlocal depth
-            my_depth = depth
-            stats["calls"] += 1
-            if my_depth + 1 &gt; stats["max_depth"]:
-                stats["max_depth"] = my_depth + 1
-            stats["events"].append(("enter", my_depth, fn.__name__, args))
-            depth += 1
-            try:
-                result = fn(*args)
-            except Exception as exc:
-                stats["errors"] += 1
-                stats["events"].append(
-                    ("error", my_depth, fn.__name__, type(exc).__name__)
-                )
-                raise
-            else:
-                stats["events"].append(("exit", my_depth, fn.__name__, result))
-                return result
-            finally:
-                depth -= 1
-
-        wrapped.__name__ = fn.__name__
-        return wrapped
-
-    return profile, stats
-
-
-def deepest_error_call(events):
-    best = None
-    for event in events:
-        if event[0] == "error":
-            _, d, name, exc_name = event
-            if best is None or d &gt; best[0]:
-                best = (d, name, exc_name)
-    return best</code></pre>
+    <pre><code class="language-python">def counted_cache(f):
+    cache = {}
+    counts = [0, 0]
+    def run(x):
+        counts[0] += 1
+        if x not in cache:
+            counts[1] += 1
+            cache[x] = f(x)
+        return cache[x]
+    def stats():
+        calls, misses = counts
+        return calls, misses, calls - misses
+    return run, stats</code></pre>
   </details>
 </div>
 
@@ -490,13 +390,8 @@ class TransactionFilter:
 
 <!-- E8 -->
 <div class="exercise-block">
-  <h2>E8 &mdash; A+ Boss Synthesis: <code>tree_to_path_links</code>, <code>partition_link</code>, &amp; <code>make_dag_counter</code></h2>
-  <p>Implement three synthesis functions combining <code>Tree</code> recursion, in-place <code>Link</code> pointer rewiring, and closure-based DAG memoization:</p>
-  <ul>
-    <li><code>tree_to_path_links(t)</code>: Given a <code>Tree</code> <code>t</code>, return a Python list of <code>Link</code> chains representing all root-to-leaf paths in left-to-right pre-order.</li>
-    <li><code>partition_link(s, pred)</code>: Mutate <code>Link</code> chain <code>s</code> <strong>in place</strong> (creating zero new <code>Link</code> instances) and return <code>(yes_head, no_head)</code> preserving relative order within each chain, with both chains terminated at <code>Link.empty</code>.</li>
-    <li><code>make_dag_counter(adj)</code>: Given DAG adjacency dict <code>adj</code>, return <code>(count_paths, get_stats)</code>. Calling <code>count_paths(start, target)</code> returns the number of directed paths from <code>start</code> to <code>target</code> (where <code>start == target</code> counts as <code>1</code>) while memoizing <code>(node, target)</code> pairs across calls. <code>get_stats()</code> returns <code>{"calls": ..., "misses": ...}</code>.</li>
-  </ul>
+  <h2>E8 &mdash; Paths in a tree and a directed acyclic graph</h2>
+  <p>tree_to_path_links(t) returns fresh Link chains, one per root-to-leaf path in left-to-right order. make_dag_counter(adj) returns (count_paths, get_stats). Count the empty path when start equals target. Cache by node and target across calls. get_stats() returns a copy of the calls and misses counts.</p>
   <textarea class="code-editor" id="code-e8" rows="24" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e8" disabled>Run</button>
@@ -516,39 +411,17 @@ class TransactionFilter:
     return paths
 
 
-def partition_link(s, pred):
-    yes_head = yes_tail = Link.empty
-    no_head = no_tail = Link.empty
-    while s is not Link.empty:
-        nxt = s.rest
-        s.rest = Link.empty
-        if pred(s.first):
-            if yes_head is Link.empty:
-                yes_head = yes_tail = s
-            else:
-                yes_tail.rest = s
-                yes_tail = s
-        else:
-            if no_head is Link.empty:
-                no_head = no_tail = s
-            else:
-                no_tail.rest = s
-                no_tail = s
-        s = nxt
-    return yes_head, no_head
-
-
 def make_dag_counter(adj):
     memo = {}
-    stats = {"calls": 0, "misses": 0}
+    stats = {&quot;calls&quot;: 0, &quot;misses&quot;: 0}
 
     def count_paths(start, target):
         def helper(node):
-            stats["calls"] += 1
+            stats[&quot;calls&quot;] += 1
             key = (node, target)
             if key in memo:
                 return memo[key]
-            stats["misses"] += 1
+            stats[&quot;misses&quot;] += 1
             if node == target:
                 ans = 1
             else:
@@ -623,7 +496,7 @@ def make_dag_counter(adj):
 <!-- S1 -->
 <div class="exercise-block" id="sql-exercises">
   <h2>S1 &mdash; Multi-table join, <code>GROUP BY</code>, and <code>HAVING</code></h2>
-  <p>Write a query creating <code>s1</code> (or a bare <code>SELECT</code>) returning <code>name, graded_count, total_score</code> for each student with at least <code>2</code> graded (<code>score IS NOT NULL</code>) <code>'lab'</code> submissions, ordered by <code>total_score DESC, name ASC</code>. Handle duplicate student names cleanly by grouping on <code>sid</code> as well as <code>name</code>.</p>
+  <p>For each student with at least two graded submissions on assignments whose title matches <code>LIKE 'Lab__'</code>, return name, graded_count and total_score. Sort by total_score descending, then name ascending.</p>
   <textarea class="code-editor" id="code-s1" rows="7" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="s1" disabled>Run</button>
@@ -633,14 +506,13 @@ def make_dag_counter(adj):
   <div class="test-output" id="output-s1" style="display: none;"></div>
   <details>
     <summary>Solution</summary>
-    <pre><code class="language-sql">CREATE TABLE s1 AS
-  SELECT st.name AS name,
+    <pre><code class="language-sql">SELECT st.name AS name,
          COUNT(sub.score) AS graded_count,
          SUM(sub.score) AS total_score
   FROM students AS st
   JOIN submissions AS sub ON st.sid = sub.sid
   JOIN assignments AS a ON sub.aid = a.aid
-  WHERE a.category = 'lab' AND sub.score IS NOT NULL
+  WHERE a.title LIKE &#x27;Lab__&#x27; AND sub.score IS NOT NULL
   GROUP BY st.sid, st.name
   HAVING COUNT(sub.score) &gt;= 2
   ORDER BY total_score DESC, st.name ASC;</code></pre>
@@ -716,9 +588,12 @@ def make_dag_counter(adj):
   <div class="test-output" id="output-s4" style="display: none;"></div>
   <details>
     <summary>Solution &mdash; after an independent attempt</summary>
-    <pre><code class="language-sql">CREATE TABLE s4 AS
-  WITH totals AS (
-    SELECT st.sid AS sid,
+    <pre><code class="language-sql">SELECT t1.track AS track,
+         t1.sid AS sid,
+         t1.name AS name,
+         t1.total_graded AS total_graded
+  FROM (
+SELECT st.sid AS sid,
            st.name AS name,
            st.track AS track,
            SUM(sub.score) AS total_graded
@@ -726,15 +601,19 @@ def make_dag_counter(adj):
     JOIN submissions AS sub ON st.sid = sub.sid
     WHERE sub.score IS NOT NULL
     GROUP BY st.sid, st.name, st.track
-  )
-  SELECT t1.track AS track,
-         t1.sid AS sid,
-         t1.name AS name,
-         t1.total_graded AS total_graded
-  FROM totals AS t1
+  ) AS t1
   WHERE (
     SELECT COUNT(*)
-    FROM totals AS t2
+    FROM (
+SELECT st.sid AS sid,
+           st.name AS name,
+           st.track AS track,
+           SUM(sub.score) AS total_graded
+    FROM students AS st
+    JOIN submissions AS sub ON st.sid = sub.sid
+    WHERE sub.score IS NOT NULL
+    GROUP BY st.sid, st.name, st.track
+    ) AS t2
     WHERE t2.track = t1.track
       AND (
         t2.total_graded &gt; t1.total_graded
@@ -755,7 +634,7 @@ pub type Expr { Num(Int) Var(String) BinOp(Operator, Expr, Expr) Let(String, Exp
 pub type Tree(a) { Tree(label: a, branches: List(Tree(a))) }
 pub type Expr2 { EInt(Int) EVar(String) EAdd(Expr2, Expr2) ELet(String, Expr2, Expr2) Lam(String, Expr2) App(Expr2, Expr2) }
 pub type Val { VInt(Int) VClosure(param: String, body: Expr2, env: Dict(String, Val)) }
-pub type WaitList { Empty Cell(Int, fn() -&gt; WaitList) }</code></pre>
+pub type FieldRow { FieldRow(names: List(String), values: List(Int)) }</code></pre>
 </section>
 
 <!-- G1 -->
@@ -985,8 +864,8 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -&gt; Bool) -&gt; Int {
 
 <!-- G6 -->
 <div class="exercise-block">
-  <h2>G6 &mdash; Lazy Thunked Streams: <code>WaitList</code> (<code>take_stream</code>, <code>map_stream</code>, <code>zip_add</code>, <code>fib_stream</code>)</h2>
-  <p>Using <code>pub type WaitList { Empty Cell(Int, fn() -&gt; WaitList) }</code> (matching <code>fa23-final</code> / <code>sp16-final</code> Gleam stream conventions), implement <code>take_stream(wl, k)</code> (force at most <code>k</code> elements, returning <code>[]</code> for <code>k &lt;= 0</code> or <code>Empty</code>), <code>map_stream(wl, f)</code> (lazy elementwise map), <code>zip_add(s, t)</code> (lazy pairwise sum stopping when either stream ends), and <code>fib_stream()</code> (the infinite Fibonacci stream <code>0, 1, 1, 2, 3, 5, 8, ...</code>).</p>
+  <h2>G6 &mdash; Update a record field</h2>
+  <p>A FieldRow stores unique field names and their integer values in two lists of equal length. Return Ok(new_row) with key updated or Error(key) if absent. Preserve field order.</p>
   <textarea class="code-editor" id="code-g6" rows="18" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g6">Copy</button>
@@ -995,37 +874,21 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -&gt; Bool) -&gt; Int {
   </div>
   <details>
     <summary>Solution &mdash; after an independent attempt</summary>
-    <pre><code class="language-gleam">pub fn take_stream(wl: WaitList, k: Int) -&gt; List(Int) {
-  case k &lt;= 0, wl {
-    True, _ | _, Empty -&gt; []
-    False, Cell(first, rest) -&gt; [first, ..take_stream(rest(), k - 1)]
-  }
+    <pre><code class="language-gleam">pub fn set_field(row: FieldRow, key: String, value: Int) -&gt; Result(FieldRow, String) {
+  use values &lt;- result.map(replace_value(row.names, row.values, key, value))
+  FieldRow(..row, values: values)
 }
 
-pub fn map_stream(wl: WaitList, f: fn(Int) -&gt; Int) -&gt; WaitList {
-  case wl {
-    Empty -&gt; Empty
-    Cell(first, rest) -&gt; Cell(f(first), fn() { map_stream(rest(), f) })
+fn replace_value(names: List(String), vals: List(Int), key: String,
+                 value: Int) -&gt; Result(List(Int), String) {
+  case names, vals {
+    [n, .._], [_, ..rest] if n == key -&gt; Ok([value, ..rest])
+    [_, ..ns], [v, ..vs] -&gt; {
+      use tail &lt;- result.map(replace_value(ns, vs, key, value))
+      [v, ..tail]
+    }
+    _, _ -&gt; Error(key)
   }
-}
-
-pub fn zip_add(s: WaitList, t: WaitList) -&gt; WaitList {
-  case s, t {
-    Cell(a, ra), Cell(b, rb) -&gt; Cell(a + b, fn() { zip_add(ra(), rb()) })
-    _, _ -&gt; Empty
-  }
-}
-
-pub fn fib_stream() -&gt; WaitList {
-  Cell(0, fn() {
-    Cell(1, fn() {
-      let s = fib_stream()
-      case s {
-        Empty -&gt; Empty
-        Cell(_, rest) -&gt; zip_add(s, rest())
-      }
-    })
-  })
 }</code></pre>
   </details>
 </div>
@@ -1038,530 +901,27 @@ const LIVE_KEYS = [...PY_KEYS, ...SQL_KEYS];
 const ALL_KEYS = [...PY_KEYS, ...SQL_KEYS, ...GLEAM_KEYS];
 
 const STARTER = {
-  e1: `def make_rate_limiter(limit, window):
-    """E1: Return allow(timestamp) enforcing at most \`limit\` accepted calls in (t - window, t]."""
-    raise NotImplementedError("TODO: implement make_rate_limiter")`,
-  e2: `def count_constrained_ways(n, steps):
-    """E2: Return number of ordered sequences from \`steps\` summing to \`n\` with no repeated adjacent step."""
-    raise NotImplementedError("TODO: implement count_constrained_ways")`,
-  e3: `def interleave_dedup(a, b):
-    """E3: Mutate Link chains \`a\` and \`b\` in place to interleave them without duplicate \`.first\` values."""
-    raise NotImplementedError("TODO: implement interleave_dedup")`,
-  e4: `def prune_paths(t, min_sum):
-    """E4a: Prune branches of \`t\` in place whose root-to-leaf sums are all < min_sum; return survival bool."""
-    raise NotImplementedError("TODO: implement prune_paths")
-
-
-def root_to_leaf_sums(t):
-    """E4b: Return all root-to-leaf path sums of \`t\` in pre-order (left-to-right)."""
-    raise NotImplementedError("TODO: implement root_to_leaf_sums")`,
-  e5: `class Stream:
-    """E5a: Buffered lazy iterator supporting has_next(), peek(), __iter__(), __next__(), and take(k)."""
-
-    def __init__(self, iterable):
-        raise NotImplementedError("TODO: implement Stream")
-
-    def has_next(self):
-        raise NotImplementedError("TODO: implement Stream.has_next")
-
-    def peek(self):
-        raise NotImplementedError("TODO: implement Stream.peek")
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedError("TODO: implement Stream.__next__")
-
-    def take(self, k):
-        raise NotImplementedError("TODO: implement Stream.take")
-
-
-class FilteredStream(Stream):
-    """E5b: Stream subclass lazily yielding only items satisfying pred."""
-
-    def __init__(self, iterable, pred):
-        raise NotImplementedError("TODO: implement FilteredStream")
-
-
-def merge_unique_sorted(*iterables):
-    """E5c: Lazy generator merging sorted iterables in strictly increasing order."""
-    raise NotImplementedError("TODO: implement merge_unique_sorted")`,
-  e6: `def make_profiler():
-    """E6a: Independent transfer — return (profile, stats) tracking calls, errors, max_depth, events."""
-    raise NotImplementedError("TODO: implement make_profiler")
-
-
-def deepest_error_call(events):
-    """E6b: Independent transfer — return (depth, name, exc_name) for the deepest error event, or None."""
-    raise NotImplementedError("TODO: implement deepest_error_call")`,
-  e7: `class Account:
-    """E7a: Base bank account with deposit, withdraw, and a lazy \`deposits\` generator property."""
-
-    min_balance = 0
-
-    def __init__(self, owner, balance=0):
-        raise NotImplementedError("TODO: implement Account")
-
-    def deposit(self, amount):
-        raise NotImplementedError("TODO: implement Account.deposit")
-
-    def withdraw(self, amount):
-        raise NotImplementedError("TODO: implement Account.withdraw")
-
-    @property
-    def deposits(self):
-        raise NotImplementedError("TODO: implement Account.deposits")
-
-
-class AuditedMixin(Account):
-    """E7b: Cooperative mixin recording (kind, amount, new_balance) in self.audit_log."""
-
-    def __init__(self, *args, **kwargs):
-        raise NotImplementedError("TODO: implement AuditedMixin")
-
-    def deposit(self, amount):
-        raise NotImplementedError("TODO: implement AuditedMixin.deposit")
-
-    def withdraw(self, amount):
-        raise NotImplementedError("TODO: implement AuditedMixin.withdraw")
-
-
-class FeeMixin(Account):
-    """E7c: Cooperative mixin deducting self.withdraw_fee on withdrawals and tracking self.total_fees."""
-
-    withdraw_fee = 2
-
-    def __init__(self, *args, **kwargs):
-        raise NotImplementedError("TODO: implement FeeMixin")
-
-    def withdraw(self, amount):
-        raise NotImplementedError("TODO: implement FeeMixin.withdraw")
-
-
-class CheckingAccount(AuditedMixin, FeeMixin):
-    """E7d: Diamond-inheritance checking account with withdraw_fee = 1 and min_balance = 10."""
-
-    withdraw_fee = 1
-    min_balance = 10
-
-    def __init__(self, owner, balance=0):
-        raise NotImplementedError("TODO: implement CheckingAccount")
-
-
-class TransactionFilter:
-    """E7e: Lazy iterator yielding transactions matching \`pred\`."""
-
-    def __init__(self, transactions, pred):
-        raise NotImplementedError("TODO: implement TransactionFilter")
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedError("TODO: implement TransactionFilter.__next__")`,
-  e8: `def tree_to_path_links(t):
-    """E8a: A+ Boss — return list of Link chains for all root-to-leaf paths of Tree \`t\` left-to-right."""
-    raise NotImplementedError("TODO: implement tree_to_path_links")
-
-
-def partition_link(s, pred):
-    """E8b: A+ Boss — mutate Link \`s\` in place into (yes_head, no_head) preserving relative order."""
-    raise NotImplementedError("TODO: implement partition_link")
-
-
-def make_dag_counter(adj):
-    """E8c: A+ Boss — return (count_paths, get_stats) memoizing directed DAG paths across queries."""
-    raise NotImplementedError("TODO: implement make_dag_counter")`,
-  s1: `CREATE TABLE s1 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
-  s2: `CREATE TABLE s2 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
-  s3: `CREATE TABLE s3 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
-  s4: `CREATE TABLE s4 AS\n  SELECT 'YOUR QUERY HERE' AS unfinished;`,
-  g1: `pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {
-  let _ = #(xs, min_val)
-  todo as "implement longest_filtered_increasing"
-}`,
-  g2: `pub fn count_matching(expr: Expr, pred: fn(Expr) -> Bool) -> Int {
-  let _ = #(expr, pred)
-  todo as "implement count_matching"
-}
-
-pub fn rename_var(expr: Expr, old_name: String, new_name: String) -> Expr {
-  let _ = #(expr, old_name, new_name)
-  todo as "implement rename_var"
-}`,
-  g3: `pub fn eval_env(expr: Expr, env: Dict(String, Int)) -> Result(Int, String) {
-  let _ = #(expr, env)
-  todo as "implement eval_env"
-}`,
-  g4: `pub fn tree_fold(tree: Tree(a), combine: fn(a, List(b)) -> b) -> b {
-  let _ = #(tree, combine)
-  todo as "implement tree_fold"
-}
-
-pub fn tree_flatten(tree: Tree(a)) -> List(a) {
-  let _ = tree
-  todo as "implement tree_flatten"
-}
-
-pub fn tree_count(tree: Tree(a), pred: fn(a) -> Bool) -> Int {
-  let _ = #(tree, pred)
-  todo as "implement tree_count"
-}`,
-  g5: `pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) {
-  let _ = #(expr, env)
-  todo as "implement eval_closure"
-}`,
-  g6: `pub fn take_stream(wl: WaitList, k: Int) -> List(Int) {
-  let _ = #(wl, k)
-  todo as "implement take_stream"
-}
-
-pub fn map_stream(wl: WaitList, f: fn(Int) -> Int) -> WaitList {
-  let _ = #(wl, f)
-  todo as "implement map_stream"
-}
-
-pub fn zip_add(s: WaitList, t: WaitList) -> WaitList {
-  let _ = #(s, t)
-  todo as "implement zip_add"
-}
-
-pub fn fib_stream() -> WaitList {
-  todo as "implement fib_stream"
-}`
+  "e1": "def make_rate_limiter(limit, window):\n    \"\"\"E1: Return allow(timestamp) enforcing at most `limit` accepted calls in (t - window, t].\"\"\"\n    raise NotImplementedError(\"TODO: implement make_rate_limiter\")",
+  "e2": "def count_constrained_ways(n, steps):\n    \"\"\"E2: Return number of ordered sequences from `steps` summing to `n` with no repeated adjacent step.\"\"\"\n    raise NotImplementedError(\"TODO: implement count_constrained_ways\")",
+  "e3": "def weave(a, b):\n    \"\"\"Return a new Link containing the first value of a, the first of b, then the second of each, in order. Copy the unused suffix when one input ends. Preserve duplicates and both inputs. For [1, 2] and [1, 3, 4], return [1, 1, 2, 3, 4].\"\"\"\n    raise NotImplementedError(\"E3\")",
+  "e4": "def keep_paths(t, threshold):\n    \"\"\"Return a fresh tree with exactly the original root-to-leaf paths whose label sum is at least threshold. Return None if all paths fail. Keep branch order. Labels may be negative.\"\"\"\n    raise NotImplementedError(\"E4\")",
+  "e5": "def leaf_labels(t):\n    \"\"\"Write a generator yielding the leaf labels of a tree from left to right. Internal labels never appear. Read each branch when iteration reaches it.\"\"\"\n    raise NotImplementedError(\"E5\")",
+  "e6": "def counted_cache(f):\n    \"\"\"Return (run, stats) for a one-argument function on hashable inputs. Cache each value including zero. Each call to stats() returns a new (calls, misses, hits) tuple. Each wrapper owns its own cache.\"\"\"\n    raise NotImplementedError(\"E6\")",
+  "e7": "class Account:\n    \"\"\"E7a: Base bank account with deposit, withdraw, and a lazy `deposits` generator property.\"\"\"\n\n    min_balance = 0\n\n    def __init__(self, owner, balance=0):\n        raise NotImplementedError(\"TODO: implement Account\")\n\n    def deposit(self, amount):\n        raise NotImplementedError(\"TODO: implement Account.deposit\")\n\n    def withdraw(self, amount):\n        raise NotImplementedError(\"TODO: implement Account.withdraw\")\n\n    @property\n    def deposits(self):\n        raise NotImplementedError(\"TODO: implement Account.deposits\")\n\n\nclass AuditedMixin(Account):\n    \"\"\"E7b: Cooperative mixin recording (kind, amount, new_balance) in self.audit_log.\"\"\"\n\n    def __init__(self, *args, **kwargs):\n        raise NotImplementedError(\"TODO: implement AuditedMixin\")\n\n    def deposit(self, amount):\n        raise NotImplementedError(\"TODO: implement AuditedMixin.deposit\")\n\n    def withdraw(self, amount):\n        raise NotImplementedError(\"TODO: implement AuditedMixin.withdraw\")\n\n\nclass FeeMixin(Account):\n    \"\"\"E7c: Cooperative mixin deducting self.withdraw_fee on withdrawals and tracking self.total_fees.\"\"\"\n\n    withdraw_fee = 2\n\n    def __init__(self, *args, **kwargs):\n        raise NotImplementedError(\"TODO: implement FeeMixin\")\n\n    def withdraw(self, amount):\n        raise NotImplementedError(\"TODO: implement FeeMixin.withdraw\")\n\n\nclass CheckingAccount(AuditedMixin, FeeMixin):\n    \"\"\"E7d: Diamond-inheritance checking account with withdraw_fee = 1 and min_balance = 10.\"\"\"\n\n    withdraw_fee = 1\n    min_balance = 10\n\n    def __init__(self, owner, balance=0):\n        raise NotImplementedError(\"TODO: implement CheckingAccount\")\n\n\nclass TransactionFilter:\n    \"\"\"E7e: Lazy iterator yielding transactions matching `pred`.\"\"\"\n\n    def __init__(self, transactions, pred):\n        raise NotImplementedError(\"TODO: implement TransactionFilter\")\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        raise NotImplementedError(\"TODO: implement TransactionFilter.__next__\")",
+  "e8": "def tree_to_path_links(t):\n    \"\"\"E8a: A+ Boss \u2014 return list of Link chains for all root-to-leaf paths of Tree `t` left-to-right.\"\"\"\n    raise NotImplementedError(\"TODO: implement tree_to_path_links\")\n\n\ndef make_dag_counter(adj):\n    \"\"\"E8c: A+ Boss \u2014 return (count_paths, get_stats) memoizing directed DAG paths across queries.\"\"\"\n    raise NotImplementedError(\"TODO: implement make_dag_counter\")",
+  "s1": "CREATE TABLE s1 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
+  "s2": "CREATE TABLE s2 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
+  "s3": "CREATE TABLE s3 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
+  "s4": "CREATE TABLE s4 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
+  "g1": "pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {\n  let _ = #(xs, min_val)\n  todo as \"implement longest_filtered_increasing\"\n}",
+  "g2": "pub fn count_matching(expr: Expr, pred: fn(Expr) -> Bool) -> Int {\n  let _ = #(expr, pred)\n  todo as \"implement count_matching\"\n}\n\npub fn rename_var(expr: Expr, old_name: String, new_name: String) -> Expr {\n  let _ = #(expr, old_name, new_name)\n  todo as \"implement rename_var\"\n}",
+  "g3": "pub fn eval_env(expr: Expr, env: Dict(String, Int)) -> Result(Int, String) {\n  let _ = #(expr, env)\n  todo as \"implement eval_env\"\n}",
+  "g4": "pub fn tree_fold(tree: Tree(a), combine: fn(a, List(b)) -> b) -> b {\n  let _ = #(tree, combine)\n  todo as \"implement tree_fold\"\n}\n\npub fn tree_flatten(tree: Tree(a)) -> List(a) {\n  let _ = tree\n  todo as \"implement tree_flatten\"\n}\n\npub fn tree_count(tree: Tree(a), pred: fn(a) -> Bool) -> Int {\n  let _ = #(tree, pred)\n  todo as \"implement tree_count\"\n}",
+  "g5": "pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) {\n  let _ = #(expr, env)\n  todo as \"implement eval_closure\"\n}",
+  "g6": "pub fn set_field(row: FieldRow, key: String, value: Int) -> Result(FieldRow, String) {\n  let _ = #(row, key, value)\n  todo as \"G6\"\n}"
 };
 
-const HARNESS_PY = `
-import contextlib
-import io
-import types
-
-class Link:
-    empty = ()
-
-    def __init__(self, first, rest=empty):
-        assert rest is Link.empty or isinstance(rest, Link)
-        self.first = first
-        self.rest = rest
-
-    def __repr__(self):
-        if self.rest is Link.empty:
-            return f"Link({self.first!r})"
-        return f"Link({self.first!r}, {self.rest!r})"
-
-
-class Tree:
-    def __init__(self, label, branches=()):
-        for b in branches:
-            assert isinstance(b, Tree)
-        self.label = label
-        self.branches = list(branches)
-
-    def is_leaf(self):
-        return not self.branches
-
-    def __repr__(self):
-        if self.branches:
-            return f"Tree({self.label!r}, {self.branches!r})"
-        return f"Tree({self.label!r})"
-
-
-def _link_to_list(s):
-    out = []
-    while s is not Link.empty:
-        out.append(s.first)
-        s = s.rest
-    return out
-
-
-def _list_to_link(items):
-    s = Link.empty
-    for x in reversed(items):
-        s = Link(x, s)
-    return s
-
-
-def _link_nodes(s):
-    nodes = []
-    while s is not Link.empty:
-        nodes.append(s)
-        s = s.rest
-    return nodes
-
-
-def _run_e1(ns):
-    fn = ns["make_rate_limiter"]
-    allow = fn(2, 10)
-    assert allow(0) is True
-    assert allow(5) is True
-    assert allow(9) is False
-    assert allow(10) is True
-    assert allow(14) is False
-    assert allow(15) is True
-    other = fn(1, 5)
-    assert other(9) is True and other(10) is False
-    for bad in ((0, 5), (2, 0), (True, 5), (2, False)):
-        raised = False
-        try:
-            fn(*bad)
-        except ValueError:
-            raised = True
-        assert raised, f"expected ValueError for {bad}"
-    return "Sliding window boundaries, rejected non-recording, and independent closures passed."
-
-
-def _run_e2(ns):
-    fn = ns["count_constrained_ways"]
-    assert fn(0, (1, 2)) == 1
-    assert fn(3, (1, 2)) == 2
-    assert fn(4, (1, 2)) == 1
-    assert fn(5, (1, 2, 3)) == 4
-    assert fn(40, (1, 2, 3)) == 1100098
-    for bad in ((-1, (1, 2)), (3, ())):
-        raised = False
-        try:
-            fn(*bad)
-        except ValueError:
-            raised = True
-        assert raised, f"expected ValueError for {bad}"
-    return "Constrained step recursion and memoization (n=40 -> 1,100,098) passed."
-
-
-def _run_e3(ns):
-    fn = ns["interleave_dedup"]
-    a = _list_to_link([1, 2, 3, 2, 5])
-    b = _list_to_link([2, 4, 3, 6])
-    orig_ids = {id(n) for n in _link_nodes(a) + _link_nodes(b)}
-    orig_init = Link.__init__
-    allocs = 0
-
-    def guarded(self_obj, *args, **kwargs):
-        nonlocal allocs
-        allocs += 1
-        return orig_init(self_obj, *args, **kwargs)
-
-    Link.__init__ = guarded
-    try:
-        merged = fn(a, b)
-    finally:
-        Link.__init__ = orig_init
-
-    assert allocs == 0, "must mutate Link pointers in place without allocating new Link nodes"
-    assert _link_to_list(merged) == [1, 2, 3, 4, 5, 6]
-    assert {id(n) for n in _link_nodes(merged)} <= orig_ids
-    assert fn(Link.empty, Link.empty) is Link.empty
-    assert _link_to_list(fn(Link.empty, _list_to_link([7, 7, 8]))) == [7, 8]
-    return "In-place Link pointer rewiring (0 new Link allocations) and dedup passed."
-
-
-def _run_e4(ns):
-    prune_paths = ns["prune_paths"]
-    root_to_leaf_sums = ns["root_to_leaf_sums"]
-    t = Tree(5, [
-        Tree(2, [Tree(1), Tree(4)]),
-        Tree(10, [Tree(-3), Tree(6)]),
-        Tree(1, [Tree(2)]),
-    ])
-    assert root_to_leaf_sums(t) == [8, 11, 12, 21, 8]
-    assert prune_paths(t, 11) is True
-    assert root_to_leaf_sums(t) == [11, 12, 21]
-    assert [b.label for b in t.branches] == [2, 10]
-    trap = Tree(100, [Tree(-95)])
-    assert prune_paths(trap, 20) is False
-    assert trap.branches == []
-    return "Tree root-to-leaf path folding, in-place pruning, and non-leaf trap check passed."
-
-
-def _run_e5(ns):
-    Stream = ns["Stream"]
-    FilteredStream = ns["FilteredStream"]
-    merge_unique_sorted = ns["merge_unique_sorted"]
-
-    def naturals(start=0):
-        n = start
-        while True:
-            yield n
-            n += 1
-
-    fs = FilteredStream(naturals(1), lambda x: x % 2 == 0)
-    assert isinstance(fs, Stream)
-    assert fs.has_next() is True
-    assert fs.peek() == 2 and fs.peek() == 2
-    assert fs.take(4) == [2, 4, 6, 8]
-    assert next(fs) == 10
-    empty_s = FilteredStream([1, 3, 5], lambda x: x % 2 == 0)
-    assert empty_s.has_next() is False
-    raised = False
-    try:
-        empty_s.peek()
-    except StopIteration:
-        raised = True
-    assert raised, "expected StopIteration on empty peek()"
-    m3 = (3 * k for k in naturals(1))
-    m5 = (5 * k for k in naturals(1))
-    merged = merge_unique_sorted(m3, m5, [3, 4, 15])
-    assert isinstance(merged, types.GeneratorType)
-    assert [next(merged) for _ in range(8)] == [3, 4, 5, 6, 9, 10, 12, 15]
-    assert list(merge_unique_sorted([], [2, 2, 5])) == [2, 5]
-    return "Stream/FilteredStream inheritance and lazy infinite generator merge passed."
-
-
-def _run_e6(ns):
-    make_profiler = ns["make_profiler"]
-    deepest_error_call = ns["deepest_error_call"]
-    profile, stats = make_profiler()
-
-    @profile
-    def tri(n):
-        if n <= 0:
-            return 0
-        return n + tri(n - 1)
-
-    assert tri.__name__ == "tri"
-    assert tri(2) == 3
-    assert stats["calls"] == 3 and stats["errors"] == 0 and stats["max_depth"] == 3
-    assert stats["events"] == [
-        ("enter", 0, "tri", (2,)),
-        ("enter", 1, "tri", (1,)),
-        ("enter", 2, "tri", (0,)),
-        ("exit", 2, "tri", 0),
-        ("exit", 1, "tri", 1),
-        ("exit", 0, "tri", 3),
-    ]
-
-    @profile
-    def explode(k):
-        if k == 0:
-            raise ZeroDivisionError("boom")
-        return explode(k - 1)
-
-    raised = False
-    try:
-        explode(2)
-    except ZeroDivisionError:
-        raised = True
-    assert raised
-    assert stats["errors"] == 3
-    assert deepest_error_call(stats["events"]) == (2, "explode", "ZeroDivisionError")
-    assert tri(0) == 0
-    assert stats["events"][-2:] == [("enter", 0, "tri", (0,)), ("exit", 0, "tri", 0)]
-    assert deepest_error_call([("enter", 0, "tri", (0,)), ("exit", 0, "tri", 0)]) is None
-    return "Exception-safe profiling, depth reset, and deepest error localization passed."
-
-
-def _run_e7(ns):
-    Account = ns["Account"]
-    AuditedMixin = ns["AuditedMixin"]
-    FeeMixin = ns["FeeMixin"]
-    CheckingAccount = ns["CheckingAccount"]
-    TransactionFilter = ns["TransactionFilter"]
-
-    assert CheckingAccount.__mro__ == (CheckingAccount, AuditedMixin, FeeMixin, Account, object)
-    acct = CheckingAccount("Ada", 100)
-    assert acct.init_order == ["Account", "FeeMixin", "AuditedMixin", "CheckingAccount"]
-    assert acct.deposit(25) == 125
-    assert acct.withdraw(20) == 104
-    assert acct.total_fees == 1
-    assert acct.audit_log == [("deposit", 25, 125), ("withdraw", 20, 104)]
-
-    raised = False
-    try:
-        acct.withdraw(94)
-    except ValueError:
-        raised = True
-    assert raised and acct.balance == 104 and acct.total_fees == 1 and len(acct.audit_log) == 2
-
-    dep_gen = acct.deposits
-    assert isinstance(dep_gen, types.GeneratorType)
-    assert next(dep_gen) == 25
-    acct.deposit(50)
-    assert next(dep_gen) == 50
-
-    big_tx = TransactionFilter(acct._transactions, lambda tx: tx[1] >= 25)
-    assert iter(big_tx) is big_tx
-    assert list(big_tx) == [("deposit", 25), ("deposit", 50)]
-    assert list(big_tx) == []
-    return "Diamond MRO super() dispatch, lazy generator property, and TransactionFilter passed."
-
-
-def _run_e8(ns):
-    tree_to_path_links = ns["tree_to_path_links"]
-    partition_link = ns["partition_link"]
-    make_dag_counter = ns["make_dag_counter"]
-
-    t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])
-    paths = tree_to_path_links(t)
-    assert [_link_to_list(p) for p in paths] == [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]]
-
-    s = _list_to_link([4, 1, 7, 2, 9, 3])
-    orig_ids = {id(n) for n in _link_nodes(s)}
-    orig_init = Link.__init__
-    allocs = 0
-
-    def guarded(self_obj, *args, **kwargs):
-        nonlocal allocs
-        allocs += 1
-        return orig_init(self_obj, *args, **kwargs)
-
-    Link.__init__ = guarded
-    try:
-        yes_l, no_l = partition_link(s, lambda x: x % 2 == 1)
-    finally:
-        Link.__init__ = orig_init
-
-    assert allocs == 0, "partition_link must rewire pointers in place without allocating new Link nodes"
-    assert _link_to_list(yes_l) == [1, 7, 9, 3]
-    assert _link_to_list(no_l) == [4, 2]
-    assert {id(n) for n in _link_nodes(yes_l) + _link_nodes(no_l)} == orig_ids
-    assert partition_link(Link.empty, lambda x: True) == (Link.empty, Link.empty)
-
-    adj = {}
-    for i in range(25):
-        adj[f"N{i}"] = (f"A{i}", f"B{i}")
-        adj[f"A{i}"] = (f"N{i + 1}",)
-        adj[f"B{i}"] = (f"N{i + 1}",)
-    adj["N25"] = ()
-    count_paths, get_stats = make_dag_counter(adj)
-    assert count_paths("N0", "N25") == 2 ** 25
-    st1 = get_stats()
-    assert st1["misses"] == 76 and st1["calls"] < 200
-    assert count_paths("N20", "N25") == 2 ** 5
-    assert get_stats()["misses"] == st1["misses"]
-    assert count_paths("N20", "N23") == 2 ** 3
-    assert count_paths("N20", "N20") == 1
-    return "A+ Boss Tree-to-Link paths, in-place Link partition, and memoized DAG counter passed."
-
-
-_RUNNERS = {
-    "e1": _run_e1,
-    "e2": _run_e2,
-    "e3": _run_e3,
-    "e4": _run_e4,
-    "e5": _run_e5,
-    "e6": _run_e6,
-    "e7": _run_e7,
-    "e8": _run_e8,
-}
-
-
-def grade_exercise(key, code):
-    ns = {"Link": Link, "Tree": Tree}
-    buf = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(buf):
-            exec(compile(code, f"<{key}>", "exec"), ns)
-            detail = _RUNNERS[key](ns)
-        return {"status": "pass", "detail": detail, "stdout": buf.getvalue()}
-    except NotImplementedError as e:
-        return {"status": "incomplete", "detail": str(e), "stdout": buf.getvalue()}
-    except AssertionError as e:
-        return {"status": "fail", "detail": f"AssertionError: {e}", "stdout": buf.getvalue()}
-    except SyntaxError as e:
-        return {"status": "error", "detail": f"SyntaxError (line {e.lineno}): {e.msg}", "stdout": buf.getvalue()}
-    except Exception as e:
-        return {"status": "error", "detail": f"{type(e).__name__}: {e}", "stdout": buf.getvalue()}
-`;
+const HARNESS_PY = "import io, contextlib, types, unittest\nclass Link:\n    empty = ()\n    def __init__(self, first, rest=empty):\n        self.first = first\n        self.rest = rest\n\n\nclass Tree:\n    def __init__(self, label, branches=()):\n        self.label = label\n        self.branches = list(branches)\n\n    def is_leaf(self):\n        return not self.branches\n\ndef link_to_list(s):\n    out = []\n    while s is not Link.empty:\n        out.append(s.first)\n        s = s.rest\n    return out\n\n\ndef list_to_link(items):\n    s = Link.empty\n    for x in reversed(items):\n        s = Link(x, s)\n    return s\n\n\ndef link_nodes(s):\n    nodes = []\n    while s is not Link.empty:\n        nodes.append(s)\n        s = s.rest\n    return nodes\n\n\nclass TestFinalPy(unittest.TestCase):\n    def test_e1_rate_limiter(self):\n        allow = final_py.make_rate_limiter(2, 10)\n        self.assertTrue(allow(0))\n        self.assertTrue(allow(5))\n        self.assertFalse(allow(9))   # rejected call must not be recorded\n        self.assertTrue(allow(10))   # t=0 expired since 0 <= 10 - 10\n        self.assertFalse(allow(14))  # t=5 and t=10 are active\n        self.assertTrue(allow(15))   # t=5 expired\n\n        # Independent closure state\n        other = final_py.make_rate_limiter(1, 5)\n        self.assertTrue(other(9))\n        self.assertFalse(other(10))\n\n        for bad in ((0, 5), (2, 0), (True, 5), (2, False)):\n            with self.assertRaises(ValueError):\n                final_py.make_rate_limiter(*bad)\n\n    def test_e2_count_constrained_ways(self):\n        self.assertEqual(final_py.count_constrained_ways(0, (1, 2)), 1)\n        self.assertEqual(final_py.count_constrained_ways(3, (1, 2)), 2)\n        self.assertEqual(final_py.count_constrained_ways(4, (1, 2)), 1)\n        self.assertEqual(final_py.count_constrained_ways(5, (1, 2, 3)), 4)\n        # Changed input + memoization performance check (exponential without memo)\n        val = final_py.count_constrained_ways(40, (1, 2, 3))\n        self.assertEqual(val, 1100098)\n\n        with self.assertRaises(ValueError):\n            final_py.count_constrained_ways(-1, (1, 2))\n        with self.assertRaises(ValueError):\n            final_py.count_constrained_ways(3, ())\n\n    def test_e3_weave(self):\n        a, b = list_to_link([1, 2]), list_to_link([1, 3, 4])\n        out = final_py.weave(a, b)\n        self.assertEqual(link_to_list(out), [1, 1, 2, 3, 4])\n        self.assertEqual(link_to_list(a), [1, 2])\n        self.assertEqual(link_to_list(b), [1, 3, 4])\n        self.assertTrue(set(link_nodes(out)).isdisjoint(link_nodes(a) + link_nodes(b)))\n        self.assertIs(final_py.weave(Link.empty, Link.empty), Link.empty)\n        self.assertEqual(link_to_list(final_py.weave(Link.empty, a)), [1, 2])\n\n\n    def test_e4_keep_paths(self):\n        left, right = Tree(-6), Tree(4)\n        src = Tree(5, [left, right])\n        out = final_py.keep_paths(src, 9)\n        self.assertEqual([b.label for b in out.branches], [4])\n        self.assertIsNot(out.branches[0], right)\n        self.assertEqual(src.branches, [left, right])\n        self.assertIsNone(final_py.keep_paths(Tree(20, [Tree(-20)]), 10))\n        self.assertIsNone(final_py.keep_paths(src, 10))\n        self.assertEqual(final_py.keep_paths(Tree(-2), -2).label, -2)\n\n\n    def test_e5_leaf_labels(self):\n        tail = Tree(3)\n        it = final_py.leaf_labels(Tree(0, [Tree(1), Tree(9, [Tree(2), tail])]))\n        self.assertIs(iter(it), it)\n        self.assertEqual(next(it), 1)\n        tail.label = 7\n        self.assertEqual(list(it), [2, 7])\n        self.assertEqual(list(it), [])\n        self.assertEqual(list(final_py.leaf_labels(Tree(8))), [8])\n\n\n    def test_e6_counted_cache(self):\n        seen = []\n        def double(x):\n            seen.append(x)\n            return 2 * x\n        run, stats = final_py.counted_cache(double)\n        self.assertEqual(stats(), (0, 0, 0))\n        self.assertEqual([run(x) for x in [0, 2, 0, 2, 3]], [0, 4, 0, 4, 6])\n        self.assertEqual(seen, [0, 2, 3])\n        self.assertEqual(stats(), (5, 3, 2))\n        other, info = final_py.counted_cache(double)\n        self.assertEqual(other(2), 4)\n        self.assertEqual(info(), (1, 1, 0))\n\n\n    def test_e7_diamond_mro_and_lazy_tx(self):\n        self.assertEqual(\n            final_py.CheckingAccount.__mro__,\n            (\n                final_py.CheckingAccount,\n                final_py.AuditedMixin,\n                final_py.FeeMixin,\n                final_py.Account,\n                object,\n            ),\n        )\n        acct = final_py.CheckingAccount(\"Ada\", 100)\n        self.assertEqual(\n            acct.init_order,\n            [\"Account\", \"FeeMixin\", \"AuditedMixin\", \"CheckingAccount\"],\n        )\n        self.assertEqual(acct.deposit(25), 125)\n        # CheckingAccount.withdraw_fee is 1, so withdraw(20) deducts 21 -> 104\n        self.assertEqual(acct.withdraw(20), 104)\n        self.assertEqual(acct.total_fees, 1)\n        self.assertEqual(\n            acct.audit_log,\n            [(\"deposit\", 25, 125), (\"withdraw\", 20, 104)],\n        )\n\n        # Insufficient funds below min_balance = 10 must not record fee or audit entry\n        with self.assertRaises(ValueError):\n            acct.withdraw(94)  # 104 - (94 + 1) = 9 < 10\n        self.assertEqual(acct.balance, 104)\n        self.assertEqual(acct.total_fees, 1)\n        self.assertEqual(len(acct.audit_log), 2)\n\n        with self.assertRaises(ValueError):\n            acct.deposit(0)\n        with self.assertRaises(ValueError):\n            acct.withdraw(False)\n\n        # Lazy generator property\n        dep_gen = acct.deposits\n        self.assertIsInstance(dep_gen, types.GeneratorType)\n        self.assertEqual(next(dep_gen), 25)\n        acct.deposit(50)\n        self.assertEqual(next(dep_gen), 50)\n        with self.assertRaises(StopIteration):\n            next(dep_gen)\n\n        # Custom iterator TransactionFilter\n        big_tx = final_py.TransactionFilter(acct._transactions, lambda tx: tx[1] >= 25)\n        self.assertEqual(iter(big_tx), big_tx)\n        self.assertEqual(list(big_tx), [(\"deposit\", 25), (\"deposit\", 50)])\n        self.assertEqual(list(big_tx), [])\n\n    def test_e8_boss_tree_link_dag(self):\n        t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])\n        paths = final_py.tree_to_path_links(t)\n        self.assertEqual(\n            [link_to_list(p) for p in paths],\n            [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]],\n        )\n        self.assertEqual([link_to_list(p) for p in final_py.tree_to_path_links(Tree(9))], [[9]])\n\n        # In-place Link partition with 0 new Link allocations\n        # Memoized DAG path counter on a 25-layer diamond DAG (2^25 paths)\n        adj = {}\n        for i in range(25):\n            base = f\"N{i}\"\n            a = f\"A{i}\"\n            b = f\"B{i}\"\n            nxt = f\"N{i + 1}\"\n            adj[base] = (a, b)\n            adj[a] = (nxt,)\n            adj[b] = (nxt,)\n        adj[\"N25\"] = ()\n        count_paths, get_stats = final_py.make_dag_counter(adj)\n        self.assertEqual(count_paths(\"N0\", \"N25\"), 2 ** 25)\n        st1 = get_stats()\n        self.assertEqual(st1[\"misses\"], 76)  # 25*3 + 1 distinct nodes\n        self.assertLess(st1[\"calls\"], 200)\n        # Second query with same target reuses cached subproblems\n        self.assertEqual(count_paths(\"N20\", \"N25\"), 2 ** 5)\n        st2 = get_stats()\n        self.assertEqual(st2[\"misses\"], st1[\"misses\"])\n        # Querying a different target on the same counter must NOT collide in memo\n        self.assertEqual(count_paths(\"N20\", \"N23\"), 2 ** 3)\n        self.assertEqual(count_paths(\"N20\", \"N20\"), 1)\n\n\n\ndef grade_exercise(key, code):\n    buf = io.StringIO()\n    try:\n        ns = {\"Link\": Link, \"Tree\": Tree}\n        with contextlib.redirect_stdout(buf):\n            exec(compile(code, \"<exercise>\", \"exec\"), ns)\n            global final_py\n            final_py = types.SimpleNamespace(**ns)\n            name = next(n for n in dir(TestFinalPy) if n.startswith(\"test_\" + key + \"_\"))\n            getattr(TestFinalPy(), name)()\n        status, detail = \"pass\", \"All cases passed.\"\n    except NotImplementedError as exc:\n        status, detail = \"incomplete\", str(exc)\n    except AssertionError as exc:\n        status, detail = \"fail\", str(exc)\n    except Exception as exc:\n        status, detail = \"error\", str(exc)\n    return {\"status\": status, \"detail\": detail, \"stdout\": buf.getvalue()}\n";
 
 const BASE_SCHEMA_SQL = `
 CREATE TABLE students (
@@ -1649,9 +1009,9 @@ const SQL_FIXTURES = [
         (3, 'Bob', 'theory', 2),
         (4, 'Bob', 'theory', 2);
       INSERT INTO assignments VALUES
-        (1, 'L1', 'lab', 50),
-        (2, 'L2', 'lab', 50),
-        (3, 'L3', 'lab', 50),
+        (1, 'Lab01', 'lab', 50),
+        (2, 'Lab02', 'lab', 50),
+        (3, 'Lab03', 'lab', 50),
         (4, 'H1', 'hw', 100);
       INSERT INTO submissions VALUES
         (1, 1, 1, NULL),
@@ -1699,8 +1059,8 @@ const SQL_FIXTURES = [
         (3, 'Kip', 'theory', 1),
         (4, 'Lea', 'theory', 2);
       INSERT INTO assignments VALUES
-        (1, 'L1', 'lab', 100),
-        (2, 'L2', 'lab', 100);
+        (1, 'Lab01', 'lab', 100),
+        (2, 'Lab02', 'lab', 100);
       INSERT INTO submissions VALUES
         (1, 1, 1, NULL),
         (2, 2, 1, 100),
@@ -1762,12 +1122,12 @@ function registerGleamModes() {
   if (window.CodeMirror && !CodeMirror.modes.gleam) {
     CodeMirror.defineMode('gleam', function() {
       const keywords = new Set(['pub', 'fn', 'let', 'case', 'if', 'type', 'import', 'as', 'use', 'assert', 'todo', 'panic', 'echo', 'const', 'opaque']);
-      const atoms = new Set(['True', 'False', 'Ok', 'Error', 'Some', 'None', 'Nil', 'Empty']);
+      const atoms = new Set(['True', 'False', 'Ok', 'Error', 'Some', 'None', 'Nil']);
       const types = new Set([
         'Int', 'Float', 'String', 'Bool', 'List', 'Dict', 'Option', 'Result',
-        'Operator', 'Expr', 'Tree', 'Expr2', 'Val', 'WaitList',
+        'Operator', 'Expr', 'Tree', 'Expr2', 'Val', 'FieldRow',
         'Add', 'Sub', 'Mul', 'Div', 'Num', 'Var', 'BinOp', 'Let',
-        'EInt', 'EVar', 'EAdd', 'ELet', 'Lam', 'App', 'VInt', 'VClosure', 'Cell'
+        'EInt', 'EVar', 'EAdd', 'ELet', 'Lam', 'App', 'VInt', 'VClosure'
       ]);
       return {
         startState: () => ({ inString: false }),
@@ -1807,8 +1167,8 @@ function registerGleamModes() {
       name: 'Gleam',
       keywords: {
         keyword: 'pub fn let case if type import as use assert todo panic echo const opaque',
-        literal: 'True False Ok Error Some None Nil Empty',
-        type: 'Int Float String Bool List Dict Option Result Operator Expr Tree Expr2 Val WaitList Add Sub Mul Div Num Var BinOp Let EInt EVar EAdd ELet Lam App VInt VClosure Cell'
+        literal: 'True False Ok Error Some None Nil',
+        type: 'Int Float String Bool List Dict Option Result Operator Expr Tree Expr2 Val FieldRow Add Sub Mul Div Num Var BinOp Let EInt EVar EAdd ELet Lam App VInt VClosure'
       },
       contains: [
         hljs.C_LINE_COMMENT_MODE,
@@ -1827,7 +1187,7 @@ let passState = {
   s1: false, s2: false, s3: false, s4: false
 };
 const cmInstances = {};
-const STORAGE_PREFIX = 'cs61a_final_v2_';
+const STORAGE_PREFIX = 'cs61a_final_f26_scope_';
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -2159,42 +1519,7 @@ async function runAll() {
 }
 
 function assemblePyScript() {
-  const header = `"""CS 61A Final Review Python exercises (E1-E8)."""
-
-
-class Link:
-    """A linked list with a first element and the rest."""
-
-    empty = ()
-
-    def __init__(self, first, rest=empty):
-        assert rest is Link.empty or isinstance(rest, Link)
-        self.first = first
-        self.rest = rest
-
-    def __repr__(self):
-        if self.rest is Link.empty:
-            return f"Link({self.first!r})"
-        return f"Link({self.first!r}, {self.rest!r})"
-
-
-class Tree:
-    """A tree with a label and a list of branches."""
-
-    def __init__(self, label, branches=()):
-        for b in branches:
-            assert isinstance(b, Tree)
-        self.label = label
-        self.branches = list(branches)
-
-    def is_leaf(self):
-        return not self.branches
-
-    def __repr__(self):
-        if self.branches:
-            return f"Tree({self.label!r}, {self.branches!r})"
-        return f"Tree({self.label!r})"
-`;
+  const header = "class Link:\n    empty = ()\n    def __init__(self, first, rest=empty):\n        self.first = first\n        self.rest = rest\n\n\nclass Tree:\n    def __init__(self, label, branches=()):\n        self.label = label\n        self.branches = list(branches)\n\n    def is_leaf(self):\n        return not self.branches\n\n\n";
   const blocks = PY_KEYS.map(k => getCodeValue(k).trimEnd());
   return header + '\n\n' + blocks.join('\n\n\n') + '\n';
 }
@@ -2205,48 +1530,7 @@ function assembleSqlScript() {
 }
 
 function assembleGleamModule() {
-  const header = `import gleam/dict.{type Dict}
-import gleam/list
-import gleam/option.{type Option, None, Some}
-import gleam/result
-
-pub type Operator {
-  Add
-  Sub
-  Mul
-  Div
-}
-
-pub type Expr {
-  Num(Int)
-  Var(String)
-  BinOp(Operator, Expr, Expr)
-  Let(String, Expr, Expr)
-}
-
-pub type Tree(a) {
-  Tree(label: a, branches: List(Tree(a)))
-}
-
-pub type Expr2 {
-  EInt(Int)
-  EVar(String)
-  EAdd(Expr2, Expr2)
-  ELet(String, Expr2, Expr2)
-  Lam(String, Expr2)
-  App(Expr2, Expr2)
-}
-
-pub type Val {
-  VInt(Int)
-  VClosure(param: String, body: Expr2, env: Dict(String, Val))
-}
-
-pub type WaitList {
-  Empty
-  Cell(Int, fn() -> WaitList)
-}
-`;
+  const header = "import gleam/dict.{type Dict}\nimport gleam/list\nimport gleam/option.{type Option, None, Some}\nimport gleam/result\n\npub type Operator {\n  Add\n  Sub\n  Mul\n  Div\n}\n\npub type Expr {\n  Num(Int)\n  Var(String)\n  BinOp(Operator, Expr, Expr)\n  Let(String, Expr, Expr)\n}\n\npub type Tree(a) {\n  Tree(label: a, branches: List(Tree(a)))\n}\n\npub type Expr2 {\n  EInt(Int)\n  EVar(String)\n  EAdd(Expr2, Expr2)\n  ELet(String, Expr2, Expr2)\n  Lam(String, Expr2)\n  App(Expr2, Expr2)\n}\n\npub type Val {\n  VInt(Int)\n  VClosure(param: String, body: Expr2, env: Dict(String, Val))\n}\n\npub type FieldRow {\n  FieldRow(names: List(String), values: List(Int))\n}\n\n";
   const blocks = GLEAM_KEYS.map(k => getCodeValue(k).trimEnd());
   return header + '\n' + blocks.join('\n\n') + '\n';
 }

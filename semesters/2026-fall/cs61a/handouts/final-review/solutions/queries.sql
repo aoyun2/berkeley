@@ -7,7 +7,7 @@ CREATE TABLE s1 AS
   FROM students AS st
   JOIN submissions AS sub ON st.sid = sub.sid
   JOIN assignments AS a ON sub.aid = a.aid
-  WHERE a.category = 'lab' AND sub.score IS NOT NULL
+  WHERE a.title LIKE 'Lab__' AND sub.score IS NOT NULL
   GROUP BY st.sid, st.name
   HAVING COUNT(sub.score) >= 2
   ORDER BY total_score DESC, st.name ASC;
@@ -39,8 +39,12 @@ CREATE TABLE s3 AS
   ORDER BY s.sid ASC;
 
 CREATE TABLE s4 AS
-  WITH totals AS (
-    SELECT st.sid AS sid,
+  SELECT t1.track AS track,
+         t1.sid AS sid,
+         t1.name AS name,
+         t1.total_graded AS total_graded
+  FROM (
+SELECT st.sid AS sid,
            st.name AS name,
            st.track AS track,
            SUM(sub.score) AS total_graded
@@ -48,15 +52,19 @@ CREATE TABLE s4 AS
     JOIN submissions AS sub ON st.sid = sub.sid
     WHERE sub.score IS NOT NULL
     GROUP BY st.sid, st.name, st.track
-  )
-  SELECT t1.track AS track,
-         t1.sid AS sid,
-         t1.name AS name,
-         t1.total_graded AS total_graded
-  FROM totals AS t1
+  ) AS t1
   WHERE (
     SELECT COUNT(*)
-    FROM totals AS t2
+    FROM (
+SELECT st.sid AS sid,
+           st.name AS name,
+           st.track AS track,
+           SUM(sub.score) AS total_graded
+    FROM students AS st
+    JOIN submissions AS sub ON st.sid = sub.sid
+    WHERE sub.score IS NOT NULL
+    GROUP BY st.sid, st.name, st.track
+    ) AS t2
     WHERE t2.track = t1.track
       AND (
         t2.total_graded > t1.total_graded

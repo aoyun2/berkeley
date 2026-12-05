@@ -18,3 +18,7 @@
 - Problem statements E1 and E5 now state the tie-breaks of the exercise contracts; new E9 is the exercise file's task e8 (the handout states the correspondence). Exercises unchanged; tests rerun: starter fails, reference passes on all three fixtures.
 - Known limitation: `solutions.pdf` has no `.tex` source in this folder and was not changed, so E9's answer is only in `solutions/week13.sql`.
 - Pages: handout 10 -> 14. `check_handout.py`: 0 findings.
+
+## December 4 printed key
+
+The replacement key includes R1–R4 and E1–E9. Its E1 and E5 queries break ties as specified. E9 uses the same tested anti-join as starter task e8. Earlier entries describe the previous PDF.
