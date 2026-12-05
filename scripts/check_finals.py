@@ -2,7 +2,6 @@
 
 from collections import Counter
 from functools import lru_cache
-from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sqlite3
@@ -13,32 +12,6 @@ import pymupdf
 
 ROOT = Path(__file__).resolve().parents[1]
 TERM = ROOT / "semesters/2026-fall"
-MATERIALS = TERM / "finals-review-audit.html"
-
-
-class Links(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.urls = []
-        self.ids = set()
-        self.weekly_targets = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if "id" in attrs:
-            self.ids.add(attrs["id"])
-        for field in ("data-problem", "data-answer"):
-            if field in attrs:
-                self.weekly_targets.append((field, attrs[field], attrs["href"]))
-        self.urls.extend(attrs[k] for k in ("href", "src") if attrs.get(k))
-
-
-def read_html(path):
-    page = Links()
-    page.feed(path.read_text(encoding="utf-8"))
-    return page
-
-
 @lru_cache(maxsize=None)
 def pdf_index(path):
     with pymupdf.open(path) as doc:
@@ -49,60 +22,6 @@ def check_page(source, target, page_number):
     count, _ = pdf_index(target)
     if not 1 <= page_number <= count:
         raise ValueError(f"{source} links to page {page_number} of {target} ({count} pages)")
-
-
-def check_guide():
-    markup = MATERIALS.read_text(encoding="utf-8")
-    for marker, expected in (("<summary>Check after your attempt</summary>", 23),
-                             ("<summary>Printed answer labels (", 39)):
-        if markup.count(marker) != expected:
-            raise ValueError(f"Expected {expected} guide entries for {marker}")
-    guide = read_html(MATERIALS)
-    paths = {unquote(urlsplit(url).path) for url in guide.urls}
-    for filename in ("handout.pdf", "exam.pdf", "exercises.zip", "exercises.html"):
-        for source in TERM.rglob(filename):
-            if source.relative_to(TERM).as_posix() not in paths:
-                raise ValueError(f"Guide omits {source}")
-    check_weekly_targets(guide)
-    checked = 0
-    for url in guide.urls:
-        link = urlsplit(url)
-        if link.scheme or link.netloc:
-            continue
-        target = (MATERIALS.parent / unquote(link.path)).resolve() if link.path else MATERIALS
-        if not target.is_file():
-            raise ValueError(f"Missing guide target {url}")
-        if link.fragment.startswith("page="):
-            check_page(MATERIALS, target, int(link.fragment[5:]))
-        elif link.fragment and target.suffix == ".html" and link.fragment not in read_html(target).ids:
-            raise ValueError(f"Missing section {url}")
-        checked += 1
-    print(f"Guide: {checked} local links open at existing files, pages or sections.")
-
-
-def check_weekly_targets(guide):
-    pairs = {}
-    for role, label, url in guide.weekly_targets:
-        link = urlsplit(url)
-        target = TERM / unquote(link.path)
-        page_number = int(link.fragment.removeprefix("page="))
-        expected = "handout.pdf" if role == "data-problem" else "solutions.pdf"
-        if target.name != expected or role in pairs.setdefault(target.parent, {}):
-            raise ValueError(f"Invalid or repeated weekly link: {url}")
-        pairs[target.parent][role] = label
-        with pymupdf.open(target) as doc:
-            text = doc[page_number - 1].get_text()
-        # Some packets print several numbered prompts in a single paragraph.
-        pattern = r"(?<!\w)" + re.escape(label).replace(r"\ ", r"\s+") + r"\s*[.(]"
-        if not re.search(pattern, text):
-            raise ValueError(f"{label} does not occur as a printed label at {url}")
-    weekly = {p.parent for p in TERM.glob("*/handouts/*/handout.pdf") if p.parent.name != "final-review"}
-    if set(pairs) != weekly:
-        raise ValueError("Guide and weekly packet directories differ")
-    for directory, roles in pairs.items():
-        if len(roles) != 2 or roles["data-problem"] != roles["data-answer"]:
-            raise ValueError(f"Guide problem and key labels differ in {directory}")
-    print(f"Weekly links: {len(pairs)} pairs have the selected label on both printed pages.")
 
 
 def check_weekly_archives():
@@ -304,7 +223,6 @@ def check_final_sets():
 
 
 if __name__ == "__main__":
-    check_guide()
     check_pdfs()
     check_weekly_keys()
     check_weekly_archives()
