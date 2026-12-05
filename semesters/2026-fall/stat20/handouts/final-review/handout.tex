@@ -26,7 +26,7 @@ Read the unit of observation, the sampling method, and the treatment assignment 
 
 \section{Claims, variable taxonomy, and data wrangling (Weeks 1--4)}
 
-Statistical questions fall into four distinct claim types determined by whether the statement restricts attention to the observed rows, extrapolates to an unobserved population, forecasts an individual unit, or asserts what happens under an intervention. For example, if an enrollment dataset records \cd{course\_id} codes (\cd{101}, \cd{102}, \cd{204}), averaging those numbers is meaningless so \cd{course\_id} is \textbf{nominal categorical}; meanwhile, claiming ``Students who attend office hours earn higher scores across Berkeley'' from observational data both generalizes beyond the sample and uses causal phrasing without random assignment.
+In a sample, students who attended office hours had a higher mean score. This describes the sample. Extending the comparison to all Berkeley students makes a generalization. Saying that attending office hours \emph{raises} a student's score makes a causal claim. Students who attend may also study more. The observed difference alone cannot tell us how much office hours helped. A numeric course code such as \cd{101} names a course. Its variable type is nominal categorical.
 
 \begin{definition*}[Four claim types and variable taxonomy]\target{def-claims-vars}
   \begin{itemize}
@@ -244,7 +244,7 @@ Statistical questions fall into four distinct claim types determined by whether 
   \ii \textbf{Sampling distribution of $\bar X$ or $\hat p$:} The distribution of the sample statistic across repeated SRSs of size $n$. By the Central Limit Theorem, for large $n$ it is approximately Normal centered at $\mu$ (or $p$) with standard error $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ (or $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$); with $n=400$ and sample mean $1107$, SD $160$, $\mathrm{SE}(\bar X) \approx 160/\sqrt{400} = 8$, putting two standard errors below the mean at $1091$. To improve precision (halve, third, or quarter CI width) by a factor of $k$, sample size must multiply by $k^2$: increasing precision by $4\times$ requires $16n$ observations.
 \end{enumerate}
 
-\medskip\noindent\textbf{Sampling biases vs.\ sampling variability.} Selection bias arises when the sampling frame systematically excludes or overweights subgroups; non-response bias arises when contacted units decline to respond; measurement bias arises when responses or instruments systematically shift values. Random sampling error (\vocab{sampling variability}) shrinks as $n$ grows; systematic bias does not.
+\medskip\noindent\textbf{Sampling bias and sampling variability.} A sampling frame that leaves out some groups can bias an estimate. Among the people invited, nonresponse can bias the estimate if respondents and nonrespondents differ on the outcome. A scale that always reads too high introduces measurement bias. A larger random sample reduces sampling variability. It can still have any of these biases.
 
 \medskip\noindent\textbf{Bootstrap percentile confidence intervals.}
 \begin{itemize}
@@ -260,7 +260,7 @@ Statistical questions fall into four distinct claim types determined by whether 
   \ii Simulate $H_0$ by matching its chance model: e.g.\ for $H_0\colon p = 0.99$ vs.\ $H_A\colon p < 0.99$ across $n=20$ pairs, draw $20$ times \emph{with replacement} from a box with $99$ Authentic and $1$ Fake ticket (or $\mathrm{Binomial}(20, 0.99)$). For comparing two groups under $H_0\colon \mu_1 = \mu_2$, permute group labels without replacement.
   \ii \textbf{One-sided vs.\ two-sided tail wording:} Match the inequality to $H_A$ and the observed statistic's side. For a two-sided test with observed proportion $\hat p_{\text{obs}} = 0.46$ under $H_0\colon p = 0.50$, the observed statistic falls below $0.50$, so the manual R $p$-value doubles the left tail: \cd{summarize(null\_dist, p = 2 * mean(stat <= obs\_stat))}, capped at $1$.
   \ii \textbf{Decision rule:} Reject $H_0$ when $p \le \alpha$ (data are unlikely under $H_0$); \textbf{fail to reject $H_0$} when $p > \alpha$ (never say ``accept $H_0$'' or ``prove $H_0$ true'').
-  \ii \textbf{Type I error} ($\alpha = P(\text{reject } H_0 \mid H_0 \text{ true})$) and \textbf{Type II error} ($\beta = P(\text{fail to reject } H_0 \mid H_A \text{ true})$), with $\text{Power} = 1 - \beta$: raising $\alpha$ (e.g.\ $0.05 \to 0.10$) widens the rejection region, which \textbf{increases Type I error}, \textbf{increases Power}, and \textbf{decreases Type II error}. Changing $\alpha$ does \emph{not} move the $H_0$/$H_A$ curves or change the data's $p$-value.
+  \ii A \textbf{Type I error} occurs when a test rejects a true null hypothesis. For a valid level-$\alpha$ test, its probability is at most $\alpha$. A \textbf{Type II error} occurs when the test fails to reject a false null. At a specified alternative, this probability is $\beta$ and power is $1-\beta$. Raising the cutoff can increase both false rejections and power. It leaves the observed $p$-value unchanged.
 \end{itemize}
 
 \Needspace{16\baselineskip}
@@ -337,7 +337,7 @@ Suppose the null model gives a standard Normal test statistic $Z$. Larger values
 
 \medskip\noindent\textbf{OLS coefficients, directionality, residuals, and unit conversions.}
 \begin{itemize}
-  \ii \textbf{Number of coefficients in \cd{lm}:} An intercept ($1$), plus $1$ slope per numerical predictor, plus $k-1$ dummy indicators for a $k$-level categorical predictor (against its alphabetically first reference baseline), plus $d$ terms for \cd{poly(x, degree = d, raw = TRUE)}. For example, \cd{y \textasciitilde{} unisex + target\_audience} (with $2$ levels for \cd{unisex} and $3$ levels for \cd{target\_audience}) fits $1 + 1 + 2 = 4$ coefficients.
+  \ii \textbf{Number of coefficients in \cd{lm}:} An intercept ($1$), plus $1$ slope per numerical predictor, plus $k-1$ dummy indicators for a $k$-level categorical predictor (with the first factor level as the reference under default treatment contrasts), plus $d$ terms for \cd{poly(x, degree = d, raw = TRUE)}. For example, \cd{y \textasciitilde{} unisex + target\_audience} (with $2$ levels for \cd{unisex} and $3$ levels for \cd{target\_audience}) fits $1 + 1 + 2 = 4$ coefficients.
   \ii \textbf{Slope directionality ($X \to Y$):} In \cd{lm(y \textasciitilde{} x + cat)}, the coefficient $b_1$ gives the expected change in $Y$ per $1$-unit increase in $X$ \emph{holding \cd{cat} fixed}. Reversing \cd{lm(x \textasciitilde{} y)} yields a different line unless $|r|=1$.
   \ii \textbf{Residual sign:} Always \textbf{observed minus predicted}:
   \[
@@ -630,7 +630,7 @@ trips_df |>
 \begin{steps}
   \ii \textbf{Distributions and precision scaling:} The empirical histogram of the $n=100$ calls mirrors the \textbf{right-skewed} population. By the CLT, the sampling distribution of $\bar X$ across repeated size-$100$ SRSs is approximately \textbf{Normal} centered at $\mu$ with $\mathrm{SE} \approx 5.0/\sqrt{100} = 0.50$ min. Cutting CI width by a factor of $4$ requires $4^2 = 16$ times as many calls ($1{,}600$).
   \ii \textbf{Reading the bootstrap CI:} The interval $[17.44, 19.38]$ uses the $2.5$th and $97.5$th percentiles of $100$-sized resamples drawn \emph{with replacement}, and the bootstrap distribution centers at the sample mean $\bar x = 18.4$ (not $20.0$). Raising replicates $B$ from $2{,}000$ to $20{,}000$ stabilizes the Monte Carlo endpoints without narrowing the interval.
-  \ii \textbf{Tail direction and $\alpha$ sensitivity:} Because \cd{obs\_stat = 18.4} sits \emph{below} the null center $20.0$, the R two-sided $p$-value call doubles the lower tail: \cd{summarize(null\_dist, p = min(1, 2 * mean(stat <= obs\_stat)))}. Since $p = 0.002 \le 0.05$, we reject $H_0$. If the significance level were tightened from $\alpha = 0.05$ to $\alpha = 0.001$, we would \textbf{fail to reject $H_0$}: Type I error probability falls from $0.05$ to $0.001$, power falls, Type II error $\beta$ rises, and neither the $p$-value ($0.002$) nor the $H_0$/$H_A$ distributions change.
+  \ii \textbf{Test decision.} The observed mean is below $20.0$. Using twice the lower tail here gives $p=0.002$. Reject $H_0$ at $0.05$ and fail to reject it at $0.001$. The smaller cutoff makes rejection harder under both the null and the alternative. The data and the $p$-value stay the same.
 \end{steps}
 
 \noindent\textbf{How to eliminate distractors.}
@@ -714,7 +714,7 @@ OLS on common support:
   \ii \textbf{Discrete CDF \& linearity (Q2):} $P(X=c)=0$ on flat CDF segments; $E(aX+b) = aE(X)+b$, while $\operatorname{Var}(aX+b) = a^2\operatorname{Var}(X)$.
   \ii \textbf{Distributions \& CI scaling (Q3):} Large SRSs mimic the \emph{population} shape (skewed if population is skewed), whereas the \emph{sampling distribution} of $\bar X$ is symmetric/Normal for large $n$ with $\mathrm{SE} \propto 1/\sqrt{n}$. To cut CI width by $4\times$, multiply $n$ by $16$.
   \ii \textbf{95\% Bootstrap CI (Q3):} Use the \textbf{$2.5$th and $97.5$th percentiles} of resamples of size $n$ drawn \emph{with replacement}. Bootstrap distributions center at the sample statistic, and increasing $B$ never narrows the CI.
-  \ii \textbf{Tail wording \& Type I/II errors (Q3):} Check whether \cd{obs\_stat} sits left or right of the null center before doubling (\cd{2 * mean(stat <= obs\_stat)} when left). When $p > \alpha$, \emph{fail to reject $H_0$} (never accept). Raising $\alpha$ increases Power and Type I error, decreases Type II error, and leaves $H_0$/$H_A$ distributions and the $p$-value unchanged.
+  \ii \textbf{Tail choice (Q3).} Use the tail rule in the question. For the doubled-tail rule, double the smaller one-sided probability and cap the result at $1$. Compare that value with $\alpha$.
   \ii \textbf{OLS, splitting, MSE \& confusion matrix (Q4):} Residual is \cd{obs - pred} ($y - \hat y$); slope predicts $Y$ from $X$; \cd{slice\_sample(..., replace = FALSE)} splits without duplicating rows, and doubling a $20\%$ test set leaves $60\%$ for training. Lower MSE is better (units squared). Misclassification is $(FP+FN)/n$, Precision is $TP/(TP+FP)$, Recall is $TP/(TP+FN)$.
   \ii \textbf{Causation (Q4):} Check Simpson's reversal, positivity/common support, $2m$ rows after $1$-to-$1$ matching (ATT), $|\mathrm{SMD}| < 0.1$ instead of $p$-values, and exclude mediators and colliders.
 \end{trapbox}
@@ -886,7 +886,7 @@ OLS on common support:
 \subsection*{Keyed Hints (H1--H16)}
 \begin{enumerate}[label=\textbf{H\arabic*.},leftmargin=2.4em,itemsep=2pt]
   \ii Check numeric-identifier status, distinguish ``for a newly hired cyclist'' from population statements, match the subgroup to the denominator, and apply the \cd{dplyr} steps from Section~1.
-  \ii Match geometries to variable types, check whether \cd{labs()} swapped \cd{x}/\cd{y}, and remember \cd{lm()} drops the alphabetically first level as baseline.
+  \ii Match geometries to variable types, check whether \cd{labs()} swapped \cd{x}/\cd{y}, and identify the reference level from the missing indicator.
   \ii Apply Fr\'echet intersection bounds, distinguish sampling without vs.\ with replacement, and multiply each support point by its CDF jump height.
   \ii Check $P(A \cap B) = P(A)P(B)$, restrict the sample space to $C$ before counting $D \cap C$, and treat constants as having zero variance.
   \ii Non-uniform sums/products require simulating each die separately with \cd{replace = TRUE}; compute CDF jumps $F(x_k) - F(x_k^-)$ before moments.

@@ -10,3 +10,7 @@ The cumulative packet covers data summaries, probability, statistical inference,
 - Checked the prediction and causation explanations against their question wording. In particular, the cutoff in a regression discontinuity design must have comparable units just above and below it. Balance checks apply to measured covariates. The matched estimate describes treated units with support.
 - Compared the 10 archived starter, test, prompt, and data files with the exercise directory. The course page links the R answers separately.
 - Parsed the browser script with `node --check`. On the live WebR page, an unfinished starter failed. All 12 reference solutions passed in order. Resetting the 12 editors returned the page to 0/12. Desktop Rscript was unavailable. To run the local checks, open the extracted exercises directory and use `Rscript tests.R practice.R`. To check the downloaded answer file in the same directory, use `Rscript tests.R solutions.R`.
+
+## December 4 packet verification
+
+The claims example on page 1 now uses the same office-hours data for a sample summary, a population generalization, and a causal claim. The inference section distinguishes a nominal significance level from an actual false-positive probability. The regression example identifies the reference group from the printed coefficient names. The three mock papers state the factor ordering used in their questions. The downloadable tutoring exercise now asks for the estimate and its interpretation before giving any numerical check.

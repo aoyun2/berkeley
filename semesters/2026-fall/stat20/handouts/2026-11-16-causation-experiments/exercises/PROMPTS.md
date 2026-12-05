@@ -14,6 +14,5 @@
    - `Q3.1` & `Q3.2`: Naive before-and-after sign reversal (-0.206 vs DID +0.5775); state parallel trends and a concrete violation.
    - Code `w3a`, `w3b`: compute `cells`, `did_est` (+0.5775), and `m_did`.
 
-4. **Case Study 4 — Independent Transfer (`outreach_sim.csv`, simulated, n = 40):**
-   - Code `w4`: Choose an estimator accounting for baseline clinic differences and shared seasonal decline (`outreach_est`, expected ~ +2.99).
-   - Self-review: State your identification assumption and why post-only (-7.86) and treated-only pre/post (-2.85) comparisons fail.
+4. **Independent practice with the outreach data**
+   Use the 40 records in `outreach_sim.csv`. Estimate the change attributable to outreach. Explain how baseline clinic differences and a shared seasonal change affect the comparison. State the assumption your estimate needs. Give one way it could fail. Store the result in `outreach_est` and check it after you write your explanation.

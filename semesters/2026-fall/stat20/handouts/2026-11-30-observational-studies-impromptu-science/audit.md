@@ -16,3 +16,7 @@
   - **JS & Parity Checks:** `node --check` exited `0` on the extracted `<script type="module">` from `exercises.html`; byte-for-byte parity verified between `exercises.zip` and `exercises/`; `EDITORS`/`CHECKS` keys and no-boilerplate header verified on `exercises.html`.
   - **Misconception Checks in `tests.R`:** Rejects non-pooled SMD formulas (`w1b`), duplicate/out-of-stratum matches (`w2b`), omitting `office_hours` in the trap comparison (`w3a`), and naive negative unadjusted difference `-2.01` in `w4`.
   - **Untested / Blocked Locally:** Local `Rscript tests.R exercises.R` / `Rscript tests.R ../solutions/solutions.R` (`not tested` — `Rscript` not installed on this Windows host) and live browser WebR / DOM / `localStorage` execution (`not tested` — no local WebR npm/browser runner executed).
+
+## December 4 packet verification
+
+Removed the expected range from the independent drop-in lab prompt and its download. In study_habits_obs.csv, the treated prior scores range from 50.1 to 81.9. Restricting the data to this interval leaves 42 rows. Least squares on the reference model gives a lab coefficient of 5.00448. This independently checks the numerical result for w4. The desktop R suite was not run.

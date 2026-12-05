@@ -17,3 +17,7 @@
 - Type I error statement made precise (size of the rejection region). The vague "constant test" and "sample SE formula" wordings fixed; inline computations moved to displays.
 - Figures: gray labels (black!55/60/75/80) made black; the baseline line in the OLS figure is now bold dotted dark gray; negative residual labels moved off the stems (label-on-line finding); captions shortened.
 - Pages: handout 14 -> 18. `check_handout.py`: 0 findings. `solutions.pdf` has no source and was not changed; exercises unchanged.
+
+## December 4 packet verification
+
+The exam-style exercises now start on separate lines. P8 states that the prediction target and all training observations share a distribution. P5 supplies the null model for the die. The coding prompt asks the reader to select the cutoff before checking its value. Fitting the logistic model independently on resumes.csv recovers 19, 16 and 13 of the 21 callbacks at thresholds 0.3, 0.5 and 0.7. The first threshold is the only one with recall at least 0.85.

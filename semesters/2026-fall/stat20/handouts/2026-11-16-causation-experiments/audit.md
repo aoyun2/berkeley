@@ -16,3 +16,7 @@
 - Proofs: new final section "Proofs of the facts used" (binomial count, linearity of expectation, indicator expectation), linked from W4; the m/n step of the unbiasedness proof is now computed; the covariate-balance claim is derived from the theorem with Y_t = Y_c = x. W5 links to the review of Weeks 9-12. Earlier STAT 20 weekly handouts do not exist, so W1-W3 are stated as definitions with an example.
 - Inline computations moved to displays; provenance flourish ("Thucydides and Hume") removed; every W reference linked. Figure: hollow dots darkened from black!65, the "0" label moved off the zero line, caption shortened.
 - Pages: handout 7 -> 13. `check_handout.py`: 0 findings. `solutions.pdf` has no source and was not changed; exercises unchanged.
+
+## December 4 packet verification
+
+Removed the numerical result from the independent outreach prompt and its download. Grouping outreach_sim.csv by treatment and period gives control means 40.65 and 34.81 and outreach means 29.80 and 26.95. The difference in changes is +2.99.

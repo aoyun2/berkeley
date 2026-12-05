@@ -21,11 +21,15 @@ class Links(HTMLParser):
         super().__init__()
         self.urls = []
         self.ids = set()
+        self.weekly_targets = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if "id" in attrs:
             self.ids.add(attrs["id"])
+        for field in ("data-problem", "data-answer"):
+            if field in attrs:
+                self.weekly_targets.append((field, attrs[field], attrs["href"]))
         self.urls.extend(attrs[k] for k in ("href", "src") if attrs.get(k))
 
 
@@ -54,6 +58,12 @@ def check_guide():
         if markup.count(marker) != expected:
             raise ValueError(f"Expected {expected} guide entries for {marker}")
     guide = read_html(MATERIALS)
+    paths = {unquote(urlsplit(url).path) for url in guide.urls}
+    for filename in ("handout.pdf", "exam.pdf", "exercises.zip", "exercises.html"):
+        for source in TERM.rglob(filename):
+            if source.relative_to(TERM).as_posix() not in paths:
+                raise ValueError(f"Guide omits {source}")
+    check_weekly_targets(guide)
     checked = 0
     for url in guide.urls:
         link = urlsplit(url)
@@ -68,6 +78,56 @@ def check_guide():
             raise ValueError(f"Missing section {url}")
         checked += 1
     print(f"Guide: {checked} local links open at existing files, pages or sections.")
+
+
+def check_weekly_targets(guide):
+    pairs = {}
+    for role, label, url in guide.weekly_targets:
+        link = urlsplit(url)
+        target = TERM / unquote(link.path)
+        page_number = int(link.fragment.removeprefix("page="))
+        expected = "handout.pdf" if role == "data-problem" else "solutions.pdf"
+        if target.name != expected or role in pairs.setdefault(target.parent, {}):
+            raise ValueError(f"Invalid or repeated weekly link: {url}")
+        pairs[target.parent][role] = label
+        with pymupdf.open(target) as doc:
+            text = doc[page_number - 1].get_text()
+        # Some packets print several numbered prompts in a single paragraph.
+        pattern = r"(?<!\w)" + re.escape(label).replace(r"\ ", r"\s+") + r"\s*[.(]"
+        if not re.search(pattern, text):
+            raise ValueError(f"{label} does not occur as a printed label at {url}")
+    weekly = {p.parent for p in TERM.glob("*/handouts/*/handout.pdf") if p.parent.name != "final-review"}
+    if set(pairs) != weekly:
+        raise ValueError("Guide and weekly packet directories differ")
+    for directory, roles in pairs.items():
+        if len(roles) != 2 or roles["data-problem"] != roles["data-answer"]:
+            raise ValueError(f"Guide problem and key labels differ in {directory}")
+    print(f"Weekly links: {len(pairs)} pairs have the selected label on both printed pages.")
+
+
+def check_weekly_archives():
+    for archive in TERM.rglob("exercises.zip"):
+        if archive.parent.name == "final-review":
+            continue
+        directory = archive.parent / "exercises"
+        with ZipFile(archive) as bundle:
+            seen = set()
+            for member in bundle.infolist():
+                if member.is_dir():
+                    continue
+                relative = Path(member.filename)
+                base = archive.parent if relative.parts[0] in {"solutions", "exercises"} else directory
+                source = base / relative
+                if source in seen:
+                    raise ValueError(f"Duplicate archive member in {archive}: {member.filename}")
+                seen.add(source)
+                # Windows and Git checkouts can use different newlines for these text files.
+                if source.read_bytes().replace(b"\r\n", b"\n") != bundle.read(member).replace(b"\r\n", b"\n"):
+                    raise ValueError(f"Archive differs from {source}")
+            missing = {p for p in directory.rglob("*") if p.is_file() and "__pycache__" not in p.parts} - seen
+            if missing:
+                raise ValueError(f"Starter files missing from {archive}: {missing}")
+    print("Weekly coding archives match their source files, allowing for text line endings.")
 
 
 def check_pdf_link(source, annotation, page_count):
@@ -222,9 +282,13 @@ def check_final_sets():
                 if members != expected:
                     raise ValueError(f"Starter archive file list differs in {review}: {members ^ expected}")
                 for member in members:
-                    if (review / member).read_bytes() != archive.read(member):
+                    if (review / member).read_bytes().replace(b"\r\n", b"\n") != archive.read(member).replace(b"\r\n", b"\n"):
                         raise ValueError(f"Starter archive differs from {member}")
         else:
+            if course == "math110":
+                for name in ("handout.tex", "solutions.tex"):
+                    text = (review / name).read_text(encoding="utf-8")
+                    require_sequence(text, r"^\\(?:begin\{prob\}\\textbf|subsection\*)\{R(\d+)\.", 15, review / name)
             for name in ("handout.tex", "drills-solutions.tex"):
                 text = (review / name).read_text(encoding="utf-8")
                 for n in range(1, 21):
@@ -243,6 +307,7 @@ if __name__ == "__main__":
     check_guide()
     check_pdfs()
     check_weekly_keys()
+    check_weekly_archives()
     check_sql_key()
     check_final_sets()
 
