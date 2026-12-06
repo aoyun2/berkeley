@@ -17,3 +17,5 @@
   - SymPy verification of `P2`–`P4`, `P6`–`P8` integrals and Fourier coefficients passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - Visual inspection at 96 DPI and 240 DPI completed; `python -B scripts/check_handout.py`: `0 findings`.
+- **Figure Addition (2026-12-06):**
+  - Added 2-panel hand-inked **Half-range extensions & partial sums on $[-T,T]=[-\pi,\pi]$** figure in §2.2 (p. 7) for $f(x)=x$ on $(0,\pi)$, contrasting (a) even extension $f_e(x)=|x|$ with uniformly converging cosine partial sum $C_3(x)$ and (b) odd extension $f_o(x)=x$ with jump discontinuities at $\pm\pi$ and sine partial sum $S_3(x)$. Recompiled two-pass `pdflatex` (`0` Overfull boxes, 10 pp.), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.

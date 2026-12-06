@@ -14,3 +14,5 @@
   - SymPy verification of `P1`, `P2`, `P5`, and standard matrices passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+- **Figure Addition (2026-12-06):**
+  - Added 2-panel hand-inked **Linear transformation grid deformation** figure in §2.3 (p. 7) illustrating column-image action ($\vv a_1=A\vv e_1, \vv a_2=A\vv e_2$) for linearly independent columns (deformed 2D grid) vs.\ dependent columns (unit square collapsed to a 1D line $\spn\{\vv a_1\}$). Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.

@@ -17,3 +17,5 @@
   - SymPy symbolic verification of Worked Exs. 1–2 and `P1`–`P4`, `P6`, `P7` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - Visual inspection at 96 DPI and 240 DPI completed; `python -B scripts/check_handout.py`: `0 findings`.
+- **Figure Addition (2026-12-06):**
+  - Added 3-panel hand-inked **General elliptical complex-eigenvalue phase portrait gallery** in §2.1 (p. 6) showing clockwise elliptical trajectories for $\lambda=\alpha\pm i\beta$ ($\beta>0$): (a) spiral sink ($\alpha<0$), (b) closed ellipses spanned by $\vv a, \vv b$ ($\alpha=0$), and (c) spiral source ($\alpha>0$), complementing the circular $A_1,A_2,A_3$ figure. Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.

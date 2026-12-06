@@ -14,3 +14,5 @@
   - SymPy verification of `P1`, `P2`, `P3`, `P6` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+- **Figure Addition (2026-12-06):**
+  - Added 2-panel hand-inked **Standard vs.\ $\mathcal{B}$-coordinate grids** figure in §2.1 (p. 2) reading $\vv x=(5,2)$ in the standard orthogonal grid vs.\ the skewed basis grid $\mathcal{B}=(\vv b_1,\vv b_2)$ with $[\vv x]_{\mathcal{B}}=(3,1)$ and $\vv x=P_{\mathcal{B}}[\vv x]_{\mathcal{B}}$. Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.

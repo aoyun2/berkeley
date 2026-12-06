@@ -15,3 +15,5 @@
   - SymPy verification of `P1`, `P3`, `P7`, `P8` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+- **Figure Addition (2026-12-06):**
+  - Added 3-panel hand-inked **Row/column operation effects on oriented area ($\det$)** figure in §2.1 (p. 2) showing (a) scaling a side by $k$, (b) swapping vectors reversing orientation ($-\det$), and (c) shearing preserving base and altitude $h$. Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.

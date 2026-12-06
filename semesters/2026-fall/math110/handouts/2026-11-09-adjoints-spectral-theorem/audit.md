@@ -2,3 +2,9 @@
 ## Proof layout, December 4
 
 The eigenvalue proof now compares the dimensions of the two kernels. A displayed rank-nullity calculation gives the finite-dimensional step. A separate display shows where the conjugate enters. The neighboring proofs state the adjoint identities in words and equations. The original line-wrapped equivalence chain has been removed.
+
+## Section 0 prose, `qbox`, and solutions pass, December 6
+
+- Reduced `qbox`/`\revisit` wrappers from 5 to 2 genuinely illuminating puzzles (non-orthonormal adjoint $D^*$ in §2.1 and complex normal diagonalization in §2.5), replacing the three forced wrappers in §2.2–§2.4 with direct concrete-before-abstract motivating prose preserving 100% of verified theorems, proofs, examples, and problem targets (`\target{prob-...}`).
+- Upgraded `solutions.tex`: converted `O6` to a full-sentence `\begin{steps}` derivation with counterexample sanity check, and added complete `\begin{steps}` solutions (verified in Python/SymPy) for `Check 1`–`Check 3` (`prob-check-1`–`prob-check-3`).
+- Verified two-pass `pdflatex` (`0` overfull boxes, `0` undefined refs) and `python -B scripts/check_handout.py` (`0 findings`).
