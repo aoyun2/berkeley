@@ -42,7 +42,7 @@ summation(5, lambda x: pow(1/2, x))
   \ii A \cd{def} binds a name; a lambda expression binds nothing by itself.
   \ii A function made by \cd{def} knows its name; a lambda function is shown as \cd{func $\lambda$(x) <line N> [parent=...]} in diagrams, and its frames are labelled \cd{$\lambda$ <line N>}.
 \end{enumerate}
-\revisit No. The lambda expression \cd{lambda x: pow(1/2, x)} creates the term function in place, as an operand of \cd{summation}, without a \cd{def} and without a name. \cd{summation(5, lambda x: pow(1/2, x))} is $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
+\revisit An anonymous function solves this directly: \cd{lambda x: pow(1/2, x)} creates the term function in place as an operand of \cd{summation}, without a \cd{def} statement or a bound name. Evaluating \cd{summation(5, lambda x: pow(1/2, x))} gives $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
 
 \begin{howto}{How to rewrite between \cd{lambda} and \cd{def}}
 \begin{steps}
@@ -86,13 +86,10 @@ Both versions give \cd{make\_scaler(3)(5) = 15}. The inner function finds \cd{k}
 \end{example*}
 
 \subsection{Environments with lambda (Lecture 6)}
-\begin{qbox}
-  A lambda function, like any function, may use names that are not its parameters. Which frame supplies them?
-\end{qbox}
-The same rule as before (\ilink{W3}{W3}): the parent of a lambda function is the frame in which the lambda expression was \emph{evaluated}.
+By the lexical parent rule (\ilink{W3}{W3}), the parent of any \cd{lambda} function is the frame in which the \cd{lambda} expression was \emph{evaluated}, never the frame of the function that later calls it.
 
 \begin{example*}[One name, \cd{common\_ratio}, bound in four places (from lecture)]
-The lecture's demonstration binds \cd{common\_ratio} in the global frame (three times), as a parameter, and as a local name of \cd{summation}.
+The demonstration below binds \cd{common\_ratio} in the global frame (three times), as a parameter of \cd{get\_term}, and as a local name of \cd{summation}.
 \begin{py}
 common_ratio = 1/2
 def get_term(common_ratio):
@@ -119,9 +116,8 @@ print(summation(5, term))
 \end{steps}
 \end{example*}
 \begin{ideabox}
-The caller's frame is never consulted. An environment is the chain \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. If you find yourself looking in the frame of the function that made the call, you have left the chain.
+The caller's frame is never consulted. An environment is the chain \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram on an exam, always trace along parent links rather than jumping into the caller's frame.
 \end{ideabox}
-\revisit The frame in which the lambda expression (or \cd{def}) was evaluated, which becomes the parent of every frame of that function. Names not found in the function's own frame are looked up there, then in that frame's parent, and so on to the global frame. The frame of the caller is not searched: in the example, \cd{term} uses the \cd{1/3} of \cd{f1}, not the \cd{1/4} of \cd{summation} that called it.
 
 \subsection{Currying (Lecture 6)}
 \begin{qbox}
@@ -161,13 +157,10 @@ How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} r
 \end{example*}
 
 \subsection{Zero-argument functions (Lecture 6)}
-\begin{qbox}
-  In the Hog project a die must give a possibly different number each time it is used. What kind of value can do that, and what is the difference between passing \cd{dice} and passing \cd{dice()}?
-\end{qbox}
+A zero-argument function (\cd{def f(): ...} or \cd{lambda: ...}) takes no parameters and runs its body afresh on each call \cd{f()}. This delays computation and lets a caller invoke a parameter such as a die multiple times to obtain different outcomes:
 \begin{itemize}
-  \ii A function may take no arguments: \cd{def f(): ...} or \cd{lambda: ...}; it is called with \cd{f()}.
-  \ii Use: to \emph{delay} a computation, or to represent something that gives a possibly different result at every call. In the Hog project a die is a zero-argument function; calling it rolls it.
-  \ii \cd{f} and \cd{f()} are different things: the first passes the function along, the second runs it now. Passing \cd{dice} lets the receiver roll as many times as it wants; passing \cd{dice()} passes one number.
+  \ii Use: to \emph{delay} a computation, or to represent an action that can return a fresh result on each call (such as rolling a die).
+  \ii \cd{f} and \cd{f()} are distinct: passing \cd{dice} hands over the callable so the receiver can roll it repeatedly, whereas passing \cd{dice()} rolls once immediately and passes the resulting integer.
 \end{itemize}
 \begin{example*}[A die as a zero-argument function]
 \begin{py}
@@ -177,9 +170,8 @@ six_sided = lambda: randint(1, 6)    # each call returns a number from 1 to 6
 def roll_twice(dice):
     return dice() + dice()
 \end{py}
-\cd{roll\_twice(six\_sided)} rolls the die twice and returns a sum from \cd{2} to \cd{12}. \cd{roll\_twice(six\_sided())} first rolls once (say \cd{4}) and passes the number \cd{4}; then \cd{dice()} tries to call \cd{4}, which is an error (\cd{'int' object is not callable}).
+\cd{roll\_twice(six\_sided)} rolls the die twice and returns a sum from \cd{2} to \cd{12}. \cd{roll\_twice(six\_sided())} first rolls once (say \cd{4}) and passes the number \cd{4}; then \cd{dice()} tries to call \cd{4}, which raises \cd{TypeError: 'int' object is not callable}.
 \end{example*}
-\revisit A zero-argument function: each call \cd{dice()} runs its body again and can return a new number. Passing \cd{dice} hands over the function, so the receiver decides how many times to roll; passing \cd{dice()} rolls once and hands over only the resulting number.
 
 \subsection{Conditional expressions and \cd{bool} (Lecture 7)}
 \begin{qbox}
@@ -210,24 +202,6 @@ The value returned when the test is true goes first, the test goes in the middle
 \revisit \cd{lambda x: x if x >= 0 else -x}. The conditional expression evaluates \cd{x >= 0} and then only the chosen branch, so the lambda returns \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
 
 \subsection{Environment diagram review (Lecture 7)}
-\begin{qbox}
-  In the Fall 2022 Midterm 1 program below, a loop calls a function that calls \cd{max} on every pass, and the second pass fails with \cd{'int' object is not callable}. Which binding causes this, and how does an environment diagram show it?
-\end{qbox}
-\begin{py}
-def f(x):
-    y = max(x * x, 3 * x)
-    def zero(t):
-        if t(x) > 0:
-            return y
-        return 0
-    return zero
-
-y = 1
-while y < 10:
-    if f(y)(lambda z: z - y + 10):
-        max = y
-    y = y + 1
-\end{py}
 \Needspace{6\baselineskip}
 \textbf{There are exactly three ways a name gets bound:}
 \begin{itemize}
@@ -245,7 +219,22 @@ while y < 10:
 \end{howto}
 
 \begin{example*}[Fall 2022 Midterm 1, Q2, from Lecture 7: a rebound built-in name]
-Trace the program in the question until it fails.
+Trace the program below until it fails with \cd{'int' object is not callable}, and explain which binding causes the error.
+\begin{py}
+def f(x):
+    y = max(x * x, 3 * x)
+    def zero(t):
+        if t(x) > 0:
+            return y
+        return 0
+    return zero
+
+y = 1
+while y < 10:
+    if f(y)(lambda z: z - y + 10):
+        max = y
+    y = y + 1
+\end{py}
 \begin{steps}
   \ii First pass, global \cd{y} is \cd{1}. \cd{f(1)}: frame \cd{f1}, \cd{x} is \cd{1}; \cd{y} in \cd{f1} is \cd{max(1, 3) = 3}; \cd{zero} has parent \cd{f1}; returns \cd{zero}.
   \ii The lambda expression is evaluated in the global frame, so its parent is global.
@@ -255,13 +244,9 @@ Trace the program in the question until it fails.
 \end{steps}
 The built-in \cd{max} still exists, but the global binding is found first. The diagram keeps apart the two bindings of \cd{y} (global and \cd{f1}), shows that the lambda reads the global one, and records the rebinding of the built-in name.
 \end{example*}
-\revisit The binding \cd{max = y} in the global frame, made on the first pass, causes the error. In the diagram it appears as \cd{max} bound to \cd{1} in the global frame. On the second pass, the body of \cd{f} looks up \cd{max}: it is not in \cd{f}'s local frame, so lookup continues to the global frame, finds the integer \cd{1}, and calling \cd{1} fails.
 
 \subsection{Writing functions on an exam (Lectures 7--8)}
-\begin{qbox}
-  An exam question gives a function template with blanks, a description and a few doctests. How do we fill in the blanks reliably under time pressure?
-\end{qbox}
-\begin{howto}{How to answer a fill-in-the-blank implementation question (the lectures' procedure)}
+\begin{howto}{How to answer a fill-in-the-blank implementation question}
 \begin{steps}
   \ii Read the description. Verify the doctest examples by hand and pick one simple example to work with.
   \ii Describe in plain English a process that computes the output from the input in simple steps.
@@ -331,7 +316,6 @@ def process(n, check):
 \end{steps}
 If no nonzero prefix qualifies, \cd{process} returns \cd{0}.
 \end{example*}
-\revisit Follow the lectures' procedure in order: check the doctests by hand, describe a process in words, annotate the template's names with their values for one example, write the code (deciding where an early \cd{return} goes and what type is returned), and trace the remaining doctests. In \cd{nearest\_prime}, annotating \cd{k} as ``the offset of the current candidate'' for \cd{n = 21} is what determines all four blanks.
 
 \begin{shortcuts}
   \ii \textbf{Lambda}: no name, no \cd{return}, one expression. Rewrite it as a \cd{def} in the margin if the nesting is confusing.

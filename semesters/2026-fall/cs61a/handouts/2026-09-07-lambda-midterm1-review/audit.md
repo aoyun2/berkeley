@@ -16,3 +16,7 @@
 - Facts from Weeks 1-2 (W1-W5) now each link to the week that shows them, and each use of (W3), (W4) links to the item. Meta removed from the problem-set lead-in ("your exam", provenance). Metaphor "bridges the gap" removed.
 - **Policy fix (5b):** exercise `compose_n(f, n)` was CS 61A HW2 Q3 "Make Repeater" and its reference solution answered it. Replaced by the original `repeat_until(f, stop)` (returned function, loop until a condition, zero applications when `stop(x)` holds). Starter 4/4 fail, reference 4/4 pass, fresh-ZIP extraction checked; wrong answers "apply f before the first check" and "loop while stop(x)" each fail with a named contract.
 - Pages: handout 7 -> 10, solutions 2 -> 2. `check_handout.py`: 0 findings.
+
+## Revision 2026-12-06 (full pedagogical & visual polish)
+- **Pedagogy & clarity:** Removed redundant `qbox` + `\revisit` wrappers in Subsections 2.2, 2.4, 2.6, and 2.7 where direct rule statements and worked exam traces are clearer (kept sharp motivating `qbox`es for `lambda`, currying, and conditional expressions); eliminated project-specific prose in 2.4 while keeping all zero-arg die examples and `P1`--`P5`, `E1`--`E2` preserved.
+- **Verification:** `pdflatex` x2 (`rc=0`, `0` overfull boxes), `python -B scripts/check_handout.py` (`0` findings), `python tests.py` (starter fails 4/4, `../solutions` passes 4/4), and `exercises.zip` parity verified.

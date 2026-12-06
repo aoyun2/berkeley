@@ -1,0 +1,19 @@
+# Packet Audit: MATH 110 Week 2 — Linear independence, span, bases, dimension (`2026-09-07-bases-dimension`)
+
+- **Scope:** Week 2 (Notes Ch. 3–4, LADR 2A–2C, HW2; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Source Availability Note:** Prof. Hammond's course notes PDF was not present in the repository checkout; all numbered references (`Def. 7–10`, `Prop. 8–17`, `Ex. 10–20`, `LADR 2.2–2.43`, `HW2 P1–P6`, `R1–R3`) preserve the verified packet structure and LADR 4e numbering (`2A–2C`).
+- **Objectives:**
+  1. Define linear combinations, span, linear independence, and bases (`Def. 7–8`), and prove unique coordinate representation (`LADR 2.28`).
+  2. Prove the Linear Dependence Lemma (`Prop. 8`), reduction of spanning lists to bases (`Prop. 9`), the Steinitz exchange bound `len(independent) <= len(spanning)` (`Prop. 10`), and basis extension (`Prop. 11`).
+  3. Prove basis length invariance (`Prop. 12`), define $\dim V$ (`Def. 10`), apply right-length basis tests (`Prop. 13`), prove subspace dimension bounds and complements (`Prop. 14`, `LADR 2.33`), and contrast $\dim_\RR\CC^n=2n$ with $\dim_\CC\CC^n=n$.
+  4. Prove and apply $\dim(U+W)=\dim U+\dim W-\dim(U\cap W)$ (`Prop. 15–16`), the two-out-of-three complement criterion, and $\dim(\bigoplus U_k)=\sum\dim U_k$ (`Prop. 17`).
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1–2: Subsection 2.1 (`def-7`, `def-8`, `name-basis-unique-representation-ladr-2-28`, `prop-8`..`prop-11`, `def-9`, `fact-G1`..`fact-G3`), reduction/extension/$\FF_2$-vs.-$\RR$ examples -> `HW2 P1`, `HW2 P2`, `HW2 P3`.
+  - Objective 3: Subsection 2.2 (`prop-12`, `def-10`, `prop-13`, `prop-14`, `name-every-subspace-has-a-complement`), $\CC^2$ over $\RR$/$\CC$, Taylor basis, and subspace-by-conditions examples -> `HW2 P4`, `HW2 P6`, `R2`, `R3`.
+  - Objective 4: Subsection 2.2 (`prop-15`, `prop-16`, `name-complement-criterion`, `prop-17`, `ex-19`), Figure 1, plane-intersection and splitting examples -> `HW2 P5`, `R1`.
+- **Prerequisites & Terminology:** Relies on Week 1 (`(W1)`–`(W3)`): subspaces, direct sums, and $\lambda v=0\implies\lambda=0$ or $v=0$. New terms: linear combination, span, finite-/infinite-dimensional, linearly independent/dependent, basis, coordinates, dimension, complement.
+- **Provenance & Publication:** `HW2 P1`–`P6` (`LADR 2A.11, 2B.5, 2C.12` and standard Math 110 problems), `R1` (Practice Midterm 1 Q1), `R2`–`R3` (Midterm 1 review Ex. 1, 3). Per `handout-standard.md` §5b, MATH 110 homework solutions are included and published alongside the handout.
+- **Acceptance Record (2026-12-05):**
+  - Pedagogical & visual revision: Replaced 2 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract prose preserving all worked numbers (`v_1,v_2,v_3` dependence/span checks, `Ex. 19`); replaced `trivially` in `Prop. 14` proof with explicit reasoning; switched Figure 1 `\InkRegion[inkblue]` under blue plane $U$ to neutral `inkslate`, bumped `0.35pt` strokes to `0.5pt`, and upgraded `scriptsize` origin labels to `\footnotesize`; expanded `HW2 P1` and `HW2 P5` solutions into full steps.
+  - SymPy verification: Verified `v_1-2v_2-v_3=0`, `(2,5,1)=2v_1+v_2`, `Ex. 19` intersection `(-1,0,1)` of `U` and `W`, `(2,3,5)=(2,3,2)+(0,0,3)`, `R1` decomposition `(0,1,1,0)+(2,0,2,0)=(2,1,3,0)`, and `R3` basis `x-1, x^2-2` in `python -B`.
+  - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figure 1.

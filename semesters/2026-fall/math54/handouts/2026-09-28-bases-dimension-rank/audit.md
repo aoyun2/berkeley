@@ -1,0 +1,16 @@
+# Packet Audit: MATH 54 Week 6 — Bases, Dimension, and the Rank Theorem (`2026-09-28-bases-dimension-rank`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (10 pp.), `solutions.pdf` (2 pp.).
+  - Textbook coverage: **Lay Sections 4.3, 4.5**; HW5 (`4.3`: 3, 5, 13, 15, 20, 23, 24, 26, 29, 31, 41, 44) and HW6 (`4.5`: 1, 3, 9, 11, 17, 18, 22, 24, 25, 27, 33, 35, 44, 45). Complete worked solutions for `P1`–`P7` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Define bases in abstract vector spaces, extract bases via the Spanning Set Theorem (`thm-lay-4-4`, `thm-lay-4-5`), and find bases for $\Col A$, $\Row A$, and $\Nul A$ from one RREF (`thm-lay-4-6`, `thm-lay-4-7`, Figure 1, `P1`, `P3`, `P4`).
+  2. Prove dimension invariance (`thm-lay-4-9`, `thm-lay-4-10`) and extend independent sets to bases (`thm-lay-4-11`, `P6`).
+  3. Apply the Basis Theorem (`thm-lay-4-12`) and the Rank Theorem ($\operatorname{rank}A+\dim\Nul A=n$, `thm-lay-4-14`, `thm-imt-continued`, Figure 2, `P2`, `P5`, `P7`).
+- **Prerequisites & Final-Exam Links:** Builds on Weeks 1–5 (`fact-w1`–`fact-w4`); the Basis Theorem and Rank Theorem ($\dim\Nul(A-\lambda I)=n-\operatorname{rank}(A-\lambda I)$) are essential for coordinate systems and diagonalizability in Weeks 7–8.
+- **Figure & Visual Audit (2026-12-05):**
+  - 2 `tikzpicture` figures verified: bumped box border strokes (`0.42pt–0.45pt`) to `0.5pt`; colored matrix entries and Rank Theorem arrows render cleanly.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `P1`, `P2`, `P3`, `P6` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

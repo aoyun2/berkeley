@@ -14,10 +14,10 @@
 
 \section{Facts used from Weeks 1--13}
 \begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
-  \ii \textbf{Pure functions vs.\ mutation (Week 7).} A pure function returns a value without modifying caller-owned lists or dictionaries. Calling \cd{list(xs)} or \cd{dict(d)} creates a shallow copy so changes do not alias the caller's object.
-  \ii \textbf{Exceptions (Week 8).} Raising \cd{ValueError} or \cd{AssertionError} halts normal execution and signals an invalid argument or failed invariant.
-  \ii \textbf{Higher-order functions (Week 2).} A function can accept another callable as a parameter, letting callers substitute a deterministic test double in place of a real clock or random generator.
-  \ii \textbf{Boolean vs.\ integer equality (Week 1).} In Python, \cd{True == 1} and \cd{False == 0} evaluate to \cd{True}, whereas \cd{is} checks object identity (\cd{True is 1} is \cd{False}).
+  \ii \target{W1}\textbf{Pure functions vs.\ mutation (Week 7).} A pure function returns a value without modifying caller-owned lists or dictionaries. Calling \cd{list(xs)} or \cd{dict(d)} creates a shallow copy so changes do not alias the caller's object.
+  \ii \target{W2}\textbf{Exceptions (Week 8).} Raising \cd{ValueError} or \cd{AssertionError} halts normal execution and signals an invalid argument or failed invariant.
+  \ii \target{W3}\textbf{Higher-order functions (Week 2).} A function can accept another callable as a parameter, letting callers substitute a deterministic test double in place of a real clock or random generator.
+  \ii \target{W4}\textbf{Boolean vs.\ integer equality (Week 1).} In Python, \cd{True == 1} and \cd{False == 0} evaluate to \cd{True}, whereas \cd{is} checks object identity (\cd{True is 1} is \cd{False}).
 \end{enumerate}
 
 \section{This week}
@@ -59,59 +59,60 @@ def clamp_value(x, low, high):
 
 \begin{trapbox}
   \ii \textbf{Tuple in \cd{assert}:} Writing \cd{assert (x > 0, "positive")} passes a non-empty 2-tuple to \cd{assert}. Every non-empty tuple is truthy in Python, so the assertion never fails even when \cd{x = -5}. Omit the outer parentheses: \cd{assert x > 0, "positive"}.
-  \ii \textbf{Equality vs.\ identity on booleans:} Using \cd{assert fn(x) == True} succeeds when \cd{fn(x)} returns integer \cd{1} (W4). Use \cd{assert fn(x) is True} or \cd{assert fn(x) is False} when a boolean return type is required.
+  \ii \textbf{Equality vs.\ identity on booleans:} Using \cd{assert fn(x) == True} succeeds when \cd{fn(x)} returns integer \cd{1} (\ilink{W4}{W4}). Use \cd{assert fn(x) is True} or \cd{assert fn(x) is False} when a boolean return type is required.
 \end{trapbox}
+
+\revisit Writing tests directly from the docstring (\cd{clamp\_value(0, 5, 4)} raises \cd{ValueError}; \cd{clamp\_value(12, 0, 10) == 10}) catches missing validation or wrong boundary inequalities immediately, whereas reading an author's code first often reproduces the same oversight inside the test.
 
 \subsection{Equivalence partitioning and boundary analysis}
 
-\begin{qbox}
-  Testing \cd{binary\_search\_left(nums, target)} on every possible integer list is impossible. How do you select a compact set of inputs that catches off-by-one indexing, duplicate handling, and empty-list failures?
-\end{qbox}
-
-An \vocab{equivalence partition} divides the input domain into disjoint regions where the specification predicts uniform behavior. Testing one representative from each region avoids redundant checks on identical cases, while \vocab{boundary analysis} targets the exact borders between regions where \cd{<} vs.\ \cd{<=} and \cd{lo < hi} vs.\ \cd{lo <= hi} errors concentrate.
+Testing \cd{binary\_search\_left(nums, target)} on every possible integer list is impossible, so an \vocab{equivalence partition} divides the input domain into disjoint regions where the specification predicts uniform behavior. Testing one representative from each region avoids redundant checks on identical cases, while \vocab{boundary analysis} targets the exact borders between regions where \cd{<} vs.\ \cd{<=} and \cd{lo < hi} vs.\ \cd{lo <= hi} errors concentrate.
 
 \Needspace{18\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\small,
   hdr/.style={font=\footnotesize\bfseries,text=black},
-  cell/.style={font=\ttfamily\scriptsize,text=black}]
-  % Background domain band (neutral inkslate grain flush with partition box)
-  \InkRegion[inkslate]{(0,0) rectangle (15.4,3.15)}
-  % Valid interior partitions highlighted with distinct semantic fills
-  \InkRegion[inkblue]{(2.7,0) rectangle (6.1,3.15)}
-  \InkRegion[inkgreen]{(6.1,0) rectangle (9.5,3.15)}
-  \InkRegion[inkamber]{(9.5,0) rectangle (12.8,3.15)}
-  \InkRegion[inkred]{(12.8,0) rectangle (15.4,3.15)}
+  cell/.style={font=\ttfamily\footnotesize,text=black}]
+  % Neutral slate header band + crisp white body for maximum zoomed-out legibility
+  \InkRegion[inkslate]{(0,2.50) rectangle (15.6,3.20)}
+  \fill[white] (0,0) rectangle (15.6,2.50);
 
   % Outer border and vertical partition lines (circular ink guide dividers, never dashed)
-  \InkStroke[black!85,line width=0.5pt]{(0,0) rectangle (15.4,3.15)}
-  \draw[ink guide,draw=black!65] (2.7,0) -- (2.7,3.15);
-  \draw[ink guide,draw=black!65] (6.1,0) -- (6.1,3.15);
-  \draw[ink guide,draw=black!65] (9.5,0) -- (9.5,3.15);
-  \draw[ink guide,draw=black!65] (12.8,0) -- (12.8,3.15);
-  \InkStroke[black!35,line width=0.35pt]{(0,2.45) -- (15.4,2.45)}
+  \InkStroke[black!85,line width=0.5pt]{(0,0) rectangle (15.6,3.20)}
+  \draw[ink guide,draw=black!65] (2.75,0) -- (2.75,3.20);
+  \draw[ink guide,draw=black!65] (6.25,0) -- (6.25,3.20);
+  \draw[ink guide,draw=black!65] (9.45,0) -- (9.45,3.20);
+  \draw[ink guide,draw=black!65] (12.95,0) -- (12.95,3.20);
+  \InkStroke[black!45,line width=0.4pt]{(0,2.50) -- (15.6,2.50)}
+
+  % Semantic top accent bars (no heavy colored stipple behind text)
+  \InkStroke[inkslate,line width=1.6pt]{(0,3.20) -- (2.75,3.20)}
+  \InkStroke[inkblue,line width=1.6pt]{(2.75,3.20) -- (6.25,3.20)}
+  \InkStroke[inkgreen,line width=1.6pt]{(6.25,3.20) -- (9.45,3.20)}
+  \InkStroke[inkamber,line width=1.6pt]{(9.45,3.20) -- (12.95,3.20)}
+  \InkStroke[inkred,line width=1.6pt]{(12.95,3.20) -- (15.6,3.20)}
 
   % Column titles
-  \node[hdr] at (1.35,2.80) {\InkLabel{Empty / Size 1}};
-  \node[hdr] at (4.40,2.80) {\InkLabel{Interior Runs}};
-  \node[hdr] at (7.80,2.80) {\InkLabel{Endpoints}};
-  \node[hdr] at (11.15,2.80) {\InkLabel{Negative / Ties}};
-  \node[hdr] at (14.10,2.80) {\InkLabel{Contract Guards}};
+  \node[hdr] at (1.375,2.85) {\InkLabel{Empty / Size 1}};
+  \node[hdr] at (4.50,2.85) {\InkLabel{Interior Runs}};
+  \node[hdr] at (7.85,2.85) {\InkLabel{Endpoints}};
+  \node[hdr] at (11.20,2.85) {\InkLabel{Negative / Ties}};
+  \node[hdr] at (14.275,2.85) {\InkLabel{Contract Guards}};
 
-  % Concrete test cases inside each partition (1-to-1 with labels)
-  \node[cell,align=left] at (1.35,1.25) {\InkLabel{\shortstack[l]{\strut ([], 5) -> 0\\[3pt]\strut ([5], 3) -> 0\\[3pt]\strut ([5], 5) -> 0\\[3pt]\strut ([5], 8) -> 1}}};
-  \node[cell,align=left] at (4.40,1.25) {\InkLabel{\shortstack[l]{\strut ([2,4,4,4,9], 4)\\[2pt]\strut \ \ -> 1 (leftmost)\\[4pt]\strut ([1,3,5,7], 5) -> 2}}};
-  \node[cell,align=left] at (7.80,1.25) {\InkLabel{\shortstack[l]{\strut ([2,6,9], 1) -> 0\\[3pt]\strut ([2,6,9], 5) -> 1\\[3pt]\strut ([2,6,9], 9) -> 2\\[3pt]\strut ([2,6,9], 12) -> 3}}};
-  \node[cell,align=left] at (11.15,1.25) {\InkLabel{\shortstack[l]{\strut ([-8,-4,-4,0], -4)\\[2pt]\strut \ \ -> 1\\[4pt]\strut ([7,7,7], 7) -> 0}}};
-  \node[cell,align=left] at (14.10,1.25) {\InkLabel{\shortstack[l]{\strut snap = list(xs)\\[3pt]\strut fn(xs, t)\\[3pt]\strut xs == snap}}};
+  % Concrete test cases inside each partition (clean white backing, >= \footnotesize)
+  \node[cell,align=left] at (1.375,1.25) {\shortstack[l]{\strut ([], 5) -> 0\\[3pt]\strut ([5], 3) -> 0\\[3pt]\strut ([5], 5) -> 0\\[3pt]\strut ([5], 8) -> 1}};
+  \node[cell,align=left] at (4.50,1.25) {\shortstack[l]{\strut ([2,4,4,4,9], 4)\\[2pt]\strut \ \ -> 1 (leftmost)\\[4pt]\strut ([1,3,5,7], 5) -> 2}};
+  \node[cell,align=left] at (7.85,1.25) {\shortstack[l]{\strut ([2,6,9], 1) -> 0\\[3pt]\strut ([2,6,9], 5) -> 1\\[3pt]\strut ([2,6,9], 9) -> 2\\[3pt]\strut ([2,6,9], 12) -> 3}};
+  \node[cell,align=left] at (11.20,1.25) {\shortstack[l]{\strut ([-8,-4,-4,0], -4)\\[2pt]\strut \ \ -> 1\\[4pt]\strut ([7,7,7], 7) -> 0}};
+  \node[cell,align=left] at (14.275,1.25) {\shortstack[l]{\strut snap = list(xs)\\[3pt]\strut fn(xs, t)\\[3pt]\strut xs == snap}};
 
   % Boundary markers on dividing borders
-  \draw[inkblue] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(2.7,2.45)};
-  \draw[inkgreen] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(6.1,2.45)};
-  \draw[inkamber] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(9.5,2.45)};
-  \draw[inkred] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(12.8,2.45)};
+  \draw[inkblue] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(2.75,2.50)};
+  \draw[inkgreen] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(6.25,2.50)};
+  \draw[inkamber] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(9.45,2.50)};
+  \draw[inkred] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(12.95,2.50)};
 \end{tikzpicture}
-\figcap{Equivalence partitions and boundary cases for \cd{binary\_search\_left(nums, target)}. Dotted vertical lines separate five input classes: structural sizes (gray), duplicate interior runs (blue), endpoints outside or between elements (green), negative/all-equal ties (amber), and input non-mutation (red).}
+\figcap{Equivalence partitions and boundary cases for \cd{binary\_search\_left(nums, target)}. Dotted vertical lines separate five input classes marked by colored top rules: structural sizes (slate), duplicate interior runs (blue), endpoints outside or between elements (green), negative/all-equal ties (amber), and input non-mutation (red).}
 \end{fig}
 
 \begin{ideabox}
@@ -135,20 +136,20 @@ A \vocab{regression test} encodes a concrete bug report as an automated test bef
 
 \Needspace{15\baselineskip}
 \begin{fig}
-\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small,node distance=7.5mm,
-  stepbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.48pt,minimum width=2.70cm,minimum height=1.35cm,inner xsep=4.5pt,inner ysep=5pt,align=center},
-  keybox/.style={ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black,line width=0.72pt,minimum width=2.85cm,minimum height=1.35cm,inner xsep=4.5pt,inner ysep=5pt,align=center}]
-  \node[stepbox]               (s1) {\InkLabel{\shortstack[c]{\textbf{1.\ Bug Report}\\[2pt]\scriptsize Boundary failure at\\[-1pt]\scriptsize $t = 10.0$ observed}}};
-  \node[keybox,right=of s1]    (s2) {\InkLabel{\shortstack[c]{\textbf{2.\ Regression Test}\\[2pt]\scriptsize Fails on current code\\[-1pt]\scriptsize before any code edit}}};
-  \node[stepbox,right=of s2]   (s3) {\InkLabel{\shortstack[c]{\textbf{3.\ Minimal Fix}\\[2pt]\scriptsize Edit code until new +\\[-1pt]\scriptsize old tests pass}}};
-  \node[stepbox,right=of s3]   (s4) {\InkLabel{\shortstack[c]{\textbf{4.\ Permanent Guard}\\[2pt]\scriptsize Keep test in suite\\[-1pt]\scriptsize on all future commits}}};
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\footnotesize,node distance=7.5mm,
+  stepbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.48pt,minimum width=3.15cm,minimum height=1.42cm,inner xsep=5pt,inner ysep=5pt,align=center},
+  keybox/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkblue!90!black,line width=0.75pt,minimum width=3.25cm,minimum height=1.42cm,inner xsep=5pt,inner ysep=5pt,align=center}]
+  \node[stepbox]               (s1) {\InkLabel{\shortstack[c]{\textbf{1.\ Bug Report}\\[2pt]Boundary failure at\\[-1pt]$t = 10.0$ observed}}};
+  \node[keybox,right=of s1]    (s2) {\InkLabel{\shortstack[c]{\textbf{2.\ Regression Test}\\[2pt]Fails on current code\\[-1pt]before any edit}}};
+  \node[stepbox,right=of s2]   (s3) {\InkLabel{\shortstack[c]{\textbf{3.\ Minimal Fix}\\[2pt]Edit code until new +\\[-1pt]old tests pass}}};
+  \node[stepbox,right=of s3]   (s4) {\InkLabel{\shortstack[c]{\textbf{4.\ Permanent Guard}\\[2pt]Keep test in suite\\[-1pt]on future commits}}};
 
   \InkStroke[->,black!80,line width=0.6pt,shorten >=3pt,shorten <=3pt]{(s1.east) -- (s2.west)}
   \InkStroke[->,inkblue,line width=0.7pt,shorten >=3pt,shorten <=3pt]{(s2.east) -- (s3.west)}
   \InkStroke[->,black!80,line width=0.6pt,shorten >=3pt,shorten <=3pt]{(s3.east) -- (s4.west)}
-  \draw[ink guide arrow,draw=black!55,shorten >=3pt,shorten <=3pt] (s4.south) -- ++(0,-0.48) -| node[pos=0.25,below=2pt,font=\scriptsize,text=black]{\InkLabel{Any future regression restarts at Step 2}} (s2.south);
+  \draw[ink guide arrow,draw=black!55,shorten >=3pt,shorten <=3pt] (s4.south) -- ++(0,-0.48) -| node[pos=0.25,below=2pt,font=\footnotesize,text=black]{\InkLabel{Any future regression restarts at Step 2}} (s2.south);
 \end{tikzpicture}
-\figcap{Regression test-driven bug-fix cycle. Step~2 (blue-shaded box) writes a failing test that isolates the defect before modifying code, so Step~3 can verify the repair and Step~4 locks the behavior against future regressions.}
+\figcap{Regression test-driven bug-fix cycle. Step~2 (blue-bordered slate box) writes a failing test that isolates the defect before modifying code, so Step~3 can verify the repair and Step~4 locks the behavior against future regressions.}
 \end{fig}
 
 \medskip\noindent\textbf{Test doubles for clocks, randomness, and I/O.} Functions that call \cd{time.time()} or \cd{random.randint()} directly depend on hidden external state: tests either sleep for real wall-clock seconds or fail sporadically when random draws hit a rare branch. Passing the clock or random source as an argument (known as \vocab{dependency injection}) lets production code default to the real clock while tests pass a deterministic \vocab{fake clock} (a zero-argument closure or tiny object whose time advances only on command).
@@ -188,6 +189,8 @@ def test_sliding_limiter_expiration():
 \bottomrule
 \end{tabular}}
 
+\revisit Injecting \cd{clock=lambda: now[0]} lets a test advance simulated time directly to \cd{109.9} and \cd{110.0} without sleeping, and writing a failing regression test before changing \cd{<=} to \cd{<} locks the expiration boundary permanently in the suite.
+
 \subsection{Mutation testing: measuring test strength}
 
 \begin{qbox}
@@ -209,6 +212,8 @@ Suppose a weak suite tests only \cd{clamp\_value(5, 0, 10) == 5} and \cd{clamp\_
   \ii \cd{M3}: replaces \cd{x < low} with \cd{x <= low}. Returns the same numeric value at \cd{x == low} because \cd{low == x}; this is an \vocab{equivalent mutant} unless floating-point negative zero (\cd{-0.0}) or distinct equal objects matter.
 \end{enumerate}
 \end{example}
+
+\revisit Mutation testing measures suite strength directly: inject single small faults such as \cd{M1} and \cd{M2}, discard equivalent mutants like \cd{M3}, and add targeted cases until every non-equivalent mutant fails at least one assertion.
 
 \begin{shortcuts}
   \ii \textbf{Before writing code, list five test classes:} empty/singleton, interior normal, exact boundary, tie/duplicate/negative, and invalid-input exception.

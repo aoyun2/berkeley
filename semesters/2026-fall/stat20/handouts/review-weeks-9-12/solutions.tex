@@ -1,0 +1,291 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{booktabs}
+\title{STAT 20 --- Review: Weeks 9--12}
+\subtitle{Solutions to the handout problem set}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Worksheet questions (Packets 9--11)}
+
+\begin{prob}\textbf{W1 (Packet 9, Bootstrapping).}
+\begin{steps}
+  \ii Create a logical column and take its mean (proportion of \cd{TRUE}, $68/344 = 0.198$ in Palmer penguins):
+\begin{rcode}
+penguins <- penguins |> mutate(is_chinstrap = species == "Chinstrap")
+penguins |> summarize(p_hat = mean(is_chinstrap))
+\end{rcode}
+  \ii Bootstrap $500$ proportions with replacement via \cd{infer}:
+\begin{rcode}
+boot <- penguins |>
+  specify(response = is_chinstrap, success = "TRUE") |>
+  generate(reps = 500, type = "bootstrap") |>
+  calculate(stat = "prop")
+boot |> get_ci(level = 0.95)
+\end{rcode}
+  With $\mathrm{SE} \approx \sqrt{0.198 \cdot 0.802 / 344} = 0.021$, a $95\%$ interval falls near $[0.156, 0.240]$ (exact endpoints vary slightly by seed).
+  \ii Both the sample distribution and the bootstrap distribution are observed/computed directly from the data. Neither the true population distribution nor the true sampling distribution of $\hat p$ is ever observed in practice.
+  \ii Raising confidence from $90\%$ to $95\%$ to $99\%$ pushes both endpoints outward ($90\% \subset 95\% \subset 99\%$); the center stays near $\hat p = 0.198$ (not guaranteed symmetric if the bootstrap distribution is skewed).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{W2 (Packet 9, Hypothesis Testing).}
+\begin{steps}
+  \ii Explanatory: group (stimulus vs.\ no stimulus). Response: whether the participant yawned.
+  \ii $\hat p_s = 10/34 \approx 0.294$, $\hat p_n = 4/16 = 0.25$, observed difference $\hat p_s - \hat p_n \approx +0.044$.
+  \ii Under no association ($H_0$), the expected difference is $0$: since $E(K) = 14 \cdot 34/50 = 9.52$, $E(K/34 - (14-K)/16) = 0.28 - 0.28 = 0$.
+  \ii In general, a difference in proportions lies in $[-1, 1]$. For these fixed marginals ($14$ yawners split into $34$ and $16$), possible differences are $k/34 - (14-k)/16$ for $k = 0, \dots, 14$, spanning $-0.875$ to $+0.412$.
+  \ii Card simulation: mark ``yawn'' on $14$ cards and ``no yawn'' on $36$; shuffle, deal $34$ to stimulus and $16$ to control, record $\hat p_s - \hat p_n$, and repeat. Because group sizes are unequal ($34$ vs.\ $16$), the discrete $15$-value null distribution is slightly skewed and centered at $0$.
+  \ii No: the one-sided right tail is $\mathbb P(K \ge 10) = 0.513$, so observing a $0.044$ or larger difference happens in half of random assignments.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{W3 (Packet 10, Hypothesis Tests II).}
+\begin{steps}
+  \ii $H_0\colon p_{\text{men}} - p_{\text{women}} = 0$ (promotion does not depend on gender name); $H_A\colon p_{\text{men}} - p_{\text{women}} \ne 0$ (two-sided, checking for any difference in either direction).
+  \ii Permutation pipeline in \cd{infer} (using column names from \cd{glimpse(promote)}):
+\begin{rcode}
+obs <- promote |>
+  specify(decision ~ gender, success = "promoted") |>
+  calculate(stat = "diff in props", order = c("male", "female"))
+null <- promote |>
+  specify(decision ~ gender, success = "promoted") |>
+  hypothesize(null = "independence") |>
+  generate(reps = 500, type = "permute") |>
+  calculate(stat = "diff in props", order = c("male", "female"))
+null |> get_p_value(obs_stat = obs, direction = "two-sided")
+\end{rcode}
+  \ii Observed difference $21/24 - 14/24 \approx 0.292$. Let $K$ be promoted men's files among the $35$ promoted:
+  \[
+    \mathbb P(K \ge 21) = \sum_{k=21}^{24} \frac{\binom{24}{k}\binom{24}{35-k}}{\binom{48}{35}} = 0.0245.
+  \]
+  By symmetry, the two-sided exact $p$-value is $2 \times 0.0245 = 0.049 < 0.05$ (barely rejecting $H_0$ at $\alpha = 0.05$; a $500$-shuffle Monte Carlo simulation has $\mathrm{SE} \approx \sqrt{0.049 \cdot 0.951/500} \approx 0.0097$, so an unlucky simulation run can slightly exceed $0.05$).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{W4 (Packet 10, Hypothesis Tests II).}
+\begin{steps}
+  \ii $H_0\colon p = 0.075$ (Curry hits deep shots at the $7.5\%$ league rate); $H_A\colon p > 0.075$.
+  \ii Point-null box draw in \cd{infer} and manual histogram + tail check via \cd{dplyr}/\cd{ggplot2}:
+\begin{rcode}
+null <- curry |>
+  specify(response = shot, success = "made") |>
+  hypothesize(null = "point", p = 0.075) |>
+  generate(reps = 500, type = "draw")
+null_stats <- null |> group_by(replicate) |> summarize(stat = mean(shot == "made"))
+ggplot(null_stats, aes(x = stat)) + geom_histogram() + geom_vline(xintercept = 13 / 27)
+null_stats |> summarize(p_value = mean(stat >= 13 / 27))
+\end{rcode}
+  \ii For $X \sim \mathrm{Binomial}(27, 0.075)$, the expected count is $2.0$ and the exact right-tail $p$-value is $\mathbb P(X \ge 13) \approx 1.7 \times 10^{-8}$. Across $500$ replicates the expected count of extremes is under $10^{-5}$, so simulated $p = 0$ (report $< 0.002$), giving overwhelming evidence that $p > 0.075$.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{W5 (Packet 10, Wrong by Design).}
+\begin{steps}
+  \ii \textbf{Arthritis drug:} Type~I error approves an ineffective drug resembling placebo (harmful cost/side effects with zero benefit); Type~II error discards an effective treatment. Usually Type~I is treated as worse before approval.
+  \ii \textbf{Drinking water:} Type~I triggers a false-alarm treatment/repair cost on safe water; Type~II leaves unsafe lead-contaminated water in use. Type~II is far worse.
+  \ii \textbf{Sanitation license:} Type~I revokes a clean restaurant's license (harms the owner); Type~II leaves an unsanitary restaurant open (harms diners). A diner prefers fewer Type~II errors, hence a larger $\alpha$ (say $0.10$).
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{W6 (Packet 11, Least Squares).}
+\begin{steps}
+  \ii \cd{mse\_lm <- function(b0, b1, x, y) \{ mean((y - (b0 + b1 * x))\^{}2) \}}.
+  \ii Because \cd{lm()} drops rows with missing \cd{air\_time}, drop those rows before attaching \cd{residuals(m1)}:
+\begin{rcode}
+m1 <- lm(air_time ~ distance, data = flights)
+flights |> drop_na(air_time) |> mutate(e_hat = residuals(m1)) |>
+  summarize(MSE = mean(e_hat^2))
+\end{rcode}
+  (Directly computing \cd{mean(residuals(m1)\^{}2)} yields the same number.)
+  \ii Only $500$ miles lies within typical NYC flight ranges; $10$ miles (below shortest routes, distorted by takeoff/landing overhead in the intercept) and $5{,}000$ miles (extrapolation beyond observed flights) are untrustworthy.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{W7 (Packet 11, Improving Predictions).}
+\begin{steps}
+  \ii $R^2$ is dimensionless; $\mathrm{RMSE}$ carries the target's units (dollars).
+  \ii Compare held-out test (or validation) $\mathrm{RMSE}$ or $R^2$ evaluated on rows never used during fitting; select the model giving the smallest validation $\mathrm{RMSE}$ (highest $R^2$), and report performance on a separate held-out test split if validation was used for tuning.
+  \ii Training $R^2$ rises monotonically with polynomial degree, whereas held-out test $R^2$ peaks and then drops cleanly as extra polynomial degrees start memorizing noise (overfitting).
+\end{steps}
+\end{prob}
+
+\section{Prediction case studies (Extras, $60$ rows each)}
+
+\begin{prob}\textbf{C1 (Ice cream).}
+Regression predicting numeric sales:
+\[
+  \widehat{\text{sales}} = -121.330 + 5.646 \cdot \text{temperature}, \qquad \widehat{\text{sales}}(80) = -121.330 + 5.646(80) = 330.35.
+\]
+\begin{rcode}
+model <- lm(sales ~ temperature, data = icecream)
+icecream |> mutate(sales_hat = predict(model)) |> summarize(MSE = mean((sales - sales_hat)^2))
+predict(model, newdata = new_icecream)   # 228.73, 319.07, 392.47
+\end{rcode}
+$\mathrm{RMSE} = \sqrt{506} \approx 22.5$ sales on the $60$ training days.
+\end{prob}
+
+\begin{prob}\textbf{C2 (Driving test).}
+Classification modeling $\hat p = \mathbb P(\text{pass})$ via logistic regression:
+\[
+  \hat p = \frac{1}{1 + e^{-(-3.1743 + 0.1456\cdot\text{hours})}}, \qquad h(20) = -3.1743 + 0.1456(20) = -0.262 \implies \hat p \approx 0.435.
+\]
+Classification boundary: $h \ge 0 \iff \text{hours} \ge 3.1743/0.1456 \approx 21.8$ hours.
+\begin{rcode}
+driving <- mutate(driving, result = ifelse(result == "pass", 1, 0))
+model <- glm(result ~ practice_hours, data = driving, family = "binomial")
+driving <- mutate(driving, result_hat = predict(model, type = "response"),
+                  decision = ifelse(result_hat > 0.5, 1, 0))
+predict(model, newdata = new_driving, type = "response")
+\end{rcode}
+Metrics: $\mathrm{MCR} = (9 + 5)/60 = 14/60 \approx 0.233$, Precision $= 27/36 = 0.75$, Recall $= 27/32 \approx 0.844$.
+\end{prob}
+
+\begin{prob}\textbf{C3 (Used cars).}
+Regression ($\widehat{\text{price}} = 29.39027 - 0.96763\,\text{age} - 0.04592\,\text{mileage}$, with mileage in thousands of miles). For $4$ years and $50$ thousand miles: $29.39027 - 4(0.96763) - 50(0.04592) = 23.22$ (\$23{,}220). Interpretation: holding mileage fixed linearly, each extra year of age is associated with a \$968 lower predicted price (observational association, not causation). Training $\mathrm{RMSE} = \sqrt{3.66} \approx 1.91$ thousand dollars.
+\end{prob}
+
+\begin{prob}\textbf{C4 (Gym).}
+Classification modeling cancellation probability $\hat p = \mathbb P(\text{cancel})$:
+\[
+  h = 3.57249 - 0.50440\,\text{visits} - 0.06157\,\text{months}, \qquad h(3, 10) = 1.444 \implies \hat p = \frac{1}{1+e^{-1.444}} \approx 0.81.
+\]
+Fit via \cd{mutate(canceled = ifelse(canceled == "yes", 1, 0))} and \cd{glm(..., family = "binomial")}. Metrics: $\mathrm{MCR} = (3+5)/60 \approx 0.133$, Precision $= 10/13 \approx 0.769$, Recall $= 10/15 \approx 0.667$, beating the majority-class ``no'' baseline ($\mathrm{MCR} = 15/60 = 0.25$).
+\end{prob}
+
+\begin{prob}\textbf{C5 (Apartments).}
+Regression predicting rent ($\mathrm{MSE} = 10{,}931$, $\mathrm{RMSE} = \sqrt{10{,}931} \approx 104.6$ dollars on these $60$ apartments):
+\[
+  \widehat{\text{rent}} = 961.609 + 1.368\,\text{sqft} + 162.353\,\text{bedrooms} - 118.592\,\text{miles},
+\]
+which at $700$ sq ft, $2$ bedrooms, and $1.5$ miles gives $961.609 + 957.600 + 324.706 - 177.888 = 2{,}066.03$ (\$2{,}066.03).
+\end{prob}
+
+\section{Additional exam-style problems and timed practice}
+
+\begin{prob}\textbf{P1.}
+Every size-$3$ bootstrap resample from $\{1, 1, 4\}$ with $K \sim \mathrm{Binomial}(3, 1/3)$ fours has mean $\bar X^* = ((3-K)\cdot 1 + 4K)/3 = 1 + K$:
+\begin{steps}
+  \ii Distribution of $\bar X^*$: $1$ with prob.\ $8/27$, $2$ with prob.\ $12/27$, $3$ with prob.\ $6/27$, and $4$ with prob.\ $1/27$.
+  \ii Variance directly: $\operatorname{Var}(1+K) = 3(1/3)(2/3) = 2/3$. By the theorem, plug-in variance of $\{1,1,4\}$ (deviations $-1,-1,2$) is $(1+1+4)/3 = 2$, so $\hat\sigma^2/n = 2/3$ and $\mathrm{SD}(\bar X^*) = \sqrt{2/3} \approx 0.816$.
+  \ii Cumulative probabilities $0.296, 0.741, 0.963, 1.000$ place the $2.5\%$ quantile at $1$ and the $97.5\%$ quantile at $4$, giving $[1, 4]$.
+\end{steps}
+\end{prob}
+
+\begin{prob}\textbf{P2.}
+(a) Each draw misses $31$ with probability $0.9$, so all $10$ miss with probability $0.9^{10}$, giving $\mathbb P(\text{contains } 31) = 1 - 0.9^{10} \approx 0.651$. (b) No: resamples contain only observed tickets ($\le 31$), so no percentile can include $32$.
+\end{prob}
+
+\begin{prob}\textbf{P3.}
+Observed difference $8 - 14/3 = +3.33$. Across all $\binom{5}{2} = 10$ assignments, differences are $-3.33, -2.5, -1.67, -0.83, 0, 0, 0.83, 1.67, 2.5, 3.33$. Only $\{7, 9\}$ reaches $\ge 3.33$, giving exact one-sided $p = 1/10 = 0.1$.
+\end{prob}
+
+\begin{prob}\textbf{P4.}
+(a) Need two-sided extreme probability $2(0.5)^n < 0.05 \iff 0.5^n < 0.025$: $n=5$ gives $0.03125$ (too big), while $n=6$ gives $0.0156 < 0.025$, so $n = 6$ tosses minimum. (b) Size at $p=0.5$: $(10 + 1)/2^{10} = 11/1024 \approx 0.011$. Power at $p=0.8$: $\binom{10}{9}(0.8)^9(0.2) + (0.8)^{10} \approx 0.268 + 0.107 = 0.376$.
+\end{prob}
+
+\begin{prob}\textbf{P5.}
+Expected counts under fairness: $E_j = 60/6 = 10$ per face. Statistic:
+\[
+  \chi^2 = \frac{(5-10)^2 + (8-10)^2 + (9-10)^2 + (8-10)^2 + (10-10)^2 + (20-10)^2}{10} = \frac{134}{10} = 13.4.
+\]
+Take the right tail: any departure from expected counts increases $\chi^2 \ge 0$, so only large values contradict $H_0$.
+\end{prob}
+
+\begin{prob}\textbf{P6.}
+(a) $\bar x = 1$, $\bar y = 2$; deviations $(-1, 0, 1)$ and $(-1, -1, 2)$ give $S_{xy} = 3$, $S_{xx} = 2$, $S_{yy} = 6$, so $\hat b_1 = 3/2 = 1.5$ and $\hat b_0 = 2 - 1.5(1) = 0.5$. Fitted $(0.5, 2, 3.5)$, residuals $(0.5, -1, 0.5)$, $\mathrm{MSE} = 1.5/3 = 0.5$, baseline $\mathrm{MSE} = 6/3 = 2$, $R^2 = 1 - 0.5/2 = 0.75$. (b) $r^2 = S_{xy}^2/(S_{xx}S_{yy}) = 9/12 = 0.75$. (c) Predicting $\hat y(10) = 15.5$ extrapolates far beyond $0 \le x \le 2$.
+\end{prob}
+
+\begin{prob}\textbf{P7.}
+Test errors $(-2, 0, 2, 4)$ give $\mathrm{MSE}_{\text{test}} = (4+0+4+16)/4 = 6$ and $\mathrm{RMSE} = \sqrt{6} \approx 2.45$. Baseline MSE about $\bar y_{\text{test}} = 5$ is $(9+1+1+9)/4 = 5$, so $R^2_{\text{test}} = 1 - 6/5 = -0.2$ (worse than predicting the test mean $5$).
+\end{prob}
+
+\begin{prob}\textbf{P8.}
+Applying the baseline-error theorem with $\sigma^2 = 4$: $(1 + 1/4)\cdot 4 = 5$ at $n=4$, and $(1 + 10^{-4})\cdot 4 = 4.0004$ at $n=10{,}000$ (approaching the irreducible variance $\sigma^2 = 4$).
+\end{prob}
+
+\begin{prob}\textbf{P9.}
+(a) At $x=6$: $h = 0$, $\hat p = 0.5$; at $x=10$: $h = 2$, $\hat p = 1/(1+e^{-2}) \approx 0.881$. (b) Decision boundary $h \ge 0 \iff x \ge 6$. (c) Omitting \cd{type = "response"} causes \cd{predict(m)} to return log-odds $h$, so checking $h > 0.5$ misclassifies $6 \le x \le 7$ as $0$ instead of $1$.
+\end{prob}
+
+\begin{prob}\textbf{P10.}
+(a) $\mathrm{TP}=6$, $\mathrm{FP}=2$, $\mathrm{FN}=4$, $\mathrm{TN}=88$, so $\mathrm{MCR} = 6/100 = 0.06$, Precision $= 6/8 = 0.75$, Recall $= 6/10 = 0.60$. (b) Flagging nothing gives $\mathrm{MCR} = 10/100 = 0.10$, Recall $= 0$, Precision undefined ($0/0$); the filter improves on all three.
+\end{prob}
+
+\begin{prob}\textbf{P11.}
+(a) Prediction, regression (future numeric auction price); (b) Generalization (population parameter); (c) Causation (counterfactual pricing intervention); (d) Prediction, classification (categorical label: car vs.\ reflection).
+\end{prob}
+
+\section{Timed $60$-minute set}
+
+\begin{prob}\textbf{T1.} Use \cd{sample.int} so a length-1 vector cannot accidentally trigger \cd{1:x}:
+\begin{rcode}
+n <- length(x)
+boot_medians <- replicate(500, median(x[sample.int(n, size = n, replace = TRUE)]))
+quantile(boot_medians, probs = c(0.05, 0.95))
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{T2.} Two-sided permutation pipeline in \cd{infer}:
+\begin{rcode}
+obs <- d |> specify(y ~ group) |> calculate(stat = "diff in means", order = c("a", "b"))
+null <- d |> specify(y ~ group) |> hypothesize(null = "independence") |>
+  generate(reps = 500, type = "permute") |>
+  calculate(stat = "diff in means", order = c("a", "b"))
+null |> get_p_value(obs_stat = obs, direction = "two-sided")
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{T3.} \cd{infer} doubles the tail on the observed side: for $+2.1$, right tail $12/500 = 0.024 \implies p = 0.048$; for $-2.1$, left tail $40/500 = 0.08 \implies p = 0.16$ (asymmetric null differs from summing both tails $(12+40)/500 = 0.104$).
+\end{prob}
+
+\begin{prob}\textbf{T4.} Outcomes $0$ or $8$ heads have two-sided $p = 2/256 = 0.0078 < 0.05$ (reject), while $1$ or $7$ heads have $p = 2(1+8)/256 = 18/256 = 0.070 > 0.05$ (do not reject). Only $\{0, 8\}$ reject, so exact Type~I error rate is $2/256 = 0.0078$.
+\end{prob}
+
+\begin{prob}\textbf{T5.} Hold-out test $R^2$ helper comparing model MSE to test variance:
+\begin{rcode}
+r2 <- function(y, y_hat) { 1 - mean((y - y_hat)^2) / mean((y - mean(y))^2) }
+r2(test$y, predict(m, newdata = test))
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{T6.} All $x_i$ in training data are identical ($S_{xx} = 0$), leaving slope unidentifiable (\cd{NA}) with constant prediction $\bar y = 3$ for every $x$, including $x = 100$.
+\end{prob}
+
+\begin{prob}\textbf{T7.} $h = 2 - 0.5\,\text{hours} \ge 0 \iff \text{hours} \le 4$ predicts $\hat Y = 1$. At $\text{hours} = 6$, $h = -1$, so $\hat p = 1/(1+e) \approx 0.269$.
+\end{prob}
+
+\begin{prob}\textbf{T8.} Total $n=50$: $\mathrm{MCR} = (1+6)/50 = 0.14$, Precision $= 4/5 = 0.80$, Recall $= 4/10 = 0.40$; trivial all-$0$ baseline gets $\mathrm{MCR} = 10/50 = 0.20$.
+\end{prob}
+
+\begin{prob}\textbf{T9.} $\mathrm{SE}_0 = \sqrt{0.25/1000} = 0.0158$, $z = 0.04/0.0158 = 2.53$, and $z^2 = 6.4$:
+\[
+  \chi^2 = \frac{(540-500)^2}{500} + \frac{(460-500)^2}{500} = 3.2 + 3.2 = 6.4 = z^2.
+\]
+\end{prob}
+
+\begin{prob}\textbf{T10.} Exact binomial size and power at $p = 0.75$:
+\[
+  \mathbb P(X \ge 10 \mid p = 0.5) = \frac{66 + 12 + 1}{4096} \approx 0.0193, \qquad
+  \text{Power} = 66(0.75)^{10}(0.25)^2 + 12(0.75)^{11}(0.25) + 0.75^{12} \approx 0.391.
+\]
+\end{prob}
+
+\begin{prob}\textbf{T11.} Reproducible $80/20$ train/test split and evaluation:
+\begin{rcode}
+set.seed(1)
+shuffled <- slice_sample(d, n = nrow(d), replace = FALSE)
+train_rows <- seq(from = 1, to = nrow(shuffled) * 0.8, by = 1)
+train <- slice(shuffled, train_rows); test <- slice(shuffled, -train_rows)
+m <- lm(y ~ x, data = train); y_hat <- predict(m, newdata = test)
+sqrt(mean((test$y - y_hat)^2))
+1 - mean((test$y - y_hat)^2) / mean((test$y - mean(test$y))^2)
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{T12.} (a) Generalization (population mean parameter); (b) Prediction (observable outcome for one student).
+\end{prob}
+
+\end{document}

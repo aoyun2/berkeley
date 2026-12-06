@@ -1,0 +1,18 @@
+# Packet Audit: MATH 110 Week 8 — Generalized eigenvectors and Jordan form (`2026-10-19-generalized-eigenvectors-jordan`)
+
+- **Scope:** Week 8 (Notes Ch. 14–15, LADR 4e 8A–8C, HW8; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Objectives:**
+  1. Define generalized eigenvectors, generalized eigenspaces $G(\lambda,T)$, and nilpotent operators (`Def. 37`, `Def. 39`), and prove stabilization of the null-space chain $\nul T^n=\nul T^{n+1}$ (`Props. 69–70`, `LADR 8.4–8.5`).
+  2. Prove linear independence of generalized eigenvectors for distinct eigenvalues (`Prop. 72`) and the Generalized Eigenspace Decomposition $V=\bigoplus_i G(\lambda_i,T)$ over $\CC$ (`Prop. 73`).
+  3. Distinguish algebraic and geometric multiplicities (`Def. 38`), prove Cayley--Hamilton over $\CC$ (`Prop. 74`), determine the exponents of $m_T$, and read $\dim G(\lambda,T)$ from an upper-triangular diagonal (`LADR 8.31`).
+  4. Construct Jordan chain bases for nilpotent operators (`Prop. 75`), assemble the Jordan normal form over $\CC$ (`Prop. 76`), count Jordan blocks from $\dim\nul(T-\lambda I)^k$ differences (`Prop. 77`), compute powers of Jordan blocks, and construct square roots of $I+N$ and invertible complex operators (`LADR 8.39–8.41`).
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1–2: Subsection 2.1 (`def-37`–`prop-73`), Figures 1–2 -> `HW8 P3`, `G2`, `G3`, `G5`.
+  - Objective 3: Subsection 2.1 (`def-38`–`name-ladr-8-31-diagonal-of-a-triangular-matrix`), Method box, `Ex. 61` & non-triangular $3\times 3$ example -> `HW8 P2`, `HW8 P6`, `G4`.
+  - Objective 4: Subsection 2.2 (`def-39`–`name-ladr-8-41-square-roots`), Method boxes, `Ex. 62`, `Ex. 63`, Figures 3–4 -> `HW8 P1`, `HW8 P3(c)`, `HW8 P4`, `HW8 P5`, `HW8 P7`, `G1`.
+- **Prerequisites & Terminology:** Relies on Weeks 2–7 (`(T1)`–`(T11)`): rank--nullity, dimension shortcuts, polynomial division/factorization, Fundamental Theorem of Algebra, upper-triangular matrices, block diagonal matrices, change of basis, and minimal polynomial. New terms: generalized eigenvector, generalized eigenspace, algebraic vs. geometric multiplicity, characteristic polynomial $\chi_T$, nilpotent operator, nilpotency index, chain (top, bottom, length, height), Jordan block $J_k(\lambda)$, Jordan normal form, Jordan basis.
+- **Provenance & Publication:** `HW8 P1`–`P7` match Math 110 HW8 and `G1`–`G5` provide final-exam practice on Jordan bases, commuting operators, and multiplicity counting. Per `handout-standard.md` §5b, MATH 110 homework solutions are included; `math110/index.html` links both Handout and Solutions.
+- **Acceptance Record (2026-12-05):**
+  - Mathematical checks: All example matrices (`Ex. 61`, `B`, `C`, `A_ex`, `G1`), Jordan basis similarity checks $S^{-1}AS=J$, and nullity rank computations verified in Python/SymPy (`python -B`).
+  - Pedagogical & lint fixes: Replaced formulaic §2.2 `qbox`/`\revisit` wrapper with direct $3\times 3$ concrete motivation; resolved `vague-reference` (`the dimension test` $\to$ `this dimension test`) and replaced metaphor (`survives`); switched Fig. 2 `inkblue` grain behind blue `$w$` to `inkslate` and upgraded `<8pt` diagram labels to `\footnotesize`; expanded all `solutions.tex` items into full-sentence `\begin{steps}` derivations with sanity checks.
+  - LaTeX build & QC: Two-pass `pdflatex` exited `0` (`0` overfull boxes, `0` undefined refs); `python -B scripts/check_handout.py` returned `0 findings`; visual verification at 96 DPI and 240 DPI confirmed crisp rendering.

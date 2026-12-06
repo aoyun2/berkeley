@@ -16,7 +16,7 @@
 \subsection{Expressions and how Python evaluates them}
 
 \begin{qbox}
-  A program is text. What exactly does Python do, step by step, to turn the text \cd{mul(add(4, mul(4, 6)), add(3, 5))} into the number \cd{224}? Exam questions of the form ``What Would Python Display'' ask exactly this.
+  What exact step-by-step order does Python follow to evaluate \cd{mul(add(4, mul(4, 6)), add(3, 5))} into \cd{224}, and why does that order matter when operands print?
 \end{qbox}
 
 \begin{itemize}
@@ -117,18 +117,7 @@ The order matters as soon as evaluating an operand \emph{does} something visible
 
 \subsection{Names and assignment}
 
-\begin{qbox}
-  After \cd{x = 2}, then \cd{y = x + 1}, then \cd{x = 5}: what is \cd{y}?
-\end{qbox}
-\begin{howto}{How to execute an assignment statement \cd{name = expression}}
-\begin{steps}
-  \ii Evaluate the expression on the right.
-  \ii Bind the name on the left to that \emph{value} in the current frame (replacing any earlier binding of the name).
-\end{steps}
-\end{howto}
-\begin{ideabox}
-A name is bound to a value, never to another name or to an expression. When \cd{y = x + 1} runs, Python computes \cd{3} and binds \cd{y} to \cd{3}. Nothing remembers that the \cd{3} came from \cd{x}. So changing \cd{x} later cannot change \cd{y}.
-\end{ideabox}
+A name is bound to a value, never to another name or to an expression. Consider what happens after running three assignments in sequence:
 \begin{py}
 >>> x = 2
 >>> y = x + 1
@@ -136,7 +125,13 @@ A name is bound to a value, never to another name or to an expression. When \cd{
 >>> y
 3
 \end{py}
-\revisit \cd{y} is \cd{3}. The statement \cd{y = x + 1} bound \cd{y} to the value \cd{3}; the later statement \cd{x = 5} changes only the binding of \cd{x}.
+When \cd{y = x + 1} runs, Python computes \cd{3} and binds \cd{y} to \cd{3}. Nothing remembers that the \cd{3} came from \cd{x}, so rebinding \cd{x} to \cd{5} later leaves \cd{y} unchanged at \cd{3}.
+\begin{howto}{How to execute an assignment statement \cd{name = expression}}
+\begin{steps}
+  \ii Evaluate the expression on the right.
+  \ii Bind the name on the left to that \emph{value} in the current frame (replacing any earlier binding of the name).
+\end{steps}
+\end{howto}
 
 \Needspace{8\baselineskip}
 \textbf{Functions are values, so names can be bound to them.} From lecture:
@@ -162,9 +157,7 @@ The results differ (\cd{2, 3} against \cd{2, 4}) because the second version eval
 
 \subsection{Defining and calling functions}
 
-\begin{qbox}
-  The computation ``double \cd{y}, then add 1'' is needed for many different values of \cd{y}. How do we give it a name, and what happens, step by step, when \cd{g(3)} is evaluated?
-\end{qbox}
+To reuse a computation such as ``double \cd{y}, then add 1'' across many inputs without repeating code, wrap it in a \cd{def} statement:
 \begin{py}
 def g(y):
     x = 2 * y
@@ -191,8 +184,6 @@ def g(y):
   \ii The body runs in that frame: \cd{x = 2 * y} binds \cd{x} to \cd{6} in the local frame, and \cd{return x + 1} ends the call with the value \cd{7}.
 \end{steps}
 \end{example*}
-
-\revisit The \cd{def} statement gives the computation the name \cd{g} without running it. Evaluating \cd{g(3)} evaluates the operator and the operand, opens a new frame with \cd{y} bound to \cd{3}, runs the body there, and the value of the call is the value of the \cd{return} expression, \cd{7}.
 
 \begin{howto}{How to write a function from its description}
 \begin{steps}
@@ -232,20 +223,18 @@ The local name \cd{s} (half the perimeter) is used four times, so binding it onc
 
 \subsection{Frames, environments, and environment diagrams}
 
-\begin{qbox}
-  The function \cd{g} above uses the name \cd{x}, and the program that calls it may also use \cd{x}. Which \cd{x} is meant where, and can one overwrite the other?
-\end{qbox}
+When a function \cd{g} assigns a local name \cd{x} while the caller also binds \cd{x}, Python keeps the two bindings separate by placing each call's names in its own frame:
 \begin{itemize}
   \ii A \vocab{frame} holds bindings of names to values. A name appears at most once in a frame.
   \ii The \vocab{global frame} holds the names defined at the top level (and gives access to the built-in names such as \cd{max}, \cd{pow}).
-  \ii An \vocab{environment} is a sequence of frames: a local frame followed by the global frame, or the global frame alone. (From Week 2 on, the sequence can be longer.)
-  \ii \textbf{Lookup rule}: a name evaluates to the value bound to it in the \emph{earliest} frame of the current environment in which the name is found. Local frame first, then global.
+  \ii An \vocab{environment} is a sequence of frames: a local frame followed by its parent frame (and so on, up to the global frame), or the global frame alone.
+  \ii \textbf{Lookup rule}: a name evaluates to the value bound to it in the \emph{earliest} frame of the current environment in which the name is found (local frame first, then parent chain, then global, then built-ins).
   \ii An assignment inside a function body binds the name in the \emph{local} frame. It does not change any other frame.
 \end{itemize}
 \begin{ideabox}
-Whoever writes \cd{g} must be free to choose the names \cd{x} and \cd{y} without knowing which names the rest of the program uses. Local frames give that: every call gets a fresh frame, the body looks there first, and assignments in the body stay there. When the call returns, the frame is no longer used.
+Whoever writes \cd{g} must be free to choose local names \cd{x} and \cd{y} without knowing which names the rest of the program uses. Local frames provide that isolation: every call gets a fresh frame, lookup checks that frame first, and assignments stay there.
 
-An environment diagram records these rules on paper. Drawing one is slow but mechanical, and it removes all guessing from questions about what a name refers to.
+An environment diagram records these frame rules mechanically on paper, removing all guesswork on exam tracing questions about which binding a name resolves to.
 \end{ideabox}
 
 \begin{howto}{How to draw an environment diagram}
@@ -284,7 +273,7 @@ print(x)
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
   % ---- Global frame ----
-  \InkRegion[inkblue]{(-0.2,1.35) rectangle (4.7,1.82)}
+  \InkRegion[inkslate]{(-0.2,1.35) rectangle (4.7,1.82)}
   \InkStroke[black!35,line width=0.35pt]{(-0.2,1.35) -- (4.7,1.35)}
   \InkStroke[black!85,line width=0.45pt]{(-0.2,0.0) rectangle (4.7,1.82)}
   \node[anchor=west,font=\footnotesize,text=black] at (0.02,1.59) {\InkLabel{\textbf{Global frame}}};
@@ -304,7 +293,7 @@ print(x)
   \InkStroke[->,figblue,line width=0.65pt,shorten >=3pt]{(3.35,1.00) -- (fg.west)}
 
   % ---- Local frame f1 ----
-  \InkRegion[inkblue]{(-0.2,-1.18) rectangle (4.7,-0.71)}
+  \InkRegion[inkslate]{(-0.2,-1.18) rectangle (4.7,-0.71)}
   \InkStroke[black!40,line width=0.35pt]{(-0.2,-1.18) -- (4.7,-1.18)}
   \InkStroke[black!85,line width=0.45pt]{(-0.2,-3.22) rectangle (4.7,-0.71)}
   \node[anchor=west,font=\footnotesize,text=black] at (0.02,-0.95) {\InkLabel{\textbf{\cd{f1}: \cd{g}} \rmfamily\scriptsize[parent=Global]}};
@@ -324,7 +313,7 @@ print(x)
 \figcap{The environment diagram of the example at the moment \cd{g} returns. There are two bindings of \cd{x}: \cd{x = 12} in the local frame \cd{f1}, which the body finds first, and \cd{x = 2} in the global frame, which the call never changes.}
 \end{fig}
 
-\revisit Inside the body of \cd{g}, the name \cd{x} means the binding in the call's own local frame (\cd{12} in the trace), because lookup checks the local frame first. Outside the body, \cd{x} means the global binding (\cd{2}). Neither can overwrite the other: the assignment \cd{x = 2 * y} in the body writes only into the local frame, and a new call starts with a new local frame. A name that the body uses but never assigns, such as \cd{mul} in the next example, is looked up in the global frame.
+Inside the body of \cd{g}, the name \cd{x} resolves to the local binding (\cd{12}), leaving global \cd{x} (\cd{2}) untouched. Any name that the body reads without assigning locally, such as \cd{mul} in the second example below, is looked up in the global frame.
 
 \begin{example*}[A function called through a second name]
 \begin{py}
@@ -354,9 +343,7 @@ square(3)
 
 \subsection{print, return, and None}
 
-\begin{qbox}
-  \cd{print(x)} and \cd{return x} both seem to ``give back'' \cd{x}. What is the difference, and why does \cd{None} show up in exam answers?
-\end{qbox}
+Distinguishing between displaying text with \cd{print} and passing a value back with \cd{return} resolves nearly every \cd{None} bug on expressions and WWPD questions:
 \begin{itemize}
   \ii \cd{return} hands a value to the caller. Nothing is displayed.
   \ii \cd{print} \emph{displays} its arguments (separated by spaces) and \emph{returns} \cd{None}.
@@ -421,9 +408,7 @@ NOISY 7
 If \cd{noisy} ended with \cd{print(x + 1)} instead of \cd{return x + 1}, then \cd{noisy(2)} would display \cd{NOISY 2} and \cd{3} and return \cd{None}, and \cd{noisy(3)} would display \cd{NOISY 3} and \cd{4} and return \cd{None}. The operand \mbox{\cd{None + None}} is then an error, so the line displays four lines and then \cd{ERROR}; the outer call never happens.
 \end{example*}
 
-\revisit \cd{return x} gives the value of \cd{x} to the caller and displays nothing; \cd{print(x)} displays \cd{x} and gives \cd{None} to the caller. \cd{None} appears in exam answers because every \cd{print} call and every function that ends without \cd{return} has the value \cd{None}. That value is then either printed by an enclosing \cd{print} (displaying \cd{None}) or used in arithmetic (an error).
-
-\textbf{Search, the lecture's closing example.} Discussion 0 asked for the shortest expression built from \cd{f(x) = x + 1}, \cd{g(x) = 2 * x - 1}, \cd{h(x, y)} (concatenate digits) and the number \cd{5} that evaluates to \cd{2026}. The lecture's program tries every expression with 3 calls, then 4 calls, and so on, and finds \cd{f(g(h(f(g(5)),g(f(f(5))))))} with 8 calls. It shows that a program can examine many alternatives by repeating a few simple operations.
+\textbf{Combining small functions to search.} Given \cd{f(x) = x + 1}, \cd{g(x) = 2 * x - 1}, and \cd{h(x, y)} (digit concatenation), a breadth-first search starting from \cd{5} tries every expression with 3 calls, then 4 calls, and so on, and reaches \cd{2026} with the 8-call expression \cd{f(g(h(f(g(5)),g(f(f(5))))))}. Composing simple pure functions lets a short program systematically explore a large space of expressions.
 
 \begin{shortcuts}
   \ii \textbf{Label every call with its return value} as you go. For \cd{print} the label is always \cd{None}.
@@ -502,7 +487,7 @@ y = f(x, x + 1)
 print(x, y)
 \end{py}
 \end{prob}
-\begin{prob}\textbf{P7 (parameters shadow globals).}\ What is displayed?
+\begin{prob}\textbf{P7 (parameter with the same name as a global).}\ What is displayed?
 \begin{py}
 from operator import add
 def add(add, mul):

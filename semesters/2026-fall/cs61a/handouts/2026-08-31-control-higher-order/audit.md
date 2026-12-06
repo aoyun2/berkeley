@@ -15,3 +15,8 @@
 - Added: operator precedence for `not`/`and`/`or`, `while n:`, augmented assignment (used by E2), zero-pass loops; traps for `while n > 0` with `n = 0` and `return adder(k)`.
 - Meta removed from the problem-set lead-in. Figure: light-gray "lookup n" label and pale dotted guide replaced by a solid red arrow with a red haloed label; "Return value" labels now black; caption shortened.
 - Pages: handout 9 -> 13, solutions 2 -> 2. Exercises unchanged. `check_handout.py`: 0 findings.
+
+## Revision 2026-12-06 (full pedagogical & visual polish)
+- **Pedagogy & clarity:** Removed forced `qbox` + `\revisit` wrappers in Subsections 2.1, 2.2, 2.4, and 2.5 (keeping motivating `qbox` puzzles for short-circuiting, higher-order abstraction, and closure parent lookup); ordered `prime_factors` and `summation` concrete examples before their general procedure boxes; preserved all problem labels (`P1`--`P6`, `E1`--`E2`) and solutions.
+- **Visual & layout fixes:** Switched environment-diagram header stipple from `inkblue` to neutral `inkslate` and adjusted `\Needspace` before the `make_adder` diagram so page breaks leave zero large blank gaps.
+- **Verification:** `pdflatex` x2 (`rc=0`, `0` overfull boxes), `python -B scripts/check_handout.py` (`0` findings), `python tests.py` (starter fails 4/4, `../solutions` passes 4/4), and `exercises.zip` parity verified.

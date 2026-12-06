@@ -15,3 +15,10 @@
 ## December 4 packet verification
 
 Corrected the denominator check for a false-positive rate. With three false positives and zero true negatives, the rate is 3/3. Verified that P5 and its printed key use all actual negatives. The offline Python reference passed all six tasks.
+
+## Revision 2026-12-06 (full pedagogical & visual polish)
+- **Pedagogy fixes:** Added matching `\revisit` paragraphs for both motivating `qbox`es (Subsections 2.1 and 2.2); preserved all facts, proofs, problems (`P1`--`P6`), and solutions.
+- **Visual fixes (96 DPI & 240 DPI crispness):**
+  - Page 3 (`fib(4)` call trace): replaced heavy `inkblue`/`inkamber` stipple behind monospace text with `fill=white, postaction={ink grain=inkslate}, draw=inkblue!90!black` (first evaluations) and `fill=white, draw=inkamber!90!black` (repeated calls), and increased font size inside bars and axes to `\footnotesize`.
+  - Page 4 ($k$-anonymity diagram): replaced heavy `inkblue`/`inkred` row stipple with clean white backing, neutral `inkslate` header strip, colored left status rules + `figred` text for `n=1` rows, fixed the Level~1 heading to `Level 1 (947** meets k=2)`, and increased table/chart fonts to `\footnotesize`.
+- **Verification:** `pdflatex` x2 (`rc=0`, `0` overfull boxes), `python -B scripts/check_handout.py` (`0` findings), `python tests.py` (starter fails 6/6, `../solutions` passes 6/6), `node --check` on `exercises.html` (`rc=0`), and `exercises.zip` parity verified.

@@ -1,0 +1,20 @@
+# Packet Audit: MATH 110 Week 5 — Quotient maps, isomorphism theorems, dual spaces (`2026-09-28-quotients-duality`)
+
+- **Scope:** Week 5 (Notes Ch. 9–10, LADR 3E–3F, HW5; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Source Availability Note:** Prof. Hammond's course notes PDF was not present in the repository checkout; all numbered references (`Def. 25–29`, `Prop. 40–51`, `Ex. 43–47`, `LADR 3.104–3.133`, `HW5 P1–P7`, `R1–R2`, `E1`) preserve the verified packet structure and LADR 4e numbering (`3E–3F`).
+- **Objectives:**
+  1. Define the quotient map $\pi\colon V\to V/U$ (`Def. 25`), prove $\dim(V/U)=\dim V-\dim U$ and construct coset bases (`Prop. 40`), and prove the First Isomorphism Theorem $V/\nul T\cong\range T$ (`Prop. 41`).
+  2. Prove the universal property of induced quotient maps (`Prop. 42`: $T(U_1)\subseteq U_2$), the Second Isomorphism Theorem $U/(U\cap W)\cong(U+W)/W$ (`Prop. 43`), and the Third Isomorphism Theorem $(V/W)/(U/W)\cong V/U$ (`Prop. 44`).
+  3. Define linear functionals, the dual space $V'$, and the dual basis (`Def. 26–27`), prove coordinate extraction (`Prop. 45`), and prove that the evaluation map $j_V\colon V\to V''$ is injective and a natural isomorphism in finite dimensions (`Prop. 46, 48`).
+  4. Define the dual map $T'\colon W'\to V'$ (`Def. 28`, `Prop. 47`) and annihilator $U^0$ (`Def. 29`), prove $\dim U+\dim U^0=\dim V$ (`LADR 3.125–3.126`), and prove $\nul T'=(\range T)^0$, $\range T'=(\nul T)^0$, and $\MM(T',C',B')=\MM(T,B,C)^{\T}$ (`Prop. 49–51`, final-exam Bookwork B2).
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1: Subsection 2.1 (`def-25`, `prop-40`, `prop-41`), Figure 1 (`tikzcd`), $\RR^3/\spn((1,1,0))$ and integration examples -> `HW5 P1`, `R1`.
+  - Objective 2: Subsection 2.2 (`prop-42`..`prop-44`), well-definedness and polynomial quotient examples -> `HW5 P2`.
+  - Objective 3: Subsection 2.3 (`def-26`, `def-27`, `prop-45`, `prop-46`), dual-basis examples in $\RR^2$ and $\PP_1(\RR)$ -> `HW5 P3`, `HW5 P4`, `HW5 P7`, `E1`.
+  - Objective 4: Subsection 2.4 (`def-28`, `def-29`, `prop-47`, `prop-48`, `prop-49`..`prop-51`, `name-ladr-3-125-dimension-of-the-annihilator`), Figure 2, annihilator and Markov-reward examples -> `HW5 P5`, `HW5 P6`, `R2`.
+- **Prerequisites & Terminology:** Relies on Weeks 1–4 (`(W1)`–`(W5)`): basis extension, linear map lemma, rank--nullity, isomorphisms, matrices, and quotient spaces. New terms: quotient map, natural isomorphism, linear functional (covector), dual space, dual basis, double dual, dual map, annihilator.
+- **Provenance & Publication:** `HW5 P1`–`P7` (`LADR 3F.1` and standard Math 110 problems), `R1`–`R2` (Practice Midterm 2 Q1, Q2), `E1` (dual basis computation). Per `handout-standard.md` §5b, MATH 110 homework solutions are included and published alongside the handout.
+- **Acceptance Record (2026-12-05):**
+  - Pedagogical & visual revision: Replaced 4 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract prose; eliminated the forward reference to $T'$ in `Prop. 48` by moving `Prop. 48` (`\target{prop-48}` preserved) to Subsection 2.4 right after `T'` is defined; removed metaphor (`survives`) and `obvious`; cleared the baseline `check_handout.py` `label-on-line` finding on p3 (`'‹'` / `\cong`) by shifting `\cong` (`yshift=-4pt`) and `\Tt` (`yshift=2pt`) clear of the `tikzcd` arrow shaft; bumped `0.35pt`/`0.42pt` strokes to `0.5pt` and `scriptsize` labels in Figure 2 to `\footnotesize`.
+  - SymPy verification: Verified dual bases of `((1,2),(0,1))` and `((1,1),(1,-1))`, `E1` expansion `psi = 4 phi_1 + 2 phi_2`, `HW5 P6` annihilator `spn((1,-1,1))`, and `Ex. 46` matrix transpose in `python -B`.
+  - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–2.

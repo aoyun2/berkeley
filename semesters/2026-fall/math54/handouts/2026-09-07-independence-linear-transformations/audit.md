@@ -1,0 +1,16 @@
+# Packet Audit: MATH 54 Week 3 — Linear Independence; Linear Transformations (`2026-09-07-independence-linear-transformations`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (12 pp.), `solutions.pdf` (3 pp.).
+  - Textbook coverage: **Lay Sections 1.7–1.9**; HW2 (`1.7`: 1, 6, 10, 13, 21, 24, 26, 33, 36, 38; `1.8`: 2, 5, 7, 11, 17, 24, 26, 29, 31; `1.9`: 2, 6, 13, 15, 19, 21, 23, 25, 32, 33) and HW3 (`1.8`: 41, 44). Complete worked solutions for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Test linear independence via $A\vv x=\vv 0$ and pivot columns (`prop-indep-columns`), characterize dependent sets (`thm-lay-1-7`), and apply $p>n$ and $\vv 0$-membership criteria (`thm-lay-1-8`, `thm-lay-1-9`, `P1`–`P3`).
+  2. Verify linearity, apply the superposition principle (`prop-lin-props`), and visualize linear maps via unit-square deformation (Figure 1, `P6`, `P8`).
+  3. Construct the standard matrix $A=[\,T(\vv e_1)\ \cdots\ T(\vv e_n)\,]$ (`thm-lay-1-10`, $\RR^2$ geometric table), and characterize one-to-one and onto via pivots (`thm-lay-1-11`, `thm-lay-1-12`, Figure 2, `P4`, `P5`, `P7`).
+- **Prerequisites & Final-Exam Links:** Builds on Weeks 1–2 (`fact-w1`–`fact-w5`); the one-to-one/onto pivot dichotomy merges into the Invertible Matrix Theorem in Week 4 and underpins basis and rank arguments.
+- **Figure & Visual Audit (2026-12-05):**
+  - 2 `tikzpicture` figures verified: switched `inkblue` wash behind `figblue` basis/image vectors in Figure 1 to neutral `inkslate`, and bumped thin strokes (`0.38pt–0.45pt`) to `0.5pt`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `P1`, `P2`, `P5`, and standard matrices passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

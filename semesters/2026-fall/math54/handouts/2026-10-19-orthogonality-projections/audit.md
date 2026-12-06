@@ -1,0 +1,19 @@
+# Packet Audit: MATH 54 Week 9 — Orthogonality and Projections (`2026-10-19-orthogonality-projections`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (10 pp.), `solutions.pdf` (3 pp.).
+  - Textbook & homework coverage: **Lay Sections 6.1–6.3**; HW8 (`6.1`: #1, 7, 9, 13, 17, 22, 23, 27, 30, 34; `6.2`: #5, 7, 9, 15, 17, 23, 24, 26, 27, 29, 32; `6.3`: #3, 7, 11, 15, 17, 22, 28, 30). Complete worked `\begin{steps}` solutions with verification checks for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Compute dot products, lengths, distances, and test orthogonality via $\vv u\cdot\vv v=0$ and Pythagoras (`thm-lay-6-1`, `thm-lay-6-2`, Figure 1, `P1`).
+  2. Find orthogonal complements $W^\perp$, identify $(\Row A)^\perp=\Nul A$ and $(\Col A)^\perp=\Nul A^{\mathsf T}$, and verify $\dim W+\dim W^\perp=n$ (`thm-lay-6-3`, `prop-perp-dim`, Figure 2, `P2`, `P3`).
+  3. Test orthogonal sets, compute projection coordinates along an orthogonal basis, and preserve lengths/dot products under matrices with orthonormal columns (`thm-lay-6-4`–`thm-lay-6-7`, `prop-square-orthogonal`, Figure 3, `P4`, `P5`, `P8`).
+  4. Apply the Orthogonal Decomposition Theorem and Best Approximation Theorem (`thm-lay-6-8`–`thm-lay-6-10`, Figure 4, `P6`, `P7`), including the symmetric idempotent projection matrix $P=UU^{\mathsf T}$ ($P^2=P=P^{\mathsf T}$).
+- **Pedagogical & Prose Revision (2026-12-05):**
+  - Replaced three forced/formulaic `qbox`/`\revisit` wrappers (Sections 2.1, 2.3, 2.4) with direct motivating prose and a concrete $3\times 2$ orthonormal-column example; preserved illuminating `qbox`/`\revisit` in Sections 2.2 and 2.5.
+  - Added explicit subspace-closure check for $W^\perp$ and final-exam $P^2=P=P^{\mathsf T}$ tie-in; upgraded all `P1`–`P8` solutions to full `\begin{steps}` derivations with verification checks.
+- **Figure & Visual Audit (2026-12-05):**
+  - 4 `tikzpicture` figures inspected at 96 DPI and 240 DPI: switched `inkblue` washes in Figures 2 and 4 to neutral `inkslate`, widened Figure 2(b) null-space boxes, rescaled Figure 3(b) and Figure 3 overall (`scale=0.82`), bumped sub-`0.5pt` strokes to `0.5pt+` / `\InkStroke`, and upgraded `<8pt` diagram labels to `\footnotesize`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `Qbox 2`, `Revisit 2`, Section 2.4 $3\times 2$ $U$, Section 2.5 `Revisit`, `ex-project-nonorth`, and `P1`–`P5`, `P8` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

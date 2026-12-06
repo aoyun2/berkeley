@@ -1,0 +1,18 @@
+# Packet Audit: MATH 110 Week 12 — Positive operators, isometries, polar decomposition, and SVD (`2026-11-16-positive-isometries-svd`)
+
+- **Scope:** Week 12 (Notes Ch. 21–22, LADR 4e 7C–7E, HW12; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Objectives:**
+  1. Define positive and positive definite operators, prove the six equivalent characterizations of positivity (`Prop. 105` / `Prop. 106`), and construct the unique positive square root $\sqrt{T}$ (`name-square-root`).
+  2. Define isometries / unitary / orthogonal operators (`Prop. 109`–`Prop. 110`), prove equivalence of norm preservation, inner-product preservation, $S^*S=I$, and orthonormal columns, and analyze Householder reflections.
+  3. Prove the polar decomposition $T = S\sqrt{T^*T}$ (`Prop. 112`), uniqueness of the positive factor, and the real $2\times 2$ polar formula (`name-polar-2x2`).
+  4. Define singular values and prove the Singular Value Decomposition (SVD, `Prop. 114`), geometric stretch interpretation, and low-rank Eckart--Young approximation.
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1: Subsection 2.1 (`def-52`–`name-square-root`), Figures 1–2 -> `HW12 P1`, `HW12 P2`, `HW12 P3`.
+  - Objective 2: Subsection 2.2 (`prop-109`–`prop-110`), Householder figure -> `HW12 P4`, `HW12 P5`.
+  - Objective 3: Subsection 2.3 (`prop-112`, `name-polar-2x2`), Polar/SVD 3-panel figure -> `HW12 P6`.
+  - Objective 4: Subsection 2.4 (`prop-114`), singular-value bar chart -> `HW12 P7`, `HW12 P8`.
+- **Prerequisites & Terminology:** Relies on Weeks 10–11: inner products, orthogonal projections, adjoints, self-adjoint/normal operators, and the spectral theorem (`(T5)`–`(T7)`).
+- **Provenance & Publication:** `HW12 P1`–`P8` match Math 110 HW12; `math110/index.html` links both Handout and Solutions.
+- **Acceptance Record (2026-12-06):**
+  - Zoomed-out figure fixes: Switched all 7 `inkblue` grain/wash fills (`\InkRegion[inkblue]` and `pattern color=inkblue`) to neutral `inkslate`, increased the 3-panel Polar/SVD figure scale from `0.52` to `0.60` with widened arrow spacing (`8.45 -> 10.05`), and bumped `0.38pt` right-angle strokes to `0.50pt`.
+  - LaTeX build & QC: Two-pass `pdflatex` (`overfull=0`), `python -B scripts/check_handout.py` (`0 findings`), and `python -B scripts/check_finals.py` (`RC=0`).

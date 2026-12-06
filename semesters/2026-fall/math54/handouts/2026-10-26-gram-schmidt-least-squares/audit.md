@@ -1,0 +1,18 @@
+# Packet Audit: MATH 54 Week 10 — Gram–Schmidt, Least Squares, Inner Product Spaces (`2026-10-26-gram-schmidt-least-squares`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (10 pp.), `solutions.pdf` (4 pp.).
+  - Textbook & homework coverage: **Lay Sections 6.4–6.5, 6.7**; HW9 (`6.4`: #3, 7, 11, 15, 17, 20, 22; `6.5`: #3, 5, 11, 13, 17, 19, 22) and HW10 (`6.7`: #1, 3, 5, 7, 9, 13, 16, 18, 20, 23, 26, 28). Complete worked `\begin{steps}` solutions with verification checks for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Run the Gram–Schmidt process to construct orthogonal/orthonormal bases (`thm-lay-6-11`, `ex-gs-three`, `ex-gs-dependent`, Figure 1, `P1`, `P2`) and assemble $A=QR$ with $R=Q^{\mathsf T}A$ upper triangular (`thm-lay-6-12`, `ex-qr`, `P3`).
+  2. Set up and solve normal equations $A^{\mathsf T}A\hat{\vv x}=A^{\mathsf T}\vv b$ and QR least squares $\hat{\vv x}=R^{-1}Q^{\mathsf T}\vv b$, characterize uniqueness via independent columns (`thm-lay-6-13`–`thm-lay-6-15`, Figure 2, `P4`, `P5`).
+  3. Verify inner product axioms on $\RR^n$, $\PP_n$ (evaluation points and $L^2$ integrals), and $C[a,b]$, and apply best approximation, Cauchy–Schwarz, and triangle inequalities (`prop-ip-algebra`, `prop-ip-projection`, `thm-lay-6-16`, `thm-lay-6-17`, Figure 3, `P6`, `P7`, `P8`).
+- **Pedagogical & Prose Revision (2026-12-05):**
+  - Replaced forced `qbox`/`\revisit` wrappers in Section 2.2 (QR, folded directly into proof and prose) and Section 2.4 ($L^2$ projection, linked explicitly to Week 15 Fourier series); kept genuine motivating `qbox`/`\revisit` in Sections 2.1 and 2.3.
+  - Upgraded `P1`–`P8` solutions to full `\begin{steps}` derivations with orthogonality, product $QR=A$, and normal-equation residual checks.
+- **Figure & Visual Audit (2026-12-05):**
+  - 3 `tikzpicture` figures inspected at 96 DPI and 240 DPI: switched `inkblue` grain/wash fills in Figures 1, 2, and 3 to neutral `inkslate`, added horizontal `ylabel style={rotate=-90}` in Figure 2(b), bumped thin strokes (`<0.5pt`) to `0.5pt+` / `\InkStroke`, and upgraded `<8pt` diagram labels to `\footnotesize`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `ex-gs-three`, `ex-qr`, Section 2.3 line-fit least squares, `ex-ip-l2`, and `P1`–`P5`, `P7` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

@@ -1,0 +1,17 @@
+# Packet Audit: MATH 54 Week 11 — Symmetric Matrices, SVD, and Second-Order ODEs (`2026-11-02-symmetric-svd-second-order`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (17 pp.), `solutions.pdf` (3 pp.).
+  - Textbook & homework coverage: **Lay Sections 7.1, 7.4** and **Nagle Sections 4.2–4.3**; HW10 (`Lay 7.1`: #4, 6, 11, 18, 22, 23, 24, 25, 28, 30, 32; `Lay 7.4`: #1, 3, 7, 9, 14; `Nagle 4.2`: #1, 9, 14, 20, 21, 28, 30, 31) and HW11 (`Nagle 4.3`: #3, 8, 15, 17, 24, 25, 28, 31(a,b,d), 34). Full `\begin{steps}` solutions for `P1`–`P11` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Orthogonally diagonalize symmetric matrices $A=PDP^{\mathsf T}$ (`thm-lay-7-1`–`thm-lay-7-3`, `ex-repeated-sym`, Figure 1, `P1`, `P2`, `P3`).
+  2. Construct full and reduced Singular Value Decompositions $A=U\Sigma V^{\mathsf T}$ including zero singular values, four fundamental subspaces, pseudoinverse $A^+$, and condition number (`thm-lay-7-9`, `thm-lay-7-10`, `prop-zero-sv`, `ex-svd-3x2`, Figures 2–3, `P4`, `P5`, `P6`).
+  3. Solve homogeneous second-order constant-coefficient ODEs across distinct real, repeated real ($te^{rt}$), and complex conjugate ($e^{\alpha t}\cos\beta t, e^{\alpha t}\sin\beta t$) roots, test independence with Wronskians, and classify mass–spring damping regimes (`thm-nagle-4-1`, `lemma-nagle-4-1`, `thm-nagle-4-2`, `lemma-nagle-4-2`, Figures 4–6, `P7`–`P11`).
+- **Pedagogical & Prose Revision (2026-12-05):**
+  - Replaced mechanical `qbox`/`\revisit` wrappers in Sections 2.3 and 2.4 with direct motivating prose and standalone worked examples (`Distinct real roots and an IVP`, `Complex roots and damped oscillation`); kept illuminating geometry questions in Sections 2.1 and 2.2.
+- **Figure & Visual Audit (2026-12-05):**
+  - 6 `tikzpicture` figures inspected at 96 DPI and 240 DPI: scaled Figures 1 and 2 geometry coordinates internally so overall TikZ `scale >= 0.78`, switched `inkblue` shading to neutral `inkslate` in Figures 1, 2, and 6, added horizontal `ylabel style={rotate=-90}` in Figure 4, rescaled Figure 6 (`xscale=0.70`), bumped thin strokes to `0.5pt+` / `\InkStroke`, and upgraded `<8pt` diagram labels to `\footnotesize`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `Revisit 1`, `ex-repeated-sym`, Section 2.2 SVD, `ex-svd-3x2`, and `P1`–`P3`, `P5`–`P9`, `P11` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

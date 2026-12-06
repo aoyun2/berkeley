@@ -15,3 +15,8 @@
 - Every question box now has `\revisit` with a concrete answer (there were none). Meta commentary removed from the problem-set lead-in and the closing search example. Figure captions rewritten; diagram label "Return value" now black, emphasis-by-line-weight removed.
 - **Policy fix (5b):** exercise `middle_number` duplicated CS 61A Lab 1 Q4 "Middle Number" and its reference solution was the lab answer. Replaced by the original `clamp_value(x, low, high)` (min/max composition). Tests: starter 4/4 fail, reference 4/4 pass, fresh-ZIP extraction checked; wrong answers `min(max(x, high), low)`, `max(x, low)`, `min(x, high)` each fail with a named contract.
 - Pages: handout 8 -> 11, solutions 2 -> 2. `check_handout.py`: 0 findings.
+
+## Revision 2026-12-06 (full pedagogical & visual polish)
+- **Pedagogy & clarity:** Removed forced `qbox` + `\revisit` wrappers in Subsections 1.2--1.5 where direct concrete examples and rules are clearer (kept the motivating call-expression evaluation `qbox` in 1.1); removed forward-reference phrasing ("From Week 2 on"), replaced "shadow" metaphor in `P7` with literal phrasing, and framed the closing search example directly. Preserved all definitions, formulas, code examples, and problem labels (`P1`--`P9`).
+- **Visual & linter fixes:** Switched environment-diagram frame header stipple from `inkblue` to neutral `inkslate`; cleared baseline `handout.pdf:5 blank-space` (`279pt`).
+- **Verification:** `pdflatex` x2 (`rc=0`, `0` overfull boxes), `python -B scripts/check_handout.py` (`0` findings), `python tests.py` (starter fails 4/4, `../solutions` passes 4/4), and `exercises.zip` parity verified.

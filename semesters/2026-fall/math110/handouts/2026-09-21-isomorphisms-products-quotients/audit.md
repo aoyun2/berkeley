@@ -1,0 +1,19 @@
+# Packet Audit: MATH 110 Week 4 — Isomorphisms, change of basis, products, quotient spaces (`2026-09-21-isomorphisms-products-quotients`)
+
+- **Scope:** Week 4 (Notes Ch. 7–8, LADR 3D–3E, HW4; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Source Availability Note:** Prof. Hammond's course notes PDF was not present in the repository checkout; all numbered references (`Def. 21–24`, `Prop. 28–39`, `Ex. 34–43`, `LADR 3.59–3.103`, `HW4 P1–P7`, `R1–R5`) preserve the verified packet structure and LADR 4e numbering (`3D–3E`).
+- **Objectives:**
+  1. Define invertibility and isomorphism (`Def. 21`), prove uniqueness of inverses and equivalence with bijectivity (`Prop. 28–29`), classify finite-dimensional spaces by dimension (`Prop. 30`), and apply the one-condition isomorphism test (`Prop. 31`) to polynomial interpolation (`Ex. 34`) and differential equations (`Ex. 35`).
+  2. Prove $(ST)^{-1}=T^{-1}S^{-1}$ and finite-dimensional one-sided inverse symmetry (`Prop. 32–33`), invert $2\times 2$ matrices over $\RR$, $\CC$, and $\FF_p$, and derive the change-of-basis similarity formula $\MM(T,B')=A^{-1}\MM(T,B)A$.
+  3. Construct products $V_1\times\dots\times V_m$ (`Prop. 34–37`) and prove $\dim(U_1+\dots+U_m)\le\sum\dim U_i$ with equality iff direct.
+  4. Define translates/affine subsets (`Def. 22–23`), prove coset equality (`Prop. 38–39`), and prove that $V/U$ is a vector space with well-defined operations (`Def. 24`, `LADR 3.102–3.103`).
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1: Subsection 2.1 (`def-21`, `prop-28`..`prop-31`, `ex-34`, `ex-35`), interpolation and infinite-dimensional counterexample -> `HW4 P3`, `HW4 P7`, `R3`.
+  - Objective 2: Subsection 2.2 (`prop-32`, `prop-33`, `name-2x2-inverse-formula`, `name-change-of-basis-formula`), Figure 1, $\FF_7$/$\CC$/diagonalization/simple-basis examples -> `HW4 P1`, `HW4 P2`, `HW4 P4`, `R1`, `R5`.
+  - Objective 3–4: Subsection 2.3 (`prop-34`..`prop-39`, `def-22`..`def-24`, `name-quotient-is-a-vector-space`), Figure 2, translates/lines/indefinite-integral examples -> `HW4 P5`, `HW4 P6`, `R2`, `R4`.
+- **Prerequisites & Terminology:** Relies on Weeks 1–3 (`(W1)`–`(W5)`): direct sums, bases, linear map lemma, rank--nullity, and matrices of compositions. New terms: invertible linear map, isomorphism, isomorphic spaces, left/right inverse, change-of-basis matrix, product space, translate/coset, affine subset, quotient space.
+- **Provenance & Publication:** `HW4 P1`–`P7` (`LADR 3D.3` and standard Math 110 problems), `R1` (Practice Midterm 1 Q2), `R2`–`R5` (Midterm 1 review Ex. 9, 10, 12, 13). Per `handout-standard.md` §5b, MATH 110 homework solutions are included and published alongside the handout.
+- **Acceptance Record (2026-12-05):**
+  - Pedagogical & visual revision: Replaced 3 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract motivating prose; replaced `similarly` and `the same argument` in `Prop. 39` and change-of-basis proofs with explicit steps; bumped `0.35pt` `figaxis` to `0.5pt` and `scriptsize` figure labels to `\footnotesize` in Figures 1–2; expanded `R2`–`R5` solutions into full step-by-step derivations.
+  - SymPy verification: Verified `[[1,2],[3,4]]^-1 mod 7 = [[5,1],[5,3]]`, `[[i,1],[1,2]]^-1`, change-of-basis `A^-1 [[2,1],[1,2]] A = diag(3,1)`, `HW4 P2` inverses over $\RR$, $\CC$, and $\FF_5$, and `R5` matrix of differentiation in `python -B`.
+  - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–2.

@@ -1,0 +1,517 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{array}
+
+\newcommand{\mc}{\mbox{$\bigcirc$}\ }
+\newcommand{\mcsel}{\textcolor{NavyBlue}{\mbox{$\bullet$}}\ }
+\newcommand{\cb}{\mbox{$\square$}\ }
+\newcommand{\cbsel}{\textcolor{NavyBlue}{\mbox{$\blacksquare$}}\ }
+\newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
+\newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
+
+\title{CS 61A --- Fall 2026 Official Practice Final (Solutions)}
+\subtitle{Annotated Walkthrough Solutions (Python, Gleam, Animator Evaluator, SQL)}
+\author{}\date{}\ihead{}
+\setlength{\parskip}{3pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+
+\begin{document}
+\maketitle
+\begin{mdframed}\textbf{Official Fall 2026 Practice Final.} All 9 questions (79 points plus one 0-point A+ question) match the official Fall 2026 CS 61A Practice Final and are in Fall 2026 final exam scope.\end{mdframed}
+
+\examsec{1. What Would Python Display?}
+
+\examsub{1(a) \cd{times(2, 3, 10)}}
+\textbf{Answer:} \pycd@300@.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize, node distance=9mm]
+  \node[figbox, anchor=north west, align=left] (g) at (0,0) {\textbf{Global}\\
+    square $\rightarrow$ func $\lambda$(x)\\
+    times $\rightarrow$ func times(a,b,c)};
+  \node[figbox, right=14mm of g.north east, anchor=north west, align=left] (f1) {\textbf{f1: times [parent=Global]}\\
+    a $\rightarrow$ 2, \ b $\rightarrow$ 3, \ c $\rightarrow$ 10\\
+    x $\rightarrow$ 10 \ (2 $\to$ 3 $\to$ 10)\\
+    f $\rightarrow$ func $\lambda$(y) [parent=f1]\\
+    g $\rightarrow$ func $\lambda$(r) [parent=f2]};
+  \node[figbox, below=6mm of f1.south west, anchor=north west, align=left] (f2) {\textbf{f2: $\lambda$(q) [parent=f1]}\\
+    q $\rightarrow$ 3\\
+    Return: func $\lambda$(r) [parent=f2]};
+  \node[figbox, below=6mm of g.south west, anchor=north west, align=left] (f3) {\textbf{f3: $\lambda$(r) [parent=f2]}\\
+    r $\rightarrow$ 10 \ $\Rightarrow$ \ q * r = 30};
+  \node[figbox, below=5mm of f3.south west, anchor=north west, align=left] (f4) {\textbf{f4: $\lambda$(y) [parent=f1]}\\
+    y $\rightarrow$ 30 \ $\Rightarrow$ \ x * y = 300};
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(f2.west) -- ++(-0.55,0) |- (f3.east)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(f4.south) -- ++(0,-0.32) -| ([xshift=5mm]f1.east) -- (f1.east)}
+\end{tikzpicture}
+\figcap{Environment chain for \cd{times(2, 3, 10)}: \cd{f} looks up \cd{x} in \cd{f1} at call time (reading \cd{10}), whereas \cd{g} looks up \cd{q} in \cd{f2} (reading the frozen snapshot \cd{3}).}
+\end{fig}
+
+\begin{steps}
+  \ii Calling \pycd@times(2, 3, 10)@ opens frame \cd{f1} with parameters \cd{a = 2}, \cd{b = 3}, \cd{c = 10}, and sets \cd{x = 2}.
+  \ii Evaluating \pycd@f = lambda y: x * y@ creates a function object with parent \cd{f1}. Python does not evaluate a \pycd@lambda@ body when defining it, so \cd{x} is not read yet.
+  \ii Rebinding \cd{x = 3} updates \cd{x} in \cd{f1}. Next, \pycd@(lambda q: lambda r: q * r)(x)@ immediately invokes the outer lambda in frame \cd{f2} with \cd{q = 3}. The inner lambda \cd{g} has parent \cd{f2}, where \cd{q} remains \cd{3} forever.
+  \ii Rebinding \cd{x = 10} updates \cd{x} in \cd{f1} again. Calling \cd{g(10)} opens \cd{f3} (parent \cd{f2}) and returns \cd{3 * 10 = 30}.
+  \ii Finally, \cd{f(30)} opens \cd{f4} (parent \cd{f1}), looks up \cd{x} in \cd{f1} to find \cd{10}, and returns \cd{10 * 30 = 300}, which \pycd@print@ displays.
+\end{steps}
+
+\begin{trapbox}
+  \ii \textbf{Confusing definition time with call time:} A common error is computing \cd{f(30) = 2 * 30 = 60} because \cd{x} was \cd{2} when \cd{f} was defined. Only an immediately invoked wrapper like \pycd@(lambda q: ...)(x)@ freezes a value in a separate frame \cd{f2}; \cd{f} itself reads \cd{f1.x} when called.
+\end{trapbox}
+
+\examsub{1(b) \cd{print(delay(map(lambda f: f(-2), w)))}}
+\textbf{Answer:}
+\begin{plain}
+-2
+4
+2
+\end{plain}
+
+\begin{steps}
+  \ii \textbf{Laziness of \cd{map}:} In Python 3, \pycd@map(lambda f: f(-2), w)@ returns a lazy iterator over \cd{w = [print, abs, square, print]}; it calls \pycd@f(-2)@ only when \pycd@delay@ requests the next item in \pycd@for x in s:@.
+  \ii \textbf{Iteration 1:} \cd{map} evaluates \pycd@print(-2)@, which displays \cd{-2} on stdout and returns \pycd@None@. Inside \cd{delay}, \cd{x} is \pycd@None@ and \cd{last} is \pycd@None@ (falsy), so \cd{if last:} is skipped and \cd{last} stays \pycd@None@.
+  \ii \textbf{Iteration 2:} \cd{map} evaluates \pycd@abs(-2)@, returning \pycd@2@. Because \cd{last} is still \pycd@None@, \cd{if last:} is skipped and \cd{last} becomes \pycd@2@.
+  \ii \textbf{Iteration 3:} \cd{map} evaluates \pycd@square(-2)@, returning \pycd@4@. Now \cd{last} is \pycd@2@ (truthy), so \cd{delay} executes \pycd@print(x)@ (displaying \cd{4}) and immediately executes \pycd@return last@ (returning \pycd@2@).
+  \ii The outer \pycd@print(...)@ displays the returned value \cd{2}. Because \cd{delay} returned early, the fourth function in \cd{w} (\pycd@print@) is never pulled from the \cd{map} iterator, so neither \cd{-2} nor \cd{None} is printed again.
+\end{steps}
+
+\begin{trapbox}
+  \ii \textbf{Assuming eager evaluation or forgetting \cd{print}'s return value:} Evaluating all four elements of \cd{w} up front would print \cd{-2} a second time and \cd{None}. Even worse, forgetting that \pycd@print(-2)@ returns \pycd@None@ (falsy) leads to thinking \cd{last} becomes truthy after iteration 1.
+\end{trapbox}
+
+\examsec{2. Do You Copy?}
+\textbf{Answers:} (a) \mcsel \pycd@[5, [6, 7]]@; \qquad (b) \mcsel \pycd@[6, 7]@.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize, node distance=9mm]
+  \node[figbox, anchor=north west, align=left] (g) at (0,0) {\textbf{Global}\\
+    inner $\rightarrow$ L1\\
+    first $\rightarrow$ L2\\
+    second $\rightarrow$ L3};
+  \node[figbox, right=14mm of g.north east, anchor=north west, align=left] (innerbox) {\textbf{L1 (inner)}\\ {[7, 8, 7]}};
+  \node[figbox, below=5mm of innerbox.south west, anchor=north west, align=left] (firstbox) {\textbf{L2 (first)}\\ {[5, L3]}};
+  \node[figbox, right=12mm of firstbox.east, anchor=west, align=left] (shared) {\textbf{L3 (shared)}\\ {[6, 7]}};
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east |- innerbox.west) -- (innerbox.west)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east |- firstbox.west) -- (firstbox.west)}
+  \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(firstbox.east) -- (shared.west)}
+  \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(g.south east) |- (shared.south west)}
+\end{tikzpicture}
+\figcap{Final pointer state after line 9: \cd{first} (\cd{L2}) holds its own shallow-copied outer list \cd{[5, L3]}, while \cd{second} and \cd{first[1]} still alias \cd{L3 = [6, 7]}. Rebinding \cd{inner[1] = 8} replaces only slot 1 of \cd{L1}.}
+\end{fig}
+
+\begin{steps}
+  \ii \textbf{Lines 4--5 (shallow copy):} \pycd@inner@ points to outer list \cd{L1 = [5, L3]} where \cd{L3 = [6]}. Calling \pycd@copy(inner)@ computes \pycd@s[:1] + s[1:]@, allocating a brand-new outer list \cd{L2 = [5, L3]}. Slicing copies pointers to elements, not nested lists, so \cd{L2[1]} shares \cd{L3}.
+  \ii \textbf{Line 6:} \pycd@second = inner[1]@ binds \cd{second} directly to \cd{L3}.
+  \ii \textbf{Lines 7--8 (outer mutation):} \pycd@inner[0] = 7@ and \pycd@inner.append(7)@ mutate only \cd{L1} (turning \cd{L1} into \cd{[7, L3, 7]}), leaving \cd{L2} untouched.
+  \ii \textbf{Line 9 (inner mutation):} \pycd@inner[1].append(7)@ follows \cd{L1[1]} to \cd{L3} and appends \cd{7} in place, changing \cd{L3} to \cd{[6, 7]}. Every alias of \cd{L3} (\cd{first[1]} and \cd{second}) observes this change.
+  \ii \textbf{Line 10 (slot rebinding):} \pycd@inner[1] = 8@ overwrites only slot 1 of \cd{L1} with \cd{8}; it does not mutate \cd{L3}. Therefore \pycd@print(first)@ displays \pycd@[5, [6, 7]]@ and \pycd@print(second)@ displays \pycd@[6, 7]@.
+\end{steps}
+
+\examsec{3. Math Placement Exam}
+
+\examsub{3(a) \cd{is\_equation}}
+\textbf{Contract and invariant:} \pycd@is_equation(s)@ takes a Python list \cd{s} and returns \pycd@True@ exactly when \cd{s} has odd length $\ge 1$, alternates between valid numbers (\pycd@int@ or \pycd@'?'@) at even indices and valid operators (\pycd@'+'@, \pycd@'-'@, \pycd@'='@) at odd indices, and contains \pycd@'='@ once. The loop maintains the parity invariant that \cd{number} is \pycd@True@ before reading an even-indexed token (expecting a number) and \pycd@False@ before reading an odd-indexed token (expecting an operator), while \cd{equals} counts \pycd@'='@ tokens seen so far.
+
+\begin{py}
+def is_equation(s):
+    number, equals = True, 0
+    for x in s:
+        ok = (number and (isinstance(x, int) or x == '?')) or (not number and x in ['+', '-', '='])
+        #                   (a)                                 (b)
+        if not ok:
+            return False
+        if x == '=':
+            equals += 1
+        number = not number
+    return not number and equals == 1
+    #      (c)
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \mcsel \pycd@isinstance(x, int) or x == '?'@ & Allows any integer literal or placeholder \pycd@'?'@ when \cd{number} is \pycd@True@. & Writing \pycd@and@ instead of \pycd@or@ (nothing is both an \cd{int} and \pycd@'?'@), or unquoted \pycd@?@. \\
+\coderowsep
+(b) & \pycd@not number and x in@ & Enforces operator position so numbers and operators alternate strictly. & Writing \pycd@x in@ without \pycd@not number@ lets an operator pass when a number was expected. \\
+\coderowsep
+(c) & \pycd@not number and equals == 1@ & Verifies the final token was a number (flipping \cd{number} to \pycd@False@) and exactly one \pycd@'='@ appeared. & Returning \pycd@equals == 1@ alone accepts trailing operators such as \pycd@[7, '=', 7, '+']@. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\examsub{3(b) \cd{tally} and \cd{evaluate}}
+\textbf{Contract and invariant:} \pycd@evaluate(equation, answers)@ creates one shared iterator \cd{eq\_iter = iter(equation)} and one shared iterator \cd{ans\_iter = iter(answers)}, then evaluates \pycd@tally(eq_iter, ans_iter) == tally(eq_iter, ans_iter)@. Because Python evaluates \cd{==} left-to-right on a shared iterator, the first call to \cd{tally} consumes the left-hand side up to and including \pycd@'='@ and returns the LHS sum; the second call starts immediately after \pycd@'='@ on the same \cd{eq\_iter} and consumes the right-hand side to the end. Inside \cd{tally}, \cd{multiplier} holds $+1$ or $-1$ (the sign of the upcoming number token), and \cd{number} toggles each step.
+
+\begin{py}
+def tally(eq, ans):
+    number, total = True, 0
+    multiplier = 1
+    for x in eq:
+        if number:                           # (d)
+            if x == '?':
+                x = next(ans)                # (e)
+            total += multiplier * x
+        else:
+            if x == '=':
+                return total                 # (f)
+            else:
+                multiplier = {'+': 1, '-': -1}[x]  # (g)
+        number = not number
+    return total
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(d) & \mcsel \pycd@number@ & Selects the number branch on alternating tokens, starting with a number (\cd{number = True}). & Checking \pycd@isinstance(x, int)@ skips \pycd@'?'@ placeholders into the operator branch. \\
+\coderowsep
+(e) & \pycd@x = next(ans)@ & Pulls the next replacement integer from \cd{ans} in place so \pycd@multiplier * x@ uses it. & Calling \pycd@next(ans)@ without assigning to \cd{x} leaves \cd{x == '?'} and multiplies a string. \\
+\coderowsep
+(f) & \mcsel \pycd@return total@ & Exits the first \cd{tally} call right after consuming \pycd@'='@, leaving the RHS unread in \cd{eq}. & Calling \pycd@tally@ recursively inside (f) consumes the RHS prematurely. \\
+\coderowsep
+(g) & \pycd@{'+': 1, '-': -1}@ & Maps each arithmetic operator to the sign of the next term. & Using \cd{0} or forgetting to rebind \cd{multiplier} after a subtraction. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\noindent\textbf{Concrete trace on \cd{evaluate([7, '-', '?', '=', '?', '-', 4], [2, 9])}:}
+\begin{steps}
+  \ii First \cd{tally(eq\_iter, ans\_iter)}: reads \cd{7} (\cd{total = 7}), reads \cd{'-'} (\cd{multiplier = -1}), reads \cd{'?'} and pulls \cd{2} from \cd{ans\_iter} (\cd{total = 7 + (-1) * 2 = 5}), reads \cd{'='} and immediately returns \cd{5}.
+  \ii Second \cd{tally(eq\_iter, ans\_iter)}: resumes \cd{eq\_iter} at \cd{'?'}, pulls \cd{9} from \cd{ans\_iter} (\cd{total = 9}), reads \cd{'-'} (\cd{multiplier = -1}), reads \cd{4} (\cd{total = 9 - 4 = 5}), exhausts \cd{eq\_iter}, and returns \cd{5}. Since \cd{5 == 5}, \cd{evaluate} returns \pycd@True@.
+\end{steps}
+
+\examsub{3(c) \cd{feasible}}
+\textbf{Contract and invariant:} \pycd@feasible(eq, allowed)@ returns \pycd@True@ if at least one assignment of values from \cd{allowed} to all \pycd@'?'@ placeholders satisfies \cd{eq}. At each recursive call, the number of \pycd@'?'@ tokens strictly decreases by 1 without mutating \cd{eq}.
+
+\begin{py}
+def feasible(eq, allowed=range(0, 10)):
+    if '?' not in eq:
+        return evaluate(eq, [])                                                # (h)
+    n = min([i for i in range(len(eq)) if eq[i] == '?'])                       # (i)
+    return any([feasible(eq[:n] + [x] + eq[n+1:], allowed) for x in allowed])  # (j)
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(h) & \pycd@evaluate(eq, [])@ & Base case: zero placeholders remain, so an empty answer list tests \cd{eq}. & Returning \pycd@True@ blindly without evaluating whether LHS equals RHS. \\
+\coderowsep
+(i) & \mcsel \pycd@eq[i] == '?'@ & Keeps indices \cd{i} whose element is \pycd@'?'@; \cd{min} selects the first one. & Writing \pycd@i == '?'@ compares integer index \cd{i} to \pycd@'?'@, returning an empty list. \\
+\coderowsep
+(j) & \pycd@feasible(eq[:n] + [x] + eq[n+1:], allowed)@ & Builds a fresh list with index \cd{n} filled by \cd{x} and passes \cd{allowed} onward. & Mutating \pycd@eq[n] = x@ corrupts \cd{eq} for later \cd{x} values, or omitting \cd{allowed} resets to \cd{range(0, 10)}. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\examsub{3(d) \cd{solve}}
+\textbf{Contract and invariant:} \pycd@solve(equation, allowed)@ returns a lazy iterator over all answer lists of length \cd{blanks = equation.count('?')} that satisfy \cd{equation}. The local generator \pycd@candidates(n)@ yields all $n$-element lists drawn from \cd{allowed} in lexicographic order.
+
+\begin{py}
+def solve(equation, allowed=range(0, 10)):
+    def candidates(n):
+        if n == 0:
+            yield []
+        else:
+            for first in allowed:
+                for rest in candidates(n-1):      # (k)
+                    yield [first] + rest          # (l)
+    blanks = equation.count('?')
+    return filter(lambda a: evaluate(equation, a), candidates(blanks))
+    #      (m)    (n)
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(k) & \mcsel \pycd@candidates(n-1)@ & Recursive leap of faith: yields all length-$(n-1)$ suffix lists. & Passing \cd{n} infinitely recurses; iterating over \cd{allowed} omits combinations for $n > 2$. \\
+\coderowsep
+(l) & \mcsel \pycd@[first] + rest@ & Prepends integer \cd{first} as a 1-element list to list \cd{rest}. & Writing \pycd@first + rest@ (\pycd@TypeError@) or \pycd@[first, rest]@ (nested list). \\
+\coderowsep
+(m) & \mcsel \pycd@filter@ & Lazily keeps candidate lists for which the predicate returns \pycd@True@. & Using \pycd@map@ yields booleans \pycd@True@/\pycd@False@ instead of answer lists. \\
+\coderowsep
+(n) & \pycd@lambda a: evaluate(equation, a)@ & Predicate testing one candidate list \cd{a} against \cd{equation}. & Omitting \cd{lambda a:} or calling \pycd@feasible@ (which takes a partial equation, not an answer list). \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\examsec{4. Trim the Tree}
+
+\examsub{4(a) \cd{sums}}
+\textbf{Contract and invariant:} \pycd@sums(t)@ returns \pycd@dict[int, int]@ mapping each unique node label \cd{t.label} to the sum of all labels in the subtree rooted at that node. The helper \pycd@insert(t)@ runs post-order: every child \cd{b} writes \cd{result[b.label]} \emph{before} its parent reads \cd{result[b.label]}. (Because labels are unique integers, integers work cleanly as dictionary keys.)
+
+\begin{py}
+def sums(t: Tree[int]) -> dict[int, int]:
+    result = {}
+    def insert(t: Tree[int]) -> None:
+        for b in t.branches:
+            insert(b)                                                  # (a)
+        result[t.label] = t.label + sum([result[b.label] for b in t.branches])  # (b)
+    insert(t)
+    return result
+\end{py}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{Answers and execution trace}
+\begin{steps}
+  \ii \textbf{Blank (a) \mcsel \pycd@insert(b)@:} Calling \cd{insert(b)} mutates the shared \cd{result} dictionary to record \cd{b.label} and all descendant labels. Calling \pycd@sums(b)@ creates and discards a separate dictionary, leaving \cd{result[b.label]} missing and raising a \pycd@KeyError@.
+  \ii \textbf{Blank (b) \pycd@t.label + sum([result[b.label] for b in t.branches])@:} Once every child \cd{b} has its subtree sum stored in \cd{result[b.label]}, the subtree sum at \cd{t} is \cd{t.label} plus the sum of its children's totals (or \cd{t.label + 0} at a leaf).
+  \ii \textbf{Post-order trace on \cd{t = Tree(2, [Tree(4, [Tree(1)]), Tree(3), Tree(5, [Tree(6), Tree(7)])])}:}
+  \cd{result[1] = 1}, \cd{result[4] = 4 + 1 = 5}, \cd{result[3] = 3}, \cd{result[6] = 6}, \cd{result[7] = 7}, \cd{result[5] = 5 + 6 + 7 = 18}, and \cd{result[2] = 2 + 5 + 3 + 18 = 28}.
+\end{steps}
+
+\examsub{4(b) \cd{one\_cut}}
+\textbf{Contract and invariant:} \pycd@one_cut(t, n)@ constructs a brand-new \pycd@Tree[int]@ without mutating \cd{t}, omitting one non-root subtree \cd{target} so the remaining label sum \cd{total - d[target]} minimizes distance to \cd{n}. Popping \cd{t.label} from \cd{d = sums(t)} yields \cd{total} and restricts \cd{d.keys()} strictly to non-root labels.
+
+\begin{py}
+def one_cut(t: Tree[int], n: int) -> Tree[int]:
+    d = sums(t)
+    total = d.pop(t.label)
+    target = min(d.keys(), key=lambda label: abs(n - (total - d[label])))       # (c)
+    def cut(t: Tree[int]) -> Tree[int]:
+        return Tree(t.label, [cut(b) for b in t.branches if b.label != target]) # (d)
+    return cut(t)                                                               # (e)
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(c) & \pycd@abs(n - (total - d[label]))@ & Distance between goal \cd{n} and remaining tree sum \cd{total - d[label]} when cutting \cd{label}. & Writing \pycd@abs(n - d[label])@ targets the removed subtree's sum instead of the remaining sum. \\
+\coderowsep
+(d) & \mcsel \pycd@return Tree(t.label,@ \newline \pycd@[cut(b) for b in t.branches@ \newline \pycd@if b.label != target])@ & Recursively rebuilds a fresh immutable \pycd@Tree@, filtering out \cd{target} and recursing into kept branches. & Reassigning \cd{t.branches} mutates the input tree; omitting \cd{cut(b)} fails to cut deeper nodes. \\
+\coderowsep
+(e) & \mcsel \pycd@return cut(t)@ & Returns the newly constructed root produced by \cd{cut(t)}. & Returning \pycd@t@ ignores \cd{cut}; mapping \cd{cut} over \cd{t.branches} misses a top-level \cd{target} branch! \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\examsec{5. Evaluating Gleam}
+
+\begin{steps}
+  \ii \textbf{(Q5.1) Answer:} \gleamcd@Call(Var("square"), [Call(Var("+"), [LiteralInt(3), LiteralInt(5)])])@ (or using labelled arguments \gleamcd@Call(fn_expr: Var("square"), operands: ...)@).
+  \newline\emph{Why:} Binary operators in the Animator AST are represented as calls whose function expression is \gleamcd@Var("+")@ and whose operand list contains the two operand AST nodes.
+  \ii \textbf{(Q5.2) Answer:} \gleamcd@VInt(64)@. Evaluating \gleamcd@3 + 5@ gives \gleamcd@VInt(8)@, and applying \gleamcd@square@ binds \cd{x -> VInt(8)} in a new frame and evaluates \gleamcd@x * x@ to \gleamcd@VInt(64)@.
+  \ii \textbf{(Q5.3) Selected:}
+  \cbsel \gleamcd@square@, \quad
+  \cbsel \gleamcd@+@, \quad
+  \cbsel \gleamcd@3@, \quad
+  \cbsel \gleamcd@does_not_exist@, \quad
+  \cbsel \gleamcd@does_not_exist(5)@, \quad
+  \cbsel \gleamcd@3 + does_not_exist(5)@.
+  \newline\emph{Step-by-step evaluator trace on \cd{square(3 + does\_not\_exist(5))}:} Notice \cd{eval(Call(fn\_expr, operands))} evaluates \cd{fn\_expr} first, then evaluates operands left-to-right via \cd{result.all}, stopping immediately on the first \gleamcd@Error@:
+  \begin{itemize}
+    \ii Outer call \cd{square(3 + does\_not\_exist(5))} runs \cd{eval} on \cd{Var("square")} $\to$ succeeds with \cd{VFunc(...)}, then calls \cd{eval} on its operand \cd{3 + does\_not\_exist(5)}.
+    \ii Call \cd{3 + does\_not\_exist(5)} runs \cd{eval} on \cd{Var("+")} $\to$ succeeds, runs \cd{eval} on \cd{LiteralInt(3)} $\to$ \cd{VInt(3)}, then runs \cd{eval} on \cd{does\_not\_exist(5)}.
+    \ii Call \cd{does\_not\_exist(5)} runs \cd{eval} on \cd{Var("does\_not\_exist")} $\to$ fails with an unbound-variable \cd{Error}! Because operand evaluation aborts before examining \cd{LiteralInt(5)}, neither \cd{5}, \cd{*}, \cd{x}, nor \cd{x * x} is ever passed to \cd{eval}.
+  \end{itemize}
+  \ii \textbf{(Q5.4) Selected:} \cbsel \cd{None}.
+  \newline\emph{Why:} To call \cd{apply(fn\_val, arg\_vals)}, the evaluator must first finish evaluating \emph{every} operand expression. Because evaluating \cd{does\_not\_exist(5)} errors during operand evaluation, no call finishes evaluating its operands: neither \cd{does\_not\_exist}, \cd{+}, \cd{*}, nor \cd{square} is ever passed to \cd{apply}.
+  \ii \textbf{(Q5.5) Answer:} A \gleamcd@VList@ represents a list value in the program being evaluated, whereas the second argument to \gleamcd@VData@ is the evaluator's own Gleam list holding the field values of the data variant.
+\end{steps}
+
+\begin{trapbox}
+  \ii \textbf{Thinking \cd{5} is evaluated or \cd{square}/\cd{+} is applied:} A call only invokes \cd{apply} once \emph{all} operands succeed; inside \cd{does\_not\_exist(5)}, evaluating \cd{fn\_expr = Var("does\_not\_exist")} fails \emph{before} evaluating operand \cd{5}.
+  \ii \textbf{Confusing object-language \cd{VList} with metalanguage \cd{List(Value)}:} Custom ADT constructors store an internal sequence of fields in Gleam's host type \gleamcd@VData(String, List(Value))@, not as a user-visible \gleamcd@VList@.
+\end{trapbox}
+
+\examsec{6. Gleam VS Python}
+
+\examsub{6(a) Python \cd{match}}
+\textbf{Contract and invariant:} \pycd@match(s, k)@ counts pairs $k$ steps apart with equal \cd{.first} values using a two-pointer lead-lag invariant: \cd{t} advances $k$ nodes ahead of \cd{s} (stopping early cleanly if \cd{s} has fewer than $k$ nodes), and both pointers then walk together while \pycd@isinstance(t, Link)@ (which matches \cd{Link} nodes and stops on \cd{()}).
+
+\begin{py}
+def match(s: LinkedList[int], k: int) -> int:
+    t, count = s, 0
+    for x in range(k):                       # (a)
+        if isinstance(t, Link):
+            t = t.rest                       # (b)
+    while isinstance(t, Link):
+        if s.first == t.first:               # (c)
+            count += 1
+        s, t = s.rest, t.rest                # (d)
+    return count
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Answers:}
+(a) \mcsel \pycd@for x in range(k)@; \quad
+(b) \pycd@t = t.rest@; \quad
+(c) \pycd@s.first == t.first@; \quad
+(d) \pycd@s, t = s.rest, t.rest@.
+\end{minipage}\par\smallskip
+
+\noindent\textbf{Trace on \cd{nums = <3 1 4 1 5 2 5 3 5>} with \cd{k = 2}:} After the \cd{for} loop, \cd{s} points to \cd{3} (index 0) and \cd{t} points to \cd{4} (index 2). As both advance in lockstep, \cd{(s.first, t.first)} visits \cd{(3, 4)}, \cd{(1, 1)} (+1), \cd{(4, 5)}, \cd{(1, 2)}, \cd{(5, 5)} (+1), \cd{(2, 3)}, and \cd{(5, 5)} (+1), then \cd{t} reaches \pycd@()@, returning \cd{3}.
+
+\examsub{6(b) Gleam \cd{zip\_map}}
+\textbf{Pattern matching and list spread rules:} Matching \gleamcd@case s, t@ handles both lists together. Placing the non-empty pattern \gleamcd@[x, ..s_rest], [y, ..t_rest]@ first binds the heads \cd{x}, \cd{y} and tails \cd{s\_rest}, \cd{t\_rest}; falling through to \gleamcd@_, _ -> []@ catches all remaining cases where either \cd{s} or \cd{t} is \gleamcd@[]@, automatically truncating to $\min(\text{len}(s), \text{len}(t))$ and satisfying exhaustiveness.
+
+\begin{gleam}
+pub fn zip_map(s: List(a), t: List(b), f: fn(a, b) -> c) -> List(c) {
+  case s, t {
+    [x, ..s_rest], [y, ..t_rest] -> [f(x, y), ..zip_map(s_rest, t_rest, f)]
+    // (e)                           (f)        (g)
+    _, _ -> []
+    // (h)
+  }
+}
+\end{gleam}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(e) & \gleamcd@[x, ..s_rest], [y, ..t_rest]@ & Matches when both lists are non-empty, binding heads and tails. & Swapping argument order or using Python slicing. \\
+\coderowsep
+(f) & \mcsel \gleamcd@f(x, y)@ & Applies two-argument function \cd{f} to \cd{x} and \cd{y} directly. & Writing \gleamcd@[f(x, y)]@ produces nested \cd{List(List(c))}; \gleamcd@f(x)(y)@ is curried. \\
+\coderowsep
+(g) & \gleamcd@..zip_map(s_rest, t_rest, f)@ & Spreads the recursive tail list into the outer \gleamcd@[head, ..tail]@ constructor. & Omitting \gleamcd@..@ nests \cd{List(c)} as a single second element (type error). \\
+\coderowsep
+(h) & \mcsel \gleamcd@_, _@ & Wildcard pair catching every case where \cd{s} or \cd{t} (or both) is empty. & Writing a single \gleamcd@_@ violates arity of \cd{case s, t}; \gleamcd@[], []@ fails exhaustiveness on unequal lengths. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\examsub{6(c) Gleam \cd{advance} and \cd{match}}
+\textbf{Design:} Shifting \cd{s} left by \cd{k} places via \gleamcd@advance(s, k)@ lines up \cd{s[i]} with \cd{s[i + k]} at index \cd{i}. Calling \gleamcd@zip_map(s, advance(s, k), fn(a, b) { a == b })@ returns a \gleamcd@List(Bool)@ containing \gleamcd@True@ for every equal pair $k$ positions apart; \gleamcd@list.filter(..., fn(same) { same })@ keeps only the \gleamcd@True@ entries, and \gleamcd@list.length(...)@ counts them.
+
+\begin{gleam}
+pub fn match(s: List(Int), k: Int) -> Int {
+  list.length(list.filter(zip_map(s, advance(s, k), fn(a, b) { a == b }), fn(same) { same }))
+  // (i)        (j)                  (k)              (l)
+}
+\end{gleam}
+
+\noindent\textbf{Answers:}
+(i) \mcsel \gleamcd@list.length@; \quad
+(j) \mcsel \gleamcd@list.filter@; \quad
+(k) \mcsel \gleamcd@advance(s, k)@; \quad
+(l) \gleamcd@fn(a, b) { a == b }@.
+
+\begin{trapbox}
+  \ii \textbf{Off-by-one \cd{advance(s, k - 1)}:} Element \cd{0} of \cd{advance(s, k - 1)} is \cd{s[k - 1]}, which is only $k - 1$ steps after \cd{s[0]}. Elements $k$ positions apart pair \cd{s[0]} with \cd{s[k]}, matching \cd{advance(s, k)}.
+\end{trapbox}
+
+\examsec{7. Students}
+\textbf{Contract and invariant:} Every \pycd@DiscGroup@ created appends itself to the shared class attribute list \pycd@DiscGroup.groups@, and its \cd{id} equals its index in \pycd@DiscGroup.groups@ (\cd{0, 1, 2, ...}). When initializing a \pycd@Student@, \cd{self.group} starts as \pycd@None@. Scanning \pycd@DiscGroup.groups@, any group with matching \cd{keyword} and \cd{len(group.students) < 6} sets \cd{self.group = group}; otherwise \pycd@if not self.group:@ creates \pycd@DiscGroup(keyword)@, and finally \pycd@self.group.students.append(self)@ appends the student instance.
+
+\begin{py}
+class Student():
+    def __init__(self, name, keyword):
+        self.name = name
+        self.group = None                                        # (a)
+        for group in DiscGroup.groups:                           # (b)
+            if group.keyword == keyword and len(group.students) < 6:
+                self.group = group                               # (c)
+        if not self.group:
+            self.group = DiscGroup(keyword)                      # (d)
+        self.group.students.append(self)                         # (e)
+
+class DiscGroup():
+    groups = []
+    def __init__(self, keyword):
+        self.students = []
+        self.keyword = keyword
+        self.id = len(DiscGroup.groups)                          # (f)
+        DiscGroup.groups.append(self)                            # (g)
+\end{py}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\textbf{Why each answer works}\par\smallskip\centering
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}@{}}
+\toprule
+\textbf{Blank} & \textbf{Answer} & \textbf{Role and Invariant} & \textbf{Common Trap} \\
+\midrule
+(a) & \mcsel \pycd@None@ & Initializes \cd{self.group} to falsy \pycd@None@ before searching. & Creating \pycd@DiscGroup(keyword)@ up front makes \pycd@if not self.group:@ dead code. \\
+\coderowsep
+(b) & \pycd@DiscGroup.groups@ & Loops over all discussion groups via the class list. & Writing \cd{self.groups} raises \pycd@AttributeError@ because \pycd@Student@ has no \cd{groups} attribute. \\
+\coderowsep
+(c) & \mcsel \pycd@group@ & Assigns the existing non-full matching group to \cd{self.group}. & Calling \pycd@DiscGroup(keyword)@ ignores the matching group found. \\
+\coderowsep
+(d) & \mcsel \pycd@DiscGroup(keyword)@ & Allocates a new group only when no existing group matched. & Passing \pycd@(self, keyword)@ passes too many arguments to \cd{DiscGroup.\_\_init\_\_}. \\
+\coderowsep
+(e) & \pycd@self.group.students@\newline\pycd@.append(self)@ & Appends the \pycd@Student@ instance (not \cd{self.name}) to \cd{students}. & Appending \cd{self.name} makes \cd{s.name} in \cd{DiscGroup.\_\_str\_\_} raise \pycd@AttributeError@. \\
+\coderowsep
+(f) & \pycd@len(DiscGroup.groups)@\newline(or \pycd@len(self.groups)@) & Assigns sequential ID \cd{0, 1, ...} \emph{before} appending \cd{self}. & Computing \cd{len(...)} after appending starts IDs at \cd{1} instead of \cd{0}. \\
+\coderowsep
+(g) & \pycd@DiscGroup.groups.append(self)@\newline(or \pycd@self.groups.append(self)@) & Mutates the shared class list in place to register the new group. & Rebinding \cd{self.groups = ...} creates an instance list and leaves \cd{DiscGroup.groups} empty. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\examsec{8. Students in SQL}
+
+\examsub{8(a) Most frequent keyword}
+\textbf{Answers:} (a) \mcsel \sqlcd@COUNT(*)@; \qquad (b) \mcsel \sqlcd@GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1;@.
+\begin{sql}
+SELECT keyword, COUNT(*) AS total FROM students
+GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1;
+\end{sql}
+
+\noindent\textbf{6-stage execution trace on the sample \cd{students} rows:}
+\begin{steps}
+  \ii \textbf{FROM / WHERE:} Loads all 6 rows of \cd{students} (\cd{Chris, Pranav, Sebastian, Lavanya, Mia, Mahanth}).
+  \ii \textbf{GROUP BY \cd{keyword}:} Partitions rows into 3 groups: \cd{'kickstart'} (2 rows), \cd{'tortilla'} (3 rows), and \cd{'unit2'} (1 row).
+  \ii \textbf{SELECT:} Emits \cd{keyword} and \sqlcd@COUNT(*) AS total@ per group: \cd{('kickstart', 2)}, \cd{('tortilla', 3)}, \cd{('unit2', 1)}.
+  \ii \textbf{ORDER BY / LIMIT:} \sqlcd@ORDER BY COUNT(*) DESC@ sorts counts \cd{3, 2, 1}, and \sqlcd@LIMIT 1@ keeps \cd{('tortilla', 3)}.
+\end{steps}
+
+\begin{trapbox}
+  \ii \textbf{Nested aggregate functions:} Writing \sqlcd@MAX(COUNT(*))@ in \cd{SELECT} or \cd{HAVING} is invalid SQL because aggregates cannot wrap other aggregates. Ordering by \sqlcd@COUNT(*) DESC LIMIT 1@ avoids nesting (valid here because the prompt guarantees a unique winner).
+\end{trapbox}
+
+\examsub{8(b) Discussions with more than 20 students}
+\textbf{Answer (c):} \sqlcd@ON discussion_id = id GROUP BY id HAVING COUNT(*) > 20@.
+\begin{sql}
+CREATE TABLE big AS
+    SELECT ta, id FROM students JOIN discussions
+    ON discussion_id = id GROUP BY id HAVING COUNT(*) > 20;
+\end{sql}
+
+\noindent\textbf{6-stage execution trace:}
+\begin{steps}
+  \ii \textbf{FROM / JOIN:} Pairs each student row with its discussion row matching \sqlcd@discussion_id = id@.
+  \ii \textbf{GROUP BY \cd{id}:} Collapses student rows into one group per discussion \cd{id} (which uniquely determines \cd{ta}).
+  \ii \textbf{HAVING \sqlcd@COUNT(*) > 20@:} Filters \emph{groups} post-aggregation (unlike \cd{WHERE}, which runs before grouping and cannot call \cd{COUNT(*)}).
+  \ii \textbf{SELECT / CREATE TABLE:} Saves surviving \cd{(ta, id)} pairs into table \cd{big}.
+\end{steps}
+
+\examsec{9. Final Boss (A+ Question)}
+\textbf{Contract and invariant:} Because every label of \cd{t} is a strictly positive integer, every subtree sum is $\ge 1$, so any tree \cd{t1} formed by cutting one non-root subtree has integer sum $k$ satisfying $1 \le k < g(t)$ (certainly within \pycd@range(g(t))@).
+
+\begin{py}
+def two_cut(t: Tree[int], n: int) -> Tree[int]:
+    return min([one_cut(one_cut(t, k), n) for k in range(g(t))], key=lambda t: abs(n - g(t)))
+\end{py}
+
+\begin{steps}
+  \ii \textbf{Generating every possible first cut:} Calling \pycd@one_cut(t, k)@ chooses a single non-root cut leaving remaining sum closest to \cd{k}. Sweeping \cd{k} over \pycd@range(g(t))@ hits every achievable first-cut sum $k$ with $|k - \text{rem}| = 0$.
+  \ii \textbf{Optimizing the second cut:} Note that \cd{one\_cut(t, k)} returns a valid cut for each sum $k$, after which \pycd@one_cut(..., n)@ removes a second non-root node (either on a sibling branch or a surviving node within another subtree) whose remaining sum minimizes $|n - g(t)|$.
+  \ii \textbf{Doctest trace:} For \cd{t} with total \cd{g(t) = 36}:
+  \begin{itemize}
+    \ii \cd{two\_cut(t, 30)}: at \cd{k = 35}, cuts leaf \cd{1} (remaining sum \cd{35}); the second cut toward \cd{30} cuts leaf \cd{6}, leaving sum $35 - 6 = 29$ ($|30 - 29| = 1$).
+    \ii \cd{two\_cut(t, 20)}: cuts branch \cd{4} (sum \cd{12}, remaining \cd{24}) then branch \cd{3} (sum \cd{4}, remaining \cd{20}), hitting distance \cd{0}.
+    \ii \cd{two\_cut(t, 6)}: cuts branch \cd{4} (sum \cd{12}) and branch \cd{5} (sum \cd{18}), leaving \cd{2 -> 3 -> 1} with sum \cd{6}.
+  \end{itemize}
+\end{steps}
+
+\end{document}

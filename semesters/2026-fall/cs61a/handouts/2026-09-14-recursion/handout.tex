@@ -70,7 +70,7 @@ Nothing new happens in the environment: each call gets its own frame with its ow
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
   caller/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.45pt,minimum width=1.5cm,minimum height=1.34cm,align=center,font=\rmfamily\footnotesize,text=black},
   rframe/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.48pt,minimum width=2.95cm,minimum height=1.34cm,inner ysep=5pt,align=center,font=\ttfamily\footnotesize},
-  bframe/.style={ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black,line width=0.75pt,minimum width=2.95cm,minimum height=1.34cm,inner ysep=5pt,align=center,font=\ttfamily\footnotesize}]
+  bframe/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkblue!90!black,line width=0.75pt,minimum width=2.95cm,minimum height=1.34cm,inner ysep=5pt,align=center,font=\ttfamily\footnotesize}]
   % Frames left-to-right
   \node[caller] (c)  at (0.0,0)  {\InkLabel{Caller}};
   \node[rframe] (f3) at (3.6,0)  {\InkLabel{\shortstack[c]{\strut fact(3)\\[1.5pt]\strut n = 3\\[1.5pt]\rmfamily\scriptsize\strut waits: $\square \times 3$}}};
@@ -137,9 +137,7 @@ def streak(n):
 \revisit It does not go on forever because each call is on a smaller input and a base case answers without calling again; the frames then return in reverse order. A function can be used while it is being written because the leap of faith assumes only what the function promises for smaller inputs; the example above turns that assumption into a proof by induction.
 
 \subsection{Iteration and recursion (Lecture 9)}
-\begin{qbox}
-  \cd{fact\_iter} below computes $n!$ with a loop. How can any \cd{while} loop be turned into a recursive function, and what happens when the function we must write has too few parameters?
-\end{qbox}
+Any iterative \cd{while} loop can be rewritten as recursion by turning the loop's changing variables into function parameters---using an inner helper when the public function takes fewer arguments:
 \begin{py}
 def fact_iter(n):
     result = 1
@@ -181,14 +179,11 @@ def fact_tail(n):
 \begin{ideabox}
 Two styles of recursion. In \cd{fact}, work is done \emph{after} the recursive call returns (\cd{... * n}): the answer is assembled on the way back. In \cd{fact\_k}, work is done \emph{before} the call (\cd{k * n} is computed and passed along): the answer is carried forward in an argument and the base case returns it finished.
 
-When the function you were asked for has too few parameters to carry the state, define an inner helper with the extra parameters and start it with the initial values: \cd{return f(n, 1)}. (The lecture did this for the twenty-one game: the helper's arguments were the total and whose turn it is.)
+When the function you were asked for has too few parameters to carry the state, define an inner helper with the extra parameters and start it with the initial values: \cd{return f(n, 1)}. (For example, tracking both a running total and whose turn it is requires passing both values as helper parameters.)
 \end{ideabox}
-\revisit Give the recursive function one parameter for each name the loop changes, make the stopping condition the base case, and replace each pass of the loop by a recursive call on the updated values. When the required function has too few parameters, it calls an inner helper that has them, with the starting values: \cd{fact\_tail(n)} returns \cd{f(n, 1)}.
 
 \subsection{The order of events in a recursive call (CP 1.7)}
-\begin{qbox}
-  What does \cd{cascade(123)} display, and why do the numbers appear in that order?
-\end{qbox}
+When a recursive body has statements both before and after its recursive call, statements before the call run in call order on the way down, and statements after it wait in each frame until the call returns:
 \begin{py}
 def cascade(n):
     print(n)
@@ -215,12 +210,9 @@ def cascade(n):
 \end{py}
 The first \cd{print(n)} of each call runs on the way down: \cd{123}, \cd{12}, \cd{1}. The call \cd{cascade(1)} is a base case: \cd{1 >= 10} is false, so it prints only once. Then the second \cd{print(n)} runs on the way back, in \cd{cascade(12)} and then in \cd{cascade(123)}. Edge input: \cd{cascade(5)} displays \cd{5} once.
 \end{example*}
-\revisit \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}. The first \cd{print} of each call happens before its recursive call, so those lines appear in call order; the second \cd{print} happens after the recursive call has returned, so those lines appear in reverse order, and the base case \cd{cascade(1)} has no second \cd{print}.
 
 \subsection{Helper functions and mutual recursion (Lecture 10)}
-\begin{qbox}
-  To find the smallest factor of \cd{n} recursively we must try $k = 2, 3, \dots$, but \cd{smallest\_factor(n)} has no parameter \cd{k}. And how can two functions that call each other still be checked with the leap of faith?
-\end{qbox}
+When recursion needs a changing index \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} while looking up the outer arguments via its parent frame (\ilink{W5}{W5}). Similarly, two functions can call each other mutually, and the leap of faith verifies each by assuming both satisfy their docstrings on smaller inputs.
 \begin{example*}[A recursive helper with its own parameter: \cd{smallest\_factor}]
 The recursion runs over \cd{k}, so a helper takes \cd{k} as its parameter.
 \begin{py}
@@ -267,7 +259,6 @@ def unique_prime_factors(n):
 \end{steps}
 For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2, leaving 1125; count 1 for 3, leaving 125; count 1 for 5, leaving 1. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 \end{example*}
-\revisit A helper function defined inside \cd{smallest\_factor} has the extra parameter \cd{k}, is started with \cd{smallest\_divisor(2)}, and finds \cd{n} in its parent frame. Mutually recursive functions are checked like any recursive function: assume each one does what its docstring says on smaller inputs (here \cd{unique\_prime\_factors} is only called on \cd{n} with the factor \cd{k} removed), and check that the calls end (every call divides out a factor or stops at \cd{n == 1}).
 
 \subsection{Tree recursion (Lecture 10, CP 1.7)}
 \begin{qbox}
@@ -309,7 +300,7 @@ def count_park(n):
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
   rcall/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.48pt,inner xsep=5.5pt,inner ysep=3.2pt,align=center,font=\ttfamily\footnotesize},
-  bpos/.style={ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black,line width=0.75pt,inner xsep=5.5pt,inner ysep=3pt,align=center,font=\ttfamily\footnotesize,text=black},
+  bpos/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkblue!90!black,line width=0.75pt,inner xsep=5.5pt,inner ysep=3pt,align=center,font=\ttfamily\footnotesize,text=black},
   bneg/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.45pt,inner xsep=5.5pt,inner ysep=3pt,align=center,font=\ttfamily\footnotesize,text=black},
   edge/.style={ink v3 stroke,draw=black!65,line width=0.45pt}]
   % Level 0
@@ -342,7 +333,7 @@ def count_park(n):
   \draw[ink v3 arrow,edge,shorten <=3pt] ([xshift=-0.38cm]n1l.south) -- (n0l.north)  node[pos=0.45,above left=0pt and 2pt,font=\scriptsize,text=black]{\InkLabel{$2\times$}};
   \draw[ink v3 arrow,edge,shorten <=3pt] ([xshift= 0.38cm]n1l.south) -- (nm1l.north) node[pos=0.45,above right=0pt and 2pt,font=\scriptsize,text=black]{\InkLabel{$+$}};
 \end{tikzpicture}
-\figcap{The call tree of \cd{count\_park(3)}, written \cd{cp}. Each left branch is $n-1$ (counted twice: empty spot or motorcycle) and each right branch is $n-2$ (a car); the blue leaves reach $n=0$ and give 1, the white leaves reach $n<0$ and give 0.}
+\figcap{The call tree of \cd{count\_park(3)}, written \cd{cp}. Each left branch is $n-1$ (counted twice: empty spot or motorcycle) and each right branch is $n-2$ (a car); the blue-bordered slate leaves reach $n=0$ and give 1, the white leaves reach $n<0$ and give 0.}
 \end{fig}
 
 \begin{example*}[The lecture's partition count: split by a yes/no question]
@@ -374,7 +365,7 @@ def count_partitions(n, m):
   \ii $C$ never decreases: $C(n) \ge C(n-1)$, since $C(n)$ contains $C(n-1)$ as a summand and the other summands are positive.
   \ii So $C(n) \ge 2\,C(n-2)$ for $n\ge2$. Applying this $\lfloor n/2\rfloor$ times, down to $C(0)$ or $C(1)$, gives $C(n)\ge 2^{\lfloor n/2\rfloor}$.
 \end{steps}
-For example $C(10) = 177 \ge 2^5 = 32$. The count at least doubles every time $n$ grows by 2.
+For example $C(10) = 177 \ge 2^5 = 32$. The call count at least doubles every time $n$ grows by 2, and drawing small call trees (such as $n=3$ or $n=4$) gives exact call counts directly for efficiency questions.
 \end{example*}
 \revisit Choose a split into options that do not overlap and cover every arrangement, count each option with one recursive call on what remains, and add. For parking spots the three options for the first spot give \cd{2 * count\_park(n - 1) + count\_park(n - 2)}, so 3 spots have 12 arrangements, without listing them.
 

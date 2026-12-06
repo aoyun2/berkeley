@@ -20,3 +20,9 @@
 ## December 4 packet verification
 
 Removed the numerical result from the independent outreach prompt and its download. Grouping outreach_sim.csv by treatment and period gives control means 40.65 and 34.81 and outreach means 29.80 and 26.95. The difference in changes is +2.99.
+
+## Revision 2026-12-05 (Full revision sweep + zoomed-out figures + solutions.tex)
+- Authored `solutions.tex` covering all 7 problems (`P1`--`P7`) with complete numerical steps and tables matching `solutions/solutions.R`, and compiled two-pass `pdflatex` with `0` overfull boxes.
+- Converted forced/multi-topic `qbox`es in Subsections 2.2 and 2.3 into direct motivating prose while keeping the concrete counterfactual Reader/Tutor warmup-sheet puzzle in Subsection 2.1.
+- Bumped PGFPlots axis/tick line widths (`0.52pt`/`0.45pt`) for 96 DPI zoomed-out legibility.
+- Verified `exercises.html` module JS (`node --check` RC=0), `exercises.zip` archive parity, and `check_handout.py` (`0 findings`).

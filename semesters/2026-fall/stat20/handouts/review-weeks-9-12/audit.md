@@ -21,3 +21,8 @@
 ## December 4 packet verification
 
 The exam-style exercises now start on separate lines. P8 states that the prediction target and all training observations share a distribution. P5 supplies the null model for the die. The coding prompt asks the reader to select the cutoff before checking its value. Fitting the logistic model independently on resumes.csv recovers 19, 16 and 13 of the 21 callbacks at thresholds 0.3, 0.5 and 0.7. The first threshold is the only one with recall at least 0.85.
+
+## Revision 2026-12-05 (Full revision sweep + solutions.tex + layout/figure fixes)
+- Authored `solutions.tex` covering every problem (`W1`--`W7`, `C1`--`C5`, `P1`--`P11`, `T1`--`T12`) with complete numerical steps and code, and compiled two-pass `pdflatex`.
+- Replaced forced `qbox`/`\revisit` wrappers with direct motivating prose and concrete worked takeaways, switched `inkblue` stipple regions under curve regions to neutral `inkslate`, bumped PGFPlots axis/tick line widths (`0.52pt`/`0.45pt`), and fixed page breaks across Sections 3, 5, 6, and 8.
+- Verified `exercises.html` module JS (`node --check` RC=0), `exercises.zip` archive parity, and `check_handout.py` (`0 findings`).

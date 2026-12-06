@@ -22,3 +22,8 @@
 ## December 4 printed key
 
 The replacement key includes R1–R4 and E1–E9. Its E1 and E5 queries break ties as specified. E9 uses the same tested anti-join as starter task e8. Earlier entries describe the previous PDF.
+
+## Revision 2026-12-06 (full pedagogical & visual polish)
+- **Pedagogy & linter fixes:** Removed forced `qbox` + `\revisit` wrappers in Subsections 2.1 and 2.5 (keeping motivating `qbox`es for joins, grouping, and `NULL`/anti-joins), noted Fall 2026 Final scope (single-block SQL + subqueries without `WITH` CTEs) while retaining all `WITH` CTE content, replaced "survive" metaphor with "remain", and fixed `solutions.tex:88 vague-reference` (`Read the query result` -> `Trace three SQL queries`) while preserving `E1`, `E5`, and `E9` SQL queries verbatim.
+- **Visual fixes:** Switched table-header stipples from `inkblue` to neutral `inkslate` and bumped table cell/arrow fonts to `\footnotesize` in the join and `GROUP BY` diagrams; laid out the 7-stage SQL pipeline in two balanced rows at `\footnotesize`; adjusted `\Needspace` before the grouped-query breakdown to eliminate blank space.
+- **Verification:** `pdflatex` x2 (`rc=0`, `0` overfull boxes), `python -B scripts/check_handout.py` (`0` findings), `check_sql_key()` and `check_weekly_keys()` passed, `python tests.py` (starter fails 24/24, `../solutions` passes 24/24 across all 3 fixtures), `node --check` on `exercises.html` (`rc=0`), and `exercises.zip` parity verified.

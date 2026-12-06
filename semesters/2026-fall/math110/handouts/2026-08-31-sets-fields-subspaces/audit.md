@@ -1,0 +1,20 @@
+# Packet Audit: MATH 110 Week 1 — Proofs, sets, fields, vector spaces, subspaces (`2026-08-31-sets-fields-subspaces`)
+
+- **Scope:** Week 1 (Notes Ch. 1–2, LADR 1A–1C, HW1; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Source Availability Note:** Prof. Hammond's course notes PDF was not present in the repository checkout; all numbered references (`Def. 1–6`, `Prop. 1–7`, `Ex. 1–9`, `LADR 1.1–1.46`, `HW1 P1–P7`, `R1`, `E1–E2`) preserve the verified packet structure and LADR 4e numbering (`1A–1C`).
+- **Objectives:**
+  1. Write complete direct, contrapositive, contradiction, if-and-only-if, induction, and double-inclusion proofs, and compute images, preimages, and injectivity/surjectivity of maps.
+  2. State the field axioms (`Def. 3`), compute in $\CC$ and $\FF_2$, and prove uniqueness of identities/inverses and absence of zero divisors.
+  3. Verify the $\FF$-vector space axioms (`Def. 4`) for $\FF^n$, $\FF^S$, and $\CC$ over $\RR$, and prove the zero/sign scalar rules (`Prop. 4`).
+  4. Test subspaces (`Def. 5`), intersections and sums (`Prop. 5–6`), and direct sums (`Def. 6`, `Prop. 7`), including the $\RR$ vs. $\CC$ scalar-field trap and pairwise-vs.-joint directness.
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1: Subsection 1.1 (`def-1`, `def-2`, `prop-1`, `prop-2`, `name-pigeonhole-principle`), parity/set/image examples -> `HW1 P1`, `E1`.
+  - Objective 2: Subsection 1.2 (`def-3`, `ex-F2`, `prop-3`, `fact-F2`, `fact-C`), Fig. 1, Bombelli/$\FF_2$ examples -> `HW1 P2`, `HW1 P3`, `HW1 P7`.
+  - Objective 3: Subsection 1.3 (`def-4`, `prop-4`, `fact-limits`), $\FF^n$/$\FF^S$/$\CC$-over-$\RR$ examples -> `HW1 P4`.
+  - Objective 4: Subsection 1.4 (`def-5`, `def-6`, `prop-5`, `prop-6`, `prop-7`), Figs. 2–3, line/axes/quadrant/recurrence/$\RR^3$ examples -> `HW1 P5`, `HW1 P6`, `R1`, `E1`, `E2`.
+- **Prerequisites & Terminology:** High-school algebra and real calculus limits/derivatives/integrals (proved in `F3` at the end). New terms: set operations, image/preimage, injective/surjective/bijective, well-ordering, field, complex conjugate/modulus, vector space, subspace, sum, direct sum.
+- **Provenance & Publication:** `HW1 P1`–`P7`, `R1` (Midterm 1 review Ex. 7), `E1` (`LADR 1C.12`), `E2`. Per `handout-standard.md` §5b, MATH 110 homework solutions are included and published alongside the handout.
+- **Acceptance Record (2026-12-05):**
+  - Pedagogical & visual revision: Replaced 4 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract motivating prose; preserved all definitions, theorems, examples, and labels; switched Fig. 3 `\InkRegion[inkblue]` behind blue vector `v` to neutral `inkslate`, bumped `0.35pt`/`0.45pt` strokes to `0.5pt`, and upgraded `<8pt` diagram text to `\footnotesize`; upgraded `HW1 P4` and `P6` solutions to full step-by-step derivations.
+  - SymPy verification: Verified complex arithmetic `((1+i)^3 = -2+2i, (5+i)(4+3i) = 17+19i, 5/(3+4i) = 3/5 - 4i/5, ((1+i)/sqrt(2))^8 = 1, (2+i)^3 = 2+11i, omega^3 = 1)` and $\FF_2$ polynomial expansion `(x+1)^8 mod 2 = x^8+1` in `python -B`.
+  - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for all 3 figures.

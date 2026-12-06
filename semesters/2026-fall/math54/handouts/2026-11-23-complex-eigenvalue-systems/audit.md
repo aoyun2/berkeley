@@ -1,16 +1,19 @@
 # Packet Audit: MATH 54 Week 14 — Systems with Complex Eigenvalues (`2026-11-23-complex-eigenvalue-systems`)
 
 - **Scope & Sources Verified:**
-  - `handout.tex`, `solutions.tex`, `handout.pdf`, `solutions.pdf`.
-  - Primary textbook verified directly via PyMuPDF against `math 54.pdf` (Lay–Nagle–Saff–Snider, 2nd Custom Edition for UC Berkeley), **Nagle Section 9.6** (PDF pp. 750–754, book pp. 534–538).
-  - Separate lecture notes and homework syllabus sheets for Week 14 were not present in the repository; no unverified homework numbers were invented. Per `standards/handout-standard.md` Section 5b and Week 14's past-due review status, complete worked solutions are authored in `solutions.tex`.
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (7 pp.), `solutions.pdf` (3 pp.).
+  - Primary textbook verified against `math 54.pdf` (Lay–Nagle–Saff–Snider, 2nd Custom Edition for UC Berkeley), **Nagle Section 9.6** (PDF pp. 750–754, book pp. 534–538).
+  - Separate lecture notes and homework syllabus sheets for Week 14 were not present in the repository; complete worked `\begin{steps}` solutions with verification checks for `P1`–`P8` are in `solutions.tex`.
 - **Learning Objectives & Coverage Mapping:**
-  1. Extract two linearly independent real solutions from a complex conjugate eigenpair $r=\alpha\pm i\beta$, $\vv z=\vv a\pm i\vv b$ via Euler's formula, and prove linear independence on $(-\infty,\infty)$ (Theorem + Proof, Nagle 9.6 Eqns. (6)--(7) & Prob. 15; `P1`, `P2`).
+  1. Extract two linearly independent real solutions from a complex conjugate eigenpair $r=\alpha\pm i\beta$, $\vv z=\vv a\pm i\vv b$ via Euler's formula, and prove linear independence on $(-\infty,\infty)$ (`thm-nagle-9-6-complex`; `P1`, `P2`).
   2. Solve $2\times 2$ and $3\times 3$ constant-coefficient IVPs and build real fundamental matrices (Worked Ex. 1 = Nagle 9.6 Ex. 1; Worked Ex. 2 = Nagle 9.6 Prob. 14; `P2`, `P3`, `P4`).
   3. Set up coupled mass--spring systems in normal form and compute angular and normal frequencies (Nagle 9.6 Ex. 2; `P6`).
   4. Classify $2\times 2$ phase portraits (center, spiral sink, spiral source) via $\alpha=\frac{1}{2}\tr A$ and determine rotation direction via $A\vv e_1=(a_{11},a_{21})^{\mathsf T}$ (Figure 2, Worked Ex. 4; `P1`, `P5`).
   5. Apply complex eigenpairs to Cauchy--Euler systems and asymptotic stability criteria (`P7` = Nagle 9.6 #18; `P8` = Nagle 9.6 #23b, #24).
-- **Prerequisites & Cross-Week Links:** Links to Weeks 4–5 (invertibility/determinants), Week 8 (`thm-lay-5-9`, complex eigenpairs of real matrices), Weeks 11–12 (`lemma-nagle-4-2`, Euler's formula & real/imaginary splitting), and Week 13 (`thm-nagle-9-2`, `thm-nagle-9-3`, `thm-nagle-9-5`, normal form and eigenvalue method).
-- **Verification Record (2026-11-30):**
-  - SymPy symbolic verification: all eigenvalues, complex eigenvectors, real fundamental solutions ($\vv x'=A\vv x$), Wronskians, IVPs, coupled-spring biquadratic roots, and Cauchy--Euler solutions checked (`0` discrepancies).
-  - LaTeX two-pass compile (`pdflatex -interaction=nonstopmode -halt-on-error`) and visual/PyMuPDF page-break inspection recorded after compilation.
+- **Pedagogical, Prose & Figure Revision (2026-12-05):**
+  - Replaced un-revisited `qbox` in Section 2.1 with direct motivating prose presenting $A_1, A_2, A_3$; removed inline-matrix and mid-sentence display splits in `solutions.tex`, added derivative checks in `P1` and `P3`, and balanced `P4`–`P6` layout to eliminate `solutions.pdf:2 blank-space`.
+  - Fixed Figure 1 lower-envelope `domain=0.78:2.20` (clearing `handout.pdf:3 label-on-line` `'d'×2`), adjusted Figure 2 circle radii `{0.62, 0.92, 1.62}`, spiral domain `±3.4`, `position 0.125/0.625` mid-curve arrowheads, and `$0$` / `$A\vv e_1$` anchor placement (clearing `handout.pdf:5 label-on-line` `'A'×2`, `'0'×3`, and `short-arrow-shaft`), and upgraded all sub-`0.5pt` strokes and `<8pt` labels.
+- **Verification Record (2026-12-05):**
+  - SymPy symbolic verification of Worked Exs. 1–2 and `P1`–`P4`, `P6`, `P7` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - Visual inspection at 96 DPI and 240 DPI completed; `python -B scripts/check_handout.py`: `0 findings`.

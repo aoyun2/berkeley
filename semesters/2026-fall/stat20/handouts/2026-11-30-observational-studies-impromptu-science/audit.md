@@ -20,3 +20,9 @@
 ## December 4 packet verification
 
 Removed the expected range from the independent drop-in lab prompt and its download. In study_habits_obs.csv, the treated prior scores range from 50.1 to 81.9. Restricting the data to this interval leaves 42 rows. Least squares on the reference model gives a lab coefficient of 5.00448. This independently checks the numerical result for w4. The desktop R suite was not run.
+
+## Revision 2026-12-05 (Full revision sweep + 10 baseline findings cleared)
+- Converted the three orphaned `qbox`es into direct motivating lead-in scenarios without omitting any numerical facts.
+- Fixed Figure 1 (spaced DAG vs. common-support strip plot so `Treated (X=1)` clears `Y` and `No control overlap (>65)` clears the `x=65` vertical line) and Figure 2 (removed redundant vertical `x=0` rule inside the `|SMD| < 0.1` shaded band and moved `0.00`, `-0.057`, `-0.003` labels cleanly above the dots, clearing all `label-on-line` findings).
+- Switched the R Reference table from `tabular` to `longtable[l]` to eliminate page 5 `blank-space`, and split P7(a)-(b) inline math expressions to clear `inline-computation`.
+- Verified two-pass `pdflatex` (`overfull=0` on `handout.tex` and `solutions.tex`), `exercises.html` module JS (`node --check` RC=0), `exercises.zip` parity, and `check_handout.py` (`0 findings`).

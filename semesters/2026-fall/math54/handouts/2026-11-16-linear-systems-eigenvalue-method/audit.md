@@ -1,0 +1,17 @@
+# Packet Audit: MATH 54 Week 13 — Linear Systems and the Eigenvalue Method (`2026-11-16-linear-systems-eigenvalue-method`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (17 pp.), `solutions.pdf` (2 pp.).
+  - Textbook & homework coverage: **Nagle Sections 9.1, 9.4–9.5**; HW12 (`Nagle 9.1`: #2, 4, 7, 12; `Nagle 9.4`: #1, 3, 7, 10, 14, 16, 21, 25, 31; `Nagle 9.5`: #12, 13, 17(a,b,c), 20, 25, 31, 35; plus `Nagle 4.5` linked to Week 12). Full `\begin{steps}` solutions with verification checks for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Convert higher-order ODEs, coupled springs, and mixing-tank models into first-order normal form $\vv x'=A(t)\vv x+\vv f(t)$ (`thm-nagle-9-2`, `prop-companion`, Figure 1, `P1`, `P2`).
+  2. Test linear independence of vector functions and fundamental matrices via the Wronskian, existence/uniqueness, and Abel's formula (`name-wronskian-test`, `name-wronskian-solutions`, `thm-nagle-9-3`, `thm-nagle-9-4`, `prop-abel-formula`, `proof-existence`, `proof-abel-n`, `P3`, `P4`).
+  3. Solve homogeneous constant-coefficient systems $\vv x'=A\vv x$ with distinct real eigenvalues or symmetric repeated eigenvalues (`thm-nagle-9-5`, `thm-nagle-9-6`, `ex-eig-2x2`, `ex-eig-3x3`, `ex-ivp-3x3`, `ex-sym-repeated`, `P5`, `P6`, `P8`), and handle defective repeated eigenvalues via generalized eigenvectors $(A-rI)\vv u_2=\vv u_1$ (`prop-double-eig-2nd`, `prop-u2-solvable-2x2`, `prop-triple-eig`, Figure 2, Figure 3, `P7`).
+- **Pedagogical & Prose Revision (2026-12-05):**
+  - Replaced redundant `qbox 1` + `\revisit` in Section 2.1 (normal form of mixing tanks) with direct motivating prose; retained Figure 1 and Section 2.3 phase-portrait motivation. Added direct verification checks to `P5`, `P6`, and `P7` in `solutions.tex`.
+- **Figure & Visual Audit (2026-12-05):**
+  - 3 `tikzpicture` figures inspected at 96 DPI and 240 DPI: switched Figure 1 `inkblue` water grain in tanks to neutral `inkslate` and converted tank/flow lines to `\InkStroke`; converted Figure 2 strokes to `\InkStroke`; rescaled Figure 3 panels internally (`scale=0.80` with scaled coordinates), bumped axis/trajectory strokes to `0.5pt+`, and upgraded `<8pt` labels to `\footnotesize`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of the Section 2.3 opening $2\times 2$ system, `ex-nonhom-ivp`, and `P3`, `P5`–`P8` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

@@ -1,0 +1,19 @@
+# Packet Audit: MATH 110 Week 3 — Linear maps, null space and range, matrices (`2026-09-14-linear-maps-matrices`)
+
+- **Scope:** Week 3 (Notes Ch. 5–6, LADR 3A–3C, HW3; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `figures.tex`, `audit.md`).
+- **Source Availability Note:** Prof. Hammond's course notes PDF was not present in the repository checkout; all numbered references (`Def. 11–20`, `Prop. 18–27`, `Ex. 21–33`, `LADR 3.1–3.58`, `HW3 P1–P7`, `R1–R4`) preserve the verified packet structure and LADR 4e numbering (`3A–3C`).
+- **Objectives:**
+  1. Test linearity (`Def. 11`), verify the vector space and algebra rules for $\LL(V,W)$ (`Prop. 18–19`), and construct linear maps by specifying values on a basis (`Prop. 21`, Linear Map Lemma) or on direct summands (`Prop. 20`).
+  2. Compute bases of $\nul T$ and $\range T$, apply the injectivity/surjectivity tests (`Prop. 22–23`), and prove and apply the Fundamental Theorem of Linear Maps / Rank--Nullity (`Prop. 24`, final-exam Bookwork B1) and its equal/unequal-dimension corollaries (`Prop. 25`).
+  3. Construct the matrix $\MM(T,B,C)$ (`Def. 17`), prove $\MM(Tv)=\MM(T)\MM(v)$, $\MM(ST)=\MM(S)\MM(T)$ (`Prop. 27`), and $\dim\LL(V,W)=(\dim V)(\dim W)$ (`Prop. 26`).
+  4. Factor $A=CR$ to prove column rank equals row rank (`LADR 3.56–3.58`), solve linear systems over $\FF$ and $\FF_2$, and model Markov chains with column-stochastic matrices (`Ex. 33`).
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1: Subsection 2.1 (`def-11`..`def-13`, `prop-18`..`prop-21`, `fact-H1`), shift/model/non-commuting examples -> `HW3 P4`.
+  - Objective 2: Subsection 2.2 (`def-14`, `def-15`, `prop-22`..`prop-25`), Figure 1, differentiation/$P$-vs.-$N$ examples -> `HW3 P1`, `HW3 P2`, `HW3 P3`, `R2`, `R4`.
+  - Objective 3–4: Subsection 2.3 (`def-16`..`def-20`, `prop-26`, `prop-27`, `name-column-rank-equals-row-rank`, `name-solution-set-of-a-linear-system`, `ex-28`, `ex-33`), Figure 2, $\FF_2$/Markov/rank-2 examples -> `HW3 P5`, `HW3 P6`, `HW3 P7`, `R1`, `R3`.
+- **Prerequisites & Terminology:** Relies on Weeks 1–2 (`(W1)`–`(W4)`): subspaces, direct sums, bases, thinning/extending, dimension shortcuts, and product rule (`H1`). New terms: linear map, operator, restriction, null space/nullity, range/rank, matrix, coordinate column, permutation matrix, column/row rank, stochastic matrix.
+- **Provenance & Publication:** `HW3 P1`–`P7`, `R1`–`R2` (Practice Midterm 1 Q3, Q4d), `R3`–`R4` (Midterm 1 review Ex. 2, 6). Per `handout-standard.md` §5b, MATH 110 homework solutions are included and published alongside the handout.
+- **Acceptance Record (2026-12-05):**
+  - Pedagogical & visual revision: Replaced 3 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract prose; cleared both baseline `check_handout.py` findings in `figures.tex:46` (`arrow-touches-box`, `arrow-leaves-box-border`) by adding `shorten <=3pt, shorten >=3pt` and `\InkLabel` halos while preserving all 3 `tikzpicture` environments (total figure count = 5 unchanged); switched Figure 2 `C`/`R` grain from `inkblue` to neutral `inkslate`, bumped `0.35pt`/`0.4pt`/`0.45pt` strokes to `0.5pt`, and upgraded `scriptsize` diagram labels to `\footnotesize`; expanded `R2`, `R3`, `R4` solutions into full step-by-step derivations.
+  - SymPy verification: Verified `Ex. 28` & `Ex. 31` evaluation matrix times `(1,2,1,0)^T = (4,2i,0,-2i)^T`, `A=CR` rank-2 factorization, `Ex. 33` Markov powers and stationary vector `(1/4,1/2,1/4)^T`, `HW3 P5` matrix and null space, `HW3 P6` four solutions over $\FF_2$, and `R1` matrix in `python -B`.
+  - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–2.

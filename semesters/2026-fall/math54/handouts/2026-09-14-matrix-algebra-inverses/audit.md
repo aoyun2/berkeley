@@ -1,0 +1,17 @@
+# Packet Audit: MATH 54 Week 4 — Matrix Operations; Inverses; IMT; Determinants (`2026-09-14-matrix-algebra-inverses`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (14 pp.), `solutions.pdf` (3 pp.).
+  - Textbook coverage: **Lay Sections 2.1–2.3, 3.1**; HW3 (`2.1`: 1, 3, 7, 9, 11, 12, 15, 17, 22, 35; `2.2`: 1, 5, 7, 9, 12, 17–20, 23, 29, 31, 33, 41; `2.3`: 3, 7, 11, 13, 15, 21, 23, 28, 33, 38, 41, 44) and HW4 (`3.1`: 1, 5, 11, 13, 21). Complete worked solutions for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Compute matrix products, powers, and transposes (`thm-lay-2-1`, `thm-lay-2-2`, `thm-lay-2-3`, `prop-dep-AB`), interpret $AB$ as composition (Figure 1), and identify noncommutativity/zero-divisor pitfalls (`P1`, `P2`).
+  2. Invert $2\times 2$ and general $n\times n$ matrices via $[\,A\ \ I_n\,]\to[\,I_n\ \ A^{-1}\,]$ (`thm-lay-2-4`–`thm-lay-2-7`, `prop-elementary`, `P3`, `P4`, `P8`).
+  3. Apply the Invertible Matrix Theorem (`thm-lay-2-8`) and linear-map invertibility (`thm-lay-2-9`, Figure 2, `P5`, `P7`).
+  4. Evaluate determinants via cofactor expansion (`thm-lay-3-1`, full induction proof in `proof-cofactor`) and triangular diagonal products (`thm-lay-3-2`, `P6`).
+- **Prerequisites & Final-Exam Links:** Builds on Weeks 1–3 (`fact-w1`–`fact-w3`); the IMT and cofactor expansions are core final-exam tools for bases, determinants, and characteristic polynomials.
+- **Figure & Visual Audit (2026-12-05):**
+  - 2 `tikzpicture` figures verified: element-tracking arrow width bumped to `0.52pt`; IMT equivalence graph arrows verified crisp and collision-free.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `P3`, `P4`, `P6` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

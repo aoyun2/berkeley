@@ -1,0 +1,22 @@
+# Packet Audit: MATH 110 Week 6 — Invariant subspaces, eigenvalues and eigenvectors, PageRank (`2026-10-05-eigenvalues-pagerank`)
+
+- **Scope:** Week 6 (Notes Ch. 11, LADR 4, 5A, HW6; `handout.tex`, `handout.pdf`, `solutions.tex`, `solutions.pdf`, `audit.md`).
+- **Source Availability Note:** Prof. Hammond's course notes PDF was not present in the repository checkout; all numbered references (`Def. 30–32`, `Prop. 52–58`, `Ex. 48–52`, `LADR 4.8–4.16, 5.2–5.52`, `HW6 P1–P7`, `R1–R3`, `E1`) preserve the verified packet structure and LADR 4e numbering (`4, 5A`).
+- **Objectives:**
+  1. Define $T$-invariant subspaces, restriction $T|_U$, and quotient operator $T/U$ (`Def. 30`), and relate $1$-dimensional invariant subspaces to eigenvectors/eigenvalues (`Def. 31–32`, `LADR 5.4, 5.7`).
+  2. Prove the polynomial division algorithm (`LADR 4.8–4.11`), the Fundamental Theorem of Algebra (`Prop. 52`, with analytic lemmas `K1–K2` proved at the end), and factorization over $\CC$ and $\RR$ (`LADR 4.14–4.16`).
+  3. Prove that every operator on a finite-dimensional complex space has an eigenvalue (`Prop. 53`, without determinants) and that eigenvectors for distinct eigenvalues are linearly independent (`Prop. 54–55`).
+  4. Compute eigenvalues and eigenspaces of $2\times 2$ matrices via $\chi_A(\lambda)=\det(\lambda I-A)$ (`Prop. 56`) and of operators via polynomial relations/leading terms (`Ex. 52`).
+  5. Prove $\|Px\|_1\le\|x\|_1$, $|\lambda|\le 1$, and $\lambda=1$ for stochastic matrices (`Prop. 57`), and prove existence, uniqueness, and geometric convergence of damped PageRank (`Prop. 58`, final-exam Blueprint 4).
+- **Coverage Mapping (Objective -> Instruction -> Example -> Practice):**
+  - Objective 1: Subsection 2.1 (`def-30`..`def-32`, `name-one-dimensional-invariant-subspaces`, `name-ladr-5-7-four-ways-to-say-lambda-is-an-eigenvalue`, `ex-49`), Figure 1 -> `HW6 P1`, `HW6 P6`, `R2`.
+  - Objective 2: Subsection 2.2 (`name-division-algorithm`, `prop-52`, `name-factorization`, `fact-K1`, `fact-K2`), $x^3-1$ factorization example -> underpins complex eigenvalues.
+  - Objective 3: Subsection 2.3 (`name-polynomial-of-operator`, `name-rules-for-p-of-T`, `prop-53`, `prop-54`, `prop-55`), rotation and $\sin kx$ examples -> `HW6 P2`, `R1`, `R3`.
+  - Objective 4: Subsection 2.4 (`prop-56`), complex/repeated/transpose/$xp'$ examples -> `HW6 P3`, `HW6 P4`, `HW6 P5`.
+  - Objective 5: Subsection 2.5 (`prop-57`, `prop-58`, `fact-K3`), Figure 2, three-page web and Google matrix examples -> `HW6 P7`, `E1`.
+- **Prerequisites & Terminology:** Relies on Weeks 1–5 (`(W1)`–`(W4)`): dimension bounds, linear dependence lemma, finite-dimensional invertibility, $2\times 2$ determinant, stochastic matrices, and induced quotient maps. New terms: invariant subspace, restriction/quotient operator, eigenvalue, eigenvector, eigenspace, characteristic polynomial ($2\times 2$), stationary distribution, damping parameter, PageRank, Google matrix.
+- **Provenance & Publication:** `HW6 P1`–`P7`, `R1`–`R3` (Midterm 2 review P3, P7, T/F), `E1` (PageRank by hand). Per `handout-standard.md` §5b, MATH 110 homework solutions are included and published alongside the handout.
+- **Acceptance Record (2026-12-05):**
+  - Pedagogical & visual revision: Replaced 5 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract motivating prose preserving all worked computations; replaced `is clear` in `K3` and `HW6 P6` with explicit justifications; bumped `0.35pt`/`0.45pt` strokes in Figure 1 to `0.5pt` and `scriptsize` diagram labels in Figures 1–2 to `\footnotesize`; upgraded `R3` solution into full step-by-step derivations.
+  - SymPy verification: Verified `A=[[2,1],[1,2]]` eigenpairs, `A_1, A_2, A_3` in `HW6 P5`, stationary distribution `(2/5,1/5,2/5)` and PageRank `(14/39,10/39,15/39)` (Fig. 2 / `E1`), `(15/39,14/39,10/39)` (text example), and `HW6 P7` stationary vector `(1/3,1/3,1/3)` in `python -B`.
+  - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–2.

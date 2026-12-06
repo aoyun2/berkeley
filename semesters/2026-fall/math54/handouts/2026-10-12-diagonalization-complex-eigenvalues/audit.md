@@ -1,0 +1,16 @@
+# Packet Audit: MATH 54 Week 8 — Diagonalization; Complex Eigenvalues (`2026-10-12-diagonalization-complex-eigenvalues`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (11 pp.), `solutions.pdf` (3 pp.).
+  - Textbook coverage: **Lay Sections 5.3–5.5**; HW7 (`5.3`: 1, 3, 7, 13, 19, 22, 23, 24, 26, 30; `5.4`: 1, 3–5, 7–9, 15, 20, 22, 23, 27) and HW8 (`5.5`: 3, 5, 10, 13, 15, 24). Complete worked solutions for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Diagonalize $A=PDP^{-1}$ to compute $A^k=PD^kP^{-1}$ (`thm-lay-5-5`, Figure 1, `P1`, `P7`, `P8`), apply distinct-eigenvalues criterion (`thm-lay-5-6`), and test repeated-eigenvalue eigenspace dimensions (`thm-lay-5-7a`, `thm-lay-5-7`, `P2`, `P3`).
+  2. Construct the matrix $[T]_{\mathcal C\leftarrow\mathcal B}$ of a linear map between bases and verify $P^{-1}AP$ as the $\mathcal B$-matrix (`thm-lay-5-8`, `prop-similar-facts`, Figure 2, `P4`, `P5`).
+  3. Compute complex eigenpairs (using the Fundamental Theorem of Algebra proved in `proof-fta`), extract rotation--scaling parameters $r,\varphi$, and factor $A=PCP^{-1}$ (`thm-lay-5-9`, Figures 3–4, `P6`).
+- **Prerequisites & Final-Exam Links:** Builds on Weeks 1–7 (`fact-w1`–`fact-w5`); `thm-lay-5-9` and diagonalization directly underpin Weeks 13–14 linear ODE systems and spectral theorem (Week 11).
+- **Figure & Visual Audit (2026-12-05):**
+  - 4 `tikzpicture` figures verified at 96 DPI and 240 DPI: switched `inkblue` washes in Figures 1 and 4 to neutral `inkslate`, and bumped thin arc/axis strokes (`0.45pt`) to `0.5pt`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of `P1`, `P2`, `P5`, `P6`, `P8` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.

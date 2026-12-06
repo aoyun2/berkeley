@@ -1,0 +1,17 @@
+# Packet Audit: MATH 54 Week 7 — Coordinate Systems; Eigenvalues (`2026-10-05-coordinates-eigenvalues`)
+
+- **Scope & Sources Verified:**
+  - `handout.tex`, `solutions.tex`, `handout.pdf` (12 pp.), `solutions.pdf` (2 pp.).
+  - Textbook coverage: **Lay Sections 4.4, 4.6, 5.1–5.2**; HW6 (`4.4`: 1, 3, 7, 13, 15, 17, 19, 25, 36; `4.6`: 1, 5, 6, 9, 12, 13, 15) and HW7 (`5.1`: 3, 5, 7, 9, 13, 23, 24, 27–30, 34; `5.2`: 5, 7, 11, 13, 15, 18, 19, 24, 25). Complete worked solutions for `P1`–`P8` are in `solutions.tex`.
+- **Learning Objectives & Coverage Mapping:**
+  1. Prove unique representation (`thm-lay-4-8`), compute $[\vv x]_{\mathcal B}=P_{\mathcal B}^{-1}\vv x$, and use the coordinate isomorphism $\vv x\mapsto[\vv x]_{\mathcal B}$ (`thm-lay-4-9`, Figure 1, `P1`, `P2`).
+  2. Compute and invert change-of-coordinates matrices $P_{\mathcal C\leftarrow\mathcal B}=P_{\mathcal C}^{-1}P_{\mathcal B}$ (`thm-lay-4-15`, Figure 2, `P3`).
+  3. Test eigenvectors/eigenvalues, find eigenspaces $E(\lambda,A)=\Nul(A-\lambda I)$, read triangular eigenvalues (`thm-lay-5-1`), and prove independence of eigenvectors for distinct eigenvalues (`thm-lay-5-2`, Figure 3, `P4`, `P8`).
+  4. Compute characteristic polynomials $\det(A-\lambda I)$ (`thm-lay-5-3`, `prop-charpoly-degree`), read multiplicities/trace/determinant, and prove similarity invariance (`thm-lay-5-4`, `P5`–`P7`).
+- **Prerequisites & Final-Exam Links:** Builds on Weeks 1–6 (`fact-w1`–`fact-w6`); coordinates and the characteristic equation feed directly into diagonalization (Week 8) and differential-equation eigenvalue methods (Weeks 13–14).
+- **Figure & Visual Audit (2026-12-05):**
+  - 3 `tikzpicture` figures verified at 96 DPI and 240 DPI: bumped Figure 1 `scale=0.56` to `0.82` with `inkslate` wash; rescaled Figure 3 from `0.145/0.195` to `0.85` (with $\vv w=(2,2)$ for $\ge 10\text{ pt}$ arrow shaft); enlarged `scriptsize` (`5.0pt` subscript) labels in Figures 1–3 to `footnotesize`; bumped axis/grid strokes to `0.5pt`.
+- **Verification Record (2026-12-05):**
+  - SymPy verification of Figure 3 action and `P1`–`P7` passed (`0` discrepancies).
+  - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
+  - `python -B scripts/check_handout.py`: `0 findings`.
