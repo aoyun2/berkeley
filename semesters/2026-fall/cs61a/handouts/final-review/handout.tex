@@ -379,8 +379,10 @@ An \cd{Env} is an explicit linked chain of frames: \cd{Local(bindings, parent)} 
 \begin{steps}
   \ii \textbf{\cd{Var(name)}:} Search \cd{bindings} in \cd{env}; if missing in \cd{Local(b, parent)}, recurse on \cd{parent}; if missing in \cd{Global(b)}, return \gleamcd@Error(UnboundVar(name))@.
   \ii \textbf{\cd{LiteralBool(b)} / \cd{LiteralInt(n)}:} Return \gleamcd@Ok(VBool(b))@ / \gleamcd@Ok(VInt(n))@.
-  \ii \textbf{\cd{LiteralList(elems, rest)}:} Evaluate each element in \cd{elems} left-to-right; if \cd{rest} is \cd{None}, return \cd{Ok(VList(eval\_elems))}; if \cd{Some(r)}, evaluate \cd{r} to \cd{VList(tail)} and return \cd{Ok(VList(list.append(eval\_elems,} \cd{tail)))}.
-  \ii \textbf{\cd{Let(name, value, body)}:} Evaluate \cd{value} in \cd{env} to \cd{v}, then evaluate \cd{body} in frame \cd{Local(dict.insert(dict.new(),} \cd{name, v), env)}.
+  \ii \textbf{\cd{LiteralList(elems, rest)}:} Evaluate each element in \cd{elems} left-to-right; if \cd{rest} is \cd{None}, return \cd{Ok(VList(eval\_elems))}; if \cd{Some(r)}, evaluate \cd{r} to \cd{VList(tail)} and return\\
+  \cd{Ok(VList(list.append(eval\_elems, tail)))}.
+  \ii \textbf{\cd{Let(name, value, body)}:} Evaluate \cd{value} in \cd{env} to \cd{v}, then evaluate \cd{body} in frame\\
+  \cd{Local(dict.insert(dict.new(), name, v), env)}.
   \ii \textbf{\cd{Lambda(params, body)}:} Do \emph{not} evaluate \cd{body}; return \gleamcd@Ok(VFunc(UserFn("", params, body, env)))@.
   \ii \textbf{\cd{Call(fn\_expr, operands)}:} Evaluate \cd{fn\_expr} in \cd{env} (must be \cd{VFunc(f)}), evaluate \cd{operands} left-to-right in \cd{env} to \cd{args}, and return \gleamcd@apply(f, args)@.
   \ii \textbf{\cd{apply(f, args)}:} For \cd{Builtin(\_, n, run)}, check \cd{list.length(args) == n} and call \cd{run(args)}. For \cd{UserFn(name, params, body, fn\_env)}, check arity, bind \cd{params} to \cd{args} (and \cd{name -> VFunc(f)} if \cd{name != ""}) in a new \cd{Local(..., fn\_env)}, and evaluate \cd{body}.
@@ -514,7 +516,7 @@ WHERE (
 ORDER BY t1.track ASC, t1.total_graded DESC, t1.sid ASC;
 \end{sql}
 
-\section{DeNero Fill-in-the-Blank and Trace Strategy Guides}
+\section{Fill-in-the-Blank and Trace Strategy Guides}
 
 \subsection{WWPD: aliasing, mutable defaults, closures, and generators}
 
@@ -603,7 +605,8 @@ For instance, on \cd{nums = [5, 1, 9, 4]} with \cd{k = 2}, \cd{f(0, 2)} compares
   \ii \textbf{Check pipeline \cd{|>} and record updates:} \gleamcd@x |> f(a)@ means \gleamcd@f(x, a)@; immutable record updates use \gleamcd@Box(..b, item: 8)@.
   \ii \textbf{Guard against pattern variable shadowing:} Always bind a fresh lowercase name and compare with \cd{if}: \gleamcd@Var(name) if name == target@.
   \ii \textbf{Walk \cd{Env} frames correctly:} \cd{lookup\_env(env, name)} checks \cd{bindings} in \cd{Local(bindings, parent)} and recurses to \cd{parent} until \cd{Global(bindings)}.
-  \ii \textbf{Preserve lexical closures in \cd{apply}:} \cd{Lambda(params, body)} captures \cd{env} in \cd{VFunc(UserFn("", params, body, env))}; \cd{apply} extends \cd{fn.env}, never the caller's environment.
+  \ii \textbf{Preserve lexical closures in \cd{apply}:} \cd{Lambda(params, body)} saves \cd{env} in\\
+  \cd{VFunc(UserFn("", params, body, env))}; \cd{apply} extends \cd{fn.env}, never the caller's environment.
 \end{steps}
 \end{howto}
 
@@ -807,7 +810,11 @@ A global frame binds \cd{x} to 7 and \cd{ys} to the list $[4,6]$. A child frame 
 \end{prob}
 
 \begin{prob}\textbf{P11 (Animator Phase 1: closures and function calls, 9 min).}
-\textbf{(a)} Trace the expression \cd{let a = 3 in let f = fn(x) \{ x + a \} in let a = 100 in f(5)}. Name the parent of the call frame and give the result under both lexical and dynamic scope.
+\textbf{(a)} Trace the expression:
+\begin{plain}
+let a = 3 in let f = fn(x) { x + a } in let a = 100 in f(5)
+\end{plain}
+\noindent Name the parent of the call frame and give the result under both lexical and dynamic scope.
 \textbf{(b)} Suppose the last call is \cd{f(a)}. In which frame does the interpreter look up the argument? What value does the body return? Explain what would happen if the call supplied two arguments.
 \end{prob}
 
@@ -861,7 +868,8 @@ Using \cd{students(sid, name, track, mentor\_sid)} and \cd{submissions(sub\_id, 
   \ii[\target{H9}\textbf{H9}] Bind \cd{Var(name) if name == target}, and stop renaming inside \cd{body} when \cd{bound == target}.
   \ii[\target{H10}\textbf{H10}] Start in the child. For the list tail, check the type of the value after lookup.
   \ii[\target{H11}\textbf{H11}] Separate the frame used to evaluate the argument from the parent of the new call frame.
-  \ii[\target{H12}\textbf{H12}] Remove \cd{score} from \cd{Model} so \cd{answers} + \cd{correct} are the single source of truth; update \cd{answers} via \cd{Model(..model, answers: dict.insert(...))}.
+  \ii[\target{H12}\textbf{H12}] Remove \cd{score} from \cd{Model} so \cd{answers} + \cd{correct} are the single source of truth; update \cd{answers} via\\
+  \cd{Model(..model, answers: dict.insert(...))}.
   \ii[\target{H13}\textbf{H13}] For \textbf{(a)}, test \cd{m.mentor\_sid = s.sid} inside \cd{NOT EXISTS}. For \textbf{(b)}, filter \cd{a.title LIKE 'Lab\_\_' AND sub.score IS NOT NULL} and group by \cd{st.sid, st.name}.
   \ii[\target{H14}\textbf{H14}] Replace the \cd{WITH} CTE with derived subqueries \cd{FROM (SELECT ... GROUP BY ...) AS t1} and \cd{AS t2}, and count strictly ahead peers with tie-breaker \cd{t2.sid < t1.sid}.
   \ii[\target{H15}\textbf{H15}] For \textbf{(b)}, \cd{if t.is\_leaf(): yield t.label}, else loop over \cd{t.branches} with \cd{yield from iter\_leaves(b)}. For \textbf{(c)}, reuse a single cached \cd{memo["A"]} across two targets.

@@ -107,7 +107,7 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
 \subsection{Select, where, order by, and joins (Lecture 35)}
 
 \begin{qbox}
-  Given the \cd{cities} table and a second table \cd{temps(city, temp)} with rows \cd{("Berkeley", 68)}, \cd{("Chicago", 59)}, and \cd{("Minneapolis", 55)}, how do you list each city together with both its latitude and its temperature, and how do you list every unordered pair of distinct cities from \cd{temps} with their temperature difference?
+  Databases split facts across separate tables---such as \cd{cities} and \cd{temps(city, temp)} with rows \cd{("Berkeley", 68)}, \cd{("Chicago", 59)}, and \cd{("Minneapolis", 55)}---so a city's coordinates are never duplicated every time a temperature is recorded. How does SQL's \emph{join} recombine rows across two tables by matching a shared key, and how does joining \cd{temps} to \emph{itself} list every unordered pair of distinct cities with their temperature difference?
 \end{qbox}
 
 \Needspace{10\baselineskip}
@@ -293,7 +293,11 @@ Run \cd{SELECT name FROM cities WHERE latitude > 40 ORDER BY longitude LIMIT 1;}
 \begin{itemize}
   \ii \cd{WHERE} may test columns that never appear in \cd{SELECT} (\cd{latitude} above).
   \ii \cd{ORDER BY} may sort by an unprinted table column (\cd{longitude} above) or by an \cd{AS} alias defined in \cd{SELECT}.
-  \ii SQLite also permits \cd{WHERE} to use a \cd{SELECT} alias, by substituting its expression: \cd{SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;} returns \cd{Cambridge|240} and \cd{Minneapolis|420}. Standard SQL forbids this, so write the expression out on paper exams.
+  \ii SQLite also permits \cd{WHERE} to use a \cd{SELECT} alias by substituting its expression:
+\begin{sql}
+SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
+\end{sql}
+  returns \cd{Cambridge|240} and \cd{Minneapolis|420}. Standard SQL forbids this, so write the expression out on paper exams.
 \end{itemize}
 
 \begin{howto}{How to write a \cd{SELECT} query from a description}
@@ -326,7 +330,7 @@ Run \cd{SELECT name FROM cities WHERE latitude > 40 ORDER BY longitude LIMIT 1;}
 \subsection{Aggregation and grouping (Lecture 36)}
 
 \begin{qbox}
-  Using a table \cd{animals(name, legs, weight)}, how do you find the maximum weight among animals for each distinct leg count, and how do you list every weight shared by at least two animals?
+  A \cd{WHERE} clause tests one row at a time, so it cannot compare a row against the rest of its group---nor ask how many rows share a value. Why does SQL separate row filtering (\cd{WHERE}) from group partitioning (\cd{GROUP BY}) and group filtering (\cd{HAVING})? On \cd{animals(name, legs, weight)}, how does that pipeline find the maximum weight for each leg count and list every weight shared by at least two animals?
 \end{qbox}
 
 \Needspace{12\baselineskip}
@@ -550,7 +554,7 @@ ORDER BY total_w DESC;
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
 \begin{qbox}
-  Which cities in \cd{cities} have no row in \cd{temps}? An inner join drops exactly those rows, so it cannot list them. What query finds them, and what changes if \cd{temps} contains a row whose \cd{city} is missing (\cd{NULL})?
+  An inner join silently discards every row without a partner, so it can never answer ``which cities in \cd{cities} have \emph{no} row in \cd{temps}?'' Why does SQL introduce both \cd{LEFT JOIN} and a third truth value (\cd{NULL}, meaning ``unknown'') rather than treating missing data as \cd{False}---and why does that three-valued logic break \cd{NOT IN} whenever \cd{temps} contains a \cd{NULL} city?
 \end{qbox}
 
 \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
@@ -577,7 +581,11 @@ Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis wit
 Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. The \cd{NOT EXISTS} query still returns \cd{Cambridge}, because \cd{city = name} evaluates to \cd{NULL} for that row.
 \end{example*}
 
-\revisit \cd{SELECT name FROM cities WHERE NOT EXISTS (SELECT 1 FROM temps WHERE city = name);} (or the \cd{LEFT JOIN ... IS NULL} form) returns \cd{Cambridge}. If \cd{temps} contains a \cd{NULL} city, these two queries still work, but the \cd{NOT IN} version returns nothing, because a comparison with \cd{NULL} is never true.
+\revisit The anti-join
+\begin{sql}
+SELECT name FROM cities WHERE NOT EXISTS (SELECT 1 FROM temps WHERE city = name);
+\end{sql}
+\noindent (or the \cd{LEFT JOIN ... IS NULL} form) returns \cd{Cambridge}. If \cd{temps} contains a \cd{NULL} city, these two queries still work, but the \cd{NOT IN} version returns nothing, because a comparison with \cd{NULL} is never true.
 
 \subsection{Local and recursive tables (Composing Programs 4.3.5)}
 
@@ -680,7 +688,14 @@ WHERE  first.start_time = second.start_time;
 \begin{prob}
 \target{prob-R3}\textbf{R3 (Su26 Final Q9, Formula 1).} Table \cd{drivers(id, nationality, team, points)} has two drivers per team (\cd{ANT/RUS} Mercedes \cd{204/154}; \cd{HAM/LEC} Ferrari \cd{159/126}; \cd{NOR/PIA} McLaren \cd{103/92}; \cd{VER/HAD} Red Bull Racing \cd{91/60}; \cd{LAW/LIN} Racing Bulls \cd{39/22}; \cd{GAS/COL} Alpine \cd{42/19}; \cd{BEA/OCO} Haas \cd{18/3}; \cd{BOR/HUL} Audi \cd{10/0}; \cd{SAI/ALB} Williams \cd{6/5}; \cd{ALO/STR} Aston Martin \cd{1/0}; \cd{BOT/PER} Cadillac \cd{0/0}), and \cd{races(date, winner, laps)} lists ten race winners (\cd{RUS, ANT, ANT, ANT, ANT, ANT, HAM, RUS, LEC, ANT}).
 \begin{enumerate}[(a)]
-  \ii Predict the exact output of \cd{SELECT team, COUNT(*) AS count FROM drivers AS d, races AS r WHERE d.id = r.winner GROUP BY team ORDER BY COUNT(*) DESC;}.
+  \ii Predict the exact output of:
+\begin{sql}
+SELECT team, COUNT(*) AS count
+FROM   drivers AS d, races AS r
+WHERE  d.id = r.winner
+GROUP BY team
+ORDER BY COUNT(*) DESC;
+\end{sql}
   \ii Complete the teammate point-difference query (showing only the higher-scoring teammate, or alphabetically first on a tie, sorted by difference descending then \cd{id}):
 \begin{sql}
 SELECT   ___(a)___ AS id, ___(b)___ AS differences
