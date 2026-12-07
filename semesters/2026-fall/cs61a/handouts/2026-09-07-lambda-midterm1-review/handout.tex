@@ -43,7 +43,7 @@ summation(5, lambda x: pow(1/2, x))
   \ii A \cd{def} binds a name; a lambda expression binds nothing by itself.
   \ii A function made by \cd{def} knows its name; a lambda function is shown as \cd{func $\lambda$(x) <line N> [parent=...]} in diagrams, and its frames are labelled \cd{$\lambda$ <line N>}.
 \end{enumerate}
-\revisit An anonymous function solves this directly: \cd{lambda x: pow(1/2, x)} creates the term function in place as an operand of \cd{summation}, without a \cd{def} statement or a bound name. Evaluating \cd{summation(5, lambda x: pow(1/2, x))} gives $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
+With an anonymous function, \qlink{summing $\frac12+\frac14+\dots$ without naming a helper} requires no \cd{def} statement at all: \cd{lambda x: pow(1/2, x)} creates the term function right inside the call to \cd{summation}, and evaluating \cd{summation(5, lambda x: pow(1/2, x))} yields $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
 
 \begin{howto}{How to rewrite between \cd{lambda} and \cd{def}}
 \begin{steps}
@@ -112,8 +112,8 @@ print(summation(5, term))
 \begin{steps}
   \ii \cd{get\_term(common\_ratio)} is called when the global \cd{common\_ratio} is \cd{1/3}. Its frame \cd{f1} binds the \emph{parameter} \cd{common\_ratio} to \cd{1/3}. The inner \cd{term} has parent \cd{f1}.
   \ii Later the global value becomes \cd{1/5}, and the frame of \cd{summation} has its own \cd{common\_ratio = 1/4}.
-  \ii When \cd{term(k)} runs, its frame's parent is \cd{f1}. Lookup of \cd{common\_ratio} goes: \cd{term}'s frame (absent), then \cd{f1}: \cd{1/3}. The frame of \cd{summation}, where the call happens, is not in this environment at all.
-  \ii Result: $\frac13+\frac19+\frac1{27}+\frac1{81}+\frac1{243}\approx0.4979$.
+  \ii When \cd{term(k)} runs, its frame's parent is \cd{f1}. Looking up \cd{common\_ratio} checks \cd{term}'s frame (absent) and then \cd{f1}, finding \cd{1/3}; the frame of \cd{summation}, where the call happens, is not in this environment at all.
+  \ii The sum therefore evaluates to $\frac13+\frac19+\frac1{27}+\frac1{81}+\frac1{243}\approx0.4979$.
 \end{steps}
 \end{example*}
 \begin{ideabox}
@@ -227,14 +227,14 @@ How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} r
   \ii After currying, supply the arguments one call at a time: \cd{curry(f)(a)(b)}, never \cd{curry(f)(a, b)}.
 \end{steps}
 \end{howto}
-\revisit \cd{curry(pow)(3)} is the function $k\mapsto$ \cd{pow(3, k)}, built from \cd{pow} by fixing its first argument. So \cd{summation(5, curry(pow)(3))} is $3+9+27+81+243=363$.
+Currying gives \qlink{the one-argument function $k\mapsto 3^k$ from \cd{pow}} in one expression: \cd{curry(pow)(3)} fixes \cd{pow}'s first argument to \cd{3}, so \cd{summation(5, curry(pow)(3))} evaluates to $3+9+27+81+243=363$.
 
 \begin{example*}[Lecture 8's exercise: \cd{reverse}, and fixing the second argument]
 \cd{reverse = lambda f: lambda x, y: f(y, x)} swaps the argument order, so \cd{reverse(pow)(2, 3)} is \cd{pow(3, 2)}. Define \cd{square} and \cd{cube} in one line each without \cd{lambda} or \cd{**}.
 \begin{steps}
   \ii We want a one-argument function $x\mapsto$ \cd{pow(x, 2)}. The argument we want to fix is the \emph{second} one of \cd{pow}.
   \ii \cd{curry} fixes the \emph{first} argument. So first swap the order: \cd{reverse(pow)} takes (exponent, base).
-  \ii \cd{square = curry(reverse(pow))(2)} and \cd{cube = curry(reverse(pow))(3)}. Check: \cd{square(3)} is \cd{reverse(pow)(2, 3)}, which is \cd{pow(3, 2) = 9}.
+  \ii This gives \cd{square = curry(reverse(pow))(2)} and \cd{cube = curry(reverse(pow))(3)}. Indeed, \cd{square(3)} evaluates to \cd{reverse(pow)(2, 3)}, which equals \cd{pow(3, 2) = 9}.
 \end{steps}
 \end{example*}
 
@@ -326,7 +326,7 @@ def label(x):                      label = lambda x: 'nonneg' if x >= 0 else 'ne
 \end{py}
 The value returned when the test is true goes first, the test goes in the middle, and the value returned otherwise goes after \cd{else}. Both versions give \cd{label(0) = 'nonneg'} and \cd{label(-2) = 'neg'}.
 \end{example*}
-\revisit \cd{lambda x: x if x >= 0 else -x}. The conditional expression evaluates \cd{x >= 0} and then only the chosen branch, so the lambda returns \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
+A conditional expression provides \qlink{the absolute-value lambda without an \cd{if} statement}: \cd{lambda x: x if x >= 0 else -x} evaluates \cd{x >= 0} first and then only the chosen branch, returning \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
 
 \subsection{Environment diagram review (Lecture 7)}
 \Needspace{6\baselineskip}
@@ -399,7 +399,7 @@ def nearest_prime(n):
 \begin{example*}[Filling in \cd{nearest\_prime}: an offset that alternates sides]
 Apply the procedure to the template above.
 \begin{steps}
-  \ii Example \cd{n = 21}: candidates in order of distance, larger first on ties: 21, 22, 20, 23. \cd{23} is prime.
+  \ii For \cd{n = 21}, the candidates ordered by distance (larger first on ties) are 21, 22, 20, 23, stopping at the prime \cd{23}.
   \ii So \cd{k} is an offset taking the values \cd{0, 1, -1, 2, -2, 3, \dots}, and the candidate is \cd{n + k}. First blanks: \cd{if is\_prime(n + k): return n + k}.
   \ii Offset update: from a positive \cd{k} go to \cd{-k} (same distance, other side); from \cd{0} or a negative \cd{k} go to \cd{-k + 1} (next distance, larger side first).
 \end{steps}
@@ -423,7 +423,7 @@ def all_digits(n, cond):
         n = n // 10
     return True
 \end{py}
-One failing digit settles the answer immediately, so \cd{return False} goes inside the loop, while \cd{True} can only be returned after the loop. Edge input: for \cd{n = 0} the loop runs zero times and the result is \cd{True}, so this version treats \cd{0} as having no digits.
+One failing digit settles the answer immediately, so \cd{return False} goes inside the loop, while \cd{True} can only be returned after the loop. When \cd{n = 0}, the loop runs zero times and returns \cd{True}, so this version treats \cd{0} as having no digits.
 \end{example*}
 
 \begin{example*}[\cd{prefix\_digits} (Spring 2025 Midterm 1 Q3(b), Lecture 8): a lambda that adapts a function to a required shape]
@@ -516,7 +516,7 @@ print(caller(g), caller(lambda k: k + n))
 (d) _____
 \end{py}
 \end{prob}
-\begin{prob}\textbf{E2 (Fall 2026 Midterm 1, Question 4.1--4.2: Space Between).}\ You may not write \cd{if}, \cd{else}, \cd{[}, \cd{]}, \cd{for} or \cd{range}. \cd{gap(n, term)} returns the largest absolute difference between consecutive terms of \cd{term(1)}, \dots, \cd{term(n)} (\cd{n > 1}): \cd{gap(5, lambda x: x * x)} is \cd{9}; \cd{gap(6, lambda x: x \% 4)} is \cd{3}. \cd{odd\_gap(n, term)} does the same for \cd{term(1)}, \cd{term(3)}, \cd{term(5)}, \dots\ and must call \cd{gap}: \cd{odd\_gap(5, lambda x: x * x)} is \cd{16}.
+\begin{prob}\textbf{E2 (Fall 2026 Midterm 1, Question 4.1--4.2: Space Between).}\ You may not write \cd{if}, \cd{else}, \cd{[}, \cd{]}, \cd{for} or \cd{range}. \cd{gap(n, term)} returns the largest absolute difference between consecutive terms of \cd{term(1)}, \dots, \cd{term(n)} (\cd{n > 1}); for example, \cd{gap(5, lambda x: x * x)} is \cd{9} and \cd{gap(6, lambda x: x \% 4)} is \cd{3}. \cd{odd\_gap(n, term)} does the same for \cd{term(1)}, \cd{term(3)}, \cd{term(5)}, \dots\ and must call \cd{gap}, so \cd{odd\_gap(5, lambda x: x * x)} is \cd{16}.
 \begin{py}
 def gap(n, term):
     k, largest = 1, 0

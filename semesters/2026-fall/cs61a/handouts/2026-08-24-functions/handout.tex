@@ -43,7 +43,7 @@ The order matters as soon as evaluating an operand \emph{does} something visible
 \begin{steps}
   \ii Operator: the name \cd{mul} evaluates to the multiplication function.
   \ii First operand, \cd{add(4, mul(4, 6))}. Its operator is \cd{add}; its first operand is \cd{4}; its second operand \cd{mul(4, 6)} is a call, so evaluate it by the three steps: it gives \cd{24}. Apply \cd{add} to \cd{4} and \cd{24}: \cd{28}.
-  \ii Second operand, \cd{add(3, 5)}: apply \cd{add} to \cd{3} and \cd{5}: \cd{8}.
+  \ii Second operand, \cd{add(3, 5)}. Applying \cd{add} to \cd{3} and \cd{5} returns \cd{8}.
   \ii Apply \cd{mul} to the arguments \cd{28} and \cd{8}: \cd{224}.
 \end{steps}
 \end{example*}
@@ -95,7 +95,7 @@ The order matters as soon as evaluating an operand \emph{does} something visible
 \figcap{The expression tree of the example. Each boxed call has its operator as its leftmost child and its operands to the right, and it finishes only after all of its children; the labels 1st to 4th give the order in which the calls finish.}
 \end{fig}
 
-\revisit Python applies the three-step procedure to the outer call. It evaluates the operator \cd{mul}, then the first operand and then the second, and each operand that is itself a call goes through the same three steps. The calls therefore finish in the order \cd{mul(4, 6)} $= 24$, \cd{add(4, 24)} $= 28$, \cd{add(3, 5)} $= 8$, and finally \cd{mul(28, 8)} $= 224$.
+Applying the three-step procedure to \qlink{the nested \cd{mul}/\cd{add} call} makes the evaluation order unique: Python evaluates the operator \cd{mul}, then the first operand and then the second, running the same three steps on every operand that is itself a call. The calls therefore finish in the order \cd{mul(4, 6)} $= 24$, \cd{add(4, 24)} $= 28$, \cd{add(3, 5)} $= 8$, and finally \cd{mul(28, 8)} $= 224$.
 
 \Needspace{8\baselineskip}
 \textbf{Arithmetic operators you will use constantly.}
@@ -191,7 +191,7 @@ def g(y):
   \ii Work one of the docstring's examples by hand, and write down every operation you performed.
   \ii Write those operations as an expression in the parameters. If the expression is long, bind intermediate results to local names inside the body.
   \ii End the body with \cd{return} of that expression. Use \cd{print} only if the description asks for output to be displayed.
-  \ii Test it: run \cd{python3 -m doctest -v file.py} to check the docstring examples, or load the file with \mbox{\cd{python3 -i file.py}} and call the function. Also try the edge inputs the description allows: zero, negative numbers, and equal arguments.
+  \ii Verify the function by running \cd{python3 -m doctest -v file.py} to check the docstring examples, or load the file with \mbox{\cd{python3 -i file.py}} and call it interactively. Also test the edge inputs the description allows, such as zero, negative numbers, and equal arguments.
 \end{steps}
 \end{howto}
 
@@ -204,7 +204,7 @@ def distance_to_nearer(x, a, b):
     """
     return min(abs(x - a), abs(x - b))
 \end{py}
-By hand, for \cd{x = 5}: the distance to \cd{1} is \cd{4}, the distance to \cd{7} is \cd{2}, and the answer is the smaller one. Those three operations (two \cd{abs}, one \cd{min}) are the body. Edge inputs: \cd{distance\_to\_nearer(1, 1, 7)} is \cd{0} (\cd{x} equals \cd{a}), \cd{distance\_to\_nearer(4, 2, 2)} is \cd{2} (\cd{a} equals \cd{b}), and \cd{distance\_to\_nearer(-3, 1, 7)} is \cd{4} (a negative \cd{x}); \cd{abs} makes the order of subtraction irrelevant.
+When \cd{x = 5}, the distance to \cd{1} is \cd{4}, the distance to \cd{7} is \cd{2}, and the answer is the smaller one; those three operations (two \cd{abs} calls and one \cd{min}) form the body. On boundary inputs, \cd{distance\_to\_nearer(1, 1, 7)} returns \cd{0} (since \cd{x} equals \cd{a}), \cd{distance\_to\_nearer(4, 2, 2)} returns \cd{2} (since \cd{a} equals \cd{b}), and \cd{distance\_to\_nearer(-3, 1, 7)} returns \cd{4} (for negative \cd{x}), because \cd{abs} makes the order of subtraction irrelevant.
 \end{example*}
 
 \begin{example*}[A body with local names: the area of a triangle from its side lengths]
@@ -218,7 +218,7 @@ def triangle_area(a, b, c):
     s = (a + b + c) / 2
     return sqrt(s * (s - a) * (s - b) * (s - c))
 \end{py}
-The local name \cd{s} (half the perimeter) is used four times, so binding it once keeps the \cd{return} line readable. The value is a float because \cd{/} always gives a float. Edge input: \cd{triangle\_area(1, 2, 3)} is \cd{0.0}, because those sides lie on one line. The local name \cd{s} exists only in the frame of each call; it is not visible in the global frame.
+The local name \cd{s} (half the perimeter) is used four times, so binding it once keeps the \cd{return} line readable. The value is a float because \cd{/} always gives a float. For a degenerate triangle whose sides lie on one line, \cd{triangle\_area(1, 2, 3)} returns \cd{0.0}. The local name \cd{s} exists only in the frame of each call; it is not visible in the global frame.
 \end{example*}
 
 \subsection{Frames, environments, and environment diagrams}
@@ -260,14 +260,12 @@ print(g(3 * x) + 3)
 print(x)
 \end{py}
 \begin{steps}
-  \ii \cd{def}: bind \cd{g} in the global frame to a new function.
-  \ii \cd{x = 2}: bind \cd{x} to \cd{2} in the global frame.
-  \ii Evaluate \cd{g(3 * x) + 3}. First the call \cd{g(3 * x)}: the operator \cd{g} is the function; the operand \cd{3 * x} is evaluated in the global frame and gives \cd{6}.
-  \ii Call \cd{g} with argument \cd{6}: new frame \cd{f1}; bind \cd{y} to \cd{6}.
-  \ii Body, line 1: \cd{2 * y} looks up \cd{y} in \cd{f1}: \cd{12}. Bind \cd{x} to \cd{12} \emph{in \cd{f1}}. The global \cd{x} is still \cd{2}.
-  \ii Body, line 2: \cd{x + 1} looks up \cd{x}; it is found in \cd{f1} first: \cd{13}. Return \cd{13}.
-  \ii Back in the global frame: \cd{13 + 3} is \cd{16}; \cd{print} displays \cd{16}.
-  \ii \cd{print(x)}: \cd{x} is looked up in the global frame: displays \cd{2}.
+  \ii Bind \cd{g} to a new function and \cd{x} to \cd{2} in the global frame.
+  \ii To evaluate \cd{g(3 * x) + 3}, first evaluate \cd{g(3 * x)}: the operator is \cd{g}, and the operand \cd{3 * x} evaluates in the global frame to \cd{6}.
+  \ii Calling \cd{g} on \cd{6} opens a new frame \cd{f1} with \cd{y} bound to \cd{6}.
+  \ii On line 1 of the body, \cd{2 * y} looks up \cd{y} in \cd{f1} and yields \cd{12}, binding \cd{x} to \cd{12} \emph{in \cd{f1}}; global \cd{x} remains \cd{2}.
+  \ii On line 2 of the body, \cd{x + 1} finds \cd{x} in \cd{f1} first and returns \cd{13}.
+  \ii Back in the global frame, \cd{13 + 3} gives \cd{16} (displayed by the first \cd{print}), and \cd{print(x)} looks up global \cd{x} and displays \cd{2}.
 \end{steps}
 \end{example*}
 \begin{fig}

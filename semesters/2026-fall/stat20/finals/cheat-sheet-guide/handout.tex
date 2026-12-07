@@ -1,164 +1,274 @@
 \documentclass[10pt]{scrartcl}
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
-\usepackage{multicol}
+\usepackage{booktabs}
+\usepackage{array}
 
-\newcommand{\cardhead}[1]{\par\smallskip\noindent\textbf{\color{Purple}#1}\par\nobreak\vspace{1pt}}
-\newcommand{\sheetbar}[2]{\par\noindent{\large\sffamily\bfseries\color{Purple}#1}\hfill\fcolorbox{Purple!55}{Purple!6}{\sffamily\scriptsize\bfseries\color{Purple}\,#2\,}\par\vspace{2pt}\noindent{\color{Purple!35}\hrule height 0.6pt}\par\vspace{3pt}}
-\setlength{\columnsep}{14pt}
-\setlength{\multicolsep}{2pt}
-\raggedcolumns
+\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
+\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 
-\title{STAT 20 --- Handwritten Sheet Guide}
+\title{STAT 20 --- Final Exam Sheet Guide}
+\subtitle{One $8.5\times 11$ sheet, front and back, handwritten on paper}
 \author{}\date{}\ihead{}
 
 \begin{document}
-\noindent{\Large\sffamily\bfseries STAT 20 --- Final Exam Handwritten Sheet Guide}\par\vspace{2pt}
-\noindent{\footnotesize\textbf{Exam rule:} 1 sheet ($8.5\times 11$), front \& back, strictly handwritten on paper (no iPad/tablet printouts). Sized for $\approx 5$\,mm (half-fingernail) handwriting. Calibrated to Fall 2025 \& Spring 2026 official finals and PrairieLearn Q1--Q4 traps.}
+\maketitle
 
-\medskip
-\sheetbar{Data, R, Probability, Sampling \& Testing}{$\bullet\,\circ$\enspace FRONT}
-\begin{multicols}{2}\footnotesize
-\cardhead{1. Claims, Taxonomy \& \cd{dplyr}/\cd{ggplot2} (Wks 1--4)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{4 Claims:} \emph{Summary} (sample only), \emph{Generalization} (sample $\to$ pop), \emph{Causal} (intervention/counterfactual), \emph{Prediction} (new $Y$ from $X$).
-  \ii \textbf{Variables:} Categorical (nominal vs.\ ordinal) vs.\ Numerical (discrete vs.\ continuous). \textbf{Trap:} \cd{student\_id}, \cd{zip\_code}, \cd{flight\_num} are \emph{nominal categorical}.
-  \ii \textbf{Skewness:} right-skewed $\implies$ mean $>$ median (use median + IQR); symmetric $\implies$ mean + SD.
-  \ii \textbf{Contingency ($N$ total):} joint $= \text{cell}/N$; marginal $= \text{row or col}/N$; conditional $P(A\mid B) = \text{cell}/n_B$ (``of the $B$s, proportion $A$'').
-  \ii \textbf{\cd{dplyr} (\cd{|>}):} \cd{filter(col == "val")} (use \cd{==}, quote strings), \cd{mutate(new = expr)}, \cd{select(cols)}, \cd{group\_by(g) |> summarize(m = mean(x, na.rm = TRUE))} (no quotes on col names; \cd{group\_by} BEFORE \cd{summarize}), \cd{arrange(desc(x))}, \cd{count(g)}, \cd{slice\_head(n = k)}.
-  \ii \textbf{\cd{ggplot2}:} \cd{ggplot(df, aes(x, y, color/fill = g)) +} \cd{geom\_bar()} (counts 1 cat var), \cd{geom\_col()} (precomputed heights), \cd{geom\_histogram()}, \cd{geom\_boxplot()}, \cd{geom\_point()}, \cd{geom\_smooth(method="lm", se=FALSE)}. \cd{position="fill"} stacked bars ALWAYS show \emph{conditional} proportions $P(Y\mid X)$.
+\section{Data, Probability, Distributions \& Inference \hfill $\bullet\,\circ$}
+
+\subsection{Claims, variable taxonomy, summaries, and contingency tables}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{0.20\linewidth}p{0.44\linewidth}p{0.29\linewidth}@{}}
+\toprule
+\textbf{Claim type} & \textbf{Scope and target question} & \textbf{Typical wording cues} \\
+\midrule
+\textbf{Summarization} & Describes a pattern strictly inside the observed dataset, with no inference beyond the sample. & ``In our dataset\dots'', ``Among the $200$ sampled riders\dots'' \\
+\textbf{Generalization} & Extends a sample summary to a broader target population. & ``Across all Berkeley students\dots'', ``Citywide\dots'' \\
+\textbf{Prediction} & Forecasts an unknown outcome $Y$ for a new unit from observed features $X$. & ``Will likely arrive in under $22$ min'', ``Next order\dots'' \\
+\textbf{Causal claim} & Asserts that intervening to change $X$ alters the distribution of $Y$ in a counterfactual world. & ``Raises'', ``causes'', ``reduces'', ``leads to'' \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \ii \textbf{Variable taxonomy.} Variables split into \vocab{categorical} (unordered \emph{nominal} vs.\ ranked \emph{ordinal}) and \vocab{numerical} (counted \emph{discrete} vs.\ measured \emph{continuous}). Numeric identifiers such as \cd{student\_id}, \cd{zip\_code}, and \cd{flight\_num} are \emph{nominal categorical}, never numerical.
+  \ii \textbf{Skewness and summary pairing.} Right-skewed distributions pull the mean above the median ($\text{mean} > \text{median}$), so pair the \textbf{median} with the \textbf{IQR}. Symmetric, unimodal distributions without extreme outliers pair the \textbf{mean} with the \textbf{SD}.
+  \ii \textbf{Contingency tables ($N$ total observations).} For cell count $n_{ij}$, row total $n_{i\cdot}$, and column total $n_{\cdot j}$:
+  \[
+    \text{Joint} = \frac{n_{ij}}{N}, \qquad \text{Marginal} = \frac{n_{i\cdot}}{N}\text{ or }\frac{n_{\cdot j}}{N}, \qquad \text{Conditional } P(A\mid B) = \frac{n_{ij}}{n_B}.
+  \]
+  Phrase ``of the $B$s, the proportion that are $A$'' puts $n_B$ in the denominator. In \cd{ggplot2}, a stacked bar chart with \cd{position = "fill"} scales every bar to height $1$, so it always displays \textbf{conditional} proportions $P(Y\mid X)$.
 \end{itemize}
 
-\cardhead{2. Probability, Counting \& Random Variables (Wks 5--7)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{Union \& Complement:} $P(A\cup B)=P(A)+P(B)-P(A\cap B)$; $P(A^c)=1-P(A)$.
-  \ii \textbf{Sharp intersection bounds (no independence):}
-  \[
-    \max\bigl(0,\,P(A)+P(B)-1\bigr) \le P(A\cap B) \le \min\bigl(P(A),\,P(B)\bigr).
-  \]
-  \ii \textbf{Conditional \& Bayes:} $P(A\mid B) = \frac{P(A\cap B)}{P(B)}$; $P(B\mid A) = \frac{P(A\mid B)P(B)}{P(A\mid B)P(B)+P(A\mid B^c)P(B^c)}$.
-  \ii \textbf{Independence vs.\ disjoint:} indep.\ $\iff P(A\cap B)=P(A)P(B)$; disjoint $\iff P(A\cap B)=0$. Positive-prob disjoint events are \emph{never} independent.
-  \ii \textbf{With vs.\ without replacement:} with replacement $\to$ Binomial $P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}$; without replacement from finite box $\to$ Hypergeometric $\binom{K}{k}\binom{N-K}{n-k}/\binom{N}{n}$.
-  \ii \textbf{Discrete CDF:} $F(x)=P(X\le x)$ jumps by $P(X=x)$ at support points; $P(X=c)=0$ on flat segments; $P(a<X\le b)=F(b)-F(a)$.
-  \ii \textbf{Linearity of $E$ and $\mathrm{Var}$:}
+\subsection{Probability, counting, discrete CDFs, and random variables}
+
+For any events $A$ and $B$ in a sample space $\Omega$, the complement and union laws give $P(A^c) = 1 - P(A)$ and $P(A\cup B) = P(A) + P(B) - P(A\cap B)$. Without assuming independence, the sharp Fr\'echet bounds restrict the intersection to
+\[
+  \max\bigl(0,\, P(A) + P(B) - 1\bigr) \le P(A\cap B) \le \min\bigl(P(A),\, P(B)\bigr).
+\]
+Conditional probability and Bayes' theorem connect reverse conditionals via
+\[
+  P(A\mid B) = \frac{P(A\cap B)}{P(B)}, \qquad P(B\mid A) = \frac{P(A\mid B)\,P(B)}{P(A\mid B)\,P(B) + P(A\mid B^c)\,P(B^c)}.
+\]
+Events $A$ and $B$ are \vocab{independent} when $P(A\cap B) = P(A)P(B)$, and \vocab{disjoint} (mutually exclusive) when $P(A\cap B) = 0$. Two events with positive probabilities can never be both independent and disjoint.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.23\linewidth}p{0.31\linewidth}p{0.15\linewidth}p{0.21\linewidth}@{}}
+\toprule
+\textbf{Discrete model} & \textbf{PMF $P(X=k)$} & \textbf{Mean $E(X)$} & \textbf{Variance $\operatorname{Var}(X)$} \\
+\midrule
+\textbf{Binomial$(n,p)$}\newline\emph{(with replacement)} & $\displaystyle \binom{n}{k}p^k(1-p)^{n-k}$ & $np$ & $np(1-p)$ \\[6pt]
+\textbf{Hypergeometric$(N,K,n)$}\newline\emph{(without replacement)} & $\displaystyle \frac{\binom{K}{k}\binom{N-K}{n-k}}{\binom{N}{n}}$ & $n\dfrac{K}{N}$ & $n\dfrac{K}{N}\!\left(1-\dfrac{K}{N}\right)\!\dfrac{N-n}{N-1}$ \\[8pt]
+\textbf{Geometric$(p)$}\newline\emph{(trials to 1st success)} & $(1-p)^{k-1}p \quad (k=1,2,\dots)$ & $\dfrac{1}{p}$ & $\dfrac{1-p}{p^2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \ii \textbf{Discrete CDF.} The cumulative distribution function $F(x) = P(X\le x)$ is a right-continuous step function that jumps by $P(X=x)$ at each support point. On every flat segment, $P(X=c) = 0$. Interval probabilities subtract endpoints as $P(a < X \le b) = F(b) - F(a)$.
+  \ii \textbf{Linearity of expectation and variance.} For constants $a,b$ and any random variable $X$,
   \begin{align*}
-    E(aX+b) &= aE(X)+b, & \mathrm{Var}(aX+b) &= a^2\mathrm{Var}(X), \\*
-    \mathrm{SD}(aX+b) &= |a|\,\mathrm{SD}(X), & \mathrm{Var}(X) &= E(X^2) - [E(X)]^2.
+    E(aX + b) &= aE(X) + b, & \operatorname{Var}(aX + b) &= a^2\operatorname{Var}(X), \\
+    \mathrm{SD}(aX + b) &= |a|\,\mathrm{SD}(X), & \operatorname{Var}(X) &= E(X^2) - [E(X)]^2.
   \end{align*}
-  \ii \textbf{Independent $X,Y$:} $\mathrm{Var}(X\pm Y)=\mathrm{Var}(X)+\mathrm{Var}(Y)$ (variances \emph{add} even for $X-Y$).
+  Expectation always adds ($E(X\pm Y) = E(X) \pm E(Y)$ even when dependent). When $X$ and $Y$ are \emph{independent}, variances add for both sums and differences: $\operatorname{Var}(X\pm Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$.
 \end{itemize}
 
-\columnbreak
+\subsection{Box models, simulation, CLT, and sampling bias}
 
-\cardhead{3. Box Models, Simulation \& CLT (Wks 7--8)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{$n$ draws with replacement from box ($\mu,\sigma$):}
-  \begin{align*}
-    E(\text{sum}) &= n\mu, & \mathrm{SE}(\text{sum}) &= \sqrt{n}\,\sigma, \\*
-    E(\bar X) &= \mu, & \mathrm{SE}(\bar X) &= \frac{\sigma}{\sqrt{n}}.
-  \end{align*}
-  \ii \textbf{$0/1$ box ($p$ ones):} $\mu=p$, $\sigma=\sqrt{p(1-p)}$, $\mathrm{SE}(\hat p)=\sqrt{p(1-p)/n}$.
-  \ii \textbf{Simulation traps:} \cd{replicate(B, sum(sample(1:6, 3, replace = TRUE)))}. Always pass \cd{replace = TRUE} when \cd{size > length(box)}; NEVER sample directly from \cd{3:18} for a 3-die sum (not uniform).
-  \ii \textbf{Three distributions (critical trap):}
-    (1) \emph{Population}: fixed, often skewed;
-    (2) \emph{Single large SRS}: mirrors \emph{population} shape (stays skewed);
-    (3) \emph{Sampling dist.} of $\bar X$/$\hat p$: bell-shaped for large $n$ (CLT), centered at $\mu$/$p$, $\mathrm{SE}\propto 1/\sqrt{n}$.
-  \ii \textbf{Normal R:} \cd{pnorm(z)} $= P(Z\le z)$; \cd{qnorm(p)} $=$ cutoff $z$; $z=(\text{val}-\text{center})/\mathrm{SE}$.
-  \ii \textbf{Sampling bias types:} selection (undercoverage/voluntary), non-response, response/measurement bias. Bigger biased sample $\ne$ less bias.
+When taking $n$ draws \emph{with replacement} from a box whose tickets have mean $\mu$ and standard deviation $\sigma$,
+\begin{align*}
+  E(\text{sum}) &= n\mu, & \mathrm{SE}(\text{sum}) &= \sqrt{n}\,\sigma, \\
+  E(\bar X) &= \mu, & \mathrm{SE}(\bar X) &= \frac{\sigma}{\sqrt{n}}.
+\end{align*}
+For a $0/1$ box with proportion $p$ of ones, $\mu = p$ and $\sigma = \sqrt{p(1-p)}$, giving $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$. Standardize with $z = (\text{value} - \text{center})/\mathrm{SE}$ and use \rcd@pnorm(z)@ for $P(Z\le z)$ and \rcd@qnorm(p)@ for the cutoff $z$.
+
+\begin{itemize}
+  \ii \textbf{Three distinct distributions.} (1) The \emph{population distribution} is fixed and often skewed. (2) A \emph{single large SRS} mirrors the population shape, so it remains skewed even as $n$ grows. (3) The \emph{sampling distribution} of $\bar X$ or $\hat p$ becomes approximately Normal for large $n$ by the Central Limit Theorem, centered at $\mu$ or $p$ with spread $\mathrm{SE} \propto 1/\sqrt{n}$.
+  \ii \textbf{Sampling bias.} Distinguish \emph{selection bias} (undercoverage or voluntary response), \emph{nonresponse bias} (sampled units fail to reply), and \emph{response or measurement bias} (leading wording or inaccurate instruments). Collecting a larger biased sample shrinks random error but never eliminates bias.
 \end{itemize}
 
-\cardhead{4. Confidence Intervals \& Bootstrap (Wks 8--9)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{Normal CI:} $\text{est} \pm z^*\mathrm{SE}$ ($z^* = 1.645$ for $90\%$, $1.96$ for $95\%$, $2.576$ for $99\%$).
-  \ii \textbf{Width scaling:} $2\times$ narrower CI needs $4n$; $4\times$ narrower needs $16n$. Higher confidence $\implies$ wider CI. More bootstrap reps $B$ stabilizes tails, NEVER shrinks SE.
-  \ii \textbf{CI wording trap:} ``$95\%$ confident the true parameter is in $[L,U]$'' ($95\%$ of repeated SRS intervals capture fixed $\mu$). \textbf{Wrong:} ``$95\%$ chance $\mu$ is in this interval.''
-  \ii \textbf{Bootstrap:} draw size $n$ \emph{with replacement} from sample, repeat $B$ times. $95\%$ CI: \cd{quantile(boot, probs = c(0.025, 0.975))}. Exact small-$n$ proportion bootstrap uses $\mathrm{Binomial}(n,\hat p)$. Cannot fix biased samples or estimate $\min/\max$.
-\end{itemize}
+\subsection{Confidence intervals, bootstrapping, and hypothesis testing}
 
-\cardhead{5. Hypothesis Tests \& \cd{infer} (Wks 9--10)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{\cd{infer}:} \cd{specify(y \~{} x) |> hypothesize(null="point"/"independence") |> generate(reps=B, type="draw"/"permute") |> calculate(stat=...)}.
-  \ii \textbf{Bootstrap vs.\ Null:} bootstrap centers at \emph{observed} $\hat p$ (for CI); null dist.\ centers at $H_0$ (for $p$-value).
-  \ii \textbf{$p$-value \& two-sided trap:} $P(\text{as/more extreme} \mid H_0\text{ true})$ — NEVER $P(H_0\text{ true})$. Two-sided: double the tail matching observed side (\cd{2 * mean(null <= obs)} if $\hat p < p_0$), cap at $1$. Reject if $p\le\alpha$; failing to reject never proves $H_0$ true.
-  \ii \textbf{Errors:} Type I = reject true $H_0$ ($\alpha$); Type II = fail to reject false $H_0$ ($\beta$, power $=1-\beta$).
-\end{itemize}
-\end{multicols}
+A Normal-theory confidence interval takes the form $\text{estimate} \pm z^*\mathrm{SE}$, using $z^* = 1.645$ for $90\%$, $z^* = 1.96$ for $95\%$, and $z^* = 2.576$ for $99\%$. Because $\mathrm{SE} \propto 1/\sqrt{n}$, cutting CI width in half requires $4n$ observations, and cutting width by $4\times$ requires $16n$. Raising the confidence level widens the interval.
 
-\newpage
-\sheetbar{Regression, Classification \& Causation}{$\circ\,\bullet$\enspace BACK}
-\begin{multicols}{2}\footnotesize
-\cardhead{1. Simple \& Multiple OLS Regression (Wk 11)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{Simple OLS $\hat y = b_0 + b_1 x$:} minimizes vertical $\mathrm{RSS}=\sum (y_i-\hat y_i)^2$:
+\begin{itemize}
+  \ii \textbf{Bootstrap percentile CI.} Draw $n$ observations \emph{with replacement} from the original sample of size $n$, compute the statistic, and repeat $B$ times. Take the $2.5$th and $97.5$th percentiles for a $95\%$ interval. For a tiny-$n$ proportion, the exact bootstrap count follows $\mathrm{Binomial}(n, \hat p)$. Increasing $B$ stabilizes Monte Carlo tail noise, never shrinking $\mathrm{SE}$. Bootstrapping cannot repair a biased sample and is unreliable for extreme statistics such as $\min$ or $\max$.
+  \ii \textbf{Chi-squared goodness of fit.} Across $k$ categories with observed counts $O_j$ and null expected counts $E_j = np_j$,
   \[
-    b_1 = r\,\frac{s_y}{s_x} = \frac{S_{xy}}{S_{xx}}, \qquad b_0 = \bar y - b_1\bar x, \qquad e_i = y_i - \hat y_i.
+    \chi^2 = \sum_{j=1}^k \frac{(O_j - E_j)^2}{E_j}.
   \]
-  \ii \textbf{OLS traps:} residual is \cd{obs - pred} ($y-\hat y$, NOT $\hat y-y$); passes through $(\bar x,\bar y)$; $\sum e_i=0$ with intercept; regressing $X$ on $Y$ gives a \emph{different} line unless $|r|=1$.
-  \ii \textbf{Metrics:}
-  \[
-    \mathrm{MSE} = \frac{1}{n}\sum_{i=1}^n (y_i-\hat y_i)^2, \quad \mathrm{RMSE}=\sqrt{\mathrm{MSE}}, \quad R^2 = 1 - \frac{\mathrm{RSS}}{\mathrm{TSS}}.
-  \]
-  Simple OLS: $R^2=r^2$ and $0\le R^2_{\text{train}}\le 1$ (on \emph{test} data, $R^2_{\text{test}}$ can be negative). Lower MSE is better.
-  \ii \textbf{Units:} $b_1$ has units $Y/X$; RMSE has units $Y$; MSE has units $Y^2$; $r, R^2$ unitless. Scaling $Y$ by $c$ scales $b_0,b_1,\mathrm{RMSE}$ by $c$ and MSE by $c^2$.
-  \ii \textbf{Categorical predictors (\cd{lm(y \~{} x + cat)}):} $K$-level factor creates $K-1$ dummies; omitted alphabetical level is the \textbf{reference baseline} in $b_0$.
-  \ii \textbf{Interactions \& polynomials:} \cd{x * cat} $= \cd{x + cat + x:cat}$ allows \emph{different slopes} per group. \cd{poly(x, d, raw = TRUE)} adds $d$ columns ($x,\dots,x^d$). Total parameters $= 1 + \text{continuous} + (K-1)\text{ dummies} + \text{interactions}$.
-  \ii \textbf{Train/test split \& overfitting:} split with \cd{slice\_sample(..., replace = FALSE)} (doubling a $20\%$ test set leaves $60\%$ train). Adding predictors NEVER increases training RSS/MSE. Overfitting = tiny train MSE + large test MSE; always pick lowest \textbf{test} MSE.
+  Every deviation in any direction inflates $\chi^2$, so the $p$-value always uses the \textbf{right tail}. For $k=2$, $\chi^2 = z^2$.
 \end{itemize}
 
-\cardhead{2. Logistic Regression \& Classification (Wk 12)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{Model:} \cd{glm(y \~{} x1 + x2, data = train, family = "binomial")} fits linear \textbf{log-odds}:
-  \[
-    \eta = \log\!\left(\frac{\hat p}{1-\hat p}\right) = b_0 + b_1 x_1 + b_2 x_2, \qquad \hat p = \frac{1}{1 + e^{-\eta}}.
-  \]
-  \ii \textbf{Interpretation:} $+1$ unit in $x_j$ adds $b_j$ to log-odds and \textbf{multiplies odds} $\frac{\hat p}{1-\hat p}$ by $e^{b_j}$. Decision boundary ($\hat p=0.5$): $\eta = 0$.
-  \ii \textbf{CRITICAL R trap:} \cd{predict(mod, newdata = test, type = "response")} returns probabilities $\hat p\in(0,1)$. Omitting \cd{type = "response"} defaults to \cd{type = "link"}, returning log-odds $\eta$.
-  \ii \textbf{Confusion matrix (predicted vs.\ actual):}
-    $\text{Accuracy}=\frac{\text{TP}+\text{TN}}{n}$;
-    $\text{Misclass}=\frac{\text{FP}+\text{FN}}{n}$;
-    $\text{Recall/TPR}=\frac{\text{TP}}{\text{TP}+\text{FN}}$;
-    $\text{Specificity/TNR}=\frac{\text{TN}}{\text{TN}+\text{FP}}$;
-    $\text{Precision/PPV}=\frac{\text{TP}}{\text{TP}+\text{FP}}$;
-    $\text{FPR}=1-\text{TNR}=\frac{\text{FP}}{\text{TN}+\text{FP}}$.
-  \ii \textbf{Threshold $\tau$:} lowering $\tau$ predicts more $1$s $\implies$ higher TPR (fewer FN), higher FPR (more FP).
+\begin{howto}{How to separate bootstrap CIs from hypothesis-test null distributions}
+\begin{steps}
+  \ii \textbf{Check the center.} A bootstrap distribution centers at the \emph{observed sample statistic} ($\bar x$ or $\hat p$) to quantify estimation uncertainty; a null distribution centers at the \emph{hypothesized parameter} ($H_0$) to measure how unusual the data would be if $H_0$ held.
+  \ii \textbf{Interpret CIs cleanly.} Say ``we are $95\%$ confident the fixed population parameter lies in $[L, U]$'' (meaning $95\%$ of repeated SRS intervals capture the true parameter). Never say ``there is a $95\%$ probability that $\mu$ falls in this specific interval.''
+  \ii \textbf{Compute and interpret the $p$-value.} The $p$-value is $P(\text{statistic at least as extreme as observed} \mid H_0\text{ is true})$, never $P(H_0\text{ is true})$. Match the tail inequality ($\le$ vs.\ $\ge$) to $H_A$. For a two-sided test, double the tail probability on the observed side and cap at $1$.
+  \ii \textbf{Make the decision and track errors.} Reject $H_0$ only when $p \le \alpha$ (or strictly $p < \alpha$ when specified). Failing to reject never proves $H_0$ true. Type I error rejects a true $H_0$ (rate $\alpha$); Type II error fails to reject a false $H_0$ (rate $\beta$, with $\text{power} = 1 - \beta$).
+\end{steps}
+\end{howto}
+
+\begin{shortcuts}
+  \ii \textbf{Quick $z^*$ multipliers:} $90\% \to 1.645$, $95\% \to 1.96$, $99\% \to 2.576$.
+  \ii \textbf{Width-to-sample-size rule:} To narrow a CI by factor $k$, multiply the sample size $n$ by $k^2$ ($2\times \to 4n$, $4\times \to 16n$).
+  \ii \textbf{Independent difference variance:} $\operatorname{Var}(X - Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$ always adds.
+  \ii \textbf{Simulation box rule:} Rolling $3$ dice draws $3$ times \emph{with replacement} from \cd{1:6} and sums; never sample uniformly from \cd{3:18}.
+\end{shortcuts}
+
+\section{Causation, Regression, Classification, R Code \& Traps \hfill $\circ\,\bullet$}
+
+\subsection{Simple and multiple OLS regression, overfitting, and train/test splits}
+
+Simple ordinary least squares fits $\hat y = b_0 + b_1 x$ by minimizing the vertical residual sum of squares $\mathrm{RSS} = \sum_{i=1}^n (y_i - \hat y_i)^2$, yielding
+\[
+  b_1 = r\,\frac{s_y}{s_x} = \frac{S_{xy}}{S_{xx}}, \qquad b_0 = \bar y - b_1 \bar x, \qquad e_i = y_i - \hat y_i.
+\]
+Predictive fit is summarized by
+\[
+  \mathrm{MSE} = \frac{1}{n}\sum_{i=1}^n (y_i - \hat y_i)^2, \qquad \mathrm{RMSE} = \sqrt{\mathrm{MSE}}, \qquad R^2 = 1 - \frac{\mathrm{RSS}}{\mathrm{TSS}}.
+\]
+\begin{itemize}
+  \ii \textbf{Core OLS identities and units.} Residuals are always $\text{observed} - \text{predicted}$ ($y_i - \hat y_i$). Every OLS line with an intercept passes through $(\bar x, \bar y)$ and satisfies $\sum_{i=1}^n e_i = 0$. Regressing $X$ on $Y$ produces a \emph{different} line unless $|r| = 1$. In simple OLS, $R^2_{\text{train}} = r^2 \in [0, 1]$, whereas on held-out test data $R^2_{\text{test}}$ can be negative when the model performs worse than predicting $\bar y_{\text{test}}$. Lower MSE is better. Slope $b_1$ carries units $Y/X$, RMSE carries units $Y$, MSE carries units $Y^2$, and $r, R^2$ are unitless; multiplying $Y$ by $c$ scales $b_0, b_1, \mathrm{RMSE}$ by $c$ and MSE by $c^2$.
+  \ii \textbf{Categorical predictors, interactions, and polynomials.} Including a $K$-level factor in \rcd@lm(y ~ x + cat)@ creates $K - 1$ indicator columns; the omitted alphabetical level serves as the reference baseline absorbed into $b_0$. Writing \rcd@x * cat@ expands to \rcd@x + cat + x:cat@, allowing different slopes across categories. Adding \rcd@poly(x, d, raw = TRUE)@ adds $d$ polynomial columns ($x,\dots,x^d$). Total fitted parameters equal $1 + (\text{continuous terms}) + (K - 1)\text{ dummies} + (\text{interaction terms})$.
+  \ii \textbf{Train/test splitting and overfitting.} Split without replacement via \rcd@slice_sample(..., replace = FALSE)@ so no row appears twice; doubling a $20\%$ test split leaves $60\%$ for training. Adding predictors never increases training RSS or training MSE. Overfitting appears as tiny training MSE paired with rising test MSE, so always select the model with the lowest \textbf{test} MSE.
 \end{itemize}
 
-\columnbreak
+\subsection{Logistic regression and classification metrics}
 
-\cardhead{3. Causation, Potential Outcomes \& RCTs (Wk 13)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{Counterfactual:} ``$X$ caused $Y$'' $\iff$ ``had $X$ not occurred, $Y$ would not have occurred.''
-  \ii \textbf{Potential outcomes:} $Y_i(1)$ (treated, $X_i=1$) and $Y_i(0)$ (control, $X_i=0$); individual effect $\delta_i=Y_i(1)-Y_i(0)$; only one is observed (\textbf{fundamental problem of causal inference}).
-  \ii \textbf{ATE:} $\tau = \mathbb{E}[Y(1)-Y(0)]$, which equals $\mathbb{E}[Y(1)] - \mathbb{E}[Y(0)]$.
-  \ii \textbf{Why RCT works:} randomization makes $X \perp\!\!\!\perp (Y(0),Y(1))$, balancing \emph{both observed and unobserved} confounders in expectation, so $\bar Y_T - \bar Y_C$ is unbiased for ATE.
-  \ii \textbf{Permutation test (sharp null $Y_i(1)=Y_i(0)\ \forall i$):} shuffle treatment labels $X$ without replacement across units, recompute $\bar Y_T^* - \bar Y_C^*$, take tail proportion.
-  \ii \textbf{Simpson's paradox:} association inside every stratum reverses when pooled, driven by a confounder linked to both $X$ and $Y$.
-  \ii \textbf{Difference-in-Differences (DiD):}
+Logistic regression (\rcd@glm(y ~ x1 + x2, data = train, family = "binomial")@) models linear \textbf{log-odds} $\eta$ and maps them to predicted probabilities $\hat p \in (0, 1)$ through the sigmoid function:
+\[
+  \eta = \log\!\left(\frac{\hat p}{1 - \hat p}\right) = b_0 + b_1 x_1 + b_2 x_2, \qquad \hat p = \frac{1}{1 + e^{-\eta}}.
+\]
+Increasing $x_j$ by $+1$ unit adds $b_j$ to the log-odds and \textbf{multiplies the odds} $\frac{\hat p}{1-\hat p}$ by $e^{b_j}$. The default decision boundary ($\hat p = 0.5$) sits at $\eta = 0$.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Classifier metric} & \textbf{Formula} & \textbf{What it measures} \\
+\midrule
+\textbf{Accuracy} & $(\mathrm{TP} + \mathrm{TN}) / n$ & Overall fraction classified correctly \\
+\textbf{Misclassification (MCR)} & $(\mathrm{FP} + \mathrm{FN}) / n$ & Overall error rate (compare to majority-class baseline) \\
+\textbf{Recall / TPR (Sensitivity)} & $\mathrm{TP} / (\mathrm{TP} + \mathrm{FN})$ & Fraction of actual $1$s caught \\
+\textbf{Specificity / TNR} & $\mathrm{TN} / (\mathrm{TN} + \mathrm{FP})$ & Fraction of actual $0$s cleared \\
+\textbf{Precision / PPV} & $\mathrm{TP} / (\mathrm{TP} + \mathrm{FP})$ & Fraction of predicted $1$s that are truly $1$ \\
+\textbf{False Positive Rate (FPR)} & $\mathrm{FP} / (\mathrm{TN} + \mathrm{FP}) = 1 - \mathrm{TNR}$ & Fraction of actual $0$s falsely flagged \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Lowering the classification threshold $\tau$ predicts class $1$ more often, raising Recall/TPR (fewer FN) while also raising FPR (more FP).
+
+\subsection{Causation, randomized experiments, matching, DAGs, and Impromptu Science}
+
+Under the counterfactual definition of causation, ``$X$ caused $Y$'' means that had $X$ not occurred (keeping prior circumstances fixed), $Y$ would not have occurred (or its distribution would differ). Each unit $i$ has two potential outcomes, $Y_i(1)$ under treatment ($X_i = 1$) and $Y_i(0)$ under control ($X_i = 0$), with individual effect $\delta_i = Y_i(1) - Y_i(0)$. Only one potential outcome is ever observed per unit (the \vocab{fundamental problem of causal inference}). The population \textbf{ATE} and treated-group \textbf{ATT} are
+\[
+  \mathrm{ATE} = E\bigl[Y(1) - Y(0)\bigr] = E[Y(1)] - E[Y(0)], \qquad \mathrm{ATT} = E\bigl[Y(1) - Y(0) \mid X = 1\bigr].
+\]
+\begin{itemize}
+  \ii \textbf{Randomized controlled trials (RCTs).} Physical randomization guarantees $X \perp\!\!\!\perp (Y(0), Y(1))$, balancing \emph{both observed and unobserved} confounders in expectation so $\bar Y_T - \bar Y_C$ is unbiased for ATE. Under the \emph{sharp null} ($Y_i(1) = Y_i(0)$ for every $i$), a permutation test shuffles treatment labels $X$ without replacement, recomputes $\bar Y_T^* - \bar Y_C^*$, and takes the tail proportion.
+  \ii \textbf{Simpson's paradox and Difference-in-Differences (DiD).} Simpson's paradox occurs when an association inside every stratum reverses once pooled, driven by a confounder linked to both $X$ and $Y$. When two groups are tracked before and after a policy change,
   \[
-    \widehat{\mathrm{DiD}} = (\bar Y_{T,\text{after}} - \bar Y_{T,\text{before}}) - (\bar Y_{C,\text{after}} - \bar Y_{C,\text{before}}).
+    \widehat{\mathrm{DiD}} = (\bar Y_{T,\text{after}} - \bar Y_{T,\text{before}}) - (\bar Y_{C,\text{after}} - \bar Y_{C,\text{before}}),
   \]
-  Requires \textbf{parallel trends} (treated and control would have moved identically without treatment).
-\end{itemize}
-
-\cardhead{4. Observational Studies, Matching \& DAGs (Wk 15)}
-\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
-  \ii \textbf{Identification assumptions:}
-    (1) \emph{Conditional exchangeability}: no unmeasured confounders given $Z$;
-    (2) \emph{Positivity / common support}: $0 < P(X=1\mid Z=z) < 1$ (no extrapolation outside overlap).
-  \ii \textbf{1-to-1 matching without replacement:} with $n_T$ treated and $n_C\ge n_T$ controls, dropping unmatched controls leaves exactly $2n_T$ rows (estimates \textbf{ATT}, effect on the treated).
-  \ii \textbf{Balance via SMD (NEVER $p$-values):}
+  which requires \textbf{parallel trends} (treated and control trajectories would have evolved identically absent treatment).
+  \ii \textbf{Observational identification and matching.} Causal adjustment on pre-treatment covariates $Z$ requires (1) \emph{conditional exchangeability} ($(Y(0), Y(1)) \perp\!\!\!\perp X \mid Z$, no unmeasured confounders) and (2) \emph{positivity / common support} ($0 < P(X = 1 \mid Z = z) < 1$, preventing extrapolation outside overlap). In $1$-to-$1$ matching without replacement with $n_T$ treated and $n_C \ge n_T$ controls, discarding unmatched controls leaves $2n_T$ paired rows and targets \textbf{ATT}. Unlike OLS, which extrapolates linearly across non-overlapping controls, matching stays inside common support without linearity assumptions.
+  \ii \textbf{Covariate balance and sensitivity analysis.} Check post-match balance with the standardized mean difference (never $p$-values) and aim for $|\mathrm{SMD}(Z)| < 0.1$ on a Love plot:
   \[
     \mathrm{SMD}(Z) = \frac{\bar Z_T - \bar Z_C}{\sqrt{(s_T^2 + s_C^2)/2}}.
   \]
-  Target $|\mathrm{SMD}| < 0.1$ (Love plot). Discarding unmatched controls shrinks $n$, inflating $p$-values even when imbalance remains.
-  \ii \textbf{DAG rules:}
-    \begin{itemize}[leftmargin=1em,itemsep=0.5pt,topsep=1pt]
-      \ii \textbf{Confounder ($X \leftarrow Z \to Y$):} MUST adjust (blocks backdoor path).
-      \ii \textbf{Mediator ($X \to M \to Y$):} DO NOT adjust (blocks causal effect).
-      \ii \textbf{Collider ($X \to C \leftarrow Y$):} DO NOT adjust (opens spurious path).
-    \end{itemize}
-  \ii \textbf{Matching vs.\ OLS:} OLS extrapolates linearly across non-overlapping controls; matching stays inside common support without linearity assumptions.
-  \ii \textbf{Impromptu Science 4-step critique:} (1) Identify claim type; (2) Check sampling/randomization; (3) Name confounders/biases; (4) Propose cleaner design or alternative explanation.
+  For an omitted binary confounder $U$ with outcome effect $\gamma$ and post-match prevalence gap $\Delta_p$, $\mathrm{Bias} = \gamma\Delta_p$, and the tipping point that explains away the effect is $\gamma^* = \hat\tau_{\text{matched}}/\Delta_p$.
 \end{itemize}
-\end{multicols}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{DAG structure} & \textbf{Causal path} & \textbf{Action} & \textbf{Consequence} \\
+\midrule
+\textbf{Confounder $Z$} & $X \leftarrow Z \to Y$ & \textbf{Adjust / match on $Z$} & Blocks backdoor confounding path \\
+\textbf{Mediator $M$} & $X \to M \to Y$ & \textbf{Do not adjust} & Conditioning blocks part of the causal effect \\
+\textbf{Collider $C$} & $X \to C \leftarrow Y$ & \textbf{Do not adjust} & Conditioning opens a spurious association \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{howto}{How to run a four-step Impromptu Science critique}
+\begin{steps}
+  \ii \textbf{Identify the claim type and estimand.} Separate summarization, generalization, prediction, and causation, and name the population, treatment, and outcome.
+  \ii \textbf{Trace the sampling and assignment mechanism.} Determine whether units were randomly sampled or self-selected, and whether treatment was randomized or chosen.
+  \ii \textbf{Name the principal threat to validity.} Pinpoint confounding, reverse causation, survivorship/nonresponse bias, positivity gaps, or post-treatment bias.
+  \ii \textbf{Propose a concrete diagnostic or bound.} Suggest checking covariate SMDs and overlap, testing a negative-control outcome, comparing respondents to roster baselines, or computing sensitivity/nonresponse bounds.
+\end{steps}
+\end{howto}
+
+\subsection{Essential R code recipes}
+
+\begin{rcode}
+# 1. dplyr wrangling & ggplot2 layered plots
+df |>
+  filter(group == "A", !is.na(score)) |>    # use == and quote string values
+  mutate(high = score >= 80) |>
+  group_by(track) |>                        # group_by BEFORE summarize
+  summarize(avg = mean(score, na.rm = TRUE), n = n()) |>
+  arrange(desc(avg)) |>
+  slice_head(n = 5)
+
+ggplot(df, aes(x = track, fill = passed)) +
+  geom_bar(position = "fill")               # conditional proportions P(Y | X)
+# Other geoms: geom_col() (precomputed y), geom_histogram(), geom_boxplot(),
+#              geom_point() + geom_smooth(method = "lm", se = FALSE)
+\end{rcode}
+
+\begin{rcode}
+# 2. Simulation, bootstrap percentile CI, and infer hypothesis tests
+sims <- replicate(10000, sum(sample(1:6, size = 3, replace = TRUE)))
+boot <- replicate(5000, mean(sample(x, size = length(x), replace = TRUE)))
+quantile(boot, probs = c(0.025, 0.975))     # 95% bootstrap percentile CI
+
+null_dist <- df |>
+  specify(response = y, explanatory = x, success = "yes") |>
+  hypothesize(null = "independence") |>     # or null = "point", p = 0.5
+  generate(reps = 1000, type = "permute") |> # or type = "draw" for point null
+  calculate(stat = "diff in props", order = c("treat", "ctrl"))
+p_two_sided <- min(1, 2 * mean(null_dist$stat <= obs_stat))  # if obs < null
+\end{rcode}
+
+\begin{rcode}
+# 3. Train/test split, OLS, logistic prediction, and SMD balance check
+test  <- df |> slice_sample(prop = 0.2, replace = FALSE)
+mod   <- lm(y ~ x * cat + poly(z, 2, raw = TRUE), data = train)
+lmod  <- glm(y ~ x1 + x2, data = train, family = "binomial")
+p_hat <- predict(lmod, newdata = test, type = "response")    # MUST set response!
+y_hat <- ifelse(p_hat >= 0.5, 1, 0)
+
+calc_smd <- function(x_t, x_c) {
+  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
+}
+\end{rcode}
+
+\Needspace{20\baselineskip}
+\subsection{High-frequency exam traps (Quizzes 1--4 and past finals)}
+
+\begin{trapbox}
+  \ii \textbf{Data, wrangling, and plots (Q1).} Numeric IDs (\cd{student\_id}, \cd{zip\_code}, \cd{flight\_num}) are nominal categorical. Inside \rcd@filter()@, use \rcd@==@ (never \rcd@=@) and quote string values; inside \rcd@summarize()@, never quote column names (\rcd@mean(x)@, not \rcd@mean("x")@) and always call \rcd@group_by()@ first. Stacked bars with \rcd@position = "fill"@ show conditional proportions, never joint proportions.
+  \ii \textbf{Probability, box models, and R simulation (Q2).} Draws without replacement from a finite box follow Hypergeometric, not Binomial. Always pass \rcd@replace = TRUE@ when \rcd@size > length(box)@, and never draw uniformly from \cd{3:18} to simulate a $3$-die sum. On flat CDF segments $P(X=c)=0$, and scaling multiplies variance by $a^2$, not $a$.
+  \ii \textbf{Sampling distributions, CIs, and hypothesis tests (Q3).} A single large SRS mirrors the skewed population; only the sampling distribution of $\bar X$ becomes Normal. Increasing bootstrap repetitions $B$ never narrows a CI; only quadrupling $n$ halves width. For two-sided $p$-values, double the tail matching the observed side and cap at $1$. Failing to reject never proves $H_0$ true, and a $p$-value is never $P(H_0\text{ is true})$.
+\end{trapbox}
+
+\begin{trapbox}
+  \ii \textbf{OLS regression and train/test splitting (Q4).} Residuals are $y - \hat y$ (observed minus predicted), regressing $X$ on $Y$ gives a different line unless $|r| = 1$, and $R^2_{\text{test}}$ can be negative. Always split with \rcd@replace = FALSE@; doubling a $20\%$ test set leaves $60\%$ for training. Adding predictors never increases training MSE, so choose models by lowest test MSE.
+  \ii \textbf{Logistic regression and classification (Q4).} Omitting \rcd@type = "response"@ in \rcd@predict(lmod, newdata = test)@ returns log-odds $\eta$ instead of probabilities $\hat p \in (0, 1)$, corrupting threshold comparisons. Keep Precision ($\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$) separate from Recall ($\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$).
+  \ii \textbf{Causation, matching, and DAGs (Finals).} Never adjust for post-treatment mediators or colliders. Never judge matching balance with $p$-values because discarding unmatched controls shrinks $n$ and inflates $p$-values even when large imbalance remains; verify $|\mathrm{SMD}| < 0.1$ directly. Remember that OLS extrapolates outside common support and DiD fails without parallel trends.
+\end{trapbox}
+
 \end{document}

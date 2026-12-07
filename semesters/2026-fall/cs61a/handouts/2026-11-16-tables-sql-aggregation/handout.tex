@@ -88,7 +88,7 @@ UPDATE p SET age = age + 1 WHERE name = "Ana";
 DELETE FROM p WHERE age > 21;
 SELECT * FROM p;   -- prints Ana|21
 \end{sql}
-After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21}, and \cd{Ben} (\cd{age = 22}) satisfies \cd{age > 21} so that row is deleted. Edge cases: an \cd{UPDATE} or \cd{DELETE} whose \cd{WHERE} matches no row changes nothing, and one with no \cd{WHERE} at all changes every row.
+After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21}, and \cd{Ben} (\cd{age = 22}) satisfies \cd{age > 21} so that row is deleted. At the extremes, an \cd{UPDATE} or \cd{DELETE} whose \cd{WHERE} matches no row leaves the table untouched, whereas omitting \cd{WHERE} altogether modifies or deletes every row.
 \end{example*}
 
 \begin{shortcuts}
@@ -310,7 +310,7 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \end{steps}
 \end{howto}
 
-\revisit Each city with its latitude and temperature is returned by \cd{SELECT name, latitude, temp FROM cities JOIN temps ON name = city;}, and every unordered pair with its temperature gap is returned by the self-join with \cd{a.city < b.city}.
+Combining two tables and self-joining answer \qlink{both city-and-temperature queries}: \cd{SELECT name, latitude, temp FROM cities JOIN temps ON name = city;} matches each city with its temperature, while the self-join of \cd{temps} with \cd{a.city < b.city} lists every unordered pair of distinct cities alongside its temperature gap.
 
 \begin{shortcuts}
   \ii \textbf{Size of an unfiltered join:} Joining $m$ rows with $n$ rows produces $mn$ pairs before \cd{WHERE} runs (\ilink{W2}{W2}). Example: \cd{cities, temps} forms $3 \times 3 = 9$ rows.
@@ -549,7 +549,7 @@ ORDER BY total_w DESC;
   \ii \textbf{\cd{COUNT(col)} vs.\ \cd{COUNT(DISTINCT col)}:} \cd{COUNT(legs)} counts all non-null rows (\cd{6}), not distinct values (\cd{2}).
 \end{trapbox}
 
-\revisit \cd{SELECT legs, MAX(weight) FROM animals GROUP BY legs;} returns the maximum weight for each leg count (\cd{2|12000}, \cd{4|20}), and \cd{SELECT weight FROM animals GROUP BY weight HAVING COUNT(*) > 1;} returns the weights shared by at least two animals (\cd{10}). The first is a grouped aggregate; the second needs \cd{HAVING} because its condition is on the size of a group.
+With row filtering, grouping, and group filtering separated into distinct stages, \qlink{both \cd{animals} aggregation queries} become one-liners: \cd{SELECT legs, MAX(weight) FROM animals GROUP BY legs;} returns the maximum weight per leg count (\cd{2|12000}, \cd{4|20}), and \cd{SELECT weight FROM animals GROUP BY weight HAVING COUNT(*) > 1;} uses \cd{HAVING} to filter on group size and returns \cd{10}.
 
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
@@ -581,11 +581,11 @@ Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis wit
 Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. The \cd{NOT EXISTS} query still returns \cd{Cambridge}, because \cd{city = name} evaluates to \cd{NULL} for that row.
 \end{example*}
 
-\revisit The anti-join
+Using three-valued logic safely answers \qlink{which cities have no row in \cd{temps}}: the anti-join
 \begin{sql}
 SELECT name FROM cities WHERE NOT EXISTS (SELECT 1 FROM temps WHERE city = name);
 \end{sql}
-\noindent (or the \cd{LEFT JOIN ... IS NULL} form) returns \cd{Cambridge}. If \cd{temps} contains a \cd{NULL} city, these two queries still work, but the \cd{NOT IN} version returns nothing, because a comparison with \cd{NULL} is never true.
+\noindent (or the \cd{LEFT JOIN ... IS NULL} form) returns \cd{Cambridge}. If \cd{temps} contains a \cd{NULL} city, these two queries still work, whereas the \cd{NOT IN} version returns nothing because any inequality against \cd{NULL} evaluates to \cd{NULL} rather than true.
 
 \subsection{Local and recursive tables (Composing Programs 4.3.5)}
 

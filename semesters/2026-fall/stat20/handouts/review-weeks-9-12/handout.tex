@@ -49,7 +49,7 @@ Resampling requires size $n$ \emph{with} replacement for two reasons. First, spr
   \ii For a $C\%$ interval, take the $\frac{1-C/100}{2}$ and $\frac{1+C/100}{2}$ quantiles of the $B$ values (\cd{get\_ci(level = C/100)} or \cd{quantile()}).
   \ii For a proportion with tiny $n$, compute the exact bootstrap distribution instead: the count of successes in a resample is $\mathrm{Binomial}(n, \hat p)$ (\ilink{W2}{W2}); find where the cumulative probability first reaches each quantile level.
   \ii Interpret it as an interval for the parameter, and say what it cannot fix: a biased sample gives a biased interval.
-  \ii Edge cases: a sample of identical values gives a one-point interval; an interval for a maximum or minimum is unreliable (below).
+  \ii A sample of identical values collapses to a one-point interval, and bootstrap percentile intervals for a maximum or minimum are unreliable (explained below).
 \end{steps}
 \end{howto}
 
@@ -248,7 +248,7 @@ At observed $k_{\text{obs}} = 10$, summing the formula yields one-sided right ta
   \ii Under independence, the count $K$ in the first group has $\mathbb P(K=k) = \binom{s}{k}\binom{n-s}{m-k}/\binom nm$ ($s$ successes, $n$ people, $m$ in the first group).
   \ii The statistic $\hat p_1 - \hat p_2$ increases with $k$, so ``at least as extreme'' in the direction of $H_A$ means $K \ge k_{\text{obs}}$ (or $\le$); sum those probabilities.
   \ii Two-sided: double the one-sided tail and cap at $1$, as \cd{infer} does.
-  \ii Edge case: if $k_{\text{obs}}$ is near the center, the doubled value can exceed $1$; report $1$.
+  \ii If $k_{\text{obs}}$ lies near the center of the null distribution, the doubled tail probability can exceed $1$; cap the reported $p$-value at $1$.
 \end{steps}
 \end{howto}
 
@@ -298,7 +298,7 @@ At observed $k_{\text{obs}} = 10$, summing the formula yields one-sided right ta
   \ii One proportion: under $H_0\colon p = p_0$ the count $X$ of successes in $n$ independent trials is $\mathrm{Binomial}(n, p_0)$ (\ilink{W2}{W2}). The exact one-sided $p$-value is $\mathbb P(X \ge x_{\text{obs}})$ or $\mathbb P(X \le x_{\text{obs}})$ (\cd{pbinom}); for two-sided, double it and cap at $1$.
   \ii For large $n$, the normal approximation uses $z = (\hat p - p_0)/\sqrt{p_0(1-p_0)/n}$ and \cd{pnorm}; check it against the exact value when you can.
   \ii Several categories: compute $E_j = np_j$, then $\chi^2 = \sum (O_j - E_j)^2/E_j$, and take the right tail of its null distribution (simulated with \cd{generate(type = "draw")}).
-  \ii Edge cases: a category with $p_j = 0$ and $O_j > 0$ refutes $H_0$ at once; an observed count of $0$ still contributes $E_j$.
+  \ii Any category with $p_j = 0$ and $O_j > 0$ refutes $H_0$ immediately, while a category with $p_j > 0$ and observed count $O_j = 0$ still contributes $E_j$ to $\chi^2$.
 \end{steps}
 \end{howto}
 
@@ -429,7 +429,7 @@ rolls |> mutate(face = as.character(face)) |>
   \ii The rejection region is the set of outcomes with $p$-value below $\alpha$ (strictly).
   \ii Size: add the probabilities of the rejection region under $H_0$ (\cd{dbinom(x, n, p0)}).
   \ii Power against a specific alternative $p_1$: add the probabilities of the same region under $p_1$.
-  \ii Edge case: if the region is empty, size and power are both $0$.
+  \ii When the rejection region is empty, both size and power equal $0$.
 \end{steps}
 \end{howto}
 
@@ -450,7 +450,7 @@ The outcomes $0$ and $6$ heads have two-sided $p$-value $2/64 = 0.031 < 0.05$; t
 
 \section{Prediction and least squares (Notes: Intro to Prediction)}
 
-A predictive task maps known \vocab{features} $X_1,\dots,X_q$ to an unknown \vocab{target} $Y$ (numerical $Y$: \vocab{regression}; categorical $Y$: \vocab{classification}). Prediction checks accuracy on observable future units, generalization estimates unobservable population parameters ($\mu, p$), and causal inference asks counterfactual intervention questions (Slides Scenario A).
+A predictive task maps known \vocab{features} $X_1,\dots,X_q$ to an unknown \vocab{target} $Y$, called \vocab{regression} when $Y$ is numerical and \vocab{classification} when $Y$ is categorical. Prediction checks accuracy on observable future units, generalization estimates unobservable population parameters ($\mu, p$), and causal inference asks counterfactual intervention questions (Slides Scenario A).
 
 \medskip\noindent\textbf{The baseline model and irreducible error.} Ignoring features, the best constant prediction for $Y$ minimizes squared error at $\hat Y_{\text{baseline}} = \bar Y$ (since average raw error $E(Y - \bar Y)=0$ cancels positive and negative errors).
 
@@ -500,7 +500,7 @@ A predictive task maps known \vocab{features} $X_1,\dots,X_q$ to an unknown \voc
   \ii Slope $\hat b_1 = S_{xy}/S_{xx}$; intercept $\hat b_0 = \bar y - \hat b_1\bar x$.
   \ii Residuals $\hat e_i = y_i - \hat b_0 - \hat b_1x_i$; check that they sum to $0$.
   \ii $\mathrm{MSE} = \frac1n\sum \hat e_i^2$; the baseline MSE is $S_{yy}/n$.
-  \ii Edge case: if all $x_i$ are equal, $S_{xx} = 0$, every slope gives the same MSE, and R reports the slope as \cd{NA}.
+  \ii If all $x_i$ are equal, then $S_{xx} = 0$, every slope produces the same MSE, and R reports the slope as \cd{NA}.
 \end{steps}
 \end{howto}
 
@@ -760,7 +760,7 @@ For binary targets $Y \in \{0,1\}$, linear probability models can overshoot $[0,
   \ii Fill the table: TP (predicted 1, truly 1), FP (predicted 1, truly 0), FN (predicted 0, truly 1), TN (predicted 0, truly 0); check that they add to $n$.
   \ii $\mathrm{MCR} = (\mathrm{FP}+\mathrm{FN})/n$, precision $= \mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, recall $= \mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$.
   \ii Compare with the classifier that always predicts the majority class: its MCR is the minority proportion.
-  \ii Edge cases: precision is undefined if nothing is predicted 1; recall is undefined if nothing is truly 1.
+  \ii Precision is undefined when no observations are predicted as $1$, and recall is undefined when no observations are truly $1$.
 \end{steps}
 \end{howto}
 

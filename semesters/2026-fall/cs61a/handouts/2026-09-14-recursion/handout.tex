@@ -42,7 +42,7 @@ def exp(x):
 \end{howto}
 This works because a function's parent is the frame in which its \cd{def} or \cd{lambda} was evaluated (\ilink{W2}{W2}), and that is the frame of the function written around it in the source.
 
-\revisit In \cd{pow(b, x)}: \cd{b} is found in the \cd{base} frame (a parameter of \cd{base}), \cd{x} in the \cd{exp} frame (a parameter of \cd{exp}), and \cd{pow} after the global frame, among the built-in names. The lecture used the same reasoning for Midterm 1's ``New Print'': inside \cd{f}, the name \cd{print} is always found in a \cd{new\_print} frame, because \cd{f} is written inside \cd{new\_print}, whose parameter is \cd{print}.
+Reading the enclosing definitions directly resolves \qlink{each name in \cd{pow(b, x)}}: \cd{b} is found in the \cd{base} frame (a parameter of \cd{base}), \cd{x} in the \cd{exp} frame (a parameter of \cd{exp}), and \cd{pow} after the global frame among the built-in names. The same rule governs Midterm 1's ``New Print'': inside \cd{f}, the name \cd{print} always resolves in a \cd{new\_print} frame because \cd{f} is defined inside \cd{new\_print}, whose parameter is \cd{print}.
 
 \subsection{Recursive functions (Lecture 9, CP 1.7)}
 \begin{qbox}
@@ -134,7 +134,7 @@ def streak(n):
     return (n >= 1 and n <= 6) or (n > 9 and n % 10 == n // 10 % 10 and streak(n // 10))
 \end{py}
 \end{example*}
-\revisit It does not go on forever because each call is on a smaller input and a base case answers without calling again; the frames then return in reverse order. A function can be used while it is being written because the leap of faith assumes only what the function promises for smaller inputs; the example above turns that assumption into a proof by induction.
+Together, base cases and the leap of faith settle \qlink{why self-calls terminate and how a function can call itself while being written}. Execution stops because every recursive call moves toward a smaller input until a base case returns directly, and the waiting frames then finish in reverse order. Using the function inside its own body works because the leap of faith relies only on what the function promises for smaller inputs, turning that assumption into an inductive proof as in \cd{fact}.
 
 \subsection{Iteration and recursion (Lecture 9)}
 Any iterative \cd{while} loop can be rewritten as recursion by turning the loop's changing variables into function parameters---using an inner helper when the public function takes fewer arguments:
@@ -208,7 +208,7 @@ def cascade(n):
 12
 123
 \end{py}
-The first \cd{print(n)} of each call runs on the way down: \cd{123}, \cd{12}, \cd{1}. The call \cd{cascade(1)} is a base case: \cd{1 >= 10} is false, so it prints only once. Then the second \cd{print(n)} runs on the way back, in \cd{cascade(12)} and then in \cd{cascade(123)}. Edge input: \cd{cascade(5)} displays \cd{5} once.
+The first \cd{print(n)} of each call runs on the way down: \cd{123}, \cd{12}, \cd{1}. The call \cd{cascade(1)} is a base case where \cd{1 >= 10} is false, so it prints only once; then the second \cd{print(n)} runs on the way back in \cd{cascade(12)} and \cd{cascade(123)}. For a single-digit input such as \cd{cascade(5)}, \cd{5} is displayed just once.
 \end{example*}
 
 \subsection{Helper functions and mutual recursion (Lecture 10)}
@@ -229,7 +229,7 @@ def smallest_factor(n):
 \begin{itemize}
   \ii The recursion is on a new quantity \cd{k} that the original function does not have, so a helper is needed. The helper's docstring states exactly what it returns; that statement is what the leap of faith assumes. The helper finds \cd{n} in its parent frame (\ilink{W5}{W5}).
   \ii Here ``smaller'' means closer to the end: \cd{k} increases toward a divisor (at the latest \cd{k = n}, since \cd{n \% n == 0}).
-  \ii Edge input: for \cd{n = 1} no \cd{k} $\ge 2$ divides \cd{n}, so the calls never end (\cd{RecursionError}). The domain is $n\ge2$.
+  \ii The domain requires $n\ge 2$, because for \cd{n = 1} no \cd{k} $\ge 2$ divides \cd{n} and the calls never terminate (\cd{RecursionError}).
 \end{itemize}
 \end{example*}
 Two functions are \vocab{mutually recursive} if each calls the other. The leap of faith applies to each of them: assume both return what their docstrings say for smaller inputs.
@@ -342,7 +342,7 @@ def count_park(n):
   \ii Yes: remove one \cd{m}. What remains is a partition of \cd{n - m} with parts up to \cd{m} (another \cd{m} may still be used). \cd{count\_partitions(n - m, m)}.
   \ii No: every part is at most \cd{m - 1}. \cd{count\_partitions(n, m - 1)}.
 \end{itemize}
-For $(6,4)$: with a 4 there are \cd{count\_partitions(2, 4) = 2}; without, \cd{count\_partitions(6, 3) = 7}. Base cases, by following the two kinds of call: \cd{n} reaches \cd{0} (a complete partition: one way); \cd{n} goes negative (subtracted too much: no way); \cd{m} reaches \cd{0} while \cd{n > 0} (no parts left: no way).
+For $(6,4)$, using a 4 yields \cd{count\_partitions(2, 4) = 2} partitions and omitting 4 yields \cd{count\_partitions(6, 3) = 7}. Following both recursive calls gives the three base cases: \cd{n} reaching \cd{0} completes a partition (one way), \cd{n} going negative means too much was subtracted (zero ways), and \cd{m} reaching \cd{0} while \cd{n > 0} leaves no parts available (zero ways).
 \begin{py}
 def count_partitions(n, m):
     if n == 0:
@@ -430,7 +430,7 @@ For example $C(10) = 177 \ge 2^5 = 32$. The call count at least doubles every ti
 \end{tikzpicture}
 \figcap{Linear recursion versus tree recursion at $n=4$. \textbf{(a)} \cd{fact(4)} makes one recursive call per frame, giving $4$ total calls and stack depth $4$. \textbf{(b)} \cd{fib(4)} branches twice per call, expanding to $9$ total calls with repeated \cd{fib(2)} subproblems (red) even though at most $4$ frames sit on the \textbf{call stack} (the active frames waiting to return) at once.}
 \end{fig}
-\revisit Choose a split into options that do not overlap and cover every arrangement, count each option with one recursive call on what remains, and add. For parking spots the three options for the first spot give \cd{2 * count\_park(n - 1) + count\_park(n - 2)}, so 3 spots have 12 arrangements, without listing them.
+Partitioning into disjoint, exhaustive first choices resolves \qlink{why combinatorial problems branch into multiple recursive calls}: each option corresponds to one recursive call on what remains, and adding their counts neither double-counts nor omits any arrangement. For parking spots, the three options at the first spot give \cd{2 * count\_park(n - 1) + count\_park(n - 2)}, yielding 12 arrangements for 3 spots without enumerating them.
 
 \begin{shortcuts}
   \ii \textbf{Template for digit recursion}: base case a single digit (\cd{n < 10}); recursive call on \cd{n // 10}; combine with \cd{n \% 10}.
