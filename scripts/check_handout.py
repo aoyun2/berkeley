@@ -44,7 +44,10 @@ import glob, math, os, re, subprocess, sys
 import pymupdf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import link_refs
+try:
+    import link_refs
+except ImportError:
+    link_refs = None
 
 BOLD = ("CMBX", "CMSSBX", "Bold", "BX")
 TEXT_FONTS = ("CMR10", "CMBX10", "CMTI10", "CMSS10")
@@ -88,7 +91,7 @@ def content_bottom(page):
 
 def is_heading(row):
     text = row["text"]
-    if text.endswith(":"):
+    if text.startswith("§") or text.endswith(":"):
         return True
     words = [s for s in row["spans"] if re.search(r"[A-Za-z]{2}", s["text"])]
     # drop a leading list label such as (T6), 1., (a)
@@ -296,8 +299,11 @@ def check_pdf(path):
             continue
         last, first = rs[-1], rs[0]
         prev = rs[-2] if len(rs) > 1 else None
-        if i < len(pages) - 1 and is_heading(last) and not continues_paragraph(prev, last):
-            found.append((n, "heading-at-bottom", last["text"]))
+        if i < len(pages) - 1:
+            if last["text"].endswith(":") and not last["text"].endswith(("http:", "https:")):
+                found.append((n, "trailing-colon-at-bottom", last["text"]))
+            elif is_heading(last) and not continues_paragraph(prev, last):
+                found.append((n, "heading-at-bottom", last["text"]))
         if i > 0 and first["text"] in ("\u25a1", "\u220e", "\u25a0"):
             found.append((n, "qed-at-top", "end-of-proof box alone at the top of the page"))
         # an idea box may start a page, unless its statement was left on the previous page
@@ -408,6 +414,8 @@ COMMON = {"product rule", "chain rule", "quotient rule", "sum rule", "power rule
 
 def check_references(path):
     """vague-reference findings for one .tex file."""
+    if link_refs is None:
+        return []
     try:
         src = link_refs.Source(os.path.abspath(path), link_refs.Course(os.path.dirname(os.path.dirname(os.path.abspath(path)))))
     except Exception:
@@ -457,15 +465,22 @@ def check_figures(path):
     return []
 
 
-# Banned phrasing and meta commentary (standard, Section 4: Revisiting the question; No meta commentary).
+# Banned phrasing, AI tics, metaphors, calendar leakage, and bare textbook citations (standard, Sections 2 & 4).
 BANNED = [(re.compile(p, re.I), kind) for p, kind in (
     (r"question answered", "question-answered: use \\revisit"),
     (r"\(cited[^)]*\)|\bcited (?:here|without proof|from)\b|\bproves? this in (?:Ch|chapter)|\bproved for \$?2\s*\\times\s*2\$?\)|\bwe omit\b|\bnot covered here\b|\bthis handout\b|\bbeyond (?:the scope of|this course)\b", "meta-commentary"),
     (r"\[\s*Worked examples?\s+\d+\s*(?:--|-|–)\s*\d+", "bundled-examples: one example box per example"),
+    (r"\b(?:where it is proved|proved next|proved below|proved in (?:Section|Week)|Notice how|It is worth noting|Crucially,|Importantly,|Remarkably,|Notably,|At its core,|The key insight is|Here is why:|The takeaway:|serves as a)\b", "ai-writing-tic"),
+    (r"\b(?:kills|dies|survives|machinery|socks and shoes)\b|\bbridges\s+(?:the\s+gap|complex|algebra|geometry|two)\b", "banned-metaphor"),
+    (r"\b(?:Optional after the exam|After the final cutoff|after the exam cutoff|Not on Midterm|Not on the Final)\b", "calendar-leakage"),
+    (r"\b(?:use|using|by|from|apply|applying)\s+(?:Theorem~?|Prop\.?~?|Proposition~?|Lemma~?|Corollary~?)?(?:LADR|Nagle|Lay|P\\&B|Engel)\s*[~ ]?\d+\.\d+", "bare-textbook-cite: name the result alongside the number"),
 )]
 
 def check_banned(path):
-    text = re.sub(r"(?<!\\)%.*", "", open(path, encoding="utf-8").read())
+    raw = open(path, encoding="utf-8").read()
+    text = re.sub(r"(?<!\\)%.*", lambda m: " " * len(m.group()), raw)
+    text = re.sub(r"\\begin\{(py|rcode|sql|plain|lstlisting|gleam|tikzpicture|tikzcd)\}.*?\\end\{\1\}",
+                  lambda m: re.sub(r"[^\n]", " ", m.group()), text, flags=re.S)
     found = []
     for rx, kind in BANNED:
         for m in rx.finditer(text):

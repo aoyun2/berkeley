@@ -25,3 +25,14 @@
 ## Final exam scope, December 4
 
 Ed 1901 sets the cutoff at lecture 36. Lectures 32–33 cover browsers and applications. The final review includes exact call counts, memoization, non-mutating Link and Tree operations, Gleam, Animator Phase 1 concepts, and SQL aggregation. The later testing, ethics, database design, and search lessons remain in their weekly folders. Each past final identifies the parts to skip for a timed Fall 2026 run. Spring 2016 is the Hilfinger challenge paper.
+
+## Canonical Notation
+
+| Concept | Canonical LaTeX / Code | Avoid |
+| --- | --- | --- |
+| Inline identifiers & literals | `\cd{...}` | raw `\texttt{...}` or unformatted names |
+| Inline highlighted code | `\pycd@...@`, `\sqlcd@...@`, `\gleamcd@...@` | unhighlighted multi-token snippets |
+| Environment frames | `Global frame`, `f1`, `f2`, `[parent=...]`, `Return value` | arbitrary frame names (`E1`, `frame A`) |
+| Function objects in diagrams | `func name(params) [parent=...]` | omitting `[parent=...]` |
+| Linked lists & trees | `Link(first, rest=Link.empty)`, `Tree(label, branches=[])` | `Node`, `val`/`children` |
+| Asymptotic growth | `\Theta(\cdot)`, `O(\cdot)` | bare `~ n^2` |

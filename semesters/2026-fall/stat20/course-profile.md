@@ -15,3 +15,14 @@
 `publish_solutions: true` (authorized by Aaron on 2026-12-03 for STAT 20 finals prep, Final Review packet, hands-on implementation exercises, and Mock Finals on the course site).
 
 - **Observed existing state:** `semesters/2026-fall/stat20/index.html` links Weeks 13 and 15, Quiz 4 Review, and Final Exam Prep (`handout.pdf`, `solutions.pdf`, `exercises.html`, `exercises.zip`, plus Mock Finals 1--2 and official past final PDFs); self-review solutions inside `exercises.html` remain gated behind explicit `<details>` disclosures (`Show solution`).
+
+## Canonical Notation
+
+| Concept | Canonical LaTeX / Code | Avoid |
+| --- | --- | --- |
+| Inline R code | `\cd{...}` for identifiers; `\rcd@...@` for highlighted R expressions | splitting `snake_case` across lines |
+| Pipe operator | `|>` (noting legacy `%>%`) | mixing both in the same snippet |
+| Population parameters | `\mu`, `p`, `\sigma`, `\beta_0, \beta_1` | using `\bar x` for a population mean |
+| Sample statistics & fits | `\bar x`, `\hat p`, `s`, `b_0, b_1` (or `\hat b_0, \hat b_1`), `\hat y`, residual `e_i = y_i - \hat y_i` | reversing residual sign (`\hat y_i - y_i`) |
+| Probability & spread | `\mathbb{P}(\cdot)`, `\mathbb{E}[\cdot]`, `\mathrm{Var}(\cdot)`, `\mathrm{SD}(\cdot)`, `\mathrm{SE}(\cdot)` | `P()`, `E()` in italics |
+| Causal inference | `Y_i(0), Y_i(1)` (or `Y_{c,i}, Y_{t,i}`), treatment `X \in \{0,1\}`, `\mathrm{ATE}`, `\mathrm{SMD}` | reusing `T` for both treatment and test statistic |
