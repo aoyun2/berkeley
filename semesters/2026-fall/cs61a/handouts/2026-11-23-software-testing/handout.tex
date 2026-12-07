@@ -16,7 +16,7 @@
   \ii \target{W1}\textbf{Pure functions vs.\ mutation (Week 7).} A pure function returns a value without modifying caller-owned lists or dictionaries. Calling \cd{list(xs)} or \cd{dict(d)} creates a shallow copy so changes do not alias (share the same mutable object with) the caller's object.
   \ii \target{W2}\textbf{Exceptions (Week 8).} Raising \cd{ValueError} or \cd{AssertionError} halts normal execution and signals an invalid argument or failed invariant.
   \ii \target{W3}\textbf{Higher-order functions (\xweek{cs61a}{2026-08-31-control-higher-order}{Week 2}).} A function can accept another callable as a parameter, letting callers substitute a deterministic test double in place of a real clock or random generator.
-  \ii \target{W4}\textbf{Boolean vs.\ integer equality (\xweek{cs61a}{2026-08-24-functions}{Week 1}).} In Python, \cd{True == 1} and \cd{False == 0} evaluate to \cd{True}, whereas \cd{is} checks object identity (\cd{True is 1} is \cd{False}).
+  \ii \target{W4}\textbf{Boolean vs.\ integer equality (Week 8).} In Python, \cd{True == 1} and \cd{False == 0} evaluate to \cd{True}, whereas \cd{is} checks object identity (\cd{True is 1} is \cd{False}).
 \end{enumerate}
 
 \section{This week}
@@ -65,7 +65,7 @@ In \qlink{the \cd{clamp\_value} scenario}, deriving tests directly from the docs
 
 \subsection{Equivalence partitioning and boundary analysis}
 
-Testing \cd{binary\_search\_left(nums, target)} on every possible integer list is impossible, so an \vocab{equivalence partition} divides the input domain into disjoint regions where the specification predicts uniform behavior. Testing one representative from each region avoids redundant checks on identical cases, while \vocab{boundary analysis} targets the exact borders between regions where \cd{<} vs.\ \cd{<=} and \cd{lo < hi} vs.\ \cd{lo <= hi} errors concentrate.
+Suppose \cd{binary\_search\_left(nums, target)} is specified for a sorted list \cd{nums} of integers to return the smallest index \cd{i} ($0 \le i \le \cd{len(nums)}$) at which \cd{target} can be inserted while keeping \cd{nums} sorted, without mutating \cd{nums}. Testing \cd{binary\_search\_left(nums, target)} on every possible integer list is impossible, so an \vocab{equivalence partition} divides the input domain into disjoint regions where the specification predicts uniform behavior. Testing one representative from each region avoids redundant checks on identical cases, while \vocab{boundary analysis} targets the exact borders between regions where \cd{<} vs.\ \cd{<=} and \cd{lo < hi} vs.\ \cd{lo <= hi} errors concentrate.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -74,7 +74,7 @@ Testing \cd{binary\_search\_left(nums, target)} on every possible integer list i
   cell/.style={font=\ttfamily\footnotesize,text=black}]
   % Neutral slate header band + crisp white body for maximum zoomed-out legibility
   \InkRegion[inkslate]{(0,2.50) rectangle (15.6,3.20)}
-  \fill[white] (0,0) rectangle (15.6,2.50);
+  \InkClear{(0,0) rectangle (15.6,2.50)}
 
   % Outer border and vertical partition lines (circular ink guide dividers, never dashed)
   \InkStroke[black!85,line width=0.5pt]{(0,0) rectangle (15.6,3.20)}
@@ -111,7 +111,7 @@ Testing \cd{binary\_search\_left(nums, target)} on every possible integer list i
   \draw[inkamber] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(9.45,2.50)};
   \draw[inkred] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(12.95,2.50)};
 \end{tikzpicture}
-\figcap{Equivalence partitions and boundary cases for \cd{binary\_search\_left(nums, target)}. Dotted vertical lines separate five input classes marked by colored top rules: structural sizes (slate), duplicate interior runs (blue), endpoints outside or between elements (green), negative/all-equal ties (amber), and input non-mutation (red).}
+\figcap{Equivalence partitions for \cd{binary\_search\_left(nums, target)}: sizes (slate), duplicate runs (blue), endpoints (green), negatives and ties (amber), and non-mutation (red).}
 \end{fig}
 
 \begin{ideabox}
@@ -138,7 +138,7 @@ A \vocab{regression test} encodes a concrete bug report as an automated test bef
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\footnotesize,node distance=7.5mm,
   stepbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.48pt,minimum width=3.15cm,minimum height=1.42cm,inner xsep=5pt,inner ysep=5pt,align=center},
   keybox/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkblue!90!black,line width=0.75pt,minimum width=3.25cm,minimum height=1.42cm,inner xsep=5pt,inner ysep=5pt,align=center}]
-  \node[stepbox]               (s1) {\InkLabel{\shortstack[c]{\textbf{1.\ Bug Report}\\[2pt]Boundary failure at\\[-1pt]$t = 10.0$ observed}}};
+  \node[stepbox]               (s1) {\InkLabel{\shortstack[c]{\textbf{1.\ Bug Report}\\[2pt]Boundary failure at\\[-1pt]\cd{now = 110.0} (elapsed $10.0$\,s)}}};
   \node[keybox,right=of s1]    (s2) {\InkLabel{\shortstack[c]{\textbf{2.\ Regression Test}\\[2pt]Fails on current code\\[-1pt]before any edit}}};
   \node[stepbox,right=of s2]   (s3) {\InkLabel{\shortstack[c]{\textbf{3.\ Minimal Fix}\\[2pt]Edit code until new +\\[-1pt]old tests pass}}};
   \node[stepbox,right=of s3]   (s4) {\InkLabel{\shortstack[c]{\textbf{4.\ Permanent Guard}\\[2pt]Keep test in suite\\[-1pt]on future commits}}};
@@ -148,7 +148,7 @@ A \vocab{regression test} encodes a concrete bug report as an automated test bef
   \InkStroke[->,black!80,line width=0.6pt,shorten >=3pt,shorten <=3pt]{(s3.east) -- (s4.west)}
   \draw[ink guide arrow,draw=black!55,shorten >=3pt,shorten <=3pt] (s4.south) -- ++(0,-0.48) -| node[pos=0.25,below=2pt,font=\footnotesize,text=black]{\InkLabel{Any future regression restarts at Step 2}} (s2.south);
 \end{tikzpicture}
-\figcap{Regression test-driven bug-fix cycle. Step~2 (blue-bordered slate box) writes a failing test that isolates the defect before modifying code, so Step~3 can verify the repair and Step~4 locks the behavior against future regressions.}
+\figcap{Regression bug-fix cycle. Step~2 (blue-bordered slate box) writes a failing test before any edit, so Step~3 verifies the fix and Step~4 guards against future regressions.}
 \end{fig}
 
 \medskip\noindent\textbf{Test doubles for clocks, randomness, and I/O.} Functions that call \cd{time.time()} or \cd{random.randint()} directly depend on hidden external state: tests either sleep for real wall-clock seconds or fail sporadically when random draws hit a rare branch. Passing the clock or random source as an argument (known as \vocab{dependency injection}) lets production code default to the real clock while tests pass a deterministic \vocab{fake clock} (a zero-argument closure or tiny object whose time advances only on command).
@@ -168,23 +168,21 @@ def test_sliding_limiter_expiration():
 \end{py}
 
 \Needspace{14\baselineskip}
-\medskip\noindent\textbf{Piece-by-piece breakdown of a structured test harness.} Every line in a deterministic test isolates state, controls time, and tests an exact boundary:
+\medskip\noindent\textbf{Piece-by-piece breakdown of \cd{test\_sliding\_limiter\_expiration}.} Every construct in \cd{test\_sliding\_limiter\_expiration} isolates state, controls time, and checks an exact boundary:
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
 \noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-7pt\relax}@{}}
 \toprule
-\textbf{Python Construct / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& pitfalls caught} \\
+\textbf{Python Construct / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& role in the test} \\
 \midrule
-\pycd@assert cond, msg@ & Boolean condition \pycd@cond@; optional failure detail \pycd@msg@ & Raises \pycd@AssertionError@ when \pycd@cond@ is falsy; never wrap in outer parentheses \pycd@assert (c, msg)@ (a non-empty tuple is always truthy). \\
+\pycd@now = [100.0]@;\newline\pycd@fake_clock = lambda: now[0]@ & Mutable 1-element list and zero-argument closure & Mutating \pycd@now[0]@ advances simulated time for every call to \pycd@fake_clock()@ without rebinding \pycd@now@. \\
 \coderowsep
-\pycd@x is True@ vs.\ \pycd@x == True@ & Identity (\pycd@is@) vs.\ value equality (\pycd@==@) & \pycd@is True@ rejects truthy non-booleans like integer \pycd@1@; always use \pycd@is None@, \pycd@is True@, or \pycd@is False@ for strict singleton checks. \\
+\pycd@SlidingLimiter(..., clock=fake_clock)@ & Keyword configuration + injected callable & Replaces wall-clock \pycd@time.time@ with a deterministic test double so exact boundaries run instantaneously. \\
 \coderowsep
-\pycd@clock = lambda: state[0]@ & Zero-arg closure injected via parameter & Replaces real wall-clock time or randomness with deterministic state so exact boundaries (e.g., \pycd@now - t < w@ vs.\ \pycd@<=@) run instantaneously. \\
+\pycd@now[0] = 109.9@;\newline\pycd@now[0] = 110.0@ & Timestamps before and at \cd{100.0 + window} & Probes just inside the window (\cd{9.9}s elapsed: rejected once quota is full) and right on expiration (\cd{10.0}s elapsed: allowed under \cd{<}, rejected under buggy \cd{<=}). \\
 \coderowsep
-\pycd@snap = list(xs)@;\newline\pycd@fn(xs); assert xs == snap@ & Shallow copy (\pycd@list()@, \pycd@dict()@, \pycd@set()@) before call & Verifies pure functions build fresh return values instead of mutating or aliasing caller-owned inputs. \\
-\coderowsep
-\pycd@try: fn(bad)@\newline\pycd@except ExcType:@ & Expected exception class (e.g., \pycd@ValueError@, \pycd@ZeroDivisionError@) & Confirms invalid inputs fail loudly; place \pycd@assert False@ right after \pycd@fn(bad)@ inside \pycd@try@ so silent wrong returns fail the test. \\
+\pycd@assert limiter.allow() is True@ /\newline\pycd@is False@ & Strict singleton identity check on boolean result & Confirms both the exact boolean value and that rejected calls do not record extra timestamps in the window. \\
 \bottomrule
 \end{tabular}}
 
@@ -200,6 +198,7 @@ Returning to \qlink{the \cd{SlidingLimiter} expiration bug}, injecting \cd{clock
 \begin{itemize}
   \ii \textbf{Caught mutant:} At least one assertion fails (or the mutant raises an unexpected error), proving the test suite distinguishes that fault from the specification.
   \ii \textbf{Missed mutant:} Every test in the suite passes on the buggy copy, exposing a blind spot in the test cases.
+  \ii \textbf{Equivalent mutant:} A syntactic change that preserves exact behavior on every valid input, so no test can distinguish it from the reference solution.
   \ii \textbf{Mutation score:} The fraction of non-equivalent mutants caught by the test suite.
 \end{itemize}
 
@@ -208,7 +207,7 @@ Suppose a weak suite tests only \cd{clamp\_value(5, 0, 10) == 5} and \cd{clamp\_
 \begin{enumerate}[(1)]
   \ii \cd{M1}: forgets the upper clamp (\cd{return low if x < low else x}). Missed by the weak suite; caught by \cd{clamp\_value(12, 0, 10) == 10}.
   \ii \cd{M2}: omits the \cd{if low > high: raise ValueError} guard. Missed by the weak suite; caught by testing \cd{clamp\_value(0, 5, 4)}.
-  \ii \cd{M3}: replaces \cd{x < low} with \cd{x <= low}. Returns the same numeric value at \cd{x == low} because \cd{low == x}; this is an \vocab{equivalent mutant} unless floating-point negative zero (\cd{-0.0}) or distinct equal objects matter.
+  \ii \cd{M3}: replaces \cd{x < low} with \cd{x <= low}. Returns the same numeric value at \cd{x == low} because \cd{low == x}; this is an equivalent mutant unless floating-point negative zero (\cd{-0.0}) or distinct equal objects matter.
 \end{enumerate}
 \end{example}
 
@@ -271,9 +270,9 @@ dedupe_adjacent([1, 1, 2, 1]) == [1, 2, 1]
 \end{py}
 \noindent Which of the four mutants below are caught, and what single test case catches each missed mutant?
 \begin{enumerate}[(a)]
-  \ii \cd{M1}: returns \cd{[]} if \cd{not xs}, else forgets \cd{not xs} guard and crashes with \cd{IndexError} on \cd{[]}.
+  \ii \cd{M1}: omits the \cd{if not xs: return []} guard, so \cd{dedupe\_adjacent([])} raises \cd{IndexError}.
   \ii \cd{M2}: mutates and returns \cd{xs} in place using \cd{xs.pop()}.
-  \ii \cd{M3}: compares \cd{x != result[-1]} vs.\ \cd{x not in result} (removes all duplicates globally, not only adjacent ones).
+  \ii \cd{M3}: replaces \cd{x != result[-1]} with \cd{x not in result} (removes all duplicates globally, not only adjacent ones).
   \ii \cd{M4}: starts the loop at index \cd{2} instead of \cd{1}.
 \end{enumerate}
 \end{prob}
@@ -298,8 +297,8 @@ def steps_to_six():
 \begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.2em,itemsep=2pt]
   \ii Check how Python evaluates a parenthesized comma expression inside \cd{assert}, how \cd{1 == True} behaves, and what \cd{doctest} expects for returned vs.\ printed strings.
   \ii Include both sides of every cutoff ($69, 70, 79, 80, 89, 90$), endpoints $0$ and $100$, and out-of-range $-1$ and $101$.
-  \ii Trace \cd{i = len(nums) - 1} on any non-empty list such as \cd{[1, 3, 2]} and check empty/1-element/2-element lists.
-  \ii Check each mutant on \cd{[1, 1, 2, 1]} first; then add tests targeting \cd{[]}, aliasing, and \cd{[1, 2, 2]}.
+  \ii Trace \cd{i = len(nums) - 1} when \cd{nums[i] > nums[i - 1]} holds (for example, \cd{[1, 2]}), and also check empty/1-element lists and an interior peak such as \cd{[1, 3, 2]}.
+  \ii Check each mutant on \cd{[1, 1, 2, 1]} first (notice \cd{M3} fails it already); then add tests targeting \cd{[]}, aliasing, and an input where index \cd{1} differs from index \cd{0}, such as \cd{[1, 2]} or \cd{[1, 2, 3]}.
   \ii Give \cd{steps\_to\_six} a default parameter \cd{roll=lambda: random.randint(1, 6)} and build a fake iterator-backed callable in the test.
   \ii Snapshot the outer list and each inner dict before calling \cd{fn(records)}; then check \cd{res[0] is not records[0]}.
 \end{enumerate}

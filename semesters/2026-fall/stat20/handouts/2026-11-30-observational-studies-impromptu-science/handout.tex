@@ -26,7 +26,7 @@
 
 \subsection{Observational studies and confounding (Notes: Observational Studies)}
 
-\noindent Consider a motivating hospital cohort of $72$ discharged patients: $40$ chose an optional intensive follow-up clinic visit ($X=1$, mean 30-day recovery score $69.59$) and $32$ declined ($X=0$, mean $72.71$), giving a naive difference of $-3.11$ points. Inside every clinical severity group, however, visitors recovered $5.2$ to $7.0$ points higher on overlapping ages. To interpret an adjusted observational comparison causally—and avoid adjusting for variables that bias it—we rely on two structural assumptions and the causal graph rules below.
+\noindent Consider $72$ discharged hospital patients in \cd{clinic\_observational.csv}: $40$ chose an optional intensive follow-up clinic visit ($X=1$, mean 30-day recovery score $69.59$) and $32$ declined ($X=0$, mean $72.71$), giving a naive difference of $-3.11$ points (from unrounded means; $69.59 - 72.71 = -3.12$). Why did visitors appear to recover worse overall even if follow-up helps within each clinical severity group? To answer this—and avoid adjusting for variables that bias an observational comparison—we need two structural assumptions and the causal graph rules below.
 
 \medskip\noindent In a randomized experiment (W2), the investigator assigns $X$ independently of unit background, forcing $(Y(0), Y(1)) \perp X$. In an \vocab{observational study}, units self-select or are sorted by clinicians, employers, or personal circumstances. Sicker patients seek extra follow-up visits, and higher-achieving students skip optional review sessions. Because treated and control groups differ at baseline, $\bar y_{\text{treated}} - \bar y_{\text{control}}$ mixes the treatment effect with baseline differences.
 
@@ -40,11 +40,11 @@
   \end{itemize}
 \end{definition*}
 
-\noindent\textbf{Target estimands (ATE vs.\ ATT).} When treatment effects vary across subpopulations, averaging over all units differs from averaging over treated units:
+\noindent\textbf{Target estimands (ATE vs.\ ATT) and consistency.} When treatment effects vary across subpopulations, averaging over all units differs from averaging over treated units:
 \[
   \mathrm{ATE} = E(Y(1) - Y(0)), \qquad \mathrm{ATT} = E(Y(1) - Y(0) \mid X = 1).
 \]
-The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what the program achieved for the units who actually entered it. Matching treated units to comparable controls targets $\mathrm{ATT}$ directly because only control peers in the covariate region of the treated group are needed.
+The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what the program achieved for the units who actually entered it. Matching treated units to comparable controls targets $\mathrm{ATT}$ directly because only control peers in the covariate region of the treated group are needed. Under \vocab{causal consistency}, each unit's observed outcome equals the potential outcome for its realized treatment: $Y = X Y(1) + (1 - X) Y(0)$ (so $Y = Y(1)$ when $X = 1$, and $Y = Y(0)$ when $X = 0$).
 
 \begin{theorem*}[Identification of the ATT under ignorability and positivity]\target{thm-att-id}
   Suppose $(Y(0), Y(1)) \perp X \mid Z$ and $\mathbb P(X = 1 \mid Z = z) < 1$ for every $z$ in the support of $Z \mid X = 1$. Then the ATT is identified from observed data by conditioning on $Z$ and averaging over the covariate distribution of the treated group:
@@ -60,8 +60,8 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
 \Needspace{8\baselineskip}
 \begin{proof}
   \begin{steps}
-    \ii Fix any covariate value $z$ present among treated units. For $X=1$, observed outcome equals $Y(1)$ by consistency, so $E(Y(1) \mid X = 1, Z = z) = E(Y \mid X = 1, Z = z)$.
-    \ii By conditional exchangeability $(Y(0), Y(1)) \perp X \mid Z$, the counterfactual control distribution does not depend on $X$ once $Z=z$ is fixed:
+    \ii Fix any covariate value $z$ present among treated units. By causal consistency ($Y = X Y(1) + (1-X)Y(0)$), when $X = 1$ we observe $Y = Y(1)$, so $E(Y(1) \mid X = 1, Z = z) = E(Y \mid X = 1, Z = z)$.
+    \ii By conditional exchangeability $(Y(0), Y(1)) \perp X \mid Z$, the counterfactual control distribution does not depend on $X$ once $Z=z$ is fixed, and by consistency when $X = 0$ we observe $Y = Y(0)$:
     \[
       E(Y(0) \mid X = 1, Z = z) = E(Y(0) \mid X = 0, Z = z) = E(Y \mid X = 0, Z = z).
     \]
@@ -69,14 +69,15 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
     \ii Subtracting within stratum $Z=z$ gives
 \[
   E(Y(1) - Y(0) \mid X = 1, Z = z) = E(Y \mid X = 1, Z = z) - E(Y \mid X = 0, Z = z).
-\] Averaging both sides over the distribution of $Z \mid X = 1$ yields $\mathrm{ATT}$.
+\]
+    By the \vocab{Law of Iterated Expectations}—which states that averaging conditional expectations $E(W \mid X=1, Z=z)$ over the distribution of $Z \mid X = 1$ recovers the overall mean $E(W \mid X=1)$—taking $E_Z[\,\cdot \mid X=1]$ of both sides yields $\mathrm{ATT}$.
   \end{steps}
 \end{proof}
 
 \medskip\noindent\textbf{Confounders vs.\ mediators and colliders.} Conditioning on the right pre-treatment covariates blocks confounding, whereas conditioning on the wrong variables creates bias:
 \begin{itemize}
   \ii \textbf{Pre-treatment confounder $Z$ ($Z \to X$, $Z \to Y$):} Adjust or stratify on $Z$. Holding $Z$ fixed blocks the backdoor path between $X$ and $Y$.
-  \ii \textbf{Post-treatment mediator $M$ ($X \to M \to Y$):} Never adjust for $M$ when estimating the total effect of $X$ on $Y$. Conditioning on $M$ removes the causal pathway that operates through $M$. For example, in our $32$-student mentorship dataset, mentorship increases post-enrollment office-hour attendance ($M$), which raises term GPA ($Y$); adding \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated mentorship effect from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
+  \ii \textbf{Post-treatment mediator $M$ ($X \to M \to Y$):} Never adjust for $M$ when estimating the total effect of $X$ on $Y$. Conditioning on $M$ blocks the causal pathway that operates through $M$. For example, if a follow-up visit ($X$) raises recovery ($Y$) partly by increasing post-discharge medication adherence ($M$), adding adherence to the regression removes the benefit transmitted through $M$ and shrinks the estimated total effect.
   \ii \textbf{Collider $C$ ($X \to C \leftarrow Y$):} Never condition on a shared consequence $C$ of $X$ and $Y$. When two independent causes $X$ and $Y$ both determine admission or selection $C$, restricting to $C=1$ induces a spurious association between $X$ and $Y$ (collider bias). For example, if a firm hires applicants whenever coding skill $X$ or communication $Y$ is strong ($X + Y \ge 1$), then among hired employees ($C=1$), lower coding skill predicts stronger communication even when $X$ and $Y$ are independent across all applicants.
 \end{itemize}
 
@@ -122,7 +123,7 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
     axis on top,
     axis line style={draw=black!75,line width=0.52pt},
     tick style={draw=black!50,line width=0.45pt},
-    xmin=20,xmax=89,ymin=0.3,ymax=2.85,
+    xmin=20,xmax=91,ymin=0.3,ymax=2.85,
     xtick={25,35,45,55,65,75,85},
     ytick={1,2},
     yticklabels={Control ($X=0$),Treated ($X=1$)},
@@ -132,10 +133,10 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
     clip=false
   ]
     % Neutral inkslate stipple for non-overlap extrapolation tail (age > 65)
-    \InkRegion[inkslate]{(axis cs:65,0.3) rectangle (axis cs:88,2.85)}
-    \draw[ink guide,draw=black!50] (axis cs:65,0.3) -- (axis cs:65,2.85);
-    \node[font=\scriptsize,text=black!85,align=center] at (axis cs:77.2,2.46) {\InkLabel{No control}\\[-1pt]\InkLabel{overlap ($>65$)}};
-    \node[font=\scriptsize,text=inkblue] at (axis cs:43,2.48) {\InkLabel{Common support ($25$--$65$)}};
+    \InkRegion[inkslate]{(axis cs:66,0.3) rectangle (axis cs:88,2.85)}
+    \draw[ink guide,draw=black!50] (axis cs:66,0.3) -- (axis cs:66,2.85);
+    \node[font=\scriptsize,text=black!85,anchor=west,align=left] at (axis cs:67.2,2.46) {\InkLabel{Isolated tail}\\[-1pt]\InkLabel{($73$--$81$, none)}};
+    \node[font=\scriptsize,text=inkblue] at (axis cs:41,2.48) {\InkLabel{Overlap window ($\text{age}\le 65$)}};
 
     % Control ages (n=32, range 25..63)
     \addplot[only marks,mark=inkdot,mark size=1.8pt,inkred] coordinates {
@@ -156,11 +157,11 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
   \end{axis}
   \node[font=\footnotesize,text=black] at (10.65cm,-2.58cm) {\InkLabel{(b)}};
 \end{tikzpicture}
-\figcap{\textbf{(a)} Condition on pre-treatment confounders $Z$ (blue) to block backdoor paths; never condition on mediators $M$ or colliders $C$ (red). \textbf{(b)} Clinic ages ($n=72$): controls (red) span $25$--$63$, leaving six treated patients (blue, $73$--$81$) in the shaded region outside common support.}
+\figcap{\textbf{(a)} Condition on confounders $Z$ (blue), not mediators $M$ or colliders $C$ (red). \textbf{(b)} Controls ($25$--$63$) overlap $34$ treated patients ($27$--$65$); six treated patients ($73$--$81$) sit in the shaded tail.}
 \end{fig}
 
 \begin{example*}[Clinic follow-up visit: Simpson's reversal and positivity ($n=72$)]
-  Across all $72$ patients in \cd{clinic\_observational.csv}, the $40$ treated patients average $69.59$ recovery points versus $72.71$ for the $32$ controls ($\hat\tau_{\text{naive}} = -3.11$). Stratifying by \cd{severity} reverses the sign in every stratum:
+  Returning to \cd{clinic\_observational.csv} (naive difference $-3.11$ from unrounded means), stratifying by \cd{severity} reverses the sign in every stratum (differences and weighted averages use unrounded group means, so Severe's $56.32 - 54.53 = +1.79$ rounds to $+1.78$ from unrounded data):
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -174,23 +175,23 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
   \bottomrule
   \end{tabular}
   \end{center}
-  Weighting each within-stratum difference by its treated share $n_{t,s}/n_t$ gives an all-treated stratified ATT of $(8(6.3125) + 14(6.9929) + 18(1.7833))/40 = +4.51$. Restricting to common support ($\text{age} \le 65$, $n=66$) drops the six treated patients aged $73$--$81$ who have no control peers and yields $(8(6.3125) + 14(6.9929) + 12(5.1917))/34 = +6.20$ points.
+  Weighting each within-stratum difference by its treated share $n_{t,s}/n_t$ gives an all-treated stratified ATT of $(8(6.3125) + 14(6.9929) + 18(1.7833))/40 = +4.51$. Restricting to the overlap window ($\text{age} \le 65$, $n=66$) drops the six treated patients aged $73$--$81$ who have no nearby control peers and yields $(8(6.3125) + 14(6.9929) + 12(5.1917))/34 = +6.20$ points.
 \end{example*}
-
-\medskip\noindent Conditioning on pre-treatment covariates $Z$ supports a causal ATT estimate when conditional exchangeability $(Y(0),Y(1))\perp X \mid Z$ and positivity $0 < \mathbb P(X=1\mid Z=z) < 1$ hold. On the clinic data, stratifying by severity and restricting to the overlapping age range $25$--$65$ flips the estimate from $-3.11$ to $+6.20$, while variables affected by treatment (mediators $M$ and colliders $C$) must never be adjusted for.
 
 \subsection{Matching, covariate balance, and sensitivity analysis}
 
-\noindent Exact stratification works cleanly when $Z$ has a few discrete categories (such as three severity levels). When covariates include continuous measurements such as \cd{prior\_gpa}—for example, in our $32$-student peer mentorship dataset ($12$ joined, $20$ did not), where mentored students enter with lower prior GPA ($2.89$ vs.\ $3.24$, $\mathrm{SMD} = -0.85$), fewer enrolled units ($13.83$ vs.\ $14.95$, $\mathrm{SMD} = -0.70$), higher first-generation share ($67\%$ vs.\ $50\%$, $\mathrm{SMD} = +0.33$), and naive term-GPA difference $-0.047$—exact matches rarely exist, and splitting across several covariates creates empty cells. \vocab{Matching} pairs each treated unit with one or more control units that lie closest in covariate space, trimming unmatched controls outside common support.
+\noindent Exact stratification works well when $Z$ has only a few discrete categories, such as three severity levels. When covariates include continuous measurements or multiple characteristics, exact matches rarely exist and splitting across cells leaves empty strata. \vocab{Matching} pairs each treated unit with one or more control units lying closest in covariate space, trimming unmatched controls outside common support.
+
+\medskip\noindent As a concrete dataset, \cd{mentorship\_match.csv} tracks $32$ students ($12$ joined peer mentorship, $20$ did not). Mentored students entered with lower \cd{prior\_gpa} ($2.89$ vs.\ $3.24$, $\mathrm{SMD} = -0.85$), fewer enrolled units ($13.83$ vs.\ $14.95$, $\mathrm{SMD} = -0.70$), and a higher \cd{first\_gen} share ($67\%$ vs.\ $50\%$, $\mathrm{SMD} = +0.33$), giving a naive term-GPA difference of $-0.047$.
 
 \medskip\noindent\textbf{Distance metrics for matching.} Three standard ways to measure closeness between a treated unit $z_t$ and a control unit $z_c$ are:
 \begin{enumerate}
   \ii \textbf{Exact stratification plus nearest neighbor:} Require exact agreement on key categorical indicators (such as \cd{first\_gen}) and minimize $|z_{t,\text{gpa}} - z_{c,\text{gpa}}|$ on the continuous covariate, either \emph{without replacement} (each control used at most once) or with a maximum distance \vocab{caliper}.
-  \ii \textbf{Mahalanobis distance:} Measure multivariate distance $\sqrt{(z_t - z_c)^\top \hat\Sigma^{-1} (z_t - z_c)}$, which divides by covariate variances and accounts for correlations among covariates.
+  \ii \textbf{Mahalanobis distance:} Measure multivariate distance $\sqrt{(z_t - z_c)^\top \hat\Sigma^{-1} (z_t - z_c)}$, where $\hat\Sigma$ is the sample covariance matrix of the covariates. Multiplying by $\hat\Sigma^{-1}$ rescales each covariate by its variance (so larger-scale variables such as units do not drown out GPA) and adjusts for correlations between covariates.
   \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Review~9--12}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
 \end{enumerate}
 
-\medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} uses every observation by fitting a global hyperplane. If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls and weights strata by conditional treatment variance instead of treated counts. Matching restricts comparison to paired peers in the overlap region and makes no linearity assumption on $Y(0)$.
+\medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} uses every observation by fitting a global hyperplane. If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls and weights each stratum $z$ proportionally to its conditional treatment variance $\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)$ (highest where treatment is near $50/50$) rather than the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region and makes no linearity assumption on $Y(0)$.
 
 \medskip\noindent\textbf{Checking balance with $|\mathrm{SMD}| < 0.1$ and Love plots.} After matching, verify that treated and matched control groups actually look alike using the standardized mean difference (W3):
 \begin{itemize}
@@ -258,7 +259,11 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
 \medskip\noindent\textbf{Sensitivity analysis for an omitted binary confounder.} Matching removes bias only from \emph{observed} covariates $Z$. To test whether an unmeasured binary confounder $U \in \{0,1\}$ (such as academic motivation) could explain away a matched estimate, we compute the bias produced by $U$ as a function of two sensitivity parameters.
 
 \begin{theorem*}[Omitted binary confounder bias]\target{thm-sensitivity}
-  Suppose an unmeasured binary covariate $U \in \{0,1\}$ satisfies $(Y(0), Y(1)) \perp X \mid (Z, U)$, has a constant additive effect $\gamma = E(Y(0) \mid Z, U=1) - E(Y(0) \mid Z, U=0)$ within every stratum $Z$, and has conditional prevalence gap $\Delta_p = \mathbb P(U=1 \mid X=1) - \mathbb P(U=1 \mid X=0)$ after matching on $Z$ (assumed uniform across $Z$). Then the bias of the $Z$-matched estimator is
+  Suppose an unmeasured binary covariate $U \in \{0,1\}$ satisfies $(Y(0), Y(1)) \perp X \mid (Z, U)$, has a constant additive effect $\gamma = E(Y(0) \mid Z, U=1) - E(Y(0) \mid Z, U=0)$ within every stratum $Z$, and has constant conditional prevalence gap $\Delta_p$ across matched strata $Z=z$,
+  \[
+    \Delta_p = \mathbb P(U=1 \mid X=1, Z=z) - \mathbb P(U=1 \mid X=0, Z=z).
+  \]
+  Then the bias of the $Z$-matched estimator is
   \[
     \mathrm{Bias} = E(\hat\tau_{\text{matched}}) - \mathrm{ATT} = \gamma \cdot \Delta_p,
   \]
@@ -269,15 +274,15 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
 \begin{proof}
   \begin{steps}
     \ii Within any matched stratum $Z=z$, write $p_1 = \mathbb P(U=1 \mid X=1, Z=z)$ and $p_0 = \mathbb P(U=1 \mid X=0, Z=z)$, with $\Delta_p = p_1 - p_0$.
-    \ii Conditioning on $U$ inside stratum $Z=z$ gives
+    \ii Conditioning on $U$ inside stratum $Z=z$, substituting $\gamma$ from the theorem statement, and applying ignorability $(Y(0), Y(1)) \perp X \mid (Z, U)$ to both $X=0$ and $X=1$ gives
 \[
   E(Y(0) \mid X=0, Z=z) = E(Y(0) \mid Z=z, U=0) + \gamma p_0
 \]
- and, by ignorability given $(Z,U)$,
+ and
 \[
   E(Y(0) \mid X=1, Z=z) = E(Y(0) \mid Z=z, U=0) + \gamma p_1.
 \]
-    \ii The $Z$-matched estimator compares
+    \ii By causal consistency ($Y = Y(1)$ when $X=1$, $Y = Y(0)$ when $X=0$), the $Z$-matched estimator compares
 \[
   E(Y \mid X=1, Z=z) - E(Y \mid X=0, Z=z) = E(Y(1) - Y(0) \mid X=1, Z=z) + \gamma(p_1 - p_0).
 \] Averaging over $Z \mid X=1$ yields $\mathrm{ATT} + \gamma \Delta_p$.
@@ -335,7 +340,7 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \rcd@lm(y ~ treat + x1 + x2, data)@ & Response LHS, additive RHS (\rcd@+@) or interaction (\rcd@*@), \rcd@data@ frame & Adjusts linearly for pre-treatment confounders; never include post-treatment mediators or colliders on the RHS. \\
 \end{longtable}}
 
-\medskip\noindent Matching each of the $12$ mentored students $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and yields $\hat\tau_{\text{matched}} = +0.328$ term-GPA points. If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.328$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points (far larger than the effect of \cd{first\_gen}), indicating strong robustness to moderate unobserved confounding.
+\medskip\noindent Matching each of the $12$ mentored students in \cd{mentorship\_match.csv} $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and yields $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points. If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.3275$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points (more than a full letter-grade shift on the $4.0$ GPA scale), indicating strong robustness to moderate unobserved confounding. By contrast, adding the post-enrollment mediator \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated mentorship slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
 
 \subsection{Impromptu Science: rapid critique of empirical claims (Notes: Impromptu Science)}
 
@@ -356,11 +361,9 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \begin{example*}[Two rapid Impromptu Science critiques]\par\vspace{2pt}
   \begin{itemize}
     \ii \textbf{Case A (sleep duration vs.\ GPA).} (1) \emph{Claim.} Causal claim that sleeping $\ge 7$ hours raises GPA by $0.35$. (2) \emph{Mechanism.} Observational self-report; students choose bedtimes. (3) \emph{Principal threats.} Confounding by course load, part-time work, and time management, plus reverse causation (exam panic lowers both sleep and grades). (4) \emph{Diagnostic.} Check pre-term GPA balance across sleep groups and run a longitudinal within-student comparison across lighter vs.\ heavier weeks, or compute $\gamma^* = 0.35/\Delta_p$.
-    \ii \textbf{Case B (alumni employment survey with $18\%$ response and course evaluations).} (1) \emph{Claim.} Generalization about the entire graduating class (or all course enrollees). (2) \emph{Mechanism.} Voluntary survey with $82\%$ nonresponse (or end-of-term evaluations filled out only by non-dropping survivors). (3) \emph{Principal threat.} Nonresponse and survivorship selection bias, because employed graduates and passing students respond at higher rates. (4) \emph{Diagnostic.} Compare observable baseline records (such as graduating GPA or major mix) between the $18\%$ respondents and the full registrar roster, and report worst-case bounds: if all $82\%$ nonrespondents were unemployed, employment could be as low as $0.18 \times 0.94 = 16.9\%$.
+    \ii \textbf{Case B (alumni employment survey with $18\%$ response).} (1) \emph{Claim.} Generalization about the entire graduating class. (2) \emph{Mechanism.} Voluntary survey with $82\%$ nonresponse. (3) \emph{Principal threat.} Nonresponse selection bias, because employed graduates often respond at higher rates. (4) \emph{Diagnostic.} Compare observable baseline records (such as graduating GPA or major mix) between the $18\%$ respondents and the full registrar roster, and report worst-case bounds: if all $82\%$ nonrespondents were unemployed, employment could be as low as $0.18 \times 0.94 = 16.9\%$.
   \end{itemize}
 \end{example*}
-
-\medskip\noindent Applying the four-question checklist immediately flags confounding and reverse causation in the sleep--GPA claim and severe nonresponse selection bias in the $18\%$ alumni survey, pointing directly to observable baseline comparisons and sensitivity bounds instead of trusting raw summaries.
 
 \begin{shortcuts}
   \ii \textbf{ATT vs.\ ATE weighting:} Weight within-stratum differences by $n_{t,s}/n_t$ for ATT and by $(n_{t,s}+n_{c,s})/n$ for ATE.
@@ -392,7 +395,7 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \end{prob}
 
 \begin{prob}
-\textbf{P2.} A pre-treatment covariate takes values $2, 4, 6, 8$ in $4$ treated units. Before matching, $4$ control units have values $5, 7, 9, 11$. After $1$-to-$1$ matching, the selected $4$ control units have values $2, 4, 6, 9$.
+\textbf{P2.} A pre-treatment covariate takes values $7, 9$ in $2$ treated units. Before matching, $4$ control units have values $3, 5, 7, 9$. After $1$-to-$1$ matching without replacement, the selected $2$ control units are $\{7, 9\}$.
 \begin{enumerate}[(a)]
   \ii Compute $\mathrm{SMD}$ before matching and after matching using sample variances. Does post-matching balance satisfy $|\mathrm{SMD}| < 0.1$?
   \ii A researcher runs a two-sample $t$-test before ($p = 0.03$) and after ($p = 0.35$) pruning $100$ unmatched controls to $15$ controls, and claims $p = 0.35$ proves balance improved. Explain why that reasoning is flawed.
@@ -436,7 +439,7 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \textbf{P7.} Across $100$ applicants to a fellowship, analytical skill $S \in \{0,1\}$ and communication $E \in \{0,1\}$ are independent with $25$ applicants in each $(S, E)$ combination. The committee admits applicants ($C = 1$) whenever $S + E \ge 1$.
 \begin{enumerate}[(a)]
   \ii Verify that $\mathbb P(E = 1 \mid S = 1)$ equals $\mathbb P(E = 1 \mid S = 0)$ among all $100$ applicants.
-  \ii Find the conditional acceptance rates inside the admitted pool ($C=1$),
+  \ii Find the conditional rates of strong communication ($E = 1$) among accepted students ($C = 1$),
   \[
     \mathbb P(E = 1 \mid S = 1, C = 1) \qquad \text{and} \qquad \mathbb P(E = 1 \mid S = 0, C = 1),
   \]
@@ -447,12 +450,12 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \subsection*{Hints}
 \begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.4em,itemsep=3pt]
   \ii Weight within-stratum differences by treated counts $n_{t,s}/n_t$ for ATT and by $(n_{t,s}+n_{c,s})/80$ for ATE.
-  \ii Compute sample variances with $n-1 = 3$ in the denominator (W3), and separate sample size $n$ from standardized mean difference.
+  \ii Compute sample variances with $n-1$ in each group's denominator (W3), and separate sample size $n$ from standardized mean difference.
   \ii Check temporal order: whether the variable sits before $X$, on the causal arrow $X \to \cdot \to Y$, or receives arrows from both $X$ and $Y$.
   \ii Compare every post-matching $|\mathrm{SMD}|$ against $0.1$, and state which treated units remain in the matched sample.
   \ii Apply \ilink{thm-sensitivity}{Omitted binary confounder bias} ($\mathrm{ATT}_{\text{adj}} = \hat\tau_{\text{matched}} - \gamma\Delta_p$).
   \ii Cover all four questions explicitly: claim type, mechanism, principal threat, and concrete check or bound.
-  \ii Count the admitted cells $(1,1)$, $(1,0)$, $(0,1)$ and evaluate the Pearson correlation formula (W4, \xweek{stat20}{review-weeks-9-12}{Review~9--12}).
+  \ii Count the admitted cells $(1,1)$, $(1,0)$, $(0,1)$ and evaluate $r = \frac{\sum (s_i - \bar s)(e_i - \bar e)}{\sqrt{\sum (s_i - \bar s)^2 \sum (e_i - \bar e)^2}}$ over the $75$ admitted students.
 \end{enumerate}
 
 \end{document}

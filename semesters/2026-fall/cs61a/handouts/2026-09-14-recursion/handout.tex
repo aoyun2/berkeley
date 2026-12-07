@@ -30,7 +30,7 @@
 \begin{py}
 def exp(x):
     def base(b):
-        return pow(b, x)     # environment: a base frame, an exp frame, global
+        return pow(b, x)
     return base
 \end{py}
 \begin{howto}{How to tell which frames an expression sees}
@@ -108,7 +108,7 @@ Nothing new happens in the environment: each call gets its own frame with its ow
 \end{steps}
 The claim says nothing about negative $n$: \cd{fact(-1)} calls \cd{fact(-2)}, \dots\ and never reaches a base case (\cd{RecursionError}).
 \end{example*}
-The leap of faith is functional abstraction applied to the function you are writing: use it by what it promises, not by how it runs.
+Together, decreasing inputs toward a base case and the leap of faith settle \qlink{why self-calls terminate and how a function can call itself while being written}: every recursive call moves closer to a base case, and the leap of faith treats the function by what its docstring promises rather than how it runs.
 
 \begin{howto}{How to write a recursive function (Lecture 10)}
 \begin{steps}
@@ -134,7 +134,6 @@ def streak(n):
     return (n >= 1 and n <= 6) or (n > 9 and n % 10 == n // 10 % 10 and streak(n // 10))
 \end{py}
 \end{example*}
-Together, base cases and the leap of faith settle \qlink{why self-calls terminate and how a function can call itself while being written}. Execution stops because every recursive call moves toward a smaller input until a base case returns directly, and the waiting frames then finish in reverse order. Using the function inside its own body works because the leap of faith relies only on what the function promises for smaller inputs, turning that assumption into an inductive proof as in \cd{fact}.
 
 \subsection{Iteration and recursion (Lecture 9)}
 Any iterative \cd{while} loop can be rewritten as recursion by turning the loop's changing variables into function parameters---using an inner helper when the public function takes fewer arguments:
@@ -272,13 +271,13 @@ A function is \vocab{tree recursive} if one call makes more than one recursive c
   \ii Check that the options do not overlap and that together they cover every arrangement; otherwise some arrangements are counted twice or missed.
   \ii For each option, describe what remains as a smaller instance of the same problem, and make one recursive call for it. Add the results.
   \ii Find the base cases by following the calls: nothing left to arrange is \emph{one} way; overshooting (a negative size) or running out of options is \emph{zero} ways.
-  \ii Test success (\cd{n == 0}) before failure (\cd{m == 0}), so that a finished arrangement is counted.
+  \ii Test success (\cd{n == 0}) before failure (such as \cd{n < 0} or running out of allowed parts), so that a finished arrangement is counted.
   \ii Check small values by hand and against a drawn call tree.
 \end{steps}
 \end{howto}
 
 \begin{example*}[The lecture's parking problem: split by what happens at the first spot]
-\cd{n} adjacent spots; each is empty (\cd{.}), holds a motorcycle (\cd{\%}), or is half of a car (\cd{<>}, two adjacent spots). Count the arrangements. The three possibilities for the first spot do not overlap and together cover everything:
+Applying this disjoint-split rule explains \qlink{why combinatorial problems branch into multiple recursive calls}: each mutually exclusive option for the first choice creates one recursive call on what remains, and adding their counts avoids double-counting or omitting cases. Given \cd{n} adjacent spots where each is empty (\cd{.}), holds a motorcycle (\cd{\%}), or is half of a car (\cd{<>}, two adjacent spots), the three possibilities for the first spot do not overlap and together cover everything:
 \begin{itemize}
   \ii The first spot is empty: the remaining $n-1$ spots can be filled in \cd{count\_park(n - 1)} ways.
   \ii The first spot has a motorcycle: again \cd{count\_park(n - 1)} ways.
@@ -333,7 +332,7 @@ def count_park(n):
   \draw[ink v3 arrow,edge,shorten <=3pt] ([xshift=-0.38cm]n1l.south) -- (n0l.north)  node[pos=0.45,above left=0pt and 2pt,font=\scriptsize,text=black]{\InkLabel{$2\times$}};
   \draw[ink v3 arrow,edge,shorten <=3pt] ([xshift= 0.38cm]n1l.south) -- (nm1l.north) node[pos=0.45,above right=0pt and 2pt,font=\scriptsize,text=black]{\InkLabel{$+$}};
 \end{tikzpicture}
-\figcap{The call tree of \cd{count\_park(3)}, written \cd{cp}. Each left branch is $n-1$ (counted twice: empty spot or motorcycle) and each right branch is $n-2$ (a car); the blue-bordered slate leaves reach $n=0$ and give 1, the white leaves reach $n<0$ and give 0.}
+\figcap{Call tree of \cd{count\_park(3)} (\cd{cp}): left branches double \cd{cp(n-1)} and right branches add \cd{cp(n-2)}. Blue-bordered slate leaves hit $n=0$ ($1$) while white leaves hit $n<0$ ($0$).}
 \end{fig}
 
 \begin{example*}[The lecture's partition count: split by a yes/no question]
@@ -387,7 +386,7 @@ For example $C(10) = 177 \ge 2^5 = 32$. The call count at least doubles every ti
 
   % Left depth bracket
   \InkStroke[black!75,line width=0.55pt]{(1.38,0.28) -- (1.16,0.28) -- (1.16,-4.03) -- (1.38,-4.03)}
-  \node[left=3pt,align=right,font=\rmfamily\footnotesize] at (1.14,-1.88) {\InkLabel{\shortstack[r]{depth $=4$\\[1pt]$O(n)$}}};
+  \node[left=3pt,align=right,font=\rmfamily\footnotesize] at (1.14,-1.88) {\InkLabel{\shortstack[r]{depth $=4$\\[1pt](general: $n$)}}};
 
   \node[font=\rmfamily\footnotesize] at (2.15,-4.65) {\InkLabel{(a) Linear: 4 calls, depth 4}};
 
@@ -424,13 +423,12 @@ For example $C(10) = 177 \ge 2^5 = 32$. The call count at least doubles every ti
 
   % Right depth bracket
   \InkStroke[black!75,line width=0.55pt]{(14.08,0.28) -- (14.30,0.28) -- (14.30,-4.03) -- (14.08,-4.03)}
-  \node[right=3pt,align=left,font=\rmfamily\footnotesize] at (14.32,-1.88) {\InkLabel{\shortstack[l]{depth $=4$\\[1pt]$O(n)$}}};
+  \node[right=3pt,align=left,font=\rmfamily\footnotesize] at (14.32,-1.88) {\InkLabel{\shortstack[l]{depth $=4$\\[1pt](general: $n$)}}};
 
   \node[font=\rmfamily\footnotesize] at (9.45,-4.65) {\InkLabel{(b) Tree: 9 calls (exponential), still depth 4}};
 \end{tikzpicture}
-\figcap{Linear recursion versus tree recursion at $n=4$. \textbf{(a)} \cd{fact(4)} makes one recursive call per frame, giving $4$ total calls and stack depth $4$. \textbf{(b)} \cd{fib(4)} branches twice per call, expanding to $9$ total calls with repeated \cd{fib(2)} subproblems (red) even though at most $4$ frames sit on the \textbf{call stack} (the active frames waiting to return) at once.}
+\figcap{Linear vs.\ tree recursion at $n=4$. \textbf{(a)}~\cd{fact(4)} makes $4$ calls at depth $4$; \textbf{(b)}~\cd{fib(4)} branches to $9$ calls with repeated \cd{fib(2)} subproblems (red) while keeping at most $4$ active frames at once.}
 \end{fig}
-Partitioning into disjoint, exhaustive first choices resolves \qlink{why combinatorial problems branch into multiple recursive calls}: each option corresponds to one recursive call on what remains, and adding their counts neither double-counts nor omits any arrangement. For parking spots, the three options at the first spot give \cd{2 * count\_park(n - 1) + count\_park(n - 2)}, yielding 12 arrangements for 3 spots without enumerating them.
 
 \begin{shortcuts}
   \ii \textbf{Template for digit recursion}: base case a single digit (\cd{n < 10}); recursive call on \cd{n // 10}; combine with \cd{n \% 10}.

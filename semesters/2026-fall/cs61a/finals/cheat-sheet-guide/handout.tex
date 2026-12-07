@@ -16,7 +16,7 @@
 \subsection{Expressions, control, and short-circuiting}
 \begin{itemize}
   \ii \textbf{Call expression \pycd@op(e1, e2)@:} Evaluate \cd{op} to a function, evaluate operands left-to-right to arguments, then open a new frame whose parent is the function's \textbf{defining} frame (lexical scope, never the caller), bind parameters, and run the body.
-  \ii \textbf{Short-circuit \pycd@and@ / \pycd@or@ return operands (not booleans):} \pycd@a and b@ stops at the first falsy value (otherwise returns the last); \pycd@a or b@ stops at the first truthy value (otherwise returns the last). Falsy values are \pycd@False@, \pycd@0@, \pycd@0.0@, \pycd@""@, \pycd@[]@, \pycd@()@, \pycd@{}@, and \pycd@None@.
+  \ii \textbf{Short-circuit \pycd@and@ / \pycd@or@ return operands (not booleans):} \pycd@a and b@ stops at the first falsy value (otherwise returns the last); \pycd@a or b@ stops at the first truthy value (otherwise returns the last). Falsy values (treated as false in conditions) are \pycd@False@, \pycd@0@, \pycd@0.0@, \pycd@""@, \pycd@[]@, \pycd@()@, \pycd@{}@, and \pycd@None@; all other values are truthy.
   \ii \textbf{\pycd@print@ vs.\ \pycd@return@:} \pycd@print(x)@ displays \cd{x} and returns \pycd@None@ (which is falsy). Reaching the end of a function without hitting \pycd@return@ also returns \pycd@None@.
   \ii \textbf{Types and tuple syntax:} \pycd@True == 1@ and \pycd@False == 0@ because \cd{bool} subclasses \cd{int}, whereas \pycd@True is 1@ is \pycd@False@. A one-element tuple requires a trailing comma, \pycd@(5,)@ rather than \pycd@(5)@.
   \ii \textbf{Floor division and modulo:} For non-negative \cd{n}, \pycd@n // 10@ drops the last digit and \pycd@n % 10@ extracts it. Floor division rounds toward $-\infty$, giving \pycd@-7 // 2 == -4@ and \pycd@-7 % 2 == 1@.
@@ -26,7 +26,7 @@
 \begin{itemize}
   \ii \textbf{Defining functions:} \pycd@def f(x):@ binds \cd{f} to \cd{func f(x) [parent=curr]} in the current frame without running the body; \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=curr]}.
   \ii \textbf{Name lookup:} Check the current frame, then follow the \cd{parent} chain up to Global. Stop at the \textbf{first} match and never inspect sibling or caller frames.
-  \ii \textbf{Assignment and \cd{UnboundLocalError}:} Assigning \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} local across the entire body, so reading \cd{x} before assignment raises \cd{UnboundLocalError} unless \pycd@nonlocal x@ or \pycd@global x@ is declared (or state is mutated inside a captured container such as \pycd@state[0] += 1@).
+  \ii \textbf{Assignment and \cd{UnboundLocalError}:} Assigning \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} local across the entire body, so reading \cd{x} before assignment raises \cd{UnboundLocalError}; to update outer state across calls without \cd{x = ...}, mutate a captured container such as \pycd@state[0] += 1@ or \pycd@accepted[:] = [...]@.
   \ii \textbf{Late binding in loops:} Closures created inside a loop capture the enclosing \emph{frame}, not a snapshot of the loop variable \cd{i}; freeze the current value with a default parameter \pycd@lambda x, i=i: ...@ or a factory helper call.
   \ii \textbf{Currying:} Count pairs of parentheses to count calls (for example, \pycd@f(1)(2)@ performs two calls, left to right).
 \end{itemize}
@@ -75,11 +75,10 @@ Non-mutating (fresh list) & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sor
   \ii \textbf{Bound vs.\ unbound calls:} Calling \pycd@a.f(x)@ passes \pycd@self = a@ automatically; calling \pycd@C.f(a, x)@ passes \cd{a} explicitly.
 \end{itemize}
 
-\subsection{Inheritance, MRO, \cd{super()}, and special methods}
+\subsection{Inheritance, MRO, \cd{super()}, and \cd{@property}}
 \begin{itemize}
   \ii \textbf{Diamond MRO:} For \pycd@class D(B, C)@ where both \cd{B(A)} and \cd{C(A)} inherit from \cd{A}, C3 linearization yields \pycd@[D, B, C, A, object]@ (left-to-right, keeping subclasses strictly before any shared base).
   \ii \textbf{How \pycd@super().m(args)@ resolves:} Searches \pycd@type(self).__mro__@ strictly \textbf{after the current class \cd{X}}, passing the same \cd{self}. In the diamond \cd{D(B, C)}, \pycd@super()@ inside \cd{B} dispatches to \cd{C}, and \cd{C}'s \pycd@super()@ dispatches to \cd{A}, so each class runs once.
-  \ii \textbf{\pycd@__repr__@ vs.\ \pycd@__str__@:} \pycd@repr(x)@ (REPL display and container elements) calls \pycd@type(x).__repr__(x)@, while \pycd@str(x)@ (used by \cd{print}) calls \pycd@type(x).__str__(x)@ and falls back to \pycd@__repr__@. Both bypass instance attributes and look on the \emph{class}.
   \ii \textbf{\cd{@property}:} Accessing \pycd@obj.p@ invokes the getter \pycd@p(self)@ with no parentheses; if that getter returns a generator, every \pycd@obj.p@ access creates a fresh generator.
 \end{itemize}
 
@@ -166,7 +165,7 @@ Binary tree (two calls to $n - 1$), base $n = 0$ & $C(n) = 1 + 2C(n - 1)$ & $2^{
 \coderowsep
 Fibonacci \pycd@fib(n)@, base $C(0) = C(1) = 1$ & $C(n) = 1 + C(n - 1) + C(n - 2)$ & $2F_{n+1} - 1$ ($1, 1, 3, 5, 9, 15$ for $n = 0,\dots,5$) \\
 \coderowsep
-Halving \pycd@f(n)@ $\to$ \pycd@f(n // 2)@, base $n \le 1$ & $C(n) = 1 + C(\lfloor n/2 \rfloor)$ & $\lfloor\log_2 n\rfloor + 1$ \\
+Halving \pycd@f(n)@ $\to$ \pycd@f(n // 2)@, base $n \le 1$ & $C(n) = 1 + C(\lfloor n/2 \rfloor)$ ($n \ge 2$), $C(0) = C(1) = 1$ & $\lfloor\log_2 n\rfloor + 1$ ($n \ge 1$); $1$ ($n \le 0$) \\
 \bottomrule
 \end{tabular}}
 
@@ -182,8 +181,8 @@ def memo(f):
     return memoized
 \end{py}
 \begin{itemize}
-  \ii \textbf{Exact counts for \cd{@memo} on \pycd@fib(n)@ ($n \ge 1$):} Distinct body runs (\textbf{misses}) equal $n + 1$ (one per argument $0, 1, \dots, n$), while total wrapper calls equal $2n - 1$. At $n = 4$, that gives $7$ wrapper calls, $5$ misses, and $2$ hits.
-  \ii \textbf{When memoization helps:} Overlapping subproblems drop from exponential to linear or polynomial work; when recursive arguments never repeat, caching yields zero speedup.
+  \ii \textbf{Exact counts for \cd{@memo} on \pycd@fib(n)@:} For $n \in \{0, 1\}$, \pycd@fib(n)@ hits the base case immediately with $1$ call, $1$ miss, and $0$ hits. For $n \ge 2$, distinct body runs (\textbf{misses}) equal $n + 1$ (one per argument $0, 1, \dots, n$) and total wrapper calls equal $2n - 1$ (leaving $n - 2$ hits). At $n = 4$, that gives $7$ wrapper calls, $5$ misses, and $2$ hits.
+  \ii \textbf{When memoization helps:} Overlapping subproblems drop from repeated exponential calls to one miss per distinct state; when recursive arguments never repeat, caching yields zero speedup.
 \end{itemize}
 
 \begin{trapbox}
@@ -192,10 +191,10 @@ def memo(f):
   \ii \textbf{Unhashable cache keys:} Always key multi-argument caches with an \emph{immutable} tuple \pycd@(i, rem)@, never a list.
 \end{trapbox}
 
-\section[Linked Lists, Trees \& Orders of Growth]{Linked Lists, Trees \& Orders of Growth \hfill 2/3\enspace $\circ\,\bullet$}
+\section[Linked Lists \& Trees]{Linked Lists \& Trees \hfill 2/3\enspace $\circ\,\bullet$}
 
 \subsection{Linked lists (\cd{Link})}
-Always test the empty list with \pycd@s is Link.empty@ (never \pycd@s == None@, since \pycd@Link.empty@ is \pycd@()@). For two-list merges, check both \pycd@s is Link.empty@ and \pycd@t is Link.empty@ before reading \cd{.first}. Mutating traversals walk with \pycd@while s is not Link.empty:@ and advance via \pycd@s = s.rest@, skipping the next node via \pycd@s.rest = s.rest.rest@.
+Always test the empty list with \pycd@s is Link.empty@ (never \pycd@s == None@, since \pycd@Link.empty@ is \pycd@()@). For two-list merges, check both \pycd@s is Link.empty@ and \pycd@t is Link.empty@ before reading \cd{.first}. Treat \cd{Link} nodes as immutable: build and return fresh \pycd@Link(v, rest)@ nodes recursively rather than reassigning \cd{s.rest}, and advance read-only iterative scans via \pycd@s = s.rest@.
 \begin{py}
 class Link:
     empty = ()
@@ -234,39 +233,7 @@ def paths(t):
 \end{py}
 
 \begin{trapbox}
-  \ii \textbf{Non-mutating path-pruning \pycd@None@ trap:} Check \pycd@t.is_leaf()@ first. On internal nodes, keep \pycd@[p for p in [prune(b) for b in t.branches] if p is not None]@ and return \pycd@None@ when that filtered list is empty---never construct a bogus empty \pycd@Tree(t.label, [])@ on failure.
-\end{trapbox}
-
-\subsection{Orders of growth ($\Theta$ notation)}
-Drop constant factors and lower-order terms. From fastest to slowest, the standard hierarchy is
-\[
-  \Theta(1) \prec \Theta(\log n) \prec \Theta(n) \prec \Theta(n\log n) \prec \Theta(n^2) \prec \Theta(2^n).
-\]
-
-\medskip
-{\small\renewcommand{\arraystretch}{1.20}%
-\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.78\linewidth}@{}}
-\toprule
-\textbf{Class} & \textbf{Canonical operations and recurrences} \\
-\midrule
-$\Theta(1)$ (constant) & Arithmetic, list index \pycd@s[i]@, \pycd@s.append(x)@, \pycd@s.pop()@, \pycd@Link(x, s)@, dict/set lookup \pycd@k in d@. \\
-\coderowsep
-$\Theta(\log n)$ (log) & Input shrinks by a constant factor each step (\pycd@n // 2@, binary search, \pycd@exp_fast(b, n)@). \\
-\coderowsep
-$\Theta(n)$ (linear) & Single pass over $n$ items, \pycd@x in list@, \pycd@s[:]@, \pycd@s.pop(0)@, \pycd@s + t@, linear recursion $T(n) = T(n - 1) + \Theta(1)$, single-visit tree traversal ($n$ nodes). \\
-\coderowsep
-$\Theta(n\log n)$ & Halve input with $\Theta(n)$ work per level across $\log n$ levels: $T(n) = 2T(n/2) + \Theta(n)$. \\
-\coderowsep
-$\Theta(n^2)$ (quadratic) & Nested triangular loops $1 + 2 + \dots + n = n(n + 1)/2$; slicing or concatenating inside linear recursion $T(n) = T(n - 1) + \Theta(n)$. \\
-\coderowsep
-$\Theta(b^n)$ (exponential) & Two or more recursive calls on $n - 1$ or $n - 2$ (unmemoized \pycd@fib@, subsets, naive tree recursion). \\
-\bottomrule
-\end{tabular}}
-
-\begin{trapbox}
-  \ii \textbf{List vs.\ dict membership:} \pycd@x in my_list@ takes $\Theta(n)$, whereas \pycd@x in my_dict@ takes $\Theta(1)$.
-  \ii \textbf{Slicing inside recursion:} Calling \pycd@f(s[1:])@ copies $n - 1$ elements per step, turning an $n$-step recursion into $\Theta(n^2)$. Pass an index \cd{i} instead to stay $\Theta(n)$.
-  \ii \textbf{Multiply work per call by call count, and distinguish value from digits:} Always multiply both factors. A digit loop \pycd@while n > 0: n //= 10@ takes $\Theta(\log n)$ steps in the \emph{value} $n$ (linear in the number of digits).
+  \ii \textbf{Non-mutating path-pruning \pycd@None@ trap:} In a non-mutating \cd{prune(t)} that removes leaves failing a predicate (returning \pycd@None@ when no root-to-leaf path satisfies it), check \pycd@t.is_leaf()@ first. On internal nodes, keep \pycd@[p for p in [prune(b) for b in t.branches] if p is not None]@ and return \pycd@None@ when that filtered list is empty---never construct a bogus empty \pycd@Tree(t.label, [])@ on failure.
 \end{trapbox}
 
 \section[Gleam Subset, Animator Phase 1 \& Browsers]{Gleam Subset, Animator Phase 1 \& Browsers \hfill 3/3\enspace $\bullet\,\circ$}
@@ -305,7 +272,7 @@ case xs {                 // pattern matching must be exhaustive
 \coderowsep
 \gleamcd@list.append(xs, ys)@, \gleamcd@list.reverse(xs)@, \gleamcd@list.length(xs)@, \gleamcd@list.contains(xs, x)@, \gleamcd@list.range(a, b)@ & Standard list utilities; \gleamcd@list.range(a, b)@ is \textbf{inclusive} of \cd{b}. \\
 \coderowsep
-\gleamcd@option.Option(a)@, \gleamcd@result.Result(a, e)@ & Variants \gleamcd@Some(v)@ / \gleamcd@None@ and \gleamcd@Ok(v)@ / \gleamcd@Error(e)@; extract defaults via \gleamcd@option.unwrap@ and \gleamcd@result.unwrap@. \\
+\gleamcd@option.Option(a)@, \gleamcd@Result(a, e)@ & Variants \gleamcd@Some(v)@ / \gleamcd@None@ and \gleamcd@Ok(v)@ / \gleamcd@Error(e)@; extract defaults via \gleamcd@option.unwrap@ and \gleamcd@result.unwrap@. \\
 \coderowsep
 \gleamcd@dict.get(d, k)@, \gleamcd@dict.insert(d, k, v)@ & \gleamcd@dict.get@ returns \gleamcd@Result(v, Nil)@; \gleamcd@dict.insert@ returns a fresh dictionary. \\
 \bottomrule
@@ -321,7 +288,7 @@ The interpreter runs in three stages:
   \text{source} \xrightarrow{\text{tokenize}} \text{tokens} \xrightarrow{\text{parse}} \text{AST (\cd{Expr})} \xrightarrow{\text{eval(expr, env)}} \text{Value}.
 \]
 \begin{itemize}
-  \ii \textbf{AST vs.\ runtime value:} \cd{Expr} holds unevaluated syntax (\cd{Num}, \cd{Var}, \cd{Call}, \cd{Lambda}, \cd{If}, \cd{Let}); \cd{Value} holds runtime results (\cd{VInt}, \cd{VBool}, \cd{VFunc(UserFn("", params, body, def\_env))}).
+  \ii \textbf{AST vs.\ runtime value:} \cd{Expr} holds unevaluated syntax (\cd{Num}, \cd{Bool}, \cd{Var}, \cd{Call}, \cd{Lambda}, \cd{If}, \cd{Let}); \cd{Value} holds runtime results (\cd{VInt}, \cd{VBool}, \cd{VFunc(UserFn("", params, body, def\_env))}).
   \ii \textbf{Environment lookup:} \cd{lookup\_env(env, name)} checks \cd{bindings} inside \cd{Local(bindings, parent)} and recurses along \cd{parent} down to \cd{Global(bindings)}, returning \gleamcd@Error@ when unbound.
   \ii \textbf{Mutual recursion \cd{eval} $\leftrightarrow$ \cd{apply}:}
     \begin{itemize}
@@ -372,6 +339,7 @@ The interpreter runs in three stages:
   \ii \textbf{SQLite \sqlcd@MAX@ / \sqlcd@MIN@ bare columns:} \sqlcd@SELECT name, MAX(score) FROM t GROUP BY grp@ selects \cd{name} from one maximizing row per group; if all tied winners must appear, use a subquery.
 \end{itemize}
 
+\Needspace{18\baselineskip}
 \subsection{Subqueries (no \cd{WITH} CTEs needed)}
 A scalar subquery compares directly against a single summary value, such as \sqlcd@WHERE score > (SELECT AVG(score) FROM scores)@. For anti-joins and per-group top-$k$ filtering, use the two correlated patterns below:
 \begin{sql}
@@ -396,23 +364,13 @@ WHERE (SELECT COUNT(*) FROM t AS t2
   \ii \textbf{Read doctests and return types first:} Every blank's type (\cd{int}, \cd{bool}, \cd{list}, \cd{Link}, \cd{Tree}, generator, \cd{Option}) is pinned down by the docstring and doctests.
   \ii \textbf{Match each blank to its syntax slot:} \pycd@if ____:@ expects a truthy/falsy base or recursive guard; \pycd@for x in ____:@ expects an iterable (\cd{t.branches}, recursive call, \cd{range}); \pycd@yield from ____:@ expects a generator or iterable (never a scalar); the second argument of \pycd@Link@ is a \cd{Link} or \cd{Link.empty}, and the second argument of \pycd@Tree@ is a list of \cd{Tree}s.
   \ii \textbf{Trace two tiny inputs:} Verify a base case (\pycd@[]@, \pycd@Link.empty@, leaf \pycd@Tree(5)@, \pycd@n = 0@) and a one-step case (\pycd@Link(1, Link(2))@, two-level \cd{Tree}).
-  \ii \textbf{Preserve purity unless mutation is requested:} Fall 2026 emphasizes non-mutating \cd{Link}/\cd{Tree} operations and pure Gleam functions.
+  \ii \textbf{Preserve purity:} Fall 2026 emphasizes non-mutating \cd{Link}/\cd{Tree} operations and pure Gleam functions.
 \end{steps}
 \end{howto}
 
 \begin{trapbox}
-  \ii \textbf{1.} \pycd@print(x)@ inside \pycd@and@/\pycd@or@ returns \pycd@None@ (falsy) after printing.
-  \ii \textbf{2.} Assigning \pycd@x = ...@ anywhere in a Python function makes \cd{x} local everywhere in it, raising \cd{UnboundLocalError} if read earlier.
-  \ii \textbf{3.} A default \pycd@log=[]@ in \pycd@def@ is shared across calls, and \pycd@s.append(x)@ and \pycd@s.sort()@ return \pycd@None@.
-  \ii \textbf{4.} Calling a generator \pycd@g = gen()@ executes zero body lines until \pycd@next(g)@.
-  \ii \textbf{5.} In diamond MRO \cd{D(B, C)}, \cd{B}'s \pycd@super()@ goes to \cd{C} (not \cd{A}), while \pycd@self.attr@ restarts at \cd{D}.
-  \ii \textbf{6.} \cd{@memo} on \pycd@fib(4)@ makes $7$ wrapper calls, $5$ misses, and $2$ hits.
-  \ii \textbf{7.} In constrained memoization, test \pycd@i >= len(nums)@ (not \pycd@==@) and include every state argument in \pycd@key = (i, rem)@.
-  \ii \textbf{8.} In Gleam \cd{case}, a bare lowercase pattern \gleamcd@Var(target)@ shadows outer \cd{target}; use a guard \gleamcd@Var(name) if name == target@.
-  \ii \textbf{9.} In Gleam, \gleamcd@list.fold(xs, init, fn(acc, x) { ... })@ puts \cd{acc} first, \gleamcd@-7 / 2 == -3@, and \gleamcd@list.range(a, b)@ includes \cd{b}.
-  \ii \textbf{10.} In Animator \cd{apply}, extend the closure's saved \cd{def\_env}, never the caller's \cd{env}.
-  \ii \textbf{11.} In SQL, \sqlcd@WHERE@ forbids aggregates, \sqlcd@x = NULL@ is unknown, and \sqlcd@NOT IN@ breaks on \sqlcd@NULL@ (use \sqlcd@NOT EXISTS@).
-  \ii \textbf{12.} In SQL \sqlcd@GROUP BY@, include a unique ID (\cd{sid}) alongside \cd{name} so distinct people sharing a name do not merge.
+  \ii \textbf{Side-effecting \pycd@print(x)@ inside \pycd@and@ / \pycd@or@:} Because \pycd@print(x)@ returns \pycd@None@ (falsy) after displaying \cd{x}, \pycd@print(1) or 5@ prints \cd{1} and evaluates to \cd{5}, whereas \pycd@print(1) and 5@ prints \cd{1} and short-circuits to \pycd@None@.
+  \ii \textbf{Forgetting sentinel vs.\ \pycd@None@ in empty bases:} Returning \pycd@[]@ from a list-builder failure branch works with list comprehensions, whereas a tree-pruning helper must return \pycd@None@ (not \pycd@Tree(t.label, [])@) and a \cd{Link} builder must return \pycd@Link.empty@.
 \end{trapbox}
 
 \end{document}

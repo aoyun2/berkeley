@@ -40,6 +40,7 @@ The order matters as soon as evaluating an operand \emph{does} something visible
 \end{ideabox}
 
 \begin{example*}[Evaluating \cd{mul(add(4, mul(4, 6)), add(3, 5))} by hand]
+Applying the three-step procedure to \qlink{the nested \cd{mul}/\cd{add} call} evaluates it unambiguously from the inside out:
 \begin{steps}
   \ii Operator: the name \cd{mul} evaluates to the multiplication function.
   \ii First operand, \cd{add(4, mul(4, 6))}. Its operator is \cd{add}; its first operand is \cd{4}; its second operand \cd{mul(4, 6)} is a call, so evaluate it by the three steps: it gives \cd{24}. Apply \cd{add} to \cd{4} and \cd{24}: \cd{28}.
@@ -92,17 +93,15 @@ The order matters as soon as evaluating an operand \emph{does} something visible
   \InkStroke[ink edge]{(M1c.south)                 -- (M2b.north)}
   \InkStroke[ink edge]{([xshift= 0.45cm]M1c.south) -- (M2c.north)}
 \end{tikzpicture}
-\figcap{The expression tree of the example. Each boxed call has its operator as its leftmost child and its operands to the right, and it finishes only after all of its children; the labels 1st to 4th give the order in which the calls finish.}
+\figcap{Expression tree of the example. Each boxed call places its operator on the left and operands to the right, and returns after all children; labels 1st--4th show evaluation order.}
 \end{fig}
-
-Applying the three-step procedure to \qlink{the nested \cd{mul}/\cd{add} call} makes the evaluation order unique: Python evaluates the operator \cd{mul}, then the first operand and then the second, running the same three steps on every operand that is itself a call. The calls therefore finish in the order \cd{mul(4, 6)} $= 24$, \cd{add(4, 24)} $= 28$, \cd{add(3, 5)} $= 8$, and finally \cd{mul(28, 8)} $= 224$.
 
 \Needspace{8\baselineskip}
 \textbf{Arithmetic operators you will use constantly.}
 \begin{itemize}
   \ii \cd{/} is true division and always gives a float: \cd{6 / 3} is \cd{2.0}. \cd{//} is floor division: \cd{7 // 2} is \cd{3}. \cd{\%} is remainder: \cd{7 \% 2} is \cd{1}. \cd{**} is power: \cd{2 ** 10} is \cd{1024}.
   \ii For a positive integer \cd{n}: \cd{n \% 10} is its last digit and \cd{n // 10} is \cd{n} with the last digit removed. (\cd{2026 \% 10} is \cd{6}; \cd{2026 // 10} is \cd{202}.)
-  \ii \cd{n \% d == 0} tests whether \cd{d} divides \cd{n} evenly.
+  \ii \cd{n \% d == 0} tests whether \cd{d} divides \cd{n} evenly (\cd{==} tests whether two values are equal, whereas single \cd{=} is used for name assignment).
 \end{itemize}
 
 \Needspace{10\baselineskip}
@@ -117,7 +116,7 @@ Applying the three-step procedure to \qlink{the nested \cd{mul}/\cd{add} call} m
 
 \subsection{Names and assignment}
 
-A name is bound to a value, never to another name or to an expression. Consider what happens after running three assignments in sequence:
+A name is bound to a value, never to another name or to an expression. Python stores name-to-value bindings inside a \vocab{frame}; top-level code runs in the \vocab{global frame}, and an \vocab{environment} is the chain of frames searched when looking up a name (starting from the current frame and following its \vocab{parent frame} back to the global frame). In interactive Python listings below, lines starting with \cd{>{}>{}>} represent prompts where you type code, and any unprefixed line beneath shows what Python displays. Consider what happens after running three assignments in sequence:
 \begin{py}
 >>> x = 2
 >>> y = x + 1
@@ -187,11 +186,11 @@ def g(y):
 
 \begin{howto}{How to write a function from its description}
 \begin{steps}
-  \ii Read the signature and the docstring. Write down what each parameter is (a number, a function, \dots) and what the function must \emph{return}, as opposed to display.
+  \ii Read the signature and the \vocab{docstring} (the triple-quoted description at the start of the body, often containing \cd{>{}>{}>} sample calls called \vocab{doctests}). Write down what each parameter is (a number, a function, \dots) and what the function must \emph{return}, as opposed to display.
   \ii Work one of the docstring's examples by hand, and write down every operation you performed.
   \ii Write those operations as an expression in the parameters. If the expression is long, bind intermediate results to local names inside the body.
   \ii End the body with \cd{return} of that expression. Use \cd{print} only if the description asks for output to be displayed.
-  \ii Verify the function by running \cd{python3 -m doctest -v file.py} to check the docstring examples, or load the file with \mbox{\cd{python3 -i file.py}} and call it interactively. Also test the edge inputs the description allows, such as zero, negative numbers, and equal arguments.
+  \ii Verify the function by running \cd{python3 -m doctest -v file.py}, which runs every \cd{>{}>{}>} doctest in the docstring and checks that its output matches, or load the file with \mbox{\cd{python3 -i file.py}} and call it interactively. Also test the edge inputs the description allows, such as zero, negative numbers, and equal arguments.
 \end{steps}
 \end{howto}
 
@@ -240,9 +239,9 @@ An environment diagram records these frame rules mechanically on paper, removing
 \begin{howto}{How to draw an environment diagram}
 \begin{steps}
   \ii Start with the global frame. Execute statements one at a time, in order.
-  \ii \cd{def}: write the function value \cd{func name(params) [parent=\emph{current frame}]} and bind the name to it.
+  \ii \cd{def}: write the function value \cd{func name(params) [parent=\emph{current frame}]} and bind the name to it. The \cd{[parent=...]} tag records the frame active when \cd{def} ran (for top-level functions, \cd{[parent=Global]}), so later calls know which enclosing frame to check next.
   \ii Assignment: evaluate the right side completely, then write or overwrite the binding in the current frame.
-  \ii Call to a user-defined function: evaluate operator and operands first (in the current environment). Then open a new frame labelled \cd{f1}, \cd{f2}, \dots with the function's \emph{original} name (the name in its \cd{def}) and its parent; bind the parameters; run the body.
+  \ii Call to a user-defined function: evaluate operator and operands first (in the current environment). Then open a new frame labelled \cd{f1}, \cd{f2}, \dots with the function's \emph{original} name (the name in its \cd{def}) and copy its \cd{[parent=...]} tag onto the frame; bind the parameters; run the body.
   \ii \cd{return}: write the return value in the frame. A function whose body finishes without \cd{return} returns \cd{None}.
   \ii Calls to built-in functions (\cd{print}, \cd{max}, \cd{add}) do not get a frame in the diagram.
 \end{steps}
@@ -259,6 +258,7 @@ x = 2
 print(g(3 * x) + 3)
 print(x)
 \end{py}
+\end{example*}
 \begin{steps}
   \ii Bind \cd{g} to a new function and \cd{x} to \cd{2} in the global frame.
   \ii To evaluate \cd{g(3 * x) + 3}, first evaluate \cd{g(3 * x)}: the operator is \cd{g}, and the operand \cd{3 * x} evaluates in the global frame to \cd{6}.
@@ -267,7 +267,6 @@ print(x)
   \ii On line 2 of the body, \cd{x + 1} finds \cd{x} in \cd{f1} first and returns \cd{13}.
   \ii Back in the global frame, \cd{13 + 3} gives \cd{16} (displayed by the first \cd{print}), and \cd{print(x)} looks up global \cd{x} and displays \cd{2}.
 \end{steps}
-\end{example*}
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
   % ---- Global frame ----
@@ -308,7 +307,7 @@ print(x)
   \InkStroke[black!65,fill=white,line width=0.4pt]{(2.25,-3.05) rectangle (4.45,-2.63)}
   \node at (3.35,-2.84) {\InkLabel{13}};
 \end{tikzpicture}
-\figcap{The environment diagram of the example at the moment \cd{g} returns. There are two bindings of \cd{x}: \cd{x = 12} in the local frame \cd{f1}, which the body finds first, and \cd{x = 2} in the global frame, which the call never changes.}
+\figcap{Environment diagram when \cd{g} returns: \cd{[parent=Global]} marks \cd{g}'s defining frame, and \cd{f1} binds \cd{x = 12} locally while global \cd{x = 2} stays unchanged.}
 \end{fig}
 
 Inside the body of \cd{g}, the name \cd{x} resolves to the local binding (\cd{12}), leaving global \cd{x} (\cd{2}) untouched. Any name that the body reads without assigning locally, such as \cd{mul} in the second example below, is looked up in the global frame.
@@ -341,7 +340,7 @@ square(3)
 
 \subsection{print, return, and None}
 
-Distinguishing between displaying text with \cd{print} and passing a value back with \cd{return} resolves nearly every \cd{None} bug on expressions and WWPD questions:
+Distinguishing between displaying text with \cd{print} and passing a value back with \cd{return} resolves nearly every \cd{None} bug on expressions and What Would Python Display (WWPD) questions:
 \begin{itemize}
   \ii \cd{return} hands a value to the caller. Nothing is displayed.
   \ii \cd{print} \emph{displays} its arguments (separated by spaces) and \emph{returns} \cd{None}.
@@ -406,7 +405,7 @@ NOISY 7
 If \cd{noisy} ended with \cd{print(x + 1)} instead of \cd{return x + 1}, then \cd{noisy(2)} would display \cd{NOISY 2} and \cd{3} and return \cd{None}, and \cd{noisy(3)} would display \cd{NOISY 3} and \cd{4} and return \cd{None}. The operand \mbox{\cd{None + None}} is then an error, so the line displays four lines and then \cd{ERROR}; the outer call never happens.
 \end{example*}
 
-\textbf{Combining small functions to search.} Given \cd{f(x) = x + 1}, \cd{g(x) = 2 * x - 1}, and \cd{h(x, y)} (digit concatenation), a breadth-first search starting from \cd{5} tries every expression with 3 calls, then 4 calls, and so on, and reaches \cd{2026} with the 8-call expression \cd{f(g(h(f(g(5)),g(f(f(5))))))}. Composing simple pure functions lets a short program systematically explore a large space of expressions.
+\textbf{Why returning values enables composition.} Because pure functions such as \cd{f(x) = x + 1}, \cd{g(x) = 2 * x - 1}, and digit concatenation \cd{h(x, y)} return numbers rather than merely printing them, their outputs can be nested directly inside other calls---for example, \cd{f(g(h(f(g(5)),g(f(f(5))))))} evaluates inside out to \cd{2026}, whereas replacing any \cd{return} with \cd{print} would pass \cd{None} to the enclosing call and raise an error.
 
 \begin{shortcuts}
   \ii \textbf{Label every call with its return value} as you go. For \cd{print} the label is always \cd{None}.

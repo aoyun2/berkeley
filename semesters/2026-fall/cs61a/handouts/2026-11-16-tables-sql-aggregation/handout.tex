@@ -16,7 +16,7 @@
 
 \section{Facts used from earlier weeks}
 \begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
-  \ii \target{W1}\textbf{Comparing strings.} Two strings are compared character by character from the left; at the first position where they differ, the string whose character has the smaller code comes first, and if one string runs out first it comes first. The character codes put the uppercase letters \cd{A}--\cd{Z} at 65--90 and the lowercase letters \cd{a}--\cd{z} at 97--122. So \cd{"Berkeley" < "Chicago"} (\cd{B} is 66, \cd{C} is 67), \cd{"Zebra" < "apple"} (\cd{Z} is 90, \cd{a} is 97), and \cd{"ab" < "abc"} (\cd{"ab"} runs out first). SQLite compares text the same way; each of these three comparisons evaluates to \cd{1} (true) in SQLite.
+  \ii \target{W1}\textbf{Comparing strings.} Two strings are compared character by character from the left; at the first position where they differ, the string whose character has the smaller code comes first, and if one string runs out first it comes first. The character codes put the uppercase letters \cd{A}--\cd{Z} at 65--90 and the lowercase letters \cd{a}--\cd{z} at 97--122. So \cd{'Berkeley' < 'Chicago'} (\cd{B} is 66, \cd{C} is 67), \cd{'Zebra' < 'apple'} (\cd{Z} is 90, \cd{a} is 97), and \cd{'ab' < 'abc'} (\cd{'ab'} runs out first). SQLite compares text the same way; each of these three comparisons evaluates to \cd{1} (true) in SQLite.
   \ii \target{W2}\textbf{Counting pairs.} If \cd{s} has $m$ elements and \cd{t} has $n$, there are $mn$ pairs \cd{(a, b)} with \cd{a} from \cd{s} and \cd{b} from \cd{t}: each of the $m$ choices of \cd{a} combines with each of the $n$ choices of \cd{b}, so the pairs are counted as $n + n + \dots + n$ ($m$ terms). For three lists the same argument gives $mnp$ triples.
   \ii \target{W3}\textbf{Floor division in Python.} \cd{7 // 2} is \cd{3} and \cd{-7 // 2} is \cd{-4}: Python's \cd{//} rounds the quotient down. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
 \end{enumerate}
@@ -44,9 +44,9 @@ Python is a procedural language: a program specifies the exact sequence of steps
 Three rows, three columns:
 \begin{sql}
 CREATE TABLE cities AS
-  SELECT 38 AS latitude, 122 AS longitude, "Berkeley" AS name UNION
-  SELECT 42,             71,               "Cambridge"        UNION
-  SELECT 45,             93,               "Minneapolis";
+  SELECT 38 AS latitude, 122 AS longitude, 'Berkeley' AS name UNION
+  SELECT 42,             71,               'Cambridge'        UNION
+  SELECT 45,             93,               'Minneapolis';
 SELECT * FROM cities;
 \end{sql}
 SQLite prints one row per line using vertical bars (\cd{|}) between column values:
@@ -66,13 +66,13 @@ SQLite prints one row per line using vertical bars (\cd{|}) between column value
 \toprule
 \textbf{SQL Clause / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\sqlcd@CREATE TABLE t AS query@;\newline\sqlcd@CREATE TABLE t(c1, c2)@; & New table name \sqlcd@t@, initializing \sqlcd@SELECT@ query or schema column list & Saves a persistent named table; query results supply headers/types, whereas an empty schema takes rows via \sqlcd@INSERT INTO@. \\
+\sqlcd@CREATE TABLE t AS query;@ & New table name \sqlcd@t@ and initializing \sqlcd@SELECT@ query & Saves a persistent named table whose columns and rows come from \sqlcd@query@. \\
 \coderowsep
-\sqlcd@SELECT expr AS alias, ...@ & Column names, constants, scalar expressions, optional \sqlcd@AS alias@ & Produces a $1$-row table when no \sqlcd@FROM@ clause is given; \sqlcd@AS@ names output columns in that query block. \\
+\sqlcd@SELECT expr AS alias, ...@ & Constants, scalar expressions, optional \sqlcd@AS alias@ & Produces a $1$-row table when no \sqlcd@FROM@ clause is given; \sqlcd@AS@ names the output columns on the first row. \\
 \coderowsep
 \sqlcd@query1 UNION query2@\newline\sqlcd@query1 UNION ALL query2@ & Two \sqlcd@SELECT@ branches with equal column count & Stacks rows vertically under \sqlcd@query1@'s column names; \sqlcd@UNION@ removes duplicates, whereas \sqlcd@UNION ALL@ keeps them. \\
 \coderowsep
-\sqlcd@SELECT cols FROM t@;\newline\sqlcd@SELECT DISTINCT cols FROM t@; & Explicit column list or \sqlcd@*@; optional \sqlcd@DISTINCT@ & Reads columns from \sqlcd@t@ (\sqlcd@*@ prints all columns); row order is unspecified without \sqlcd@ORDER BY@. \\
+\sqlcd@SELECT * FROM t;@ & Table name \sqlcd@t@ (\sqlcd@*@ selects all columns) & Reads and prints every column of every row in \sqlcd@t@ (terminated by \sqlcd@;@). \\
 \bottomrule
 \end{tabular}}
 
@@ -83,8 +83,8 @@ SQLite prints one row per line using vertical bars (\cd{|}) between column value
 \begin{example*}[Inserting, updating and deleting rows]
 \begin{sql}
 CREATE TABLE p(name, age);
-INSERT INTO p VALUES ("Ana", 20), ("Ben", 22);
-UPDATE p SET age = age + 1 WHERE name = "Ana";
+INSERT INTO p VALUES ('Ana', 20), ('Ben', 22);
+UPDATE p SET age = age + 1 WHERE name = 'Ana';
 DELETE FROM p WHERE age > 21;
 SELECT * FROM p;   -- prints Ana|21
 \end{sql}
@@ -107,7 +107,7 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
 \subsection{Select, where, order by, and joins (Lecture 35)}
 
 \begin{qbox}
-  Databases split facts across separate tables---such as \cd{cities} and \cd{temps(city, temp)} with rows \cd{("Berkeley", 68)}, \cd{("Chicago", 59)}, and \cd{("Minneapolis", 55)}---so a city's coordinates are never duplicated every time a temperature is recorded. How does SQL's \emph{join} recombine rows across two tables by matching a shared key, and how does joining \cd{temps} to \emph{itself} list every unordered pair of distinct cities with their temperature difference?
+  Databases split facts across separate tables---such as \cd{cities} and \cd{temps(city, temp)} with rows \cd{('Berkeley', 68)}, \cd{('Chicago', 59)}, and \cd{('Minneapolis', 55)}---so a city's coordinates are never duplicated every time a temperature is recorded. How does SQL's \emph{join} recombine rows across two tables by matching a shared key, and how does joining \cd{temps} to \emph{itself} list every unordered pair of distinct cities with their temperature difference?
 \end{qbox}
 
 \Needspace{10\baselineskip}
@@ -130,9 +130,9 @@ SELECT name, 60 * ABS(latitude - 38) AS distance FROM cities;
 -- Minneapolis|420
 \end{sql}
 
-\medskip\noindent\textbf{Division and string helpers.} In SQLite, equality uses a single \cd{=} (though \cd{==} is also accepted), and inequality uses \cd{!=} or \cd{<>}. Dividing two integers truncates toward zero: \cd{7 / 2} is \cd{3}, whereas \cd{-7 / 2} is \cd{-3} (unlike Python's floor division in \ilink{W3}{W3}, which gives \cd{-4}); likewise \cd{-7 \% 2} is \cd{-1} in SQLite but \cd{1} in Python. Writing \cd{7 / 2.0} or \cd{7 * 1.0 / 2} triggers floating-point division (\cd{3.5}), and \cd{45 \% 7} gives the remainder \cd{3}. For strings, \cd{||} concatenates two strings, \cd{SUBSTR(s, start, len)} extracts a 1-indexed slice, \cd{INSTR(s, sub)} returns the 1-indexed position of \cd{sub} in \cd{s} (\cd{INSTR("Berkeley", "ke")} is \cd{4}), and \cd{LIKE} matches case-insensitive ASCII patterns where \cd{\%} matches any sequence of zero or more characters and \cd{\_} matches any single character:
+\medskip\noindent\textbf{Division and string helpers.} In SQLite, equality uses a single \cd{=} (though \cd{==} is also accepted), and inequality uses \cd{!=} or \cd{<>}. Dividing two integers truncates toward zero: \cd{7 / 2} is \cd{3}, whereas \cd{-7 / 2} is \cd{-3} (unlike Python's floor division in \ilink{W3}{W3}, which gives \cd{-4}); likewise \cd{-7 \% 2} is \cd{-1} in SQLite but \cd{1} in Python. Writing \cd{7 / 2.0} or \cd{7 * 1.0 / 2} triggers floating-point division (\cd{3.5}), and \cd{45 \% 7} gives the remainder \cd{3}. For strings, \cd{||} concatenates two strings, \cd{SUBSTR(s, start, len)} extracts a 1-indexed slice, \cd{INSTR(s, sub)} returns the 1-indexed position of \cd{sub} in \cd{s} (\cd{INSTR('Berkeley', 'ke')} is \cd{4}), and \cd{LIKE} matches case-insensitive ASCII patterns where \cd{\%} matches any sequence of zero or more characters and \cd{\_} matches any single character:
 \begin{sql}
-SELECT "Hi, " || name FROM cities WHERE SUBSTR(name, 1, 3) = 'Ber';  -- prints Hi, Berkeley
+SELECT 'Hi, ' || name FROM cities WHERE SUBSTR(name, 1, 3) = 'Ber';  -- prints Hi, Berkeley
 \end{sql}
 
 \medskip\noindent\textbf{Joining two tables and breaking down every piece.} Listing \cd{FROM cities, temps} (or equivalently \cd{FROM cities JOIN temps ON ...}) forms the Cartesian product of the two tables (\ilink{W2}{W2}): every row of \cd{cities} pairs with every row of \cd{temps}, creating $3 \times 3 = 9$ combined rows before \cd{WHERE} filters out mismatched pairs.
@@ -158,79 +158,79 @@ FROM   cities JOIN temps ON name = city;
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small,
   tcell/.style={font=\ttfamily\footnotesize,text height=1.5ex,text depth=0.35ex}]
-  % ---- Left table: cities (x = 0 .. 4.00) ----
-  \node[font=\footnotesize] at (2.00,2.46) {\InkLabel{\cd{cities}}};
-  \InkRegion[inkslate]{(0,1.78) rectangle (4.00,2.20)}
-  \fill[white]   (0,0.00) rectangle (4.00,1.78);
-  \InkStroke[black!55,line width=0.4pt]{(0,1.78) -- (4.00,1.78)}
-  \InkStroke[black!18,line width=0.25pt]{(0,1.19) -- (4.00,1.19) (0,0.59) -- (4.00,0.59)}
-  \InkStroke[black!18,line width=0.25pt]{(2.35,0) -- (2.35,2.20) (3.16,0) -- (3.16,2.20)}
-  \InkStroke[black!85,line width=0.45pt]{(0,0) rectangle (4.00,2.20)}
+  % ---- Left table: cities (x = 0 .. 4.75, columns: latitude | longitude | name) ----
+  \node[font=\footnotesize] at (2.38,2.46) {\InkLabel{\cd{cities}}};
+  \InkRegion[inkslate]{(0,1.78) rectangle (4.75,2.20)}
+  \InkClear{(0,0.00) rectangle (4.75,1.78)}
+  \InkStroke[black!55,line width=0.4pt]{(0,1.78) -- (4.75,1.78)}
+  \InkStroke[black!18,line width=0.25pt]{(0,1.19) -- (4.75,1.19) (0,0.59) -- (4.75,0.59)}
+  \InkStroke[black!18,line width=0.25pt]{(1.30,0) -- (1.30,2.20) (2.75,0) -- (2.75,2.20)}
+  \InkStroke[black!85,line width=0.45pt]{(0,0) rectangle (4.75,2.20)}
   % Headers & rows
-  \node[tcell,anchor=west,text=black]    at (0.12,1.99) {\InkLabel{name}};
-  \node[tcell,anchor=east,text=black]    at (3.06,1.99) {\InkLabel{lat}};
-  \node[tcell,anchor=east,text=black]    at (3.90,1.99) {\InkLabel{lon}};
-  \node[tcell,anchor=west,text=black]    at (0.12,1.48) {\InkLabel{Berkeley}};
-  \node[tcell,anchor=east,text=black]    at (3.06,1.48) {\InkLabel{38}};
-  \node[tcell,anchor=east,text=black]    at (3.90,1.48) {\InkLabel{122}};
-  \node[tcell,anchor=west] at (0.12,0.89) {\InkLabel[figred]{Cambridge}};
-  \node[tcell,anchor=east] at (3.06,0.89) {\InkLabel[figred]{42}};
-  \node[tcell,anchor=east] at (3.90,0.89) {\InkLabel[figred]{71}};
-  \node[tcell,anchor=west,text=black]    at (0.12,0.30) {\InkLabel{Minneapolis}};
-  \node[tcell,anchor=east,text=black]    at (3.06,0.30) {\InkLabel{45}};
-  \node[tcell,anchor=east,text=black]    at (3.90,0.30) {\InkLabel{93}};
+  \node[tcell,anchor=east,text=black]    at (1.22,1.99) {\InkLabel{latitude}};
+  \node[tcell,anchor=east,text=black]    at (2.67,1.99) {\InkLabel{longitude}};
+  \node[tcell,anchor=west,text=black]    at (2.86,1.99) {\InkLabel{name}};
+  \node[tcell,anchor=east,text=black]    at (1.22,1.48) {\InkLabel{38}};
+  \node[tcell,anchor=east,text=black]    at (2.67,1.48) {\InkLabel{122}};
+  \node[tcell,anchor=west,text=black]    at (2.86,1.48) {\InkLabel{Berkeley}};
+  \node[tcell,anchor=east]               at (1.22,0.89) {\InkLabel[figred]{42}};
+  \node[tcell,anchor=east]               at (2.67,0.89) {\InkLabel[figred]{71}};
+  \node[tcell,anchor=west]               at (2.86,0.89) {\InkLabel[figred]{Cambridge}};
+  \node[tcell,anchor=east,text=black]    at (1.22,0.30) {\InkLabel{45}};
+  \node[tcell,anchor=east,text=black]    at (2.67,0.30) {\InkLabel{93}};
+  \node[tcell,anchor=west,text=black]    at (2.86,0.30) {\InkLabel{Minneapolis}};
 
-  % ---- Middle table: temps (x = 6.25 .. 9.35) ----
-  \node[font=\footnotesize] at (7.80,2.46) {\InkLabel{\cd{temps}}};
-  \InkRegion[inkslate]{(6.25,1.78) rectangle (9.35,2.20)}
-  \fill[white]   (6.25,0.00) rectangle (9.35,1.78);
-  \InkStroke[black!55,line width=0.4pt]{(6.25,1.78) -- (9.35,1.78)}
-  \InkStroke[black!18,line width=0.25pt]{(6.25,1.19) -- (9.35,1.19) (6.25,0.59) -- (9.35,0.59)}
+  % ---- Middle table: temps (x = 6.35 .. 9.35) ----
+  \node[font=\footnotesize] at (7.85,2.46) {\InkLabel{\cd{temps}}};
+  \InkRegion[inkslate]{(6.35,1.78) rectangle (9.35,2.20)}
+  \InkClear{(6.35,0.00) rectangle (9.35,1.78)}
+  \InkStroke[black!55,line width=0.4pt]{(6.35,1.78) -- (9.35,1.78)}
+  \InkStroke[black!18,line width=0.25pt]{(6.35,1.19) -- (9.35,1.19) (6.35,0.59) -- (9.35,0.59)}
   \InkStroke[black!18,line width=0.25pt]{(8.42,0) -- (8.42,2.20)}
-  \InkStroke[black!85,line width=0.45pt]{(6.25,0) rectangle (9.35,2.20)}
+  \InkStroke[black!85,line width=0.45pt]{(6.35,0) rectangle (9.35,2.20)}
   % Headers & rows
-  \node[tcell,anchor=west,text=black]    at (6.37,1.99) {\InkLabel{city}};
+  \node[tcell,anchor=west,text=black]    at (6.47,1.99) {\InkLabel{city}};
   \node[tcell,anchor=east,text=black]    at (9.24,1.99) {\InkLabel{temp}};
-  \node[tcell,anchor=west,text=black]    at (6.37,1.48) {\InkLabel{Berkeley}};
+  \node[tcell,anchor=west,text=black]    at (6.47,1.48) {\InkLabel{Berkeley}};
   \node[tcell,anchor=east,text=black]    at (9.24,1.48) {\InkLabel{68}};
-  \node[tcell,anchor=west] at (6.37,0.89) {\InkLabel[figred]{Chicago}};
+  \node[tcell,anchor=west] at (6.47,0.89) {\InkLabel[figred]{Chicago}};
   \node[tcell,anchor=east] at (9.24,0.89) {\InkLabel[figred]{59}};
-  \node[tcell,anchor=west,text=black]    at (6.37,0.30) {\InkLabel{Minneapolis}};
+  \node[tcell,anchor=west,text=black]    at (6.47,0.30) {\InkLabel{Minneapolis}};
   \node[tcell,anchor=east,text=black]    at (9.24,0.30) {\InkLabel{55}};
 
-  % ---- Cartesian product edges (x=4.00 to x=6.25) ----
-  \draw[ink dotted,draw=black!70] (4.00,1.48) -- (6.25,0.89);
-  \draw[ink dotted,draw=black!70] (4.00,1.48) -- (6.25,0.30);
-  \draw[ink dotted,draw=black!70] (4.00,0.89) -- (6.25,1.48);
-  \draw[ink dotted,draw=black!70] (4.00,0.89) -- (6.25,0.89);
-  \draw[ink dotted,draw=black!70] (4.00,0.89) -- (6.25,0.30);
-  \draw[ink dotted,draw=black!70] (4.00,0.30) -- (6.25,1.48);
-  \draw[ink dotted,draw=black!70] (4.00,0.30) -- (6.25,0.89);
+  % ---- Cartesian product edges (x=4.75 to x=6.35) ----
+  \draw[ink dotted,draw=black!70] (4.75,1.48) -- (6.35,0.89);
+  \draw[ink dotted,draw=black!70] (4.75,1.48) -- (6.35,0.30);
+  \draw[ink dotted,draw=black!70] (4.75,0.89) -- (6.35,1.48);
+  \draw[ink dotted,draw=black!70] (4.75,0.89) -- (6.35,0.89);
+  \draw[ink dotted,draw=black!70] (4.75,0.89) -- (6.35,0.30);
+  \draw[ink dotted,draw=black!70] (4.75,0.30) -- (6.35,1.48);
+  \draw[ink dotted,draw=black!70] (4.75,0.30) -- (6.35,0.89);
 
   % Matching pairs (sleek solid figblue arrows)
-  \InkStroke[figblue,line width=0.85pt,->]{(4.00,1.48) -- (6.25,1.48)}
-  \InkStroke[figblue,line width=0.85pt,->]{(4.00,0.30) -- (6.25,0.30)}
+  \InkStroke[figblue,line width=0.85pt,->]{(4.75,1.48) -- (6.35,1.48)}
+  \InkStroke[figblue,line width=0.85pt,->]{(4.75,0.30) -- (6.35,0.30)}
 
   % ---- Filter arrow to Result table ----
-  \draw[ink v3 arrow,black!80,line width=0.6pt,->] (9.58,1.10) -- (11.35,1.10)
+  \draw[ink v3 arrow,black!80,line width=0.6pt,->] (9.55,1.10) -- (11.20,1.10)
     node[midway,above=3pt,font=\ttfamily\footnotesize,text=black] {\InkLabel{name = city}};
 
-  % ---- Right table: Result (x = 11.60 .. 15.80) ----
-  \node[font=\footnotesize] at (13.70,2.16) {\InkLabel{Result}};
-  \InkRegion[inkslate]{(11.60,1.48) rectangle (15.80,1.90)}
-  \fill[white]   (11.60,0.30) rectangle (15.80,1.48);
-  \InkStroke[black!55,line width=0.4pt]{(11.60,1.48) -- (15.80,1.48)}
-  \InkStroke[black!18,line width=0.25pt]{(11.60,0.89) -- (15.80,0.89)}
-  \InkStroke[black!18,line width=0.25pt]{(13.95,0.30) -- (13.95,1.90) (14.80,0.30) -- (14.80,1.90)}
-  \InkStroke[black!85,line width=0.45pt]{(11.60,0.30) rectangle (15.80,1.90)}
-  \node[tcell,anchor=west,text=black] at (11.72,1.69) {\InkLabel{name}};
-  \node[tcell,anchor=east,text=black] at (14.70,1.69) {\InkLabel{lat}};
+  % ---- Right table: Result (x = 11.40 .. 15.80, columns: name | latitude | temp) ----
+  \node[font=\footnotesize] at (13.60,2.16) {\InkLabel{Result}};
+  \InkRegion[inkslate]{(11.40,1.48) rectangle (15.80,1.90)}
+  \InkClear{(11.40,0.30) rectangle (15.80,1.48)}
+  \InkStroke[black!55,line width=0.4pt]{(11.40,1.48) -- (15.80,1.48)}
+  \InkStroke[black!18,line width=0.25pt]{(11.40,0.89) -- (15.80,0.89)}
+  \InkStroke[black!18,line width=0.25pt]{(13.45,0.30) -- (13.45,1.90) (14.85,0.30) -- (14.85,1.90)}
+  \InkStroke[black!85,line width=0.45pt]{(11.40,0.30) rectangle (15.80,1.90)}
+  \node[tcell,anchor=west,text=black] at (11.52,1.69) {\InkLabel{name}};
+  \node[tcell,anchor=east,text=black] at (14.77,1.69) {\InkLabel{latitude}};
   \node[tcell,anchor=east,text=black] at (15.70,1.69) {\InkLabel{temp}};
-  \node[tcell,anchor=west,text=black] at (11.72,1.18) {\InkLabel{Berkeley}};
-  \node[tcell,anchor=east,text=black] at (14.70,1.18) {\InkLabel{38}};
+  \node[tcell,anchor=west,text=black] at (11.52,1.18) {\InkLabel{Berkeley}};
+  \node[tcell,anchor=east,text=black] at (14.77,1.18) {\InkLabel{38}};
   \node[tcell,anchor=east,text=black] at (15.70,1.18) {\InkLabel{68}};
-  \node[tcell,anchor=west,text=black] at (11.72,0.59) {\InkLabel{Minneapolis}};
-  \node[tcell,anchor=east,text=black] at (14.70,0.59) {\InkLabel{45}};
+  \node[tcell,anchor=west,text=black] at (11.52,0.59) {\InkLabel{Minneapolis}};
+  \node[tcell,anchor=east,text=black] at (14.77,0.59) {\InkLabel{45}};
   \node[tcell,anchor=east,text=black] at (15.70,0.59) {\InkLabel{55}};
 \end{tikzpicture}
 \figcap{\cd{FROM} forms all $3\times 3=9$ row pairs; the two blue arrows are the pairs with \cd{name = city}, which the join keeps, and the seven dotted lines are removed. The red rows have no partner.}
@@ -245,7 +245,7 @@ FROM   temps AS a, temps AS b
 WHERE  a.city < b.city;
 -- Output: Berkeley|Chicago|9,  Berkeley|Minneapolis|13,  Chicago|Minneapolis|4
 \end{sql}
-Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six come in three reversed couples, so $3$ pairs remain.
+Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six come in three reversed couples, so $3$ pairs remain. Together with the inner join above, this resolves \qlink{both city-and-temperature queries}: \cd{cities JOIN temps} recombines matching rows across two tables on \cd{name = city}, while \cd{temps AS a, temps AS b} with \cd{a.city < b.city} lists each unordered pair of distinct cities once.
 \end{example*}
 
 \medskip\noindent\textbf{Piece-by-piece breakdown of the self-join query.} Each clause narrows or transforms the working table:
@@ -256,7 +256,7 @@ Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six
 \toprule
 \textbf{SQL Clause / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
 \midrule
-\sqlcd@FROM t1 AS a, t2 AS b@\newline\sqlcd@FROM t1 AS a JOIN t2 AS b@ & Table names + optional aliases; comma join, \sqlcd@INNER JOIN@, or \sqlcd@LEFT JOIN@ & Forms all $(r_1, r_2)$ row pairs (Cartesian product); aliases are required on self-joins and any shared column uses \sqlcd@alias.col@. \\
+\sqlcd@FROM t1 AS a, t2 AS b@\newline\sqlcd@FROM t1 AS a JOIN t2 AS b@ & Table names + optional aliases; comma join or \sqlcd@INNER JOIN@ & Forms all $(r_1, r_2)$ row pairs (Cartesian product); aliases are required on self-joins and any shared column uses \sqlcd@alias.col@. \\
 \coderowsep
 \sqlcd@ON cond@ / \sqlcd@WHERE cond@ & Pair predicates (\sqlcd@=@, \sqlcd@<@, \sqlcd@!=@) combined with \sqlcd@AND@ / \sqlcd@OR@ & Filters pairs: \sqlcd@a.key = b.key@ matches related rows, while \sqlcd@a.col < b.col@ eliminates self-pairs and reversed duplicates. \\
 \coderowsep
@@ -310,11 +310,9 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \end{steps}
 \end{howto}
 
-Combining two tables and self-joining answer \qlink{both city-and-temperature queries}: \cd{SELECT name, latitude, temp FROM cities JOIN temps ON name = city;} matches each city with its temperature, while the self-join of \cd{temps} with \cd{a.city < b.city} lists every unordered pair of distinct cities alongside its temperature gap.
-
 \begin{shortcuts}
   \ii \textbf{Size of an unfiltered join:} Joining $m$ rows with $n$ rows produces $mn$ pairs before \cd{WHERE} runs (\ilink{W2}{W2}). Example: \cd{cities, temps} forms $3 \times 3 = 9$ rows.
-  \ii \textbf{Unordered vs.\ ordered pairs in a self-join:} Write \cd{a.x < b.x} when each pair must appear once, or \cd{a.x != b.x} when both orders are wanted. Because one of two distinct values is smaller, \cd{a.x < b.x} halves the count cleanly.
+  \ii \textbf{Unordered vs.\ ordered pairs in a self-join:} Write \cd{a.x < b.x} when each pair must appear once, or \cd{a.x != b.x} when both orders are wanted. Because one of two distinct values is smaller, \cd{a.x < b.x} halves the row count.
   \ii \textbf{Top-$k$ rows:} Write \cd{ORDER BY expr DESC LIMIT k}, or \cd{ORDER BY -expr LIMIT k} for numeric columns. Example: \cd{SELECT name FROM cities ORDER BY latitude DESC LIMIT 1;} returns \cd{Minneapolis}.
   \ii \textbf{Substring filter:} Write \cd{WHERE col LIKE '\%sub\%'} to match any row containing \cd{sub} case-insensitively.
 \end{shortcuts}
@@ -336,12 +334,12 @@ Combining two tables and self-joining answer \qlink{both city-and-temperature qu
 \Needspace{12\baselineskip}
 \begin{sql}
 CREATE TABLE animals AS
-  SELECT "dog" AS name, 4 AS legs, 20 AS weight UNION
-  SELECT "cat",         4,         10           UNION
-  SELECT "ferret",      4,         10           UNION
-  SELECT "t-rex",       2,         12000        UNION
-  SELECT "penguin",     2,         10           UNION
-  SELECT "bird",        2,         6;
+  SELECT 'dog' AS name, 4 AS legs, 20 AS weight UNION
+  SELECT 'cat',         4,         10           UNION
+  SELECT 'ferret',      4,         10           UNION
+  SELECT 't-rex',       2,         12000        UNION
+  SELECT 'penguin',     2,         10           UNION
+  SELECT 'bird',        2,         6;
 \end{sql}
 An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
 \begin{sql}
@@ -362,6 +360,7 @@ SELECT MIN(legs), MAX(weight) FROM animals WHERE name <> 't-rex';            -- 
 \end{steps}
 \end{howto}
 \begin{example*}[One group per leg count, and a condition on group size]
+Separating row filtering from grouping and \cd{HAVING} directly resolves \qlink{both \cd{animals} aggregation queries}:
 \begin{sql}
 SELECT legs, MAX(weight) FROM animals GROUP BY legs;
 -- Output: 2|12000  and  4|20
@@ -380,7 +379,7 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
   % ---- Bucket 1: legs = 2 (x = 0 .. 4.7) ----
   \node[font=\footnotesize,text=black] at (2.35,2.34) {\InkLabel{\cd{legs = 2}}};
   \InkRegion[inkslate]{(0,1.62) rectangle (4.7,2.04)}
-  \fill[white]   (0,0.00) rectangle (4.7,1.62);
+  \InkClear{(0,0.00) rectangle (4.7,1.62)}
   \InkStroke[black!55,line width=0.4pt]{(0,1.62) -- (4.7,1.62)}
   \InkStroke[black!18,line width=0.25pt]{(0,1.08) -- (4.7,1.08) (0,0.54) -- (4.7,0.54)}
   \InkStroke[black!18,line width=0.25pt]{(1.90,0) -- (1.90,2.04) (3.12,0) -- (3.12,2.04)}
@@ -405,7 +404,7 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
 
   % Output row 1
   \InkRegion[inkslate]{(0.45,-1.36) rectangle (4.25,-0.96)}
-  \fill[white]   (0.45,-1.90) rectangle (4.25,-1.36);
+  \InkClear{(0.45,-1.90) rectangle (4.25,-1.36)}
   \InkStroke[black!55,line width=0.4pt]{(0.45,-1.36) -- (4.25,-1.36)}
   \InkStroke[black!18,line width=0.25pt]{(1.65,-1.90) -- (1.65,-0.96)}
   \InkStroke[black!85,line width=0.45pt]{(0.45,-1.90) rectangle (4.25,-0.96)}
@@ -417,7 +416,7 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
   % ---- Bucket 2: legs = 4 (x = 6.3 .. 11.0) ----
   \node[font=\footnotesize,text=black] at (8.65,2.34) {\InkLabel{\cd{legs = 4}}};
   \InkRegion[inkslate]{(6.3,1.62) rectangle (11.0,2.04)}
-  \fill[white]   (6.3,0.00) rectangle (11.0,1.62);
+  \InkClear{(6.3,0.00) rectangle (11.0,1.62)}
   \InkStroke[black!55,line width=0.4pt]{(6.3,1.62) -- (11.0,1.62)}
   \InkStroke[black!18,line width=0.25pt]{(6.3,1.08) -- (11.0,1.08) (6.3,0.54) -- (11.0,0.54)}
   \InkStroke[black!18,line width=0.25pt]{(8.20,0) -- (8.20,2.04) (9.42,0) -- (9.42,2.04)}
@@ -442,7 +441,7 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
 
   % Output row 2
   \InkRegion[inkslate]{(6.75,-1.36) rectangle (10.55,-0.96)}
-  \fill[white]   (6.75,-1.90) rectangle (10.55,-1.36);
+  \InkClear{(6.75,-1.90) rectangle (10.55,-1.36)}
   \InkStroke[black!55,line width=0.4pt]{(6.75,-1.36) -- (10.55,-1.36)}
   \InkStroke[black!18,line width=0.25pt]{(7.95,-1.90) -- (7.95,-0.96)}
   \InkStroke[black!85,line width=0.45pt]{(6.75,-1.90) rectangle (10.55,-0.96)}
@@ -451,7 +450,7 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
   \node[tval] at (7.35,-1.63) {\InkLabel{4}};
   \node[tval,text=figblue] at (9.25,-1.63) {\InkLabel{20}};
 \end{tikzpicture}
-\figcap{\cd{GROUP BY legs} splits the six rows into two groups; \cd{MAX(weight)} (blue) is found in each group separately, giving one output row per group.}
+\figcap{\cd{GROUP BY legs} splits the six rows into two groups, and \cd{MAX(weight)} (blue) computes one output row per group.}
 \end{fig}
 
 \medskip\noindent\textbf{Multi-key and computed grouping.} Writing \cd{GROUP BY legs, weight} creates one group for every distinct \cd{(legs, weight)} pair present in the data, and computed keys such as \cd{GROUP BY weight / legs} group rows by integer quotient: bird $6/2=3$, penguin $10/2=5$, t-rex $12000/2=6000$, dog $20/4=5$, cat and ferret $10/4=2$, so the groups are \cd{2} (2 rows), \cd{3} (1), \cd{5} (2), \cd{6000} (1).
@@ -493,7 +492,7 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
 \end{fig}
 
 \Needspace{10\baselineskip}
-\medskip\noindent\textbf{Piece-by-piece breakdown of a full grouped query.} Trace the order in which SQLite evaluates this query:
+\medskip\noindent\textbf{Piece-by-piece breakdown of a full grouped query.} Trace the seven-stage order in which SQLite evaluates this query:
 \begin{sql}
 SELECT   legs, SUM(weight) AS total_w
 FROM     animals
@@ -502,6 +501,14 @@ GROUP BY legs
 HAVING   COUNT(*) >= 2
 ORDER BY total_w DESC;
 \end{sql}
+\begin{steps}
+  \ii \cd{FROM animals}: starts with all 6 rows of \cd{animals}.
+  \ii \cd{WHERE weight >= 10}: discards \cd{bird} (\cd{weight = 6}), keeping 5 rows (\cd{t-rex}, \cd{penguin}, \cd{dog}, \cd{cat}, \cd{ferret}).
+  \ii \cd{GROUP BY legs}: partitions those 5 rows into two buckets, \cd{legs = 2} (size 2) and \cd{legs = 4} (size 3).
+  \ii \cd{HAVING COUNT(*) >= 2}: keeps both buckets because each has at least 2 rows.
+  \ii \cd{SELECT legs, SUM(weight) AS total\_w}: computes \cd{2|12010} and \cd{4|40}.
+  \ii \cd{ORDER BY total\_w DESC}: sorts the two output rows descending, returning \cd{2|12010} then \cd{4|40} (no \cd{LIMIT} clause caps the output).
+\end{steps}
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -518,7 +525,7 @@ ORDER BY total_w DESC;
 \endfoot
 \sqlcd@1. FROM t1 [JOIN t2 ON ...]@ & Base table or joined pair stream & Assembles all candidate rows before filtering or grouping occurs. \\
 \coderowsep
-\sqlcd@2. WHERE row_cond@ & Per-row predicates (comparisons, \sqlcd@AND@, \sqlcd@OR@, \sqlcd@IN@, \sqlcd@LIKE@) & Keeps qualifying individual rows \emph{before} groups exist; aggregate functions (\sqlcd@COUNT@, \sqlcd@SUM@) are illegal here. \\
+\sqlcd@2. WHERE row_cond@ & Per-row predicates (comparisons, \sqlcd@AND@, \sqlcd@OR@, \sqlcd@NOT@, \sqlcd@LIKE@) & Keeps qualifying individual rows \emph{before} groups exist; aggregate functions (\sqlcd@COUNT@, \sqlcd@SUM@) are illegal here. \\
 \coderowsep
 \sqlcd@3. GROUP BY col1, col2, ...@ & Grouping keys or column expressions & Partitions surviving rows into one bucket per distinct tuple of grouping values. \\
 \coderowsep
@@ -526,7 +533,9 @@ ORDER BY total_w DESC;
 \coderowsep
 \sqlcd@5. SELECT keys, AGG(expr) AS al@ & \sqlcd@COUNT(*)@, \sqlcd@COUNT(col)@, \sqlcd@SUM@, \sqlcd@AVG@, \sqlcd@MIN@, \sqlcd@MAX@ & Emits one row per surviving bucket (\sqlcd@COUNT(*)@ counts rows; \sqlcd@COUNT(col)@ skips \sqlcd@NULL@); bare ungrouped columns need single \sqlcd@MIN@/\sqlcd@MAX@. \\
 \coderowsep
-\sqlcd@6. ORDER BY k1 [ASC|DESC]@,\newline\sqlcd@   LIMIT n [OFFSET m]@ & Sort keys (\sqlcd@ASC@ default vs.\ \sqlcd@DESC@) and row counts \sqlcd@n@, \sqlcd@m@ & Sorts final rows (aliases from \sqlcd@SELECT@ are visible here), then keeps at most \sqlcd@n@ rows after skipping \sqlcd@m@. \\
+\sqlcd@6. ORDER BY k1 [ASC|DESC]@ & Sort keys (\sqlcd@ASC@ default vs.\ \sqlcd@DESC@) & Sorts final rows (aliases from \sqlcd@SELECT@ are visible here), breaking ties left to right across keys. \\
+\coderowsep
+\sqlcd@7. LIMIT n@ & Non-negative row count \sqlcd@n@ & Retains at most the first \sqlcd@n@ rows after sorting. \\
 \end{longtable}}
 
 \medskip\noindent\textbf{Bare columns alongside aggregates.} In SQLite, selecting a column that is neither grouped nor wrapped in an aggregate function follows two distinct rules:
@@ -548,8 +557,6 @@ ORDER BY total_w DESC;
   \ii \textbf{Nesting aggregates:} \cd{MAX(COUNT(*))} is illegal in SQLite. To find the largest group size, write \cd{GROUP BY ... ORDER BY COUNT(*) DESC LIMIT 1}.
   \ii \textbf{\cd{COUNT(col)} vs.\ \cd{COUNT(DISTINCT col)}:} \cd{COUNT(legs)} counts all non-null rows (\cd{6}), not distinct values (\cd{2}).
 \end{trapbox}
-
-With row filtering, grouping, and group filtering separated into distinct stages, \qlink{both \cd{animals} aggregation queries} become one-liners: \cd{SELECT legs, MAX(weight) FROM animals GROUP BY legs;} returns the maximum weight per leg count (\cd{2|12000}, \cd{4|20}), and \cd{SELECT weight FROM animals GROUP BY weight HAVING COUNT(*) > 1;} uses \cd{HAVING} to filter on group size and returns \cd{10}.
 
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
@@ -578,14 +585,8 @@ Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis wit
 \end{example*}
 
 \begin{example*}[Why \cd{NOT IN} fails when the list contains \cd{NULL}]
-Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. The \cd{NOT EXISTS} query still returns \cd{Cambridge}, because \cd{city = name} evaluates to \cd{NULL} for that row.
+Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. Together with the \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} forms above, three-valued logic settles \qlink{which cities have no row in \cd{temps}}: even when \cd{temps} contains a \cd{NULL} city, \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} still return \cd{Cambridge}.
 \end{example*}
-
-Using three-valued logic safely answers \qlink{which cities have no row in \cd{temps}}: the anti-join
-\begin{sql}
-SELECT name FROM cities WHERE NOT EXISTS (SELECT 1 FROM temps WHERE city = name);
-\end{sql}
-\noindent (or the \cd{LEFT JOIN ... IS NULL} form) returns \cd{Cambridge}. If \cd{temps} contains a \cd{NULL} city, these two queries still work, whereas the \cd{NOT IN} version returns nothing because any inequality against \cd{NULL} evaluates to \cd{NULL} rather than true.
 
 \subsection{Local and recursive tables (Composing Programs 4.3.5)}
 

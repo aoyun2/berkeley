@@ -23,7 +23,7 @@
     E(X) = \mu = \frac{1}{N}\sum_{i=1}^N x_i, \qquad \operatorname{Var}(X) = \sigma^2 = \frac{1}{N}\sum_{i=1}^N (x_i - \mu)^2 = E(X^2) - E(X)^2.
   \]
   Expectation is always linear: $E(aX+bY+c) = aE(X)+bE(Y)+c$. For independent $X,Y$: $\operatorname{Var}(X+Y) = \operatorname{Var}(X)+\operatorname{Var}(Y)$, $E(XY) = E(X)E(Y)$, and $\operatorname{Var}(aX) = a^2\operatorname{Var}(X)$. The mean $\bar X$ of $n$ independent draws has $E(\bar X)=\mu$, $\operatorname{Var}(\bar X)=\sigma^2/n$, and standard error $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$.
-  \ii \target{W4}\textbf{Normal approximation (Week 7).} For large $n$, a sample mean or proportion is approximately normal with mean $\mu$ and SD equal to its SE. A proportion of $1$s in $n$ draws has $\mathrm{SE} = \sqrt{p(1-p)/n}$. Roughly $95\%$ of a normal curve lies within $1.96$ SDs of its mean (\cd{pnorm(1.96) - pnorm(-1.96)} is $0.950$), and R's \cd{pnorm(z)} returns $\mathbb P(Z \le z)$ for standard normal $Z$. The normal curve is used only as an approximation: wherever a $p$-value below comes from it, the exact value from the binomial distribution (\ilink{W2}{W2}) is given beside it.
+  \ii \target{W4}\textbf{Normal approximation (Week 7).} For large $n$, a sample mean or proportion is approximately normal with mean $\mu$ and SD equal to its SE. A proportion of $1$s in $n$ draws has $\mathrm{SE} = \sqrt{p(1-p)/n}$. For a standard normal variable $Z$, write $\Phi(z) = \mathbb P(Z \le z)$ (computed in R by \cd{pnorm(z)}); roughly $95\%$ of a normal curve lies within $1.96$ SDs of its mean ($\Phi(1.96) - \Phi(-1.96) = 0.950$). The normal curve is used only as an approximation: wherever a $p$-value below comes from it, the exact value from the binomial distribution (\ilink{W2}{W2}) is given beside it.
   \ii \target{W5}\textbf{Samples and confidence intervals (Week 8).} A parameter describes the population; a statistic summarizes the sample to estimate it. A simple random sample (SRS) is unbiased, whereas convenience sampling can introduce bias that no formula repairs. A $95\%$ confidence interval method covers the fixed parameter in roughly $95\%$ of repeated samples.
   \ii \target{W6}\textbf{Linear models in R (Weeks 3--4).} Calling \cd{lm(y \textasciitilde{} x1 + x2, data = df)} fits $\hat y = b_0 + b_1x_1 + b_2x_2$, and \cd{coef()}, \cd{fitted()}, and \cd{residuals()} extract coefficients, $\hat y_i$, and $y_i - \hat y_i$. A categorical variable enters via $0/1$ indicators against the first factor level under default treatment contrasts. Correlation is $r = S_{xy}/\sqrt{S_{xx}S_{yy}}$ with $S_{xy} = \sum (x_i - \bar x)(y_i - \bar y)$, $S_{xx} = \sum (x_i - \bar x)^2$, and $S_{yy} = \sum (y_i - \bar y)^2$.
 \end{enumerate}
@@ -54,11 +54,11 @@ Resampling requires size $n$ \emph{with} replacement for two reasons. First, spr
 \end{howto}
 
 \begin{theorem*}[Center and spread of the bootstrap mean]\target{thm-boot-mean}
-  Let $x_1,\dots,x_n$ be a sample with mean $\bar x$ and plug-in variance
+  Let $x_1,\dots,x_n$ be a sample with mean $\bar x$ and plug-in (divisor-$n$) variance
   \[
     \hat\sigma^2 = \frac{1}{n}\sum_{i=1}^n (x_i - \bar x)^2 .
   \]
-  The mean $\bar X^*$ of a size-$n$ bootstrap resample satisfies
+  (Unlike R's sample variance \cd{var(x)}, which divides by $n-1$, the empirical box of $n$ tickets has variance $\hat\sigma^2$ with divisor $n$.) The mean $\bar X^*$ of a size-$n$ bootstrap resample satisfies
   \[
     E(\bar X^*) = \bar x \qquad \text{and} \qquad \mathrm{SD}(\bar X^*) = \frac{\hat\sigma}{\sqrt{n}}.
   \]
@@ -78,8 +78,8 @@ Resampling requires size $n$ \emph{with} replacement for two reasons. First, spr
 
 \noindent\textbf{Three consequences.}
 \begin{itemize}
-  \ii \textbf{Centered at the sample, not the population.} In the food-safety notes example, $500$ bootstrap means average $86.23$ around the sample mean $86.27$, rather than the population mean $87.6$. Bootstrapping cannot correct sampling bias or unlucky samples (\ilink{W5}{W5}).
-  \ii \textbf{Reproduces the standard error $\hat\sigma/\sqrt n$.} Plugging sample SD into $\hat\sigma/\sqrt{n}$ matches normal-theory intervals closely on means ($84.4$ to $88.0$, SE $0.99$ vs.\ true SE $0.89$).
+  \ii \textbf{Centered at the sample, not the population.} For example, in a sample of restaurant food-safety scores (population mean $87.6$, sample mean $86.27$), $500$ bootstrap means average $86.23$ around the sample mean rather than the population mean. Bootstrapping cannot correct sampling bias or unlucky samples (\ilink{W5}{W5}).
+  \ii \textbf{Reproduces the standard error $\hat\sigma/\sqrt n$.} Because $\hat\sigma$ (divisor $n$) and the sample SD $s$ (divisor $n-1$) are close for moderate $n$, plugging $s$ into $s/\sqrt{n}$ matches bootstrap percentile intervals closely on means (for those restaurant scores, $84.4$ to $88.0$, bootstrap SE $0.99$ vs.\ true SE $0.89$).
   \ii \textbf{Width is controlled by $n$, not $B$.} Only sample size $n$ shrinks $\hat\sigma/\sqrt{n}$; raising $B$ merely reduces Monte Carlo simulation noise in estimating the fixed bootstrap distribution.
 \end{itemize}
 
@@ -150,7 +150,7 @@ Resampling requires size $n$ \emph{with} replacement for two reasons. First, spr
   \ii \textbf{Sample maxima or minima:} No resample can exceed the sample maximum. If the maximum is unique, each draw misses it with probability $1 - 1/n$, and the $n$ draws are independent, so a resample misses it with probability $(1 - 1/n)^n \approx e^{-1}$, so $\mathbb P(\max^* = \text{sample max}) = 1 - (1 - 1/n)^n$ ($0.672$ for $n=5$, $0.634$ for $n=100$). The bootstrap percentile interval fails for extreme order statistics.
   \ii \textbf{Missing values (\cd{NA}):} \cd{infer::specify()} automatically drops rows containing \cd{NA} in specified columns with a warning ($333$ complete sex rows out of $344$ penguins). Base R \cd{mean(x)} returns \cd{NA} unless missing entries are removed first via \cd{x[!is.na(x)]}.
   \ii \textbf{Confidence level and interval width:} Raising confidence from $90\%$ to $95\%$ to $99\%$ pushes quantiles outward ($0.05\to 0.025\to 0.005$ and $0.95\to 0.975\to 0.995$), widening the interval without requiring symmetry around the point estimate.
-  \ii \textbf{Testing via confidence interval:} A candidate null parameter outside the $95\%$ bootstrap interval (such as $0$ outside $[8.04, 26.8]$ for the Adelie penguin flipper slope in \cd{lm(body\_mass\_g \textasciitilde{} sex + flipper\_length\_mm)}) is inconsistent with the data at about the $5\%$ level.
+  \ii \textbf{Testing via confidence interval:} A candidate null value outside the $95\%$ bootstrap interval—such as $0$ outside $[8.04, 26.8]$ for the Adelie \cd{flipper\_length\_mm} slope in \mbox{\cd{lm(body\_mass\_g \textasciitilde{} sex + flipper\_length\_mm)}}—is inconsistent with the data at about the $5\%$ level.
 \end{itemize}
 
 \Needspace{18\baselineskip}
@@ -166,7 +166,8 @@ boot_props <- penguins |>
 boot_props |> get_ci(level = 0.95)
 
 # Workflow B: Bootstrap regression coefficients across whole-row resamples (infer)
-adelie |>
+penguins |>
+  filter(species == "Adelie") |>
   specify(body_mass_g ~ sex + flipper_length_mm) |>
   generate(reps = 500, type = "bootstrap") |>
   fit() |>
@@ -206,8 +207,6 @@ quantile(boot_means, probs = c(0.025, 0.975))
 \rcd@sample(x, size, replace)@\newline\rcd@sample.int(n, size, replace)@ & Vector \rcd@x@, count \rcd@size@, \rcd@replace = TRUE@ or \rcd@FALSE@, optional \rcd@prob@ & Bootstrap uses \rcd@replace = TRUE@; if \rcd@length(x)@ may equal $1$, use \rcd@x[sample.int(length(x), replace = TRUE)]@ so R does not draw from \rcd@1:x@. \\
 \end{longtable}}
 
-\medskip\noindent Notice why $[0, 0.8]$ is completely valid for the $5$-penguin sample: $7.8\%$ of size-$5$ resamples contain zero Chinstraps, exceeding $2.5\%$. Using $10{,}000$ resamples stabilizes simulation noise without narrowing the interval beyond $[0, 0.8]$, because interval width shrinks only as $n$ increases.
-
 \begin{shortcuts}
   \ii \textbf{Exact bootstrap distribution of a proportion:} Count $K$ follows $\mathrm{Binomial}(n, \hat p)$ (\ilink{W2}{W2}), avoiding simulation when $n$ is tiny.
   \ii \textbf{Bootstrap SE of a mean directly:} Compute $\hat\sigma/\sqrt{n}$ with plug-in variance divisor $n$ (\hyperref[thm-boot-mean]{Thm.\ above}). For $2, 4, 6, 8$: $\hat\sigma^2 = (9+1+1+9)/4 = 5$, so $\mathrm{SE} = \sqrt{5}/2 \approx 1.12$.
@@ -216,7 +215,7 @@ quantile(boot_means, probs = c(0.025, 0.975))
 \end{shortcuts}
 
 \begin{trapbox}
-  \ii \textbf{``Bootstrap distributions center on the true parameter.'':} They center on the sample statistic ($86.23$ near sample $86.27$ vs.\ population $87.6$).
+  \ii \textbf{``Bootstrap distributions center on the true parameter.'':} They center on the sample statistic (in the restaurant scores above, $86.23$ near sample $86.27$ vs.\ population $87.6$).
   \ii \textbf{``More replicates narrow the interval.'':} Increasing $B$ stabilizes simulation precision; only larger $n$ narrows the interval.
   \ii \textbf{``A $95\%$ CI has $95\%$ probability of covering the true parameter once computed.'':} Both endpoints and the true parameter are fixed; $95\%$ is the long-run coverage rate of the procedure across samples (\ilink{W5}{W5}).
 \end{trapbox}
@@ -225,7 +224,7 @@ quantile(boot_means, probs = c(0.025, 0.975))
 
 \noindent As a running example, consider a MythBusters experiment in which $50$ participants were randomly assigned: $34$ received a yawn seed ($10$ yawned, $\hat p_s = 10/34$) and $16$ received no seed ($4$ yawned, $\hat p_n = 4/16$), giving observed difference $\hat p_s - \hat p_n = 0.044$. Does this gap provide convincing evidence that yawning is contagious?
 
-\begin{howto}{How to carry out a hypothesis test (four steps; the Kristen Gilbert example has statistic $40/257 - 34/1384 = 0.131$)}
+\begin{howto}{How to carry out a hypothesis test (four steps)}
 \begin{enumerate}[(1)]
   \ii \textbf{Null and alternative hypotheses ($H_0, H_A$):} State $H_0$ as a concrete chance model carrying equality about parameters (e.g.\ $p_{\text{s}} - p_{\text{n}} = 0$ or $p = 0.5$, never sample statistics $\hat p$). State $H_A$ as what holds if $H_0$ fails.
   \ii \textbf{Test statistic:} Choose a sample summary measuring departure from $H_0$ (a proportion, mean, difference, or $\chi^2$).
@@ -353,10 +352,6 @@ rolls |> mutate(face = as.character(face)) |>
 \bottomrule
 \end{tabular}}
 
-
-
-\medskip\noindent Notice what this hypergeometric calculation reveals: with $n=5$ ($0.5^5 = 1/32$), doubling gives two-sided $p = 2/32 = 0.0625 > 0.05$, and under independence $K$ gives one-sided $\mathbb P(K \ge 10) = 0.513$ (two-sided $1$), providing no evidence against $H_0$ without proving it true.
-
 \medskip\noindent\textbf{What the $p$-value does \emph{not} mean.} (1) It is \emph{not} $\mathbb P(H_0\text{ is true})$ (it is calculated assuming $H_0$). (2) A large $p$-value does not prove $H_0$ is true. (3) It is not ``the probability of the observed data'', but the chance of a statistic at least this extreme if $H_0$ holds.
 
 \section{Wrong by design: Type I errors, Type II errors, and power}
@@ -389,12 +384,12 @@ rolls |> mutate(face = as.character(face)) |>
     legend style={at={(0.5,1.04)},anchor=south,legend columns=2,draw=none,fill=none,font=\scriptsize,legend cell align=left,/tikz/every even column/.append style={column sep=18pt}},
     clip=false
   ]
-    % Quiet neutral inkslate wash for Power under HA (right of c = 1.645)
-    \addplot[forget plot,domain=1.645:5.8,samples=60,fill=white,pattern=inkgrain,pattern color=inkslate,draw=none] {exp(-0.5*(x-2.56)^2)/sqrt(2*pi)} \closedcycle;
+    % Blue grain wash for Power under HA (right of c = 1.645)
+    \addplot[forget plot,domain=1.645:5.8,samples=60,ink grain=inkblue,draw=none] {exp(-0.5*(x-2.56)^2)/sqrt(2*pi)} \closedcycle;
     % Quiet neutral Spivak gray wash for Type II area under HA (left of c = 1.645)
-    \addplot[forget plot,domain=-1.2:1.645,samples=50,fill=white,pattern=inkgrain,pattern color=inkslate,draw=none] {exp(-0.5*(x-2.56)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=-1.2:1.645,samples=50,ink grain=inkslate,draw=none] {exp(-0.5*(x-2.56)^2)/sqrt(2*pi)} \closedcycle;
     % Muted red wash for Type I tail under H0 (right of c = 1.645)
-    \addplot[forget plot,domain=1.645:4.2,samples=45,fill=white,pattern=inkgrain,pattern color=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=1.645:4.2,samples=45,ink grain=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
     % H0 curve (crisp black)
     \addplot[ink plot,domain=-3.2:4.1,samples=100,black,line width=0.65pt] {exp(-0.5*x^2)/sqrt(2*pi)};
     \addlegendentry{Under $H_0$ (null)}
@@ -411,12 +406,12 @@ rolls |> mutate(face = as.character(face)) |>
     \draw[ink v3 arrow,-{Stealth[length=3.4pt,width=2.0pt]},figred!85!black,line width=0.42pt] (axis cs:4.40,0.120) -- (axis cs:2.10,0.025);
   \end{axis}
 \end{tikzpicture}
-\figcap{A one-sided test rejects when the statistic exceeds $c = 1.645$. The red tail under $H_0$ is $\alpha = 0.05$; under $H_A$ (centered at $2.56$) the gray area left of $c$ is $\beta = 0.18$ and the blue area right of $c$ is the power $1-\Phi(1.645 - 2.56) = 0.82$.}
+\figcap{A one-sided test rejects above $c = 1.645$. Under $H_0$, the red tail is $\alpha = 0.05$; under $H_A$ (mean $2.56$), the gray area left of $c$ is $\beta = 0.18$ and the blue area right of $c$ is power $0.82$.}
 \end{fig}
 
 \noindent\textbf{Design edge cases and trade-offs.}
 \begin{itemize}
-  \ii \textbf{Underpowered discrete test ($n=5$ tosses):} Even the most extreme outcome ($0$ or $5$ heads) has one-sided probability $0.5^5 = 1/32$, so the two-sided $p$-value is $2/32 = 0.0625 > 0.05$. Because \emph{no} outcome can reject $H_0$, $\mathbb P(\text{Type I error}) = 0$ and power against $p = 0.9$ is also $0$. With $n = 6$ tosses, $2/64 = 0.031 < 0.05$ allows $0$ or $6$ heads to reject.
+  \ii \textbf{Minimum sample size for a discrete test:} A discrete test needs large enough $n$ for at least one outcome to achieve $p < \alpha$. Unlike $n=5$ above (empty rejection region at $\alpha=0.05$ two-sided), $n = 6$ fair tosses give $2/64 = 0.031 < 0.05$ so $0$ or $6$ heads reject.
   \ii \textbf{Boundary equality:} The strict rule ``reject when $p\text{-value} < \alpha$'' does \emph{not} reject if $p\text{-value} = \alpha$.
   \ii \textbf{Multiple testing:} Testing $20$ independent true nulls at $\alpha = 0.05$ yields false-rejection probability $1 - 0.95^{20} = 0.64$ (\ilink{W1}{W1}).
   \ii \textbf{Post-hoc one-sided switching:} Picking a one-sided alternative toward whichever direction the data point rejects in both $5\%$ tails, silently doubling $\alpha$ to $10\%$.
@@ -440,8 +435,6 @@ The outcomes $0$ and $6$ heads have two-sided $p$-value $2/64 = 0.031 < 0.05$; t
 \]
 \end{example*}
 
-\medskip\noindent Recall why $n = 5$ cannot reject here: its rejection region is empty (size $0$ and power $0$), illustrating why discrete tests need large enough $n$ before any outcome can reach $p < \alpha$.
-
 \begin{trapbox}
   \ii \textbf{``Power equals $1 - \alpha$.'':} Power equals $1 - \beta$, integrated under $H_A$, whereas $1 - \alpha$ is integrated under $H_0$.
   \ii \textbf{``$\alpha = 0.05$ guarantees $5\%$ false positives on every test.'':} With discrete counts, size can be strictly smaller ($0\%$ for $n=5$ coin tosses).
@@ -450,7 +443,7 @@ The outcomes $0$ and $6$ heads have two-sided $p$-value $2/64 = 0.031 < 0.05$; t
 
 \section{Prediction and least squares (Notes: Intro to Prediction)}
 
-A predictive task maps known \vocab{features} $X_1,\dots,X_q$ to an unknown \vocab{target} $Y$, called \vocab{regression} when $Y$ is numerical and \vocab{classification} when $Y$ is categorical. Prediction checks accuracy on observable future units, generalization estimates unobservable population parameters ($\mu, p$), and causal inference asks counterfactual intervention questions (Slides Scenario A).
+A predictive task maps known \vocab{features} $X_1,\dots,X_q$ to an unknown \vocab{target} $Y$, called \vocab{regression} when $Y$ is numerical and \vocab{classification} when $Y$ is categorical. Prediction checks accuracy on observable future units, generalization estimates unobservable population parameters ($\mu, p$), and causal inference asks counterfactual intervention questions.
 
 \medskip\noindent\textbf{The baseline model and irreducible error.} Ignoring features, the best constant prediction for $Y$ minimizes squared error at $\hat Y_{\text{baseline}} = \bar Y$ (since average raw error $E(Y - \bar Y)=0$ cancels positive and negative errors).
 
@@ -571,8 +564,6 @@ For $x = (1,2,3,4)$, $y = (2,3,5,6)$, $\bar x = 2.5$, $\bar y = 4$, deviations $
 \figcap{\textbf{(a)} The least-squares line ($\mathrm{MSE} = 0.05$) and the constant baseline $\bar y = 4$ ($\mathrm{MSE} = 2.5$). \textbf{(b)} The residuals (red), which sum to $0$.}
 \end{fig}
 
-\medskip\noindent Thus $(1,2),(2,3),(3,5),(4,6)$ gives $\hat y = 0.5 + 1.4x$ with $\mathrm{MSE} = 0.05$ against baseline $\mathrm{MSE} = 2.5$ (from predicting $\bar y = 4$ everywhere); when $x = (3,3,3,3)$, $S_{xx} = 0$, every line through $(3,\bar y)$ ties, and R reports slope \cd{NA}.
-
 \noindent\textbf{Iterative optimization in R (\cd{optim}).} Instead of closed-form formulas, \cd{optim()} numerically searches for coefficients minimizing MSE (Nelder--Mead for $\ge 2$ parameters; use \cd{optimize()} for $1$ parameter, since Nelder--Mead warns in 1D and only returns an approximation such as $-0.4$ for $(x+0.5)^2$):
 \begin{rcode}
 mse_lm <- function(b0, b1, x, y) {
@@ -593,7 +584,7 @@ $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$ restores the units of $Y$, whereas $R^2$ i
 Three facts about training $R^2$ for OLS with an intercept, each with its reason:
 \begin{itemize}
   \ii $0 \le R^2_{\text{train}} \le 1$. OLS may set every slope to $0$ and the intercept to $\bar Y$, which reproduces the baseline, so its minimum MSE is at most $\mathrm{MSE}_{\text{baseline}}$ and $R^2 \ge 0$; an MSE is never negative, so $R^2 \le 1$.
-  \ii For a single feature, $R^2 = r^2$. By step 3 of the proof of the \hyperref[thm-ols-line]{least-squares line formulas}, $\mathrm{RSS} = S_{yy} - S_{xy}^2/S_{xx}$, so $R^2 = 1 - \mathrm{RSS}/S_{yy} = S_{xy}^2/(S_{xx}S_{yy}) = r^2$. Squaring loses the sign; the sign of $r$ is the sign of $\hat b_1$. In the example above, $R^2 = 49/50 = 0.98$.
+  \ii For a single feature, $R^2 = r^2$. By step 3 of the proof of the \hyperref[thm-ols-line]{least-squares line formulas}, $\mathrm{RSS} = S_{yy} - S_{xy}^2/S_{xx}$, so $R^2 = 1 - \mathrm{RSS}/S_{yy} = S_{xy}^2/(S_{xx}S_{yy}) = r^2$. Squaring loses the sign; the sign of $r$ is the sign of $\hat b_1$. For the four-point example above, $R^2 = 1 - 0.05/2.5 = 49/50 = 0.98$.
   \ii Adding features, nonlinear transforms like $\log x$, or polynomial terms $\sum_{k=0}^d c_k x^k$ can \emph{never} lower $R^2_{\text{train}}$: the larger model can set the new coefficients to $0$ and reproduce the old fit, so its minimum training MSE is at most the old one.
 \end{itemize}
 
@@ -654,8 +645,6 @@ Three facts about training $R^2$ for OLS with an intercept, each with its reason
 \figcap{Illustrative training and test $R^2$ for polynomials of increasing degree: training $R^2$ (black) rises with degree, while test $R^2$ (red) falls and becomes negative.}
 \end{fig}
 
-\medskip\noindent That negative $R^2_{\text{test}} = -4.1$ shows that memorizing noise in $12$ training points inflates test MSE well above the test baseline MSE; because training $R^2$ never falls as degree rises, always select on held-out test/validation performance (the straight line, $R^2_{\text{test}} = 0.813$).
-
 \Needspace{10\baselineskip}
 \medskip\noindent\textbf{Fitting and testing polynomial regression models in R.}
 \begin{rcode}
@@ -691,11 +680,11 @@ bio_test |>
 \coderowsep
 \rcd@poly(x, degree = d, raw = TRUE)@\newline\rcd@I(x^d)@ & Integer \rcd@degree = d@; \rcd@raw = TRUE@ (monomials) vs.\ \rcd@FALSE@ (orthogonal); \rcd@I()@ preserves arithmetic & Adds polynomial terms $x, x^2, \dots, x^d$ without building columns by hand; omitting \rcd@I()@ collapses \rcd@x^2@ back to \rcd@x@ inside formulas. \\
 \coderowsep
-\rcd@slice_sample(df, n, replace)@\newline\rcd@slice(df, idx)@ vs.\ \rcd@slice(df, -idx)@ & Count \rcd@n@ or fraction \rcd@prop@, \rcd@replace = FALSE@; positive or negative row indices & Shuffles rows cleanly before partitioning into disjoint training (\rcd@idx@) and held-out test (\rcd@-idx@) sets after \rcd@set.seed()@. \\
+\rcd@slice_sample(df, n, replace)@\newline\rcd@slice(df, idx)@ vs.\ \rcd@slice(df, -idx)@ & Count \rcd@n@ or fraction \rcd@prop@, \rcd@replace = FALSE@; positive or negative row indices & Shuffles rows before partitioning into disjoint training (\rcd@idx@) and held-out test (\rcd@-idx@) sets after \rcd@set.seed()@. \\
 \coderowsep
 \rcd@predict(model, newdata)@ & Fitted \rcd@lm@/\rcd@glm@ object; data frame \rcd@newdata@ & Evaluates predictions on new cases; column names in \rcd@newdata@ must match model predictors (unseen factor levels error). \\
 \coderowsep
-\rcd@mean(e^2)@ vs.\ \rcd@sum(e^2)@ & Residual vector \rcd@e = y - y_hat@ & Divides SSE by $n$ (\rcd@mean()@) for MSE and $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{base}}$; accidentally calling \rcd@sum()@ scales MSE by $n$ and corrupts $R^2$. \\
+\rcd@mean(e^2)@ vs.\ \rcd@sum(e^2)@ & Residual vector \rcd@e = y - y_hat@ & Divides $\mathrm{RSS}$ by $n$ (\rcd@mean()@) for MSE and $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{base}}$; accidentally calling \rcd@sum()@ scales MSE by $n$ and corrupts $R^2$. \\
 \bottomrule
 \end{tabular}}
 
@@ -739,7 +728,7 @@ For binary targets $Y \in \{0,1\}$, linear probability models can overshoot $[0,
     \node[font=\scriptsize,text=black] at (axis cs:2.35,0.18) {\InkLabel{$\hat Y=1$ \ ($h \ge 0$)}};
   \end{axis}
 \end{tikzpicture}
-\figcap{Standard logistic curve $f(h) = (1+e^{-h})^{-1}$. Because $f(0) = 0.5$ and $f$ is strictly increasing, classifying $\hat p \ge 0.5$ is equivalent to checking whether the linear predictor $h \ge 0$ (shaded right region).}
+\figcap{Standard logistic curve $f(h) = (1+e^{-h})^{-1}$: because $f(0) = 0.5$ and $f$ increases strictly, classifying $\hat p \ge 0.5$ is equivalent to $h \ge 0$ (shaded right region).}
 \end{fig}
 
 \begin{howto}{How to make a logistic-regression prediction and classify}
@@ -769,15 +758,15 @@ Always compare $\mathrm{MCR}$ against the trivial majority-class baseline. In th
 \Needspace{16\baselineskip}
 \medskip\noindent\textbf{Fitting and testing a classifier with \cd{glm} and \cd{dplyr}.}
 \begin{rcode}
-# Step 4-5: Encode 0/1 target cleanly and fit logistic regression
+# 1. Encode 0/1 target cleanly and fit logistic regression
 email <- email |> mutate(is_spam = ifelse(spam == "yes", 1, 0))
 m1 <- glm(is_spam ~ log(num_char), data = email, family = "binomial")
 m1 |> tidy() |> select(term, estimate, std.error)
 
-# Step 6-7: Predict probabilities (not links), threshold, and compute metrics
+# 2. Predict probabilities (not links), threshold, and compute metrics
 email_scored <- email |>
   mutate(p_hat = predict(object = m1, newdata = email, type = "response"),
-         y_hat = ifelse(test = p_hat > 0.5, yes = 1, no = 0))
+         y_hat = ifelse(test = p_hat >= 0.5, yes = 1, no = 0))
 
 email_scored |> summarize(MCR = mean(is_spam != y_hat))
 email_scored |> filter(y_hat == 1)   |> summarize(Precision = mean(is_spam == 1))
@@ -800,8 +789,6 @@ email_scored |> filter(is_spam == 1) |> summarize(Recall    = mean(y_hat == 1))
 \rcd@filter(cond) |> summarize(mean(...))@ & Condition selecting denominator rows (\rcd@y_hat == 1@ or \rcd@y == 1@) & Restricting to predicted positives yields Precision; restricting to actual positives yields Recall (\rcd@NaN@ if denominator subset is empty). \\
 \bottomrule
 \end{tabular}}
-
-\medskip\noindent Thus the fitted boundary $h \ge 0$ flags only emails shorter than about $42$ characters (\cd{num\_char} is in thousands), and $\mathrm{MCR} = 0.0956$ is worse than predicting ``not spam'' for every email ($367/3921 = 0.094$, recall $5/367 = 0.014$).
 
 \medskip\noindent\textbf{Edge cases.} Perfectly separable classes drive coefficients toward $\pm\infty$ (R warns of fitted probabilities numerically $0$ or $1$); $\log(0) = -\infty$ crashes \cd{glm}; negative coefficients lower $h$ (and thus $\hat p$), never turning $\hat p$ negative.
 
@@ -876,8 +863,8 @@ For each study, identify: (a) regression vs.\ classification, (b) model formula,
 \par\smallskip\noindent\textbf{P1.} Sample $1, 1, 4$: find exact bootstrap distribution of $\bar X^*$, its SD two ways, and $95\%$ percentile interval.
 \par\smallskip\noindent\textbf{P2.} Sample of $10$ distinct values with maximum $31$: what fraction of bootstrap resamples contain $31$, and can a percentile CI include $32$?
 \par\smallskip\noindent\textbf{P3.} Treated $7, 9$; control $3, 5, 6$: find exact one-sided permutation $p$-value for $H_A\colon$ treatment raises mean.
-\par\smallskip\noindent\textbf{P4.} Minimum tosses $n$ for a two-sided $H_0\colon p = 0.5$ test at $\alpha = 0.05$ to reject; for $n=10$ rejecting at $X \ge 9$, find size and power at $p = 0.8$.
-\par\smallskip\noindent\textbf{P5.} A six-sided die gives counts $5, 8, 9, 8, 10, 20$. Under the null that the die is fair, compute $\chi^2$ and state which tail gives the $p$-value.
+\par\smallskip\noindent\textbf{P4.} Minimum tosses $n$ for a two-sided $H_0\colon p = 0.5$ test at $\alpha = 0.01$ to reject; for $n=8$ rejecting at $X \ge 7$, find size and power at $p = 0.75$.
+\par\smallskip\noindent\textbf{P5.} Eighty spins of a $4$-sector wheel under null probabilities $(0.40, 0.30, 0.20, 0.10)$ yield counts $(28, 24, 14, 14)$. Compute $\chi^2$ and state which tail gives the $p$-value.
 \end{prob}
 
 \begin{prob}
@@ -885,7 +872,7 @@ For each study, identify: (a) regression vs.\ classification, (b) model formula,
 \par\smallskip\noindent\textbf{P6.} For $(0,1), (1,1), (2,4)$: find OLS line, MSE, $R^2$, check $R^2 = r^2$, and critique predicting at $x=10$.
 \par\smallskip\noindent\textbf{P7.} Test values $2, 4, 6, 8$ predicted as $4, 4, 4, 4$: find test MSE, RMSE, and $R^2$.
 \par\smallskip\noindent\textbf{P8.} Let $Y_1,\dots,Y_n$ and a new observation $Y$ be independent draws from the same distribution with SD $2$. Use $\bar Y$ to predict $Y$. Find $E[(Y-\bar Y)^2]$ for $n=4$ and for $n=10{,}000$.
-\par\smallskip\noindent\textbf{P9.} Model $h = -3 + 0.5x$: find $\hat p$ at $x=6, 10$, decision boundary, and what \cd{ifelse(predict(m) > 0.5, 1, 0)} without \cd{type = "response"} predicts.
+\par\smallskip\noindent\textbf{P9.} Model $h = -3 + 0.5x$: find $\hat p$ at $x=6, 10$, decision boundary, and what \cd{ifelse(predict(m) >= 0.5, 1, 0)} without \cd{type = "response"} predicts.
 \par\smallskip\noindent\textbf{P10.} $100$ emails ($10$ spam); filter flags $8$ ($6$ spam): fill confusion matrix, find MCR/precision/recall, and compare to flagging none.
 \par\smallskip\noindent\textbf{P11.} Classify as regression, classification, generalization, or causal claim: eBay auction price; manatee length; Amazon sales if price were $\$30$; self-driving object detection.
 \end{prob}
@@ -903,7 +890,7 @@ For each study, identify: (a) regression vs.\ classification, (b) model formula,
 \par\smallskip\noindent\textbf{T9.} $1000$ tosses give $540$ heads: verify $\chi^2 = z^2$ under $H_0\colon p=0.5$.
 \par\smallskip\noindent\textbf{T10.} $n=12$ tosses, reject if $X \ge 10$: compute size and power at $p = 0.75$.
 \par\smallskip\noindent\textbf{T11 (in R).} With \cd{set.seed(1)}, split $50$-row \cd{d} $80/20$, fit \cd{lm(y \textasciitilde{} x)}, and report test RMSE and $R^2$.
-\target{prob-T12}\textbf{T12.} Label generalization vs.\ prediction: mean commute of all Berkeley students vs.\ tomorrow's commute of one student.
+\par\smallskip\noindent\target{prob-T12}\textbf{T12.} Label generalization vs.\ prediction: mean commute of all Berkeley students vs.\ tomorrow's commute of one student.
 \end{prob}
 
 \section{Proofs of the facts used}\target{proofs}

@@ -69,7 +69,7 @@ With an anonymous function, \qlink{summing $\frac12+\frac14+\dots$ without namin
 81
 \end{py}
 \begin{steps}
-  \ii It is \cd{twice(square)(3)} written without names: the first lambda is \cd{twice}, the second argument-lambda is \cd{square}.
+  \ii It is a one-argument-at-a-time form of \xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}'s two-argument \cd{twice(f, x)}, written \cd{twice(square)(3)} without names: the outer lambda plays the role of \cd{twice}, and the second argument lambda is \cd{square}.
   \ii Calling the first lambda with \cd{square} returns the function \cd{lambda x: square(square(x))}.
   \ii Calling that with \cd{3} gives \cd{square(9)}, which is \cd{81}.
 \end{steps}
@@ -85,60 +85,6 @@ def make_scaler(k):
 \end{py}
 Both versions give \cd{make\_scaler(3)(5) = 15}. The inner function finds \cd{k} in its parent frame, the frame of the call \cd{make\_scaler(3)}.
 \end{example*}
-
-\subsection{Environments with lambda (Lecture 6)}
-By the lexical parent rule (\ilink{W3}{W3}), the parent of any \cd{lambda} function is the frame in which the \cd{lambda} expression was \emph{evaluated}, never the frame of the function that later calls it.
-
-\begin{example*}[One name, \cd{common\_ratio}, bound in four places (from lecture)]
-The demonstration below binds \cd{common\_ratio} in the global frame (three times), as a parameter of \cd{get\_term}, and as a local name of \cd{summation}.
-\begin{py}
-common_ratio = 1/2
-def get_term(common_ratio):
-    def term(k):
-        return pow(common_ratio, k)
-    return term
-common_ratio = 1/3
-term = get_term(common_ratio)
-
-def summation(n, term):
-    common_ratio = 1/4
-    total, k = 0, 1
-    while k <= n:
-        total, k = total + term(k), k + 1
-    return total
-common_ratio = 1/5
-print(summation(5, term))
-\end{py}
-\begin{steps}
-  \ii \cd{get\_term(common\_ratio)} is called when the global \cd{common\_ratio} is \cd{1/3}. Its frame \cd{f1} binds the \emph{parameter} \cd{common\_ratio} to \cd{1/3}. The inner \cd{term} has parent \cd{f1}.
-  \ii Later the global value becomes \cd{1/5}, and the frame of \cd{summation} has its own \cd{common\_ratio = 1/4}.
-  \ii When \cd{term(k)} runs, its frame's parent is \cd{f1}. Looking up \cd{common\_ratio} checks \cd{term}'s frame (absent) and then \cd{f1}, finding \cd{1/3}; the frame of \cd{summation}, where the call happens, is not in this environment at all.
-  \ii The sum therefore evaluates to $\frac13+\frac19+\frac1{27}+\frac1{81}+\frac1{243}\approx0.4979$.
-\end{steps}
-\end{example*}
-\begin{ideabox}
-The caller's frame is never consulted. An environment is the chain \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram on an exam, always trace along parent links rather than jumping into the caller's frame.
-\end{ideabox}
-
-\subsection{Currying (Lecture 6)}
-\begin{qbox}
-  \cd{summation} needs a one-argument function, but \cd{pow} takes two. How do we get the function $k\mapsto 3^k$ from \cd{pow} without writing a new function body?
-\end{qbox}
-\vocab{Currying} converts a function of several arguments into a chain of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
-\begin{py}
-def curry(f):
-    def g(x):
-        def h(y):
-            return f(x, y)
-        return h
-    return g
-\end{py}
-Equivalently \cd{curry = lambda f: lambda x: lambda y: f(x, y)}.
-\begin{ideabox}
-Supplying the first argument now and the second later turns a two-argument function into a one-argument function: \cd{curry(pow)(3)} is the one-argument function $k\mapsto3^k$.
-
-How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} returns \cd{g} (remembering \cd{f = pow}). \cd{g(3)} returns \cd{h} (remembering \cd{x = 3}). \cd{h(k)} returns \cd{pow(3, k)}.
-\end{ideabox}
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -178,9 +124,9 @@ How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} r
   % Subtle vertical divider
   \InkStroke[black!22,line width=0.50pt]{(7.42,-2.45) -- (7.42,2.10)}
 
-  % ==== Panel (b): Curried call make_scaler(3)(5) frame chain ====
+  % ==== Panel (b): Nested call make_scaler(3)(5) frame chain ====
   \begin{scope}[shift={(8.45,0)}]
-    % Top currying pipeline strip
+    % Top two-call pipeline strip
     \node[ink v3 stroke,draw=black!80,fill=white,line width=0.55pt,inner xsep=5pt,inner ysep=3.5pt] (p1) at (1.15,1.65) {\InkLabel{make\_scaler(3)}};
     \node[ink v3 stroke,draw=inkblue,fill=white,line width=0.60pt,inner xsep=5pt,inner ysep=3.5pt] (p2) at (4.15,1.65) {\InkLabel{$\lambda$(x) [p=f1]}};
     \node[ink v3 stroke,draw=inkgreen,fill=white,postaction={ink grain=inkslate},line width=0.65pt,inner xsep=5.5pt,inner ysep=3.5pt] (p3) at (6.35,1.65) {\InkLabel{15}};
@@ -215,11 +161,64 @@ How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} r
     \InkStroke[->,inkred,line width=0.75pt]{(0.40,-0.84) -- (-0.30,-0.84) -- (-0.30,0.12) -- (0.38,0.12)}
     \node[left=2pt,font=\rmfamily\footnotesize] at (-0.32,-0.36) {\InkLabel[inkred]{\cd{k=3}}};
 
-    \node[font=\rmfamily\footnotesize] at (3.55,-2.52) {\InkLabel{(b) Curried call \cd{make\_scaler(3)(5)} chain \cd{f1} $\to$ \cd{f2}}};
+    \node[font=\rmfamily\footnotesize] at (3.55,-2.52) {\InkLabel{(b) Nested call \cd{make\_scaler(3)(5)} chain \cd{f1} $\to$ \cd{f2}}};
   \end{scope}
 \end{tikzpicture}
-\figcap{\textbf{(a)} A \cd{def} creates a function carrying its intrinsic name (\cd{sq}), whereas a \cd{lambda} creates an anonymous function (\cd{$\lambda$}) bound to \cd{sq2} only via assignment. \textbf{(b)} Calling the curried \cd{make\_scaler = lambda k: lambda x: k * x} as \cd{make\_scaler(3)(5)} opens \cd{f1} (\cd{k=3}) and returns an inner \cd{$\lambda$} with \cd{[parent=f1]}; applying \cd{(5)} opens \cd{f2} (\cd{x=5}), which looks up \cd{k=3} along \cd{f2} $\to$ \cd{f1} to return \cd{15}.}
+\figcap{\textbf{(a)}~\cd{def} attaches an intrinsic name (\cd{sq}), whereas \cd{lambda} creates an anonymous \cd{$\lambda$} bound to \cd{sq2}. \textbf{(b)}~Evaluating \cd{make\_scaler(3)(5)} opens \cd{f1} (\cd{k=3}), then \cd{f2} (\cd{x=5}) looks up \cd{k} along \cd{f2} $\to$ \cd{f1} to return \cd{15}.}
 \end{fig}
+
+\subsection{Environments with lambda (Lecture 6)}
+By the lexical parent rule (\ilink{W3}{W3}), the parent of any \cd{lambda} function is the frame in which the \cd{lambda} expression was \emph{evaluated}, never the frame of the function that later calls it.
+
+\begin{example*}[One name, \cd{common\_ratio}, bound five times across three frames (from lecture)]
+The demonstration below binds \cd{common\_ratio} five times across three frames: three times in the global frame, once as a parameter of \cd{get\_term}, and once as a local name of \cd{summation}.
+\begin{py}
+common_ratio = 1/2
+def get_term(common_ratio):
+    return lambda k: pow(common_ratio, k)
+common_ratio = 1/3
+term = get_term(common_ratio)
+
+def summation(n, term):
+    common_ratio = 1/4
+    total, k = 0, 1
+    while k <= n:
+        total, k = total + term(k), k + 1
+    return total
+common_ratio = 1/5
+print(summation(5, term))
+\end{py}
+\begin{steps}
+  \ii \cd{get\_term(common\_ratio)} is called when global \cd{common\_ratio} is \cd{1/3}. Its frame \cd{f1} binds the parameter \cd{common\_ratio} to \cd{1/3}, and the returned \cd{lambda} has parent \cd{f1}.
+  \ii Later the global value becomes \cd{1/5}, and the frame of \cd{summation} binds its own local \cd{common\_ratio = 1/4}.
+  \ii When \cd{term(k)} runs, its \cd{$\lambda$} frame's parent is \cd{f1}. Looking up \cd{common\_ratio} checks the \cd{$\lambda$} frame (absent) and then \cd{f1}, finding \cd{1/3}; the frame of \cd{summation}, where the call happens, is not in this environment at all.
+  \ii The sum therefore evaluates to $\frac13+\frac19+\frac1{27}+\frac1{81}+\frac1{243}\approx0.4979$.
+\end{steps}
+\end{example*}
+\begin{ideabox}
+The caller's frame is never consulted. An environment is the chain \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram on an exam, always trace along parent links rather than jumping into the caller's frame.
+\end{ideabox}
+
+\subsection{Currying (Lecture 6)}
+\begin{qbox}
+  \cd{summation} needs a one-argument function, but \cd{pow} takes two. How do we get the function $k\mapsto 3^k$ from \cd{pow} without writing a new function body?
+\end{qbox}
+\vocab{Currying} converts a function of several arguments into a chain of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
+\begin{py}
+def curry(f):
+    def g(x):
+        def h(y):
+            return f(x, y)
+        return h
+    return g
+\end{py}
+Equivalently \cd{curry = lambda f: lambda x: lambda y: f(x, y)}.
+\begin{ideabox}
+Supplying the first argument now and the second later turns a two-argument function into a one-argument function: \cd{curry(pow)(3)} is the one-argument function $k\mapsto3^k$.
+
+How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} returns \cd{g} (remembering \cd{f = pow}). \cd{g(3)} returns \cd{h} (remembering \cd{x = 3}). \cd{h(k)} returns \cd{pow(3, k)}.
+\end{ideabox}
+
 \begin{howto}{How to fix one argument of a two-argument function}
 \begin{steps}
   \ii To fix the \emph{first} argument to \cd{a}: \cd{curry(f)(a)}, or \cd{lambda y: f(a, y)}.
@@ -273,50 +272,6 @@ def roll_twice(dice):
   \ii \cd{bool(x)} is \cd{True} for a true value and \cd{False} for a false value: \cd{bool(0)}, \cd{bool(0.0)}, \cd{bool('')}, \cd{bool(False)} are \cd{False}; \cd{bool(-1)}, \cd{bool(' ')} (a space is a nonempty string) are \cd{True}; \cd{bool(print('fool'))} displays \cd{fool} and is \cd{False}.
 \end{itemize}
 
-\Needspace{16\baselineskip}
-\begin{fig}
-\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
-  gbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner xsep=6pt,inner ysep=4.5pt,align=center,font=\rmfamily\footnotesize},
-  dbox/.style={ink v3 stroke,fill=white,line width=0.68pt,inner xsep=6pt,inner ysep=4.5pt,align=center,font=\rmfamily\footnotesize},
-  sbox/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},line width=0.68pt,inner xsep=6pt,inner ysep=4.5pt,align=center,font=\rmfamily\footnotesize}]
-
-  % ==== Top gate: <left> and <right> ====
-  \node[anchor=west,font=\ttfamily\footnotesize] at (0.0,3.15) {\InkLabel[inkblue]{\textbf{<left> and <right>}}};
-  \node[gbox,minimum width=2.15cm] (aL) at (1.15,2.25) {\InkLabel{Evaluate \cd{left}}};
-  \node[dbox,draw=inkblue,minimum width=2.05cm] (aD) at (4.60,2.25) {\InkLabel{\cd{left} falsy?}};
-  \node[sbox,draw=inkred,minimum width=2.85cm] (aY) at (10.15,2.25) {\InkLabel{\shortstack[c]{Stop! Return \cd{left}\\[1pt]\rmfamily\footnotesize(\cd{right} skipped)}}};
-  \node[gbox,minimum width=2.85cm] (aN) at (10.15,0.85) {\InkLabel{Evaluate \& return \cd{right}}};
-
-  \InkStroke[->,black!85,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(aL.east) -- (aD.west)}
-  \InkStroke[->,inkred,line width=0.72pt,shorten <=3pt,shorten >=3pt]{(aD.east) -- (aY.west)}
-  \node[above=2pt,font=\rmfamily\footnotesize] at (7.15,2.30) {\InkLabel[inkred]{Yes (short-circuit)}};
-  \InkStroke[->,inkblue,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(aD.south) |- (aN.west)}
-  \node[below=2pt,font=\rmfamily\footnotesize] at (6.65,0.82) {\InkLabel[inkblue]{No (truthy)}};
-
-  \node[anchor=west,font=\ttfamily\footnotesize] at (11.88,2.25) {\InkLabel{\shortstack[l]{0 and 1/0 $\to$ 0\\[-1pt]\rmfamily\footnotesize(\cd{1/0} never runs)}}};
-  \node[anchor=west,font=\ttfamily\footnotesize] at (11.88,0.85) {\InkLabel{3 and 4 $\to$ 4}};
-
-  % Subtle horizontal divider
-  \InkStroke[black!22,line width=0.50pt]{(0.0,0.02) -- (15.40,0.02)}
-
-  % ==== Bottom gate: <left> or <right> ====
-  \node[anchor=west,font=\ttfamily\footnotesize] at (0.0,-0.45) {\InkLabel[inkgreen]{\textbf{<left> or <right>}}};
-  \node[gbox,minimum width=2.15cm] (oL) at (1.15,-1.35) {\InkLabel{Evaluate \cd{left}}};
-  \node[dbox,draw=inkgreen,minimum width=2.05cm] (oD) at (4.60,-1.35) {\InkLabel{\cd{left} truthy?}};
-  \node[sbox,draw=inkgreen,minimum width=2.85cm] (oY) at (10.15,-1.35) {\InkLabel{\shortstack[c]{Stop! Return \cd{left}\\[1pt]\rmfamily\footnotesize(\cd{right} skipped)}}};
-  \node[gbox,minimum width=2.85cm] (oN) at (10.15,-2.75) {\InkLabel{Evaluate \& return \cd{right}}};
-
-  \InkStroke[->,black!85,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(oL.east) -- (oD.west)}
-  \InkStroke[->,inkgreen,line width=0.72pt,shorten <=3pt,shorten >=3pt]{(oD.east) -- (oY.west)}
-  \node[above=2pt,font=\rmfamily\footnotesize] at (7.15,-1.30) {\InkLabel[inkgreen]{Yes (short-circuit)}};
-  \InkStroke[->,inkblue,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(oD.south) |- (oN.west)}
-  \node[below=2pt,font=\rmfamily\footnotesize] at (6.65,-2.78) {\InkLabel[inkblue]{No (falsy)}};
-
-  \node[anchor=west,font=\ttfamily\footnotesize] at (11.88,-1.35) {\InkLabel{\shortstack[l]{1 or 1/0 $\to$ 1\\[-1pt]\rmfamily\footnotesize(\cd{1/0} never runs)}}};
-  \node[anchor=west,font=\ttfamily\footnotesize] at (11.88,-2.75) {\InkLabel{\shortstack[l]{print(1) or 2 $\to$ 2\\[-1pt]\rmfamily\footnotesize(prints \cd{1}; \cd{None} falsy)}}};
-\end{tikzpicture}
-\figcap{Left-to-right short-circuit evaluation of \cd{and} and \cd{or}. Both operators return the \emph{value of the last operand evaluated}: \cd{and} stops at the first falsy operand (\cd{False}, \cd{0}, \cd{None}, \cd{''}), while \cd{or} stops at the first truthy operand, leaving later operands unevaluated.}
-\end{fig}
 \begin{example*}[Turning an \cd{if} statement into a conditional expression inside a lambda]
 \begin{py}
 def label(x):                      label = lambda x: 'nonneg' if x >= 0 else 'neg'
@@ -328,8 +283,41 @@ The value returned when the test is true goes first, the test goes in the middle
 \end{example*}
 A conditional expression provides \qlink{the absolute-value lambda without an \cd{if} statement}: \cd{lambda x: x if x >= 0 else -x} evaluates \cd{x >= 0} first and then only the chosen branch, returning \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
 
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  gbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner xsep=6pt,inner ysep=4.5pt,align=center,font=\rmfamily\footnotesize},
+  sbox/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},line width=0.68pt,inner xsep=6pt,inner ysep=4.5pt,align=center,font=\rmfamily\footnotesize}]
+
+  % ==== Top: Conditional expression <a> if <condition> else <b> ====
+  \node[anchor=west,font=\ttfamily\footnotesize] at (0.0,3.05) {\InkLabel[inkblue]{\textbf{<a> if <condition> else <b>}}};
+  \node[gbox,minimum width=2.80cm] (cnd) at (1.55,1.82) {\InkLabel{1.\ Evaluate \cd{<condition>}}};
+  \node[sbox,draw=inkgreen,minimum width=3.90cm] (tval) at (7.15,2.40) {\InkLabel{\shortstack[c]{2a.\ Evaluate \& return \cd{<a>}\\[1pt]\rmfamily\footnotesize(\cd{<b>} never evaluated)}}};
+  \node[sbox,draw=inkred,minimum width=3.90cm] (fval) at (7.15,1.15) {\InkLabel{\shortstack[c]{2b.\ Evaluate \& return \cd{<b>}\\[1pt]\rmfamily\footnotesize(\cd{<a>} never evaluated)}}};
+
+  \InkStroke[black!85,line width=0.65pt,shorten <=3pt]{(cnd.east) -- (3.85,1.82)}
+  \InkStroke[->,inkgreen,line width=0.72pt,shorten >=3pt]{(3.85,1.82) |- (tval.west)}
+  \node[above=2pt,font=\rmfamily\footnotesize] at (4.52,2.40) {\InkLabel[inkgreen]{true value}};
+  \InkStroke[->,inkred,line width=0.72pt,shorten >=3pt]{(3.85,1.82) |- (fval.west)}
+  \node[below=2pt,font=\rmfamily\footnotesize] at (4.52,1.15) {\InkLabel[inkred]{false value}};
+
+  \node[anchor=west,font=\ttfamily\footnotesize] at (9.45,2.40) {\InkLabel{\shortstack[l]{1 if True else 1/0 $\to$ 1\\[-1pt]\rmfamily\footnotesize(\cd{1/0} skipped; no error)}}};
+  \node[anchor=west,font=\ttfamily\footnotesize] at (9.45,1.15) {\InkLabel{\shortstack[l]{x if x >= 0 else -x\\[-1pt]\rmfamily\footnotesize(for \cd{x = -5}, returns \cd{5})}}};
+
+  % Subtle horizontal divider
+  \InkStroke[black!22,line width=0.50pt]{(0.0,0.28) -- (14.40,0.28)}
+
+  % ==== Bottom: bool(x) classification ====
+  \node[anchor=west,font=\rmfamily\footnotesize] at (0.0,-0.15) {\InkLabel[inkblue]{\textbf{Truth test \cd{bool(x)}: false vs.\ true values}}};
+  \node[sbox,draw=inkred,minimum width=6.40cm] (bf) at (3.40,-1.35) {\InkLabel{\shortstack[l]{\textbf{False values} (\cd{bool(x)} is \cd{False}):\\[2pt]\cd{False}, \cd{0}, \cd{0.0}, \cd{''} (empty string), \cd{None}\\[1pt]\rmfamily\footnotesize\cd{bool(print('fool'))} displays \cd{fool}, returns \cd{False}}}};
+  \node[sbox,draw=inkgreen,minimum width=6.40cm] (bt) at (10.75,-1.35) {\InkLabel{\shortstack[l]{\textbf{True values} (\cd{bool(x)} is \cd{True}):\\[2pt]every other value (\cd{-1}, \cd{' '}, \cd{True}, functions)\\[1pt]\rmfamily\footnotesize space \cd{' '} is nonempty, so \cd{bool(' ')} is \cd{True}}}};
+\end{tikzpicture}
+\figcap{Evaluation of \cd{<a> if <condition> else <b>} and \cd{bool(x)}. Python evaluates \cd{<condition>} first, then only the selected branch; false values (\cd{False}, \cd{0}, \cd{0.0}, \cd{''}, \cd{None}) give \cd{False} under \cd{bool}, while all other values give \cd{True}.}
+\end{fig}
+
 \subsection{Environment diagram review (Lecture 7)}
-\Needspace{6\baselineskip}
+Environment diagrams record which frame each assignment modifies and show why rebinding a built-in name alters later lookups across any frame whose parent chain reaches it.
+
 \textbf{There are exactly three ways a name gets bound:}
 \begin{itemize}
   \ii an assignment statement binds in the current frame;
@@ -338,7 +326,7 @@ A conditional expression provides \qlink{the absolute-value lambda without an \c
 \end{itemize}
 \begin{howto}{How to draw lambda functions and rebound names in an environment diagram}
 \begin{steps}
-  \ii When a lambda expression is evaluated, draw a function value \cd{func $\lambda$(}\emph{params}\cd{) <line N> [parent=}\emph{current frame}\cd{]}. Its parent is the frame in which the lambda expression is evaluated, not the frame where it is later called.
+  \ii When a lambda expression is evaluated, draw \cd{func $\lambda$(}\emph{params}\cd{) <line N> [parent=}\emph{current frame}\cd{]}; its parent is where the lambda is evaluated, not where it is later called.
   \ii A call of a lambda function opens a frame labelled \cd{$\lambda$ <line N>} with that parent.
   \ii An assignment to a built-in name (\cd{max = y}) is an ordinary binding in the current frame. From then on, lookup of that name from any frame whose environment reaches this frame finds the new value before the built-in one.
   \ii For every name in a body, follow the parents from the current frame and stop at the first frame that binds it.
@@ -365,7 +353,7 @@ while y < 10:
 \begin{steps}
   \ii First pass, global \cd{y} is \cd{1}. \cd{f(1)}: frame \cd{f1}, \cd{x} is \cd{1}; \cd{y} in \cd{f1} is \cd{max(1, 3) = 3}; \cd{zero} has parent \cd{f1}; returns \cd{zero}.
   \ii The lambda expression is evaluated in the global frame, so its parent is global.
-  \ii \cd{zero($\lambda$)}: frame \cd{f2} with parent \cd{f1}. \cd{t(x)} calls the lambda with \cd{z = 1}; its body \cd{z - y + 10} finds \cd{y} in the \emph{global} frame (\cd{1}): value \cd{10 > 0}. So \cd{zero} returns the \cd{y} of \cd{f1}, which is \cd{3}.
+  \ii \cd{zero($\lambda$)}: frame \cd{f2} with parent \cd{f1}. \cd{t(x)} calls the lambda with \cd{z = 1}; its body \cd{z - y + 10} reads global \cd{y = 1}, giving \cd{10 > 0}, so \cd{zero} returns \cd{y = 3} from \cd{f1}.
   \ii \cd{3} is a true value, so \cd{max = y} runs in the global frame: \textbf{the global name \cd{max} is now the integer \cd{1}}.
   \ii Second pass, \cd{y} is \cd{2}: \cd{f(2)} evaluates \cd{max(x * x, 3 * x)}. \cd{max} is not in the local frame; it is found in the global frame, where it is \cd{1}. Calling \cd{1} is the error.
 \end{steps}

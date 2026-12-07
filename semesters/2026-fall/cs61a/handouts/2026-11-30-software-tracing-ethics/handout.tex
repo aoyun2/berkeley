@@ -24,7 +24,7 @@
 \subsection{Software execution tracing and memoization profiling (Lecture 38)}
 
 \begin{qbox}
-  Calling \cd{print} inside a recursive function mixes debugging lines into standard output and fails to restore indentation if a call raises an error. How can a reusable decorator trace call depth, localize the first failing recursive call, and measure memoization savings cleanly?
+  Calling \cd{print} inside a recursive function mixes debugging lines into standard output and fails to restore indentation if a call raises an error. How can a reusable decorator trace call depth, localize the first failing recursive call, and measure memoization savings?
 \end{qbox}
 
 An \vocab{execution trace} records function entry and exit events as a program runs. Putting tracing logic inside a decorator separates debugging instrumentation from the function's core algorithm and records structured tuples in a \cd{log} list for automated inspection.
@@ -63,22 +63,33 @@ def make_tracer():
 \midrule
 \pycd@nonlocal depth@ & Name bound in nearest enclosing function frame (not module global) & Allows the inner wrapper closure to rebind shared counter state across recursive calls; omitting \pycd@nonlocal@ makes \pycd@depth += 1@ raise \pycd@UnboundLocalError@. \\
 \coderowsep
-\pycd@def wrapped(*args, **kwargs):@ & Arbitrary positional tuple \pycd@args@ and keyword dict \pycd@kwargs@ & Lets one decorator wrap any function arity transparently; forward both as \pycd@fn(*args, **kwargs)@. \\
+\pycd@def wrapped(*args):@ & Arbitrary positional argument tuple \pycd@args@ & Lets one decorator wrap any positional arity transparently; forward all arguments as \pycd@fn(*args)@. \\
 \coderowsep
 \pycd@my_depth = depth@\newline\pycd@depth += 1@ & Per-call local variable vs.\ shared enclosing counter & Snapshots this frame's depth before nested recursive calls mutate \pycd@depth@ so exit events pair at the matching indentation level. \\
 \coderowsep
-\pycd@try: res = fn(*args)@\newline\pycd@finally: depth -= 1@ & Cleanup block always executed on return or exception & Guarantees recursion depth restores cleanly even when \pycd@fn@ raises an error mid-trace. \\
+\pycd@try: res = fn(*args)@\newline\pycd@finally: depth -= 1@ & Cleanup block always executed on return or exception & Guarantees recursion depth is restored even when \pycd@fn@ raises an error mid-trace. \\
 \coderowsep
 \pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name rather than \pycd@"wrapped"@. \\
 \bottomrule
 \end{tabular}}
 
-\medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an oracle isolates the deepest failing call first, before outer callers propagate the wrong value upward.
+\medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an \vocab{oracle} (a trusted reference specification or hand-computed expected output) isolates the deepest failing call first, before outer callers propagate the wrong value upward.
 
-\medskip\noindent\textbf{Call counting and decorator order with \cd{memoize}.} Wrapping a recursive function with both a call counter and a cache exposes two distinct quantities:
+\medskip\noindent\textbf{Call counting and decorator order with \cd{memoize}.} When decorators are stacked, Python applies them bottom to top: placing \cd{@outer} above \cd{@inner} binds \cd{f = outer(inner(f))}. Thus an outer counter runs on \emph{every} wrapper invocation (including cache hits), whereas a counter inside \cd{memoize} runs only on cache misses. Wrapping both counters around a shared cache defines \cd{count\_and\_memo(fn)}:
+\begin{py}
+def count_and_memo(fn):
+    cache, stats = {}, {"calls": 0, "misses": 0}
+    def wrapped(*args):
+        stats["calls"] += 1
+        if args not in cache:
+            stats["misses"] += 1
+            cache[args] = fn(*args)
+        return cache[args]
+    return wrapped, stats
+\end{py}
 \begin{itemize}
-  \ii \textbf{Total invocations (\cd{calls}):} Every entry into the decorated wrapper, including cache hits. For \cd{fib(n)} with \cd{n = 5}, a memoized recursive \cd{fib} enters the wrapper $9$ times ($1$ top-level call plus $2$ recursive calls for each of \cd{n = 5, 4, 3, 2}).
-  \ii \textbf{Cache misses (\cd{misses}):} Actual executions of the underlying body when \cd{args} is absent from the cache. For \cd{fib(5)}, only $6$ distinct subproblems (\cd{5, 4, 3, 2, 1, 0}) execute the body, compared with $15$ calls without memoization.
+  \ii \textbf{Total invocations (\cd{calls}):} Every entry into the decorated wrapper, including cache hits (the same count as placing \cd{@count\_calls} above \cd{@memoize}). For \cd{fib(n)} with \cd{n = 5}, a memoized recursive \cd{fib} enters the wrapper $9$ times ($1$ top-level call plus $2$ recursive calls for each of \cd{n = 5, 4, 3, 2}).
+  \ii \textbf{Cache misses (\cd{misses}):} Actual executions of the underlying body when \cd{args} is absent from the cache (the same count as placing a counter below \cd{@memoize}). For \cd{fib(5)}, only $6$ distinct subproblems (\cd{5, 4, 3, 2, 1, 0}) execute the body, compared with $15$ calls without memoization.
 \end{itemize}
 
 \Needspace{20\baselineskip}
@@ -142,12 +153,12 @@ def make_tracer():
 ]
   \addplot[ink v3 stroke,ink grain=inkamber,draw=inkamber!90!black] coordinates {(0,1) (1,1) (2,3) (3,5) (4,9) (5,15) (6,25)};
   \addlegendentry{Unmemoized calls}
-  \addplot[ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black] coordinates {(0,1) (1,2) (2,3) (3,4) (4,5) (5,6) (6,7)};
-  \addlegendentry{Memoized misses ($n+1$)}
+  \addplot[ink v3 stroke,ink grain=inkblue,draw=inkblue!90!black] coordinates {(0,1) (1,1) (2,3) (3,4) (4,5) (5,6) (6,7)};
+  \addlegendentry{Memoized misses}
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
-\figcap{Left: indented depth trace of \cd{fib(4)} showing $5$ first-time evaluations (blue-bordered slate bars) and $4$ repeated calls (amber-bordered white bars). Right: total unmemoized calls ($1, 1, 3, 5, 9, 15, 25$, amber) grow rapidly, whereas memoized body executions grow linearly as $n + 1$ (blue).}
+\figcap{Left: depth trace of \cd{fib(4)} with $5$ new calls (blue) and $4$ repeats (amber). Right: unmemoized calls (amber) grow exponentially, while memoized misses (blue) stay linear in $n$.}
 \end{fig}
 
 \medskip\noindent\textbf{Invariant-checking wrappers.} A wrapper can also verify structural invariants at every call boundary during debugging, such as confirming a sorted container stays sorted or raising \cd{AssertionError} immediately if a list shrinks unexpectedly.
@@ -162,7 +173,7 @@ A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} satisfies
 
 \medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces and amplifies the historical disparity.
 
-\medskip\noindent\textbf{Four confusion-matrix fairness metrics.} For a binary classifier predicting $\hat{Y} \in \{0, 1\}$ with true outcome $Y \in \{0, 1\}$ inside group $g$ of size $N_g = \mathrm{TP}_g + \mathrm{FP}_g + \mathrm{FN}_g + \mathrm{TN}_g$ and base rate $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$:
+\medskip\noindent\textbf{Four confusion-matrix fairness metrics.} For a binary classifier predicting $\hat{Y} \in \{0, 1\}$ against true outcome $Y \in \{0, 1\}$ inside group $g$, partition the $N_g$ individuals into four confusion-matrix counts: \vocab{true positives} $\mathrm{TP}_g$ ($Y = 1, \hat{Y} = 1$), \vocab{false positives} $\mathrm{FP}_g$ ($Y = 0, \hat{Y} = 1$), \vocab{false negatives} $\mathrm{FN}_g$ ($Y = 1, \hat{Y} = 0$), and \vocab{true negatives} $\mathrm{TN}_g$ ($Y = 0, \hat{Y} = 0$). Then $N_g = \mathrm{TP}_g + \mathrm{FP}_g + \mathrm{FN}_g + \mathrm{TN}_g$ and the base rate of true positives is $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$:
 \begin{itemize}
   \ii \textbf{Positive Prediction Rate ($\mathrm{PPR}_g$):} $\frac{\mathrm{TP}_g + \mathrm{FP}_g}{N_g}$. The \vocab{disparate impact ratio} compares the lowest selection rate to the highest across groups, $\frac{\min_g \mathrm{PPR}_g}{\max_g \mathrm{PPR}_g}$ (regulatory guidelines often flag ratios below $0.80$).
   \ii \textbf{False Positive Rate ($\mathrm{FPR}_g$):} $\frac{\mathrm{FP}_g}{\mathrm{FP}_g + \mathrm{TN}_g}$, the share of true negatives wrongly flagged positive.
@@ -204,7 +215,7 @@ By definition of $\mathrm{PPV}_g$, we have
   % Raw table (top) -- neutral slate header + crisp white cells
   \node[font=\rmfamily\footnotesize\bfseries] at (2.40,3.62) {\InkLabel{Raw quasi-identifiers ($k=1$ risk)}};
   \InkRegion[inkslate]{(0,2.88) rectangle (4.80,3.30)}
-  \fill[white] (0,1.20) rectangle (4.80,2.88);
+  \InkClear{(0,1.20) rectangle (4.80,2.88)}
   \InkStroke[inkblue,line width=1.4pt]{(0.02,2.04) -- (0.02,2.88)}
   \InkStroke[inkred,line width=1.4pt]{(0.02,1.20) -- (0.02,2.04)}
   \InkStroke[black!80,line width=0.45pt]{(0,1.20) rectangle (4.80,3.30)}
@@ -222,7 +233,7 @@ By definition of $\mathrm{PPV}_g$, we have
 
   % Generalized table (bottom)
   \node[font=\rmfamily\footnotesize\bfseries] at (2.40,0.16) {\InkLabel{Level 1 (\cd{947**} meets $k=2$)}};
-  \fill[white] (0,-1.34) rectangle (4.80,-0.08);
+  \InkClear{(0,-1.34) rectangle (4.80,-0.08)}
   \InkStroke[inkblue,line width=1.4pt]{(0.02,-0.50) -- (0.02,-0.08)}
   \InkStroke[inkred,line width=1.4pt]{(0.02,-1.34) -- (0.02,-0.50)}
   \InkStroke[black!80,line width=0.45pt]{(0,-1.34) rectangle (4.80,-0.08)}
@@ -258,7 +269,7 @@ By definition of $\mathrm{PPV}_g$, we have
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
-\figcap{Left: $k$-anonymity equivalence classes on \cd{(zip, age)}; two singleton rows (red) remain uniquely identifiable until generalized, after which \cd{947**} satisfies $k=2$ ($n=3$) while \cd{941**} ($n=1$) still requires suppression or Level~2 coarsening. Right: with equal $\mathrm{PPV}=0.75$ and $\mathrm{FNR}=0.25$, unequal base rates force $\mathrm{FPR}_A = 0.375$ against $\mathrm{FPR}_B = 0.0625$ and disparate impact $0.20/0.60 = 0.333$.}
+\figcap{Left: generalizing \cd{(zip, age)} merges \cd{947**} ($k=2$) while \cd{941**} stays a singleton (red). Right: matching $\mathrm{PPV}$ and $\mathrm{FNR}$ across unequal base rates forces $\mathrm{FPR}_A=0.375$ vs.\ $\mathrm{FPR}_B=0.0625$.}
 \end{fig}
 
 Both parts of \qlink{the loan-classifier disparity} follow from these structural limits: omitting a sensitive column leaves correlated proxies and biased historical labels intact, while unequal base rates mathematically force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$ whenever $\mathrm{PPV}$ and $\mathrm{FNR}$ match across groups.
@@ -268,7 +279,7 @@ Both parts of \qlink{the loan-classifier disparity} follow from these structural
 Software correctness and social accountability rest on the same discipline across every layer of CS~61A:
 \begin{enumerate}[(1)]
   \ii \textbf{Abstraction barriers and contracts:} Functions, classes, and SQL schemas hide representation details behind explicit preconditions, return types, and mutation guarantees.
-  \ii \textbf{Recursive decomposition and efficiency:} Tree recursion decomposes choices cleanly, while memoization converts exponential recomputation into linear work.
+  \ii \textbf{Recursive decomposition and efficiency:} Tree recursion breaks problems into disjoint choices, while memoization converts exponential recomputation into linear work.
   \ii \textbf{Verification and tracing:} Specification tests, test doubles, mutation checks, and structured execution traces verify behavior before deployment and localize failures rapidly afterward.
   \ii \textbf{Fail-loud error handling and fairness:} Raising explicit errors when invariants fail prevents silent corruption, while fairness and $k$-anonymity audits measure downstream harm before systems ship.
 \end{enumerate}
@@ -349,7 +360,7 @@ List every equivalence class violating $2$-anonymity, explain why checking \cd{z
 \subsection*{Hints}
 \begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.2em,itemsep=2pt]
   \ii For \cd{ways(3)}, draw the 5-call tree; with memoization on \cd{ways(4)}, compute subproblems $4 \to 3,2$, $3 \to 2,1$, $2 \to 1,0$.
-  \ii Check what happens to the return value of \cd{wrapped} and what happens to \cd{depth} if \cd{fn(*args)} raises an error (and notice the logged exit depth).
+  \ii Check what happens to the return value of \cd{wrapped} and what happens to \cd{depth} if \cd{fn(*args)} raises an error.
   \ii Look at the very first \cd{'exit'} entry in the log and what base case produced it.
   \ii Count joint pairs \cd{(zip, age)} first; then recompute counts after mapping each row to \cd{(zip[:3] + "**", decade\_band)}.
   \ii For Group~Y, check $N_Y = 100$ and $p_Y = (18 + 6)/100 = 0.24$.
