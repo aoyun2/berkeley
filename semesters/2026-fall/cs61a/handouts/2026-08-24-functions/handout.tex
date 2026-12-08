@@ -116,7 +116,10 @@ Applying the three-step procedure to \qlink{the nested \cd{mul}/\cd{add} call} e
 
 \subsection{Names and assignment}
 
-Suppose we run \cd{x = 2}, \cd{y = x + 1}, and then \cd{x = 5}. One might expect \cd{y} to update to \cd{6}, yet evaluating \cd{y} still returns \cd{3}:
+\begin{qbox}
+  In algebra, setting $y = x + 1$ links $y$ to $x$ forever, so changing $x$ to $5$ would make $y$ equal $6$. In Python, running \cd{x = 2}, \cd{y = x + 1}, and then \cd{x = 5} still leaves \cd{y} returning \cd{3}. What does \cd{=} actually store under a name so later rebinding of \cd{x} leaves \cd{y} untouched?
+\end{qbox}
+
 \begin{py}
 >>> x = 2
 >>> y = x + 1
@@ -124,7 +127,7 @@ Suppose we run \cd{x = 2}, \cd{y = x + 1}, and then \cd{x = 5}. One might expect
 >>> y
 3
 \end{py}
-In interactive Python listings above and below, lines starting with \cd{>{}>{}>} show typed expressions or statements, and unprefixed lines beneath show what Python displays. When \cd{y = x + 1} executes, Python evaluates \cd{x + 1} immediately to \cd{3} and binds \cd{y} to that value, never to another name or to the expression \cd{x + 1}. Name-to-value bindings live inside a \vocab{frame}; top-level code runs in the \vocab{global frame}, and an \vocab{environment} is the chain of frames searched when looking up a name (starting from the current frame and following its \vocab{parent frame} back to the global frame). Rebinding \cd{x} to \cd{5} updates only \cd{x}'s entry in the frame, leaving \cd{y} bound to \cd{3}.
+In interactive Python listings above and below, lines starting with \cd{>{}>{}>} show typed expressions or statements, and unprefixed lines beneath show what Python displays. The reason \qlink{\cd{y} stays \cd{3} after \cd{x} changes} is that when \cd{y = x + 1} executes, Python evaluates \cd{x + 1} immediately to \cd{3} and binds \cd{y} to that value, never to another name or to the expression \cd{x + 1}. Name-to-value bindings live inside a \vocab{frame}; top-level code runs in the \vocab{global frame}, and an \vocab{environment} is the chain of frames searched when looking up a name (starting from the current frame and following its \vocab{parent frame} back to the global frame). Rebinding \cd{x} to \cd{5} updates only \cd{x}'s entry in the frame, leaving \cd{y} bound to \cd{3}.
 \begin{howto}{How to execute an assignment statement \cd{name = expression}}
 \begin{steps}
   \ii Evaluate the expression on the right.
@@ -156,7 +159,11 @@ The results differ (\cd{2, 3} against \cd{2, 4}) because the second version eval
 
 \subsection{Defining and calling functions}
 
-To reuse a computation such as ``double \cd{y}, then add 1'' across many inputs without repeating code, wrap it in a \cd{def} statement:
+\begin{qbox}
+  Writing \cd{x = 2 * y} and \cd{x + 1} computes ``double \cd{y}, then add 1'' once for the current \cd{y}, forcing us to copy those lines for every new input. Assigning the expression to a name fails too, because \cd{=} evaluates its right side right away instead of saving the recipe for later inputs. What construct packages a sequence of statements under a name so it waits until called?
+\end{qbox}
+
+To package \qlink{a reusable ``double \cd{y}, then add 1'' recipe} across many inputs without evaluating it up front, wrap the computation in a \cd{def} statement:
 \begin{py}
 def g(y):
     x = 2 * y
@@ -222,7 +229,11 @@ The local name \cd{s} (half the perimeter) is used four times, so binding it onc
 
 \subsection{Frames, environments, and environment diagrams}
 
-When a function \cd{g} assigns a local name \cd{x} while the caller also binds \cd{x}, Python keeps the two bindings separate by placing each call's names in its own frame:
+\begin{qbox}
+  Suppose top-level code sets \cd{x = 2}, then calls a function \cd{g(y)} whose body assigns \cd{x = 2 * y} before returning \cd{x + 1}. If every assignment wrote into one shared table of names, calling \cd{g(6)} would overwrite the caller's \cd{x} with \cd{12}---yet printing \cd{x} afterward still outputs \cd{2}. What lookup structure keeps each call's names isolated while still letting \cd{g} find built-in functions such as \cd{mul}?
+\end{qbox}
+
+Python resolves \qlink{name isolation across \cd{g} and its caller} by placing each call's bindings in its own frame:
 \begin{itemize}
   \ii A \vocab{frame} holds bindings of names to values. A name appears at most once in a frame.
   \ii The \vocab{global frame} holds the names defined at the top level (and gives access to the built-in names such as \cd{max}, \cd{pow}).
@@ -247,6 +258,7 @@ An environment diagram records these frame rules mechanically on paper, removing
 \end{steps}
 \end{howto}
 
+\Needspace{18\baselineskip}
 \begin{example*}[Tracing a call that assigns a local \cd{x} (from lecture)]
 Trace this program statement by statement.
 \begin{py}
@@ -340,7 +352,11 @@ square(3)
 
 \subsection{print, return, and None}
 
-Distinguishing between displaying text with \cd{print} and passing a value back with \cd{return} resolves nearly every \cd{None} bug on expressions and What Would Python Display (WWPD) questions:
+\begin{qbox}
+  Calling \cd{print(2)} puts \cd{2} on the screen just like evaluating \cd{return 2} does at the interactive prompt, so it is tempting to end a helper like \cd{noisy(x)} with \cd{print(x + 1)}. Yet nesting \cd{noisy(2) + noisy(3)} then crashes with a \cd{TypeError} even though both numbers appeared on screen. Why does displaying output fail to hand a number back to the enclosing expression?
+\end{qbox}
+
+Distinguishing between displaying text with \cd{print} and passing a value back with \cd{return} explains \qlink{why \cd{print} breaks nested calls like \cd{noisy(2) + noisy(3)}} and resolves nearly every \cd{None} bug on expressions and What Would Python Display (WWPD) questions:
 \begin{itemize}
   \ii \cd{return} hands a value to the caller. Nothing is displayed.
   \ii \cd{print} \emph{displays} its arguments (separated by spaces) and \emph{returns} \cd{None}.
@@ -358,6 +374,7 @@ Distinguishing between displaying text with \cd{print} and passing a value back 
 >>> print(None)   # print displays the word None
 None
 \end{py}
+Evaluating \cd{None} at the prompt displays nothing, whereas \cd{print(None)} displays \cd{None}.
 
 \begin{howto}{How to answer a ``What Would Python Display'' question}
 \begin{steps}
