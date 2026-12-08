@@ -21,6 +21,9 @@
   \ii \textbf{Types and tuple syntax:} \pycd@True == 1@ and \pycd@False == 0@ because \cd{bool} subclasses \cd{int}, whereas \pycd@True is 1@ is \pycd@False@. A one-element tuple requires a trailing comma, \pycd@(5,)@ rather than \pycd@(5)@.
   \ii \textbf{Floor division and modulo:} For non-negative \cd{n}, \pycd@n // 10@ drops the last digit and \pycd@n % 10@ extracts it. Floor division rounds toward $-\infty$, giving \pycd@-7 // 2 == -4@ and \pycd@-7 % 2 == 1@.
 \end{itemize}
+\begin{caution}
+\pycd@print(1) or 5@ displays \cd{1} and evaluates to \cd{5}, because \pycd@print@ returns \pycd@None@ and \pycd@or@ continues. \pycd@print(1) and 5@ displays \cd{1} and evaluates to \pycd@None@.
+\end{caution}
 
 \subsection{Environment diagrams and higher-order closures}
 \begin{itemize}
@@ -50,11 +53,6 @@ Non-mutating (fresh list) & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sor
 \bottomrule
 \end{tabular}}
 
-\begin{trapbox}
-  \ii \textbf{Mutable default parameter:} Writing \pycd@def f(x, log=[]):@ evaluates \pycd@[]@ \textbf{once at \cd{def} time}, so every call omitting \cd{log} mutates the same persistent list.
-  \ii \textbf{\pycd@s += it@ vs.\ \pycd@s = s + it@:} Augmented assignment \pycd@+=@ on a list mutates \cd{s} in place (visible through aliases), whereas \pycd@s = s + it@ creates a new list and rebinds only \cd{s}.
-\end{trapbox}
-
 \begin{howto}{WWPD Discipline (4 Steps)}
 \begin{steps}
   \ii Draw separate boxes for every new list/dict literal or slice, and move only the named arrow on \pycd@x = ...@.
@@ -63,6 +61,9 @@ Non-mutating (fresh list) & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sor
   \ii Check for errors (\cd{UnboundLocalError}, \cd{TypeError}, \cd{StopIteration}) versus \pycd@None@ before finalizing output lines.
 \end{steps}
 \end{howto}
+\begin{caution}
+\pycd@def f(x, log=[]):@ evaluates \pycd@[]@ once, when the \pycd@def@ runs, so every call that omits \pycd@log@ appends to that same list.
+\end{caution}
 
 \section[OOP, Inheritance, MRO, Iterators \& Generators]{OOP, Inheritance, MRO, Iterators \& Generators \hfill 1/3\enspace $\circ\,\bullet$}
 
@@ -74,6 +75,9 @@ Non-mutating (fresh list) & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sor
   \ii \textbf{Attribute assignment \pycd@obj.attr = val@:} Always writes an \emph{instance} attribute on \cd{obj}, shadowing any class attribute of the same name without mutating the class.
   \ii \textbf{Bound vs.\ unbound calls:} Calling \pycd@a.f(x)@ passes \pycd@self = a@ automatically; calling \pycd@C.f(a, x)@ passes \cd{a} explicitly.
 \end{itemize}
+\begin{caution}
+When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ mutates that one list, and every instance sees the appended element.
+\end{caution}
 
 \subsection{Inheritance, MRO, \cd{super()}, and \cd{@property}}
 \begin{itemize}
@@ -89,6 +93,9 @@ Non-mutating (fresh list) & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sor
   \ii \textbf{Lazy builtins:} \pycd@map(f, s)@, \pycd@filter(p, s)@, \pycd@zip(s, t)@ (stops at the shorter input), and \pycd@reversed(s)@ return iterators and do zero work until pulled.
   \ii \textbf{Generators (\pycd@yield@ and \pycd@yield from@):} Calling \pycd@g = gen(args)@ executes \textbf{zero body lines} and returns a paused generator (an iterator). Each \pycd@next(g)@ resumes until the next \pycd@yield v@, pausing and returning \cd{v}; reaching the end or hitting \pycd@return@ raises \cd{StopIteration}. Writing \pycd@yield from it@ lazily yields each item of iterable or generator \cd{it} one by one.
 \end{itemize}
+\begin{caution}
+\pycd@a = b = iter(s)@ names one iterator, so \pycd@next(a)@ moves \cd{b} as well. Appending to or popping from a list while an iterator walks it changes which element the next step returns.
+\end{caution}
 
 \begin{py}
 def naturals(k=0):
@@ -104,12 +111,9 @@ def partitions(n, m):
             yield p + ' + ' + str(m)
         yield from partitions(n, m - 1)
 \end{py}
-
-\begin{trapbox}
-  \ii \textbf{Shared mutable class attribute:} Executing \pycd@self.items.append(x)@ when \pycd@items = []@ lives on the class mutates the single list shared by \textbf{all} instances.
-  \ii \textbf{Shared cursor and mutation during iteration:} Binding \pycd@a = b = iter(s)@ shares \textbf{one} cursor, so \pycd@next(a)@ advances \cd{b} as well. Appending to or popping from a list while an active iterator walks it shifts indices and skips or repeats elements.
-  \ii \textbf{\pycd@return@ inside a generator:} Writing \pycd@return gen(n - 1)@ inside a generator does \emph{not} yield its values; delegate with \pycd@yield from gen(n - 1)@.
-\end{trapbox}
+\begin{caution}
+Inside a generator, \pycd@return gen(n - 1)@ ends the generator and does not yield the values of that call. \pycd@yield from gen(n - 1)@ yields each of those values.
+\end{caution}
 
 \section[Recursion, Exact Call Counts \& Memoization]{Recursion, Exact Call Counts \& Memoization \hfill 2/3\enspace $\bullet\,\circ$}
 
@@ -149,9 +153,12 @@ def max_non_adj(nums, k):
         return memo[key]
     return f(0, k)
 \end{py}
+\begin{caution}
+A memo key has to be hashable. \pycd@(i, rem)@ works; a list such as \pycd@[i, rem]@ raises \pycd@TypeError@.
+\end{caution}
 
 \subsection{Exact call counting and memoization}
-To count total calls $C(n)$, write the recurrence including $+1$ for the root call and verify it on $n = 0, 1, 2, 3$:
+To count total calls $C(n)$, write the recurrence including $+1$ for the root call and verify it on $n = 0, 1, 2, 3$.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.20}%
@@ -168,6 +175,9 @@ Fibonacci \pycd@fib(n)@, base $C(0) = C(1) = 1$ & $C(n) = 1 + C(n - 1) + C(n - 2
 Halving \pycd@f(n)@ $\to$ \pycd@f(n // 2)@, base $n \le 1$ & $C(n) = 1 + C(\lfloor n/2 \rfloor)$ ($n \ge 2$), $C(0) = C(1) = 1$ & $\lfloor\log_2 n\rfloor + 1$ ($n \ge 1$); $1$ ($n \le 0$) \\
 \bottomrule
 \end{tabular}}
+\begin{caution}
+In \pycd@f(n - 1) or f(n - 2)@, a true value from \pycd@f(n - 1)@ means \pycd@f(n - 2)@ is not called. A call count that always adds both branches is larger than the number of calls that run.
+\end{caution}
 
 \medskip
 \noindent When instrumenting a memoized function, increment \pycd@calls[0] += 1@ on function entry and \pycd@misses[0] += 1@ inside \pycd@if key not in memo:@, so that $\text{hits} = \text{calls} - \text{misses}$.
@@ -184,12 +194,9 @@ def memo(f):
   \ii \textbf{Exact counts for \cd{@memo} on \pycd@fib(n)@:} For $n \in \{0, 1\}$, \pycd@fib(n)@ hits the base case immediately with $1$ call, $1$ miss, and $0$ hits. For $n \ge 2$, distinct body runs (\textbf{misses}) equal $n + 1$ (one per argument $0, 1, \dots, n$) and total wrapper calls equal $2n - 1$ (leaving $n - 2$ hits). At $n = 4$, that gives $7$ wrapper calls, $5$ misses, and $2$ hits.
   \ii \textbf{When memoization helps:} Overlapping subproblems drop from repeated exponential calls to one miss per distinct state; when recursive arguments never repeat, caching yields zero speedup.
 \end{itemize}
-
-\begin{trapbox}
-  \ii \textbf{Short-circuit calls:} In \pycd@f(n - 1) or f(n - 2)@, whenever \pycd@f(n - 1)@ returns a truthy value, \pycd@f(n - 2)@ is \textbf{never called}.
-  \ii \textbf{Unrebound recursive name:} Writing \pycd@g = memo(fib)@ leaves recursive calls inside \cd{fib} calling the unmemoized \cd{fib}. Rebind the name \cd{fib} itself via \cd{@memo} so recursive calls hit the cache.
-  \ii \textbf{Unhashable cache keys:} Always key multi-argument caches with an \emph{immutable} tuple \pycd@(i, rem)@, never a list.
-\end{trapbox}
+\begin{caution}
+\pycd@g = memo(fib)@ caches only calls made through \cd{g}. Recursive calls inside \cd{fib} still use the original \cd{fib}; \cd{@memo} above \cd{def fib} rebinds that name so those calls hit the cache.
+\end{caution}
 
 \section[Linked Lists \& Trees]{Linked Lists \& Trees \hfill 2/3\enspace $\circ\,\bullet$}
 
@@ -231,10 +238,9 @@ def paths(t):
         return [[t.label]]
     return [[t.label] + p for b in t.branches for p in paths(b)]
 \end{py}
-
-\begin{trapbox}
-  \ii \textbf{Non-mutating path-pruning \pycd@None@ trap:} In a non-mutating \cd{prune(t)} that removes leaves failing a predicate (returning \pycd@None@ when no root-to-leaf path satisfies it), check \pycd@t.is_leaf()@ first. On internal nodes, keep \pycd@[p for p in [prune(b) for b in t.branches] if p is not None]@ and return \pycd@None@ when that filtered list is empty---never construct a bogus empty \pycd@Tree(t.label, [])@ on failure.
-\end{trapbox}
+\begin{caution}
+A non-mutating \pycd@prune@ checks \pycd@t.is_leaf()@ first. When every pruned child is \pycd@None@, the function returns \pycd@None@; \pycd@Tree(t.label, [])@ would be a new leaf.
+\end{caution}
 
 \section[Gleam Subset, Animator Phase 1 \& Browsers]{Gleam Subset, Animator Phase 1 \& Browsers \hfill 3/3\enspace $\bullet\,\circ$}
 
@@ -259,6 +265,9 @@ case xs {                 // pattern matching must be exhaustive
   [head, ..tail] -> head + sum(tail)
 }
 \end{gleam}
+\begin{caution}
+A lowercase name in a pattern, such as \gleamcd@Var(target)@, binds a new local and matches every \cd{Var}. The comparison with an outer name is a guard: \gleamcd@Var(name) if name == target@.
+\end{caution}
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.20}%
@@ -278,10 +287,6 @@ case xs {                 // pattern matching must be exhaustive
 \bottomrule
 \end{tabular}}
 
-\begin{trapbox}
-  \ii \textbf{\cd{case} variable shadowing trap:} Any bare lowercase identifier inside a pattern such as \gleamcd@Var(target) -> ...@ \textbf{binds a fresh local variable} matching every string rather than comparing against an outer \cd{target}. Use a guard instead: \gleamcd@Var(name) if name == target -> ...@.
-\end{trapbox}
-
 \subsection{Project 4 Animator Phase 1 interpreter}
 The interpreter runs in three stages:
 \[
@@ -298,10 +303,6 @@ The interpreter runs in three stages:
       \ii \textbf{Calls (\cd{Call(op, args)}):} Evaluate \cd{op} in \cd{env} to get a closure with saved \cd{def\_env}, evaluate every argument in the \emph{caller's} \cd{env}, then let \cd{apply} extend \textbf{\cd{def\_env}} (never the caller's \cd{env}) with \cd{params} $\mapsto$ \cd{arg\_vals} and call \cd{eval(body, new\_env)}.
     \end{itemize}
 \end{itemize}
-
-\begin{trapbox}
-  \ii \textbf{Lexical vs.\ dynamic scope bug:} Extending the caller's \cd{env} inside \cd{apply} instead of the closure's saved \cd{def\_env} produces dynamic scope and fails lexical closure tests.
-\end{trapbox}
 
 \subsection{Browsers and applications (Lectures 32--33)}
 \begin{itemize}
@@ -358,7 +359,7 @@ WHERE (SELECT COUNT(*) FROM t AS t2
 \end{sql}
 \noindent Writing \sqlcd@x NOT IN (subquery)@ returns \textbf{zero rows} whenever the subquery yields any \sqlcd@NULL@. Always use \sqlcd@NOT EXISTS@ or filter \sqlcd@IS NOT NULL@ inside the subquery.
 
-\subsection{Fill-in-the-blank strategy and final traps checklist}
+\subsection{Fill-in-the-blank strategy}
 \begin{howto}{Fill-in-the-Blank Exam Strategy}
 \begin{steps}
   \ii \textbf{Read doctests and return types first:} Every blank's type (\cd{int}, \cd{bool}, \cd{list}, \cd{Link}, \cd{Tree}, generator, \cd{Option}) is pinned down by the docstring and doctests.
@@ -367,10 +368,8 @@ WHERE (SELECT COUNT(*) FROM t AS t2
   \ii \textbf{Preserve purity:} Fall 2026 emphasizes non-mutating \cd{Link}/\cd{Tree} operations and pure Gleam functions.
 \end{steps}
 \end{howto}
-
-\begin{trapbox}
-  \ii \textbf{Side-effecting \pycd@print(x)@ inside \pycd@and@ / \pycd@or@:} Because \pycd@print(x)@ returns \pycd@None@ (falsy) after displaying \cd{x}, \pycd@print(1) or 5@ prints \cd{1} and evaluates to \cd{5}, whereas \pycd@print(1) and 5@ prints \cd{1} and short-circuits to \pycd@None@.
-  \ii \textbf{Forgetting sentinel vs.\ \pycd@None@ in empty bases:} Returning \pycd@[]@ from a list-builder failure branch works with list comprehensions, whereas a tree-pruning helper must return \pycd@None@ (not \pycd@Tree(t.label, [])@) and a \cd{Link} builder must return \pycd@Link.empty@.
-\end{trapbox}
+\begin{caution}
+A list builder's failure branch returns \pycd@[]@, and a \pycd@Link@ builder's failure branch returns \pycd@Link.empty@. A tree prune's failure branch returns \pycd@None@; \pycd@Tree(t.label, [])@ is a new leaf.
+\end{caution}
 
 \end{document}

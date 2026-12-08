@@ -122,7 +122,7 @@ A Normal-theory confidence interval takes the form $\text{estimate} \pm z^*\math
   \ii \textbf{Exact finite-box check:} Use \cd{dhyper}/\cd{phyper} without replacement and \cd{dbinom}/\cd{pbinom} with replacement.
 \end{shortcuts}
 
-\section{Regression, Classification, Causation, R Code \& Traps \hfill $\circ\,\bullet$}
+\section{Regression, Classification, Causation, R Code \hfill $\circ\,\bullet$}
 
 \subsection{Simple and multiple OLS regression, overfitting, and train/test splits}
 
@@ -188,6 +188,10 @@ Under the counterfactual definition of causation, ``$X$ caused $Y$'' means that 
   For an omitted binary confounder $U \in \{0,1\}$ with outcome effect $\gamma = E(Y(0) \mid Z, U=1) - E(Y(0) \mid Z, U=0)$ and post-match prevalence gap $\Delta_p = P(U=1 \mid X=1) - P(U=1 \mid X=0)$ (treated minus control), $\mathrm{Bias} = \gamma\Delta_p$, and the tipping point that explains away $\hat\tau_{\text{matched}}$ is $\gamma^* = \hat\tau_{\text{matched}}/\Delta_p$.
 \end{itemize}
 
+\begin{caution}
+Dropping unmatched controls shrinks $n$ and can push a two-sample $p$-value above $0.05$ while the covariate means stay far apart.
+\end{caution}
+
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -229,6 +233,10 @@ ggplot(df, aes(x = track, fill = passed)) +
 #              geom_point() + geom_smooth(method = "lm", se = FALSE)
 \end{rcode}
 
+\begin{caution}
+In \cd{filter()}, using \cd{=} for a comparison, or omitting quotes around a character value, produces an error. \cd{mean("x")} averages a length-$1$ string and returns \cd{NA}, and \cd{summarize()} before \cd{group\_by()} drops the grouping column.
+\end{caution}
+
 \begin{rcode}
 # 2. Simulation, bootstrap percentile CI, and infer hypothesis tests
 sims <- replicate(10000, sum(sample(1:6, size = 3, replace = TRUE)))
@@ -242,6 +250,10 @@ null_dist <- df |>
   calculate(stat = "diff in props", order = c("treat", "ctrl"))
 p_two_sided <- min(1, 2 * mean(null_dist$stat <= obs_stat))  # if obs < null
 \end{rcode}
+
+\begin{caution}
+\cd{sample(3:18, 1)} treats each three-dice total from $3$ to $18$ as equally likely.
+\end{caution}
 
 \begin{rcode}
 # 3. Train/test split, OLS, logistic prediction, and SMD balance check
@@ -258,14 +270,8 @@ calc_smd <- function(x_t, x_c) {
 }
 \end{rcode}
 
-\Needspace{20\baselineskip}
-\subsection{High-frequency exam traps (Quizzes 1--4 and past finals)}
-
-\begin{trapbox}
-  \ii \textbf{Wrangling and plots (Q1).} Inside \rcd@filter()@, using \rcd@=@ instead of \rcd@==@ or forgetting quotes around strings errors; quoting a column name in \rcd@mean("x")@ returns \cd{NA}; and placing \rcd@summarize()@ before \rcd@group_by()@ drops the grouping column.
-  \ii \textbf{Simulation and distributions (Q2--Q3).} Drawing without replacement from a finite box is Hypergeometric, not Binomial, and \cd{sample(3:18, 1)} treats unequal $3$-die sums as uniform. A single large SRS mirrors a skewed population (only $\bar X$ becomes Normal), and raising bootstrap replicates $B$ cannot shrink $\mathrm{SE}$ or repair selection bias.
-  \ii \textbf{Regression and classification (Q4).} Swapping \cd{obs - pred} flips residual signs, and omitting \rcd@type = "response"@ in \rcd@predict(lmod, newdata = test)@ returns log-odds $\eta$ instead of probabilities $\hat p \in (0,1)$, corrupting threshold checks. Never pick models by training MSE or confuse Precision ($\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$) with Recall ($\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$).
-  \ii \textbf{Causation and matching (Finals).} Conditioning on post-treatment mediators or colliders biases effects, and $p$-values mislead after pruning controls because shrinking $n$ inflates $p$-values even under large imbalance (check $|\mathrm{SMD}| < 0.1$ instead).
-\end{trapbox}
+\begin{caution}
+\cd{predict(lmod, newdata = test)} with no \cd{type = "response"} returns log-odds $\eta \in (-\infty, \infty)$. A cutoff such as $0.5$ applies to a probability $\hat p \in (0,1)$, which requires \cd{type = "response"}.
+\end{caution}
 
 \end{document}

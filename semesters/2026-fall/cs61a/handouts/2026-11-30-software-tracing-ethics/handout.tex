@@ -72,6 +72,9 @@ def make_tracer():
 \pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name rather than \pycd@"wrapped"@. \\
 \bottomrule
 \end{tabular}}
+\begin{caution}
+A wrapper that binds \cd{result} and has no \cd{return result} returns \cd{None} from every decorated call. \cd{depth -= 1} placed after the \cd{try}, outside \cd{finally}, is skipped when \cd{fn} raises, so later calls still see the increased \cd{depth}.
+\end{caution}
 
 \medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an \vocab{oracle} (a trusted reference specification or hand-computed expected output) isolates the deepest failing call first, before outer callers propagate the wrong value upward.
 
@@ -208,6 +211,9 @@ By definition of $\mathrm{PPV}_g$, we have
 \end{proof}
 
 \medskip\noindent\textbf{Data anonymization and $k$-anonymity.} Removing names or ID numbers leaves \vocab{quasi-identifiers} (attributes such as postal code, birth year, or job title whose combination often uniquely identifies a person). A table satisfies \vocab{$k$-anonymity} with respect to quasi-identifiers $Q$ when every distinct tuple of values in $Q$ appears in at least $k$ rows (W4). When $k$-anonymity fails, \vocab{generalization} coarsens values into broader prefixes or intervals, and \vocab{suppression} removes outlier records.
+\begin{caution}
+Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \cd{(zip, age)} appears once. $k$-anonymity counts that joint tuple, so a pair of size $1$ fails $k = 2$.
+\end{caution}
 
 \Needspace{20\baselineskip}
 \begin{fig}
@@ -290,12 +296,6 @@ Software correctness and social accountability rest on the same discipline acros
   \ii \textbf{Checking $k$-anonymity in SQL or Python:} Group by the joint tuple of all quasi-identifier columns simultaneously (\cd{GROUP BY q1, q2 HAVING COUNT(*) < k}), never one column at a time.
   \ii \textbf{Safe confusion-matrix metrics:} For precision, check $\mathrm{TP}+\mathrm{FP}$. For the false-positive rate, check $\mathrm{FP}+\mathrm{TN}$. Return \cd{None} for a rate only when its denominator is zero. If $\mathrm{FP}=3$ and $\mathrm{TN}=0$, the false-positive rate is $3/3=1$.
 \end{shortcuts}
-
-\begin{trapbox}
-  \ii \textbf{Forgetting \cd{return} or \cd{try ... finally} in a decorator:} Omitting \cd{return result} makes every decorated function return \cd{None}; decrementing \cd{depth} outside \cd{finally} leaves \cd{depth} permanently shifted after any exception.
-  \ii \textbf{Evaluating $k$-anonymity column by column:} A table can have at least $k$ occurrences of every \cd{zip} and every \cd{age} separately while still containing a unique \cd{(zip, age)} pair of size $1$.
-  \ii \textbf{Assuming omitted sensitive columns remove bias:} Correlated proxy variables can yield a disparate impact ratio well below $0.80$ even when the sensitive attribute is absent from model inputs.
-\end{trapbox}
 
 \section{Problem set}
 All problems below are original practice questions aligned with Lectures 38--40. Executable coding exercises are in \cd{exercises/} and \cd{exercises.html}.

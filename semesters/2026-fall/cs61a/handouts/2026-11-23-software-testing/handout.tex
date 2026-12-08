@@ -55,11 +55,12 @@ def clamp_value(x, low, high):
   \ii \textbf{\cd{doctest} (\cd{python3 -m doctest file.py}):} Executes \cd{>{}>{}>} lines and compares printed output character-for-character against the expected text. Because \cd{doctest} reads displayed text, returning \cd{None} produces nothing, floating-point rounding changes string output, and printing differs from returning.
   \ii \textbf{Standalone unit test functions:} Small functions (\cd{def test\_...():}) isolate one behavior per function, accept candidate functions as arguments, and verify both normal returns and expected exceptions via \cd{try ... except}.
 \end{itemize}
-
-\begin{trapbox}
-  \ii \textbf{Tuple in \cd{assert}:} Writing \cd{assert (x > 0, "positive")} passes a non-empty 2-tuple to \cd{assert}. Every non-empty tuple is truthy in Python, so the assertion never fails even when \cd{x = -5}. Omit the outer parentheses: \cd{assert x > 0, "positive"}.
-  \ii \textbf{Equality vs.\ identity on booleans:} Using \cd{assert fn(x) == True} succeeds when \cd{fn(x)} returns integer \cd{1} (\ilink{W4}{W4}). Use \cd{assert fn(x) is True} or \cd{assert fn(x) is False} when a boolean return type is required.
-\end{trapbox}
+\begin{caution}
+\cd{assert (x > 0, "positive")} passes a non-empty tuple, and every non-empty tuple counts as a true value, so the assertion passes even when \cd{x = -5}. The two-argument form is \cd{assert x > 0, "positive"}.
+\end{caution}
+\begin{caution}
+\cd{assert fn(x) == True} passes when \cd{fn(x)} returns the integer \cd{1}, because \cd{True == 1} (\ilink{W4}{W4}). A boolean result needs \cd{assert fn(x) is True} or \cd{assert fn(x) is False}.
+\end{caution}
 
 In \qlink{the \cd{clamp\_value} scenario}, deriving tests directly from the docstring (\cd{clamp\_value(0, 5, 4)} raises \cd{ValueError}; \cd{clamp\_value(12, 0, 10) == 10}) catches missing validation or wrong boundary inequalities immediately, whereas reading an author's code first often reproduces the same oversight inside the test.
 
@@ -216,18 +217,15 @@ Suppose a weak suite tests only \cd{clamp\_value(5, 0, 10) == 5} and \cd{clamp\_
 \end{example}
 
 Mutation testing directly answers \qlink{how to measure a test suite's strength}: inject single small faults such as \cd{M1} and \cd{M2}, discard equivalent mutants like \cd{M3}, and add targeted cases until every non-equivalent mutant fails at least one assertion.
+\begin{caution}
+A list stored in one global name and reused by several tests is a single object, so an early test that appends to it changes the input later tests see. Each test builds a fresh list inside the test function.
+\end{caution}
 
 \begin{shortcuts}
   \ii \textbf{Before writing code, list five test classes:} empty/singleton, interior normal, exact boundary, tie/duplicate/negative, and invalid-input exception.
   \ii \textbf{Guard purity in one pair of lines:} Save \cd{snap = list(xs)} (or \cd{dict(d)}), call \cd{res = fn(xs)}, then assert both \cd{xs == snap} and \cd{res is not xs}.
   \ii \textbf{Isolate external dependencies:} Accept \cd{clock=time.time} or \cd{rng=random.randint} as a default parameter so production callers need no extra arguments while tests inject deterministic fakes.
 \end{shortcuts}
-
-\begin{trapbox}
-  \ii \textbf{Circular (implementation-copied) tests:} Computing expected answers in a test using the same buggy expression as the implementation passes both when both are wrong. Compute expected outputs independently by hand.
-  \ii \textbf{Shared mutable fixtures:} Reusing one global list across multiple tests lets an early test mutate data seen by later tests. Construct fresh inputs inside each test function.
-  \ii \textbf{Testing only happy paths:} A suite with 100\% passing assertions on positive numbers can still score 0\% on negative inputs, empty inputs, or error conditions.
-\end{trapbox}
 
 \section{Problem set}
 All problems below are original practice questions aligned with Lecture 37. Executable coding exercises are in \cd{exercises/} and \cd{exercises.html}.

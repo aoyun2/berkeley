@@ -33,6 +33,9 @@
 Python is procedural: you write the loops and \cd{if} checks that inspect each record. SQL (Structured Query Language) is \vocab{declarative}, answering \qlink{our question above} by letting you specify the target table while SQLite's query engine chooses how to scan and combine rows.
 
 A relational database stores \vocab{tables} (also called \vocab{relations}). Each table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. In SQLite, every statement ends with a semicolon (\cd{;}) and keywords like \cd{SELECT} and \cd{FROM} are case-insensitive.
+\begin{caution}
+SQLite keeps reading the next line as part of the same statement until it sees \cd{;}. Two queries written one after another, with no semicolon between them, become one invalid statement.
+\end{caution}
 
 \medskip\noindent\textbf{Building a table inline.} A \cd{SELECT} clause with constant expressions creates a single-row table, with \cd{AS} naming each column.
 \begin{itemize}
@@ -49,6 +52,12 @@ A relational database stores \vocab{tables} (also called \vocab{relations}). Eac
   \ii Check with \cd{SELECT * FROM} \emph{name}\cd{;}: count the rows and the columns (one more column than \cd{|} separators per line).
 \end{steps}
 \end{howto}
+\begin{caution}
+\cd{SELECT 1 AS a UNION SELECT 2 AS b;} has one column, named \cd{a}. An \cd{AS} on a later \cd{UNION} branch does not rename that column.
+\end{caution}
+\begin{caution}
+\cd{SELECT 1, 2 UNION SELECT 3;} is a syntax error. Every branch of a \cd{UNION} has to have the same number of columns.
+\end{caution}
 
 \Needspace{12\baselineskip}
 \begin{example*}[The \cd{cities} table (from lecture)]
@@ -67,6 +76,9 @@ SQLite prints one row per line using vertical bars (\cd{|}) between column value
 45|93|Minneapolis
 \end{plain}
 \end{example*}
+\begin{caution}
+In SQLite, \cd{SELECT "name" FROM cities;} reads the column \cd{name} and prints \cd{Berkeley}, \cd{Cambridge}, and \cd{Minneapolis}. A text literal uses single quotes, \cd{'name'}.
+\end{caution}
 
 \Needspace{14\baselineskip}
 \medskip\noindent\textbf{Piece-by-piece breakdown of table creation.} Every clause in the query above performs one specific structural operation:
@@ -86,6 +98,9 @@ SQLite prints one row per line using vertical bars (\cd{|}) between column value
 \sqlcd@SELECT * FROM t;@ & Table name \sqlcd@t@ (\sqlcd@*@ selects all columns) & Reads and prints every column of every row in \sqlcd@t@ (terminated by \sqlcd@;@). \\
 \bottomrule
 \end{tabular}}
+\begin{caution}
+\cd{SELECT 1 AS a UNION SELECT 1;} has one row, because \cd{UNION} removes duplicate rows. The same two branches joined by \cd{UNION ALL} have two rows.
+\end{caution}
 
 \Needspace{6\baselineskip}
 \medskip\noindent\textbf{Mutating an existing table.} When a schema is known in advance, you can declare an empty table with \cd{CREATE TABLE name(col1, col2)}, append rows with \cd{INSERT INTO}, modify matching rows with \cd{UPDATE ... SET ... WHERE}, remove matching rows with \cd{DELETE FROM ... WHERE}, or discard the entire table with \cd{DROP TABLE}.
@@ -106,14 +121,6 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
   \ii \textbf{Building a small table by hand:} Specify \cd{AS} column names only on the first \cd{SELECT}, then connect subsequent rows with \cd{UNION SELECT} value lists. Because \cd{UNION} takes headers from the first query, omitting repeated \cd{AS} labels keeps the code clean. Example: \cd{cities} above.
   \ii \textbf{Counting columns in output:} The number of columns is one plus the number of \cd{|} separators on a line, because \cd{|} appears only between adjacent fields. Example: \cd{38|122|Berkeley} has two bars, so it has three columns.
 \end{shortcuts}
-
-\begin{trapbox}
-  \ii \textbf{Aliases after the first \cd{SELECT} in a \cd{UNION} are ignored:} Writing \cd{SELECT 1 AS a UNION SELECT 2 AS b;} produces a single column named \cd{a}, never \cd{b}.
-  \ii \textbf{Mismatched column counts in \cd{UNION}:} Every branch of a \cd{UNION} must have the same number of columns; \cd{SELECT 1, 2 UNION SELECT 3;} raises a syntax error.
-  \ii \textbf{Double quotes on a column name:} In SQLite, if a double-quoted token matches a column name, SQLite treats it as the column identifier rather than a string literal. Thus \cd{SELECT "name" FROM cities;} prints \cd{Berkeley}, \cd{Cambridge}, and \cd{Minneapolis}. Use single quotes (\cd{'name'}) for literal text strings.
-  \ii \textbf{\cd{UNION} removes duplicate rows:} \cd{SELECT 1 AS a UNION SELECT 1;} has one row; \cd{UNION ALL} gives two.
-  \ii \textbf{Missing semicolons:} Without a trailing \cd{;}, SQLite keeps reading the next line as part of the same statement, turning two queries into one invalid query.
-\end{trapbox}
 
 \subsection{Select, where, order by, and joins (Lecture 35)}
 
@@ -161,6 +168,9 @@ SELECT 'Hi, ' || name FROM cities WHERE SUBSTR(name, 1, 3) = 'Ber';  -- prints H
   \ii Check the output row count (cardinality): a row with several matches appears once per match, and a row with no match disappears.
 \end{steps}
 \end{howto}
+\begin{caution}
+\cd{SELECT city FROM temps AS a, temps AS b WHERE a.temp > b.temp;} raises an ambiguous-column error, because both aliases have \cd{city}. The qualified names are \cd{a.city} and \cd{b.city}.
+\end{caution}
 \begin{example*}[An inner join: each city with its latitude and temperature]
 \begin{sql}
 SELECT name, latitude, temp
@@ -327,6 +337,9 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
   \ii Check the result by the five-stage trace on a few rows, including a row that should be excluded and two rows that tie.
 \end{steps}
 \end{howto}
+\begin{caution}
+When two rows share the \cd{ORDER BY} key, \cd{LIMIT 1} may return either row. A second key, as in \cd{ORDER BY total DESC, member}, decides which tied row comes first.
+\end{caution}
 
 \begin{shortcuts}
   \ii \textbf{Size of an unfiltered join:} Joining $m$ rows with $n$ rows produces $mn$ pairs before \cd{WHERE} runs (\ilink{W2}{W2}). Example: \cd{cities, temps} forms $3 \times 3 = 9$ rows.
@@ -334,14 +347,6 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
   \ii \textbf{Top-$k$ rows:} Write \cd{ORDER BY expr DESC LIMIT k}, or \cd{ORDER BY -expr LIMIT k} for numeric columns. Example: \cd{SELECT name FROM cities ORDER BY latitude DESC LIMIT 1;} returns \cd{Minneapolis}.
   \ii \textbf{Substring filter:} Write \cd{WHERE col LIKE '\%sub\%'} to match any row containing \cd{sub} case-insensitively.
 \end{shortcuts}
-
-\begin{trapbox}
-  \ii \textbf{Omitting a join condition:} Writing \cd{SELECT * FROM cities, temps;} without \cd{WHERE} or \cd{ON} outputs all $9$ unfiltered combinations, pairing unrelated cities together.
-  \ii \textbf{Using \cd{!=} for unique pairs:} Writing \cd{a.city != b.city} outputs both \cd{Berkeley|Chicago} and \cd{Chicago|Berkeley}, doubling every unordered pair.
-  \ii \textbf{Truncating integer division:} \cd{SELECT 7 / 2;} outputs \cd{3}. Multiply by \cd{1.0} or write \cd{2.0} to obtain \cd{3.5}.
-  \ii \textbf{Ties with \cd{LIMIT}:} if two rows tie on the \cd{ORDER BY} key, which one \cd{LIMIT 1} returns is not determined; add a second sort key (\cd{ORDER BY total DESC, member}).
-  \ii \textbf{Unqualified shared column names:} Writing \cd{SELECT city FROM temps AS a, temps AS b WHERE a.temp > b.temp;} raises an ambiguous column error. Qualify as \cd{a.city} or \cd{b.city}.
-\end{trapbox}
 
 \subsection{Aggregation and grouping (Lecture 36)}
 
@@ -570,6 +575,9 @@ ORDER BY total_w DESC;
   \ii \cd{SELECT legs, SUM(weight) AS total\_w}: computes \cd{2|12010} and \cd{4|40}.
   \ii \cd{ORDER BY total\_w DESC}: sorts the two output rows descending, returning \cd{2|12010} then \cd{4|40} (no \cd{LIMIT} clause caps the output).
 \end{steps}
+\begin{caution}
+\cd{HAVING weight >= 10} tests \cd{weight} on one arbitrary row of each group. With \cd{bird} chosen for \cd{legs = 2}, that query returns only \cd{4|40}, while \cd{WHERE weight >= 10} returns \cd{2|12010} and \cd{4|40}.
+\end{caution}
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -598,6 +606,12 @@ ORDER BY total_w DESC;
 \coderowsep
 \sqlcd@7. LIMIT n@ & Non-negative row count \sqlcd@n@ & Retains at most the first \sqlcd@n@ rows after sorting. \\
 \end{longtable}}
+\begin{caution}
+\cd{MAX(COUNT(*))} is illegal in SQLite, because one aggregate cannot wrap another. The largest group is \cd{GROUP BY} the key, then \cd{ORDER BY COUNT(*) DESC LIMIT 1}.
+\end{caution}
+\begin{caution}
+\cd{COUNT(legs)} counts non-null rows, so on \cd{animals} it is \cd{6}. The number of distinct leg values is \cd{COUNT(DISTINCT legs)}, which is \cd{2}.
+\end{caution}
 
 \medskip\noindent\textbf{Bare columns alongside aggregates.} In SQLite, selecting a column that is neither grouped nor wrapped in an aggregate function follows two distinct rules:
 \begin{itemize}
@@ -612,12 +626,6 @@ ORDER BY total_w DESC;
   \ii \textbf{Counting partners per row after a self-join:} Join on the condition that pairs a row with its partners, then \cd{GROUP BY a.id}. Each joined row represents one matching partner, so \cd{COUNT(*)} counts partners per group.
   \ii \textbf{Grouping by unique ID, not by name:} Two students or customers may share a name, so grouping by \cd{id} prevents merging distinct individuals into one bucket.
 \end{shortcuts}
-
-\begin{trapbox}
-  \ii \textbf{Putting a single-row filter in \cd{HAVING}:} \cd{SELECT legs, SUM(weight) FROM animals GROUP BY legs HAVING weight >= 10;} tests \cd{weight >= 10} on one arbitrary row per group instead of filtering rows first. It returns only \cd{4|40} because \cd{bird} represented \cd{legs = 2}; moving the condition to \cd{WHERE weight >= 10} returns \cd{2|12010} and \cd{4|40}.
-  \ii \textbf{Nesting aggregates:} \cd{MAX(COUNT(*))} is illegal in SQLite. To find the largest group size, write \cd{GROUP BY ... ORDER BY COUNT(*) DESC LIMIT 1}.
-  \ii \textbf{\cd{COUNT(col)} vs.\ \cd{COUNT(DISTINCT col)}:} \cd{COUNT(legs)} counts all non-null rows (\cd{6}), not distinct values (\cd{2}).
-\end{trapbox}
 
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 

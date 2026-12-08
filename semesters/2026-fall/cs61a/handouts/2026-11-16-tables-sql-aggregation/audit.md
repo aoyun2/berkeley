@@ -31,3 +31,5 @@ The replacement key includes R1–R4 and E1–E9. Its E1 and E5 queries break ti
 ## 2026-12-08 visual-pass repair
 - Removed the scratch-pad `(true)` tag from the SQLite string-order fact. The three comparisons (`'Berkeley' < 'Chicago'`, `'Zebra' < 'apple'`, `'ab' < 'abc'`) are unchanged and still evaluate to `1`.
 - `python -B scripts/ink_figures.py handout.tex` (5 inked figures). `python -B scripts/verify_all.py handout.tex`: `0 findings`. No `.aux`, `.log`, `.out`, or `.toc` in the packet folder.
+
+- **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.

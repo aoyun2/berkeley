@@ -53,6 +53,10 @@ In an \vocab{observational study}, units self-select or are sorted by clinicians
 \]
 The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what the program achieved for the units who actually entered it. Matching treated units to comparable controls targets $\mathrm{ATT}$ directly because it only requires control peers inside the treated group's covariate region.
 
+\begin{caution}
+When treated units differ systematically from the unmatched controls, the matched estimate applies to units that resemble the matched treated sample.
+\end{caution}
+
 Under \vocab{causal consistency}, each unit's observed outcome equals the potential outcome for its realized treatment: $Y = X Y(1) + (1 - X) Y(0)$ (so $Y = Y(1)$ when $X = 1$, and $Y = Y(0)$ when $X = 0$).
 
 \begin{theorem*}[Identification of the ATT under ignorability and positivity]\target{thm-att-id}
@@ -203,6 +207,10 @@ Under \vocab{causal consistency}, each unit's observed outcome equals the potent
   \end{center}
   Weighting each within-stratum difference by its treated share $n_{t,s}/n_t$ gives an all-treated stratified ATT of $(8(6.3125) + 14(6.9929) + 18(1.7833))/40 = +4.51$. Restricting to the overlap window ($\text{age} \le 65$, $n=66$) drops the six treated patients aged $73$--$81$ who have no nearby control peers and yields $(8(6.3125) + 14(6.9929) + 12(5.1917))/34 = +6.20$ points.
 \end{example*}
+
+\begin{caution}
+For clinic patients aged $73$--$81$, there are no controls of the same age. In that age range, \cd{lm} estimates the control response by extrapolation.
+\end{caution}
 
 \subsection{Matching, covariate balance, and sensitivity analysis}
 
@@ -381,6 +389,10 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
   \ii \textbf{Mediator bias check:} Adding the post-enrollment mediator \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
 \end{itemize}
 
+\begin{caution}
+Even with every pre-treatment confounder already in the mentorship regression, adding \cd{office\_hours} moves the slope from $+0.326$ to $+0.197$. Adding a collider such as program completion or admission changes that estimate as well.
+\end{caution}
+
 \subsection{Impromptu Science: rapid critique of empirical claims (Notes: Impromptu Science)}
 
 \begin{qbox}
@@ -420,13 +432,6 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
   \ii \textbf{Quick tipping-point sensitivity:} Compute $\gamma^* = \hat\tau_{\text{matched}} / \Delta_p$; if a plausible omitted confounder could carry outcome effect $\gamma \ge \gamma^*$ at prevalence gap $\Delta_p$, the causal claim is fragile.
   \ii \textbf{Four-step Impromptu Science order:} Claim type $\to$ Sampling/assignment mechanism $\to$ Principal threat $\to$ Concrete check or bound.
 \end{shortcuts}
-
-\begin{trapbox}
-  \ii \textbf{Conditioning on post-treatment variables:} Adding a mediator (\cd{office\_hours}) or collider (program completion / admission) to a regression biases the causal estimate even when all pre-treatment confounders are included.
-  \ii \textbf{Using $p$-values to test balance:} Discarding unmatched controls reduces $n$ and inflates $p$-values even if imbalance remains large; inspect SMDs directly.
-  \ii \textbf{Extrapolating outside common support:} For clinic patients aged $73$--$81$, there are no controls of the same age. In that age range, \cd{lm} estimates the control response by extrapolation.
-  \ii \textbf{Confusing matched ATT with ATE:} When treated units differ systematically from unmatched controls, matched estimates apply only to units resembling the matched treated sample.
-\end{trapbox}
 
 \section{Problem set}
 

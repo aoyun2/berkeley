@@ -56,6 +56,12 @@ Every function value remembers the frame in which its \cd{def} or \cd{lambda} ex
   \ii When a closure later executes, evaluate free names using the \emph{current} bindings and object contents in its parent chain at call time, not at definition time.
 \end{steps}
 \end{howto}
+\begin{caution}
+Inside an inner function, \pycd@x = x + 1@ makes \pycd@x@ local throughout the body, and the right-hand \pycd@x@ raises \pycd@UnboundLocalError@ before any outer \pycd@x@ is read. A captured list updated by \pycd@state[0] -= 1@ changes the outer object and does not assign the name \pycd@x@.
+\end{caution}
+\begin{caution}
+\pycd@[lambda: i for i in range(3)]@ creates three functions that share one \pycd@i@, so after the loop each call returns \cd{2}; a default \pycd@lambda i=i: i@ stores that iteration's integer. \pycd@def f(x, log=[]):@ builds \pycd@[]@ once, and every call that omits \pycd@log@ shares that list; with \pycd@log=None@, the line \pycd@if log is None: log = []@ builds a new list on each such call.
+\end{caution}
 
 \begin{py}
 state = [99]
@@ -113,12 +119,6 @@ Draw one box per \cd{list} or \cd{dict} object and separate arrows for variables
   \ii \textbf{Mutation} (\pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s[i] = v@, \pycd@s[:] = t@, \pycd@d[k] = v@) edits the existing object box so every alias sees the change.
   \ii \textbf{Rebinding} (\pycd@s = s + [v]@, \pycd@s = s[:]@) creates a new list object and moves only the local variable's arrow. Note that slicing \pycd@s[:]@ or \pycd@list(s)@ is a \emph{shallow} copy: nested lists inside \cd{s} remain shared!
 \end{itemize}
-
-\begin{trapbox}
-  \ii \textbf{Reading and rebinding an outer name:} Writing \pycd@x = x + 1@ inside an inner function makes \pycd@x@ local to the inner function everywhere and raises \pycd@UnboundLocalError@ before reading the outer \pycd@x@. Use a mutable container (\cd{list}/\cd{dict}) instead.
-  \ii \textbf{Loop-variable late binding:} Writing \pycd@[lambda: i for i in range(3)]@ creates three closures sharing the same enclosing \pycd@i@, so all three return \cd{2}. Capture each iteration's value with a factory call or default parameter \pycd@lambda i=i: i@.
-  \ii \textbf{Mutable default parameters:} Writing \pycd@def f(x, log=[]):@ evaluates \cd{[]} once at \cd{def} time, so every call omitting \cd{log} shares the same list object. Use \pycd@log=None@ and \pycd@if log is None: log = []@.
-\end{trapbox}
 
 \subsection{Efficiency (exact call counting), memoization, and non-mutating \cd{Link}/\cd{Tree}}
 
@@ -180,6 +180,9 @@ def make_dag_counter(adj):
 \end{py}
 On a $25$-layer diamond DAG ($2^{25} = 33{,}554{,}432$ paths), each distinct vertex is evaluated at most once per target.
 \end{example*}
+\begin{caution}
+A memo key that stores only \pycd@node@ is shared by every target, so \pycd@count_paths("A", "C")@ can reuse the cached count for \pycd@("A", "B")@. The pair \pycd@(node, target)@ keeps those counts separate.
+\end{caution}
 
 \medskip\noindent\textbf{Non-mutating \cd{Link} and \cd{Tree} recursion/construction.}
 On Fall 2026 exams, \cd{Link(first, rest)} and \cd{Tree(label, branches)} are treated as \textbf{immutable structures}: never reassign \cd{s.rest}, \cd{s.first}, \cd{t.label}, or \cd{t.branches} (note that Fall 2026 study guides also represent an empty \cd{LinkedList} as \pycd@()@, testing non-empty nodes with \pycd@isinstance(s, Link)@ or \pycd@s is not Link.empty@, and provide \pycd@is_leaf(t)@ for leaves). Instead, construct and return new \cd{Link} or \cd{Tree} nodes recursively:
@@ -188,11 +191,9 @@ On Fall 2026 exams, \cd{Link(first, rest)} and \cd{Tree(label, branches)} are tr
   \ii \textbf{\cd{Tree} pruning without mutation:} To prune root-to-leaf paths with sum $< \cd{min\_sum}$, return a \emph{new} \cd{Tree} or \cd{None}. At a leaf (\cd{t.is\_leaf()}), return \pycd@Tree(t.label)@ if \cd{t.label >= min\_sum} else \pycd@None@. At an internal node, recursively prune each branch, keep only non-\cd{None} results in \cd{kept}, and return \pycd@Tree(t.label, kept)@ if \cd{kept} is non-empty else \pycd@None@.
   \ii \textbf{Tree-to-Link path synthesis:} In \cd{tree\_to\_path\_links(t)}, a leaf returns \pycd@[Link(t.label)]@, and an internal node builds \pycd@Link(t.label, path_link)@ for every \cd{path\_link} returned by each branch left-to-right.
 \end{itemize}
-
-\begin{trapbox}
-  \ii \textbf{Constructing an empty internal \cd{Tree} on failure:} If every branch of an internal node prunes to \cd{None}, returning \pycd@Tree(t.label, [])@ creates a false leaf! Always check \pycd@if not kept: return None@.
-  \ii \textbf{Forgetting \cd{target} in DAG memo keys:} Keying only on \cd{node} when a counter supports multiple targets causes a later query \cd{count\_paths("A", "C")} to reuse the cached count for \cd{("A", "B")}. Key on \pycd@(node, target)@.
-\end{trapbox}
+\begin{caution}
+When every branch prunes to \pycd@None@, \pycd@Tree(t.label, [])@ has no branches, so it is a leaf. An empty \pycd@kept@ list returns \pycd@None@.
+\end{caution}
 
 \subsection{OOP inheritance, class vs.\ instance attributes, MRO, and generators}
 
@@ -253,6 +254,9 @@ Two names bound to the same iterator share one cursor and advance together, wher
 \subsection{Official Fall 2026 Gleam subset (Week 12 Reference)}
 
 Every Gleam binding is immutable, and repetition is expressed via recursion (often \textbf{tail recursion} using an accumulator parameter so the recursive call is the very last operation in its branch). Use \gleamcd@pub fn@ for exported functions, generic type variables like \gleamcd@List(a)@, anonymous functions \gleamcd@fn(x) { ... }@, and operators \gleamcd@+ - * / % == != < <= > >= && || ! <>@.
+\begin{caution}
+Gleam's integer division \gleamcd@10 / 0@ evaluates to \cd{0}. A division builtin that should fail on a zero divisor tests \gleamcd@divisor == 0@ and returns \gleamcd@Error(...)@.
+\end{caution}
 
 \begin{howto}{Fall 2026 Gleam Syntax \& Stdlib Essentials}
 \begin{steps}
@@ -337,11 +341,6 @@ pub fn replace_free(term: Term, key: String, n: Int) -> Term {
 }
 \end{gleam}
 
-\begin{trapbox}
-  \ii \textbf{Gleam integer division by zero returns \cd{0}:} In Gleam, \gleamcd@10 / 0@ produces \cd{0} rather than crashing. An interpreter builtin must explicitly check \gleamcd@divisor == 0@ and return \gleamcd@Error(...)@.
-  \ii \textbf{Pattern variable shadowing:} Never write \gleamcd@Var(old_name)@ expecting an equality check; bind \gleamcd@Var(name) if name == old_name@.
-\end{trapbox}
-
 \subsection{Project 4 Animator Phase 1 Interpreter (\cd{30-Interpreters.pdf})}
 
 Animator parses source programs into syntax trees and evaluates them explicitly against a linked chain of environment frames. The reduced Gleam types below name the AST nodes and runtime values used throughout the review traces:
@@ -367,6 +366,9 @@ pub type Value {
   VFunc(Callable)
 }
 \end{gleam}
+\begin{caution}
+In \gleamcd@VData("Point", [VInt(0), VInt(0)])@, the field list is the evaluator's Gleam \gleamcd@List(Value)@. A \gleamcd@VList@ is a list value in the program being evaluated, which is a different constructor.
+\end{caution}
 
 Functions and environment frames link values back to the scope where they were defined:
 
@@ -422,11 +424,9 @@ An \cd{Env} is an explicit linked chain of frames: \cd{Local(bindings, parent)} 
   \ii \textbf{\cd{FieldAccess(record, field)} / \cd{Case(subject, arms)}:} Evaluate \cd{record} to \cd{VData(tag, fields)} and look up \cd{field} by position; for \cd{Case}, evaluate \cd{subject} and pick the first matching \cd{Arm} whose guard (if any) evaluates to \cd{VBool(True)}.
 \end{steps}
 \end{howto}
-
-\begin{trapbox}
-  \ii \textbf{Error short-circuiting between \cd{eval} and \cd{apply}:} In \gleamcd@Call(fn_expr, operands)@, \cd{eval} evaluates \cd{fn\_expr} and then \cd{operands} left-to-right, stopping at the very first \gleamcd@Error@ before calling \cd{apply}. For example, in \gleamcd@square(3 + does_not_exist(5))@, evaluating \cd{does\_not\_exist} fails before \cd{5} is evaluated or \emph{any} function (\cd{square}, \cd{+}, \cd{*}, or \cd{does\_not\_exist}) is passed to \cd{apply}.
-  \ii \textbf{Program values (\cd{VList}) vs.\ evaluator representation (\cd{List(Value)}):} In \gleamcd@VData("Point", [VInt(0), VInt(0)])@, the second field is a Gleam host \gleamcd@List(Value)@ used internally by the evaluator to hold constructor fields---not a \gleamcd@VList@, which represents a list value inside the evaluated program.
-\end{trapbox}
+\begin{caution}
+In \gleamcd@Call(fn_expr, operands)@, \cd{eval} runs \cd{fn\_expr} and then the operands from left to right, and it returns the first \gleamcd@Error@ without calling \cd{apply}. For \gleamcd@square(3 + does_not_exist(5))@, \cd{does\_not\_exist} fails before \cd{5} is evaluated, and neither \cd{square} nor \cd{+} is passed to \cd{apply}.
+\end{caution}
 
 \section{Browsers \& Applications (Lectures 32--33)}
 
@@ -460,11 +460,9 @@ A web browser is an \textbf{interpreter}: it parses HTML text into a tree of DOM
   \ii \textbf{Single Source of Truth (SSOT):} Store each independent fact in \emph{exactly one place} in your data model. Derive secondary values (such as \cd{total\_score}, \cd{is\_game\_over}, or \cd{remaining}) by computing from the canonical source rather than storing redundant copies that can drift out of sync.
 \end{steps}
 \end{howto}
-
-\begin{trapbox}
-  \ii \textbf{Duplicating derived state in \cd{Model}:} Storing both \cd{items: List(Item)} and \cd{item\_count: Int} violates Single Source of Truth; whenever an update forgets to adjust \cd{item\_count}, the UI displays stale counts. Compute \cd{list.length(model.items)} in \cd{view}.
-  \ii \textbf{Trusting client-side state:} Keeping win/loss validation only on the client lets modified browser requests bypass game rules; validate transitions on the server.
-\end{trapbox}
+\begin{caution}
+A model that stores both \gleamcd@items: List(Item)@ and \gleamcd@item_count: Int@ can change the list and leave \cd{item\_count} stale. \gleamcd@list.length(model.items)@ in \cd{view} is the length of the one stored list.
+\end{caution}
 
 \section{SQL Queries, Multi-Joins, \cd{LIKE}, Aggregation, and Subqueries (Lectures 34--36)}
 
@@ -516,7 +514,7 @@ SQLite executes a \cd{SELECT} query in six logical stages. Earlier stages cannot
 
 A \vocab{self-join} aliases the same table twice (for example, \sqlcd@FROM students AS m JOIN students AS r ON m.mentor_sid = r.sid@) so one row acts as mentee \cd{m} and the matched row acts as mentor \cd{r}. For unordered distinct pairs of peers, write \sqlcd@a.sid < b.sid@ to eliminate self-pairs and duplicate swaps.
 
-\medskip\noindent\textbf{\cd{NULL} three-valued logic and the \cd{NOT IN} trap.}
+\medskip\noindent\textbf{\cd{NULL} three-valued logic and \cd{NOT IN}.}
 In SQL, any comparison with \cd{NULL} (such as \sqlcd@x = NULL@ or \sqlcd@x != NULL@) evaluates to \sqlcd@UNKNOWN@ (treated as falsy in \cd{WHERE}/\cd{HAVING}). Consequently, \sqlcd@3 NOT IN (1, NULL)@ expands to \sqlcd@3 != 1 AND 3 != NULL@ $\Rightarrow$ \sqlcd@TRUE AND UNKNOWN@ $\Rightarrow$ \sqlcd@UNKNOWN@ (falsy). One \cd{NULL} inside a \cd{NOT IN (SELECT ...)} subquery makes the query return \textbf{zero rows}. Always either filter \sqlcd@WHERE col IS NOT NULL@ inside the subquery or use \sqlcd@WHERE NOT EXISTS (SELECT 1 FROM ... WHERE ...)@.
 
 \Needspace{14\baselineskip}
@@ -552,6 +550,7 @@ WHERE (
 ORDER BY t1.team ASC, t1.total_pts DESC, t1.pid ASC;
 \end{sql}
 
+\Needspace{24\baselineskip}
 \section{Fill-in-the-Blank and Trace Strategy Guides}
 
 \subsection{WWPD: aliasing, mutable defaults, closures, and generators}

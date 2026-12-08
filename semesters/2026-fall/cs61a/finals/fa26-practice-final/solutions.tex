@@ -57,10 +57,9 @@
   \ii Rebinding \cd{x = 10} updates \cd{x} in \cd{f1} again. Calling \cd{g(10)} opens \cd{f3} (parent \cd{f2}) and returns \cd{3 * 10 = 30}.
   \ii Finally, \cd{f(30)} opens \cd{f4} (parent \cd{f1}), looks up \cd{x} in \cd{f1} to find \cd{10}, and returns \cd{10 * 30 = 300}, which \pycd@print@ displays.
 \end{steps}
-
-\begin{trapbox}
-  \ii \textbf{Confusing definition time with call time:} A common error is computing \cd{f(30) = 2 * 30 = 60} because \cd{x} was \cd{2} when \cd{f} was defined. Only an immediately invoked wrapper like \pycd@(lambda q: ...)(x)@ freezes a value in a separate frame \cd{f2}; \cd{f} itself reads \cd{f1.x} when called.
-\end{trapbox}
+\begin{caution}
+\pycd@f(30) = 2 * 30 = 60@ reads the \cd{x} from the line that created \cd{f}, but the call reads \cd{x} in \cd{f1} after \cd{x = 10}, so the value is \cd{300}. The call \pycd@(lambda q: ...)(x)@ is what freezes \cd{3} in frame \cd{f2}.
+\end{caution}
 
 \examsub{1(b) \cd{print(delay(map(lambda f: f(-2), w)))}}
 \textbf{Answer:}
@@ -77,10 +76,6 @@
   \ii \textbf{Iteration 3:} \cd{map} evaluates \pycd@square(-2)@, returning \pycd@4@. Now \cd{last} is \pycd@2@ (truthy), so \cd{delay} executes \pycd@print(x)@ (displaying \cd{4}) and immediately executes \pycd@return last@ (returning \pycd@2@).
   \ii The outer \pycd@print(...)@ displays the returned value \cd{2}. Because \cd{delay} returned early, the fourth function in \cd{w} (\pycd@print@) is never pulled from the \cd{map} iterator, so neither \cd{-2} nor \cd{None} is printed again.
 \end{steps}
-
-\begin{trapbox}
-  \ii \textbf{Assuming eager evaluation or forgetting \cd{print}'s return value:} Evaluating all four elements of \cd{w} up front would print \cd{-2} a second time and \cd{None}. Even worse, forgetting that \pycd@print(-2)@ returns \pycd@None@ (falsy) leads to thinking \cd{last} becomes truthy after iteration 1.
-\end{trapbox}
 
 \examsec{2. Do You Copy?}
 \textbf{Answers:} (a) \mcsel \pycd@[5, [6, 7]]@; \qquad (b) \mcsel \pycd@[6, 7]@.
@@ -327,11 +322,6 @@ def one_cut(t: Tree[int], n: int) -> Tree[int]:
   \ii \textbf{(Q5.5) Answer:} A \gleamcd@VList@ represents a list value in the program being evaluated, whereas the second argument to \gleamcd@VData@ is the evaluator's own Gleam list holding the field values of the data variant.
 \end{steps}
 
-\begin{trapbox}
-  \ii \textbf{Thinking \cd{5} is evaluated or \cd{square}/\cd{+} is applied:} A call only invokes \cd{apply} once \emph{all} operands succeed; inside \cd{does\_not\_exist(5)}, evaluating \cd{fn\_expr = Var("does\_not\_exist")} fails \emph{before} evaluating operand \cd{5}.
-  \ii \textbf{Confusing object-language \cd{VList} with metalanguage \cd{List(Value)}:} Custom ADT constructors store an internal sequence of fields in Gleam's host type \gleamcd@VData(String, List(Value))@, not as a user-visible \gleamcd@VList@.
-\end{trapbox}
-
 \examsec{6. Gleam VS Python}
 
 \examsub{6(a) Python \cd{match}}
@@ -393,6 +383,9 @@ pub fn zip_map(s: List(a), t: List(b), f: fn(a, b) -> c) -> List(c) {
 
 \examsub{6(c) Gleam \cd{advance} and \cd{match}}
 \textbf{Design:} Shifting \cd{s} left by \cd{k} places via \gleamcd@advance(s, k)@ lines up \cd{s[i]} with \cd{s[i + k]} at index \cd{i}. Calling \gleamcd@zip_map(s, advance(s, k), fn(a, b) { a == b })@ returns a \gleamcd@List(Bool)@ containing \gleamcd@True@ for every equal pair $k$ positions apart; \gleamcd@list.filter(..., fn(same) { same })@ keeps only the \gleamcd@True@ entries, and \gleamcd@list.length(...)@ counts them.
+\begin{caution}
+\gleamcd@advance(s, k - 1)@ lines \cd{s[0]} up with \cd{s[k - 1]}, which is $k - 1$ steps apart. Pairs $k$ positions apart use \gleamcd@advance(s, k)@, which lines \cd{s[0]} up with \cd{s[k]}.
+\end{caution}
 
 \begin{gleam}
 pub fn match(s: List(Int), k: Int) -> Int {
@@ -406,10 +399,6 @@ pub fn match(s: List(Int), k: Int) -> Int {
 (j) \mcsel \gleamcd@list.filter@; \quad
 (k) \mcsel \gleamcd@advance(s, k)@; \quad
 (l) \gleamcd@fn(a, b) { a == b }@.
-
-\begin{trapbox}
-  \ii \textbf{Off-by-one \cd{advance(s, k - 1)}:} Element \cd{0} of \cd{advance(s, k - 1)} is \cd{s[k - 1]}, which is only $k - 1$ steps after \cd{s[0]}. Elements $k$ positions apart pair \cd{s[0]} with \cd{s[k]}, matching \cd{advance(s, k)}.
-\end{trapbox}
 
 \examsec{7. Students}
 \textbf{Contract and invariant:} Every \pycd@DiscGroup@ created appends itself to the shared class attribute list \pycd@DiscGroup.groups@, and its \cd{id} equals its index in \pycd@DiscGroup.groups@ (\cd{0, 1, 2, ...}). When initializing a \pycd@Student@, \cd{self.group} starts as \pycd@None@. Scanning \pycd@DiscGroup.groups@, any group with matching \cd{keyword} and \cd{len(group.students) < 6} sets \cd{self.group = group}; otherwise \pycd@if not self.group:@ creates \pycd@DiscGroup(keyword)@, and finally \pycd@self.group.students.append(self)@ appends the student instance.
@@ -474,10 +463,9 @@ GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1;
   \ii \textbf{SELECT:} Emits \cd{keyword} and \sqlcd@COUNT(*) AS total@ per group: \cd{('kickstart', 2)}, \cd{('tortilla', 3)}, \cd{('unit2', 1)}.
   \ii \textbf{ORDER BY / LIMIT:} \sqlcd@ORDER BY COUNT(*) DESC@ sorts counts \cd{3, 2, 1}, and \sqlcd@LIMIT 1@ keeps \cd{('tortilla', 3)}.
 \end{steps}
-
-\begin{trapbox}
-  \ii \textbf{Nested aggregate functions:} Writing \sqlcd@MAX(COUNT(*))@ in \cd{SELECT} or \cd{HAVING} is invalid SQL because aggregates cannot wrap other aggregates. Ordering by \sqlcd@COUNT(*) DESC LIMIT 1@ avoids nesting (valid here because the prompt guarantees a unique winner).
-\end{trapbox}
+\begin{caution}
+\sqlcd@MAX(COUNT(*))@ is invalid SQL, because an aggregate cannot contain another aggregate. Use \sqlcd@ORDER BY COUNT(*) DESC LIMIT 1@ when the prompt's largest group is unique.
+\end{caution}
 
 \examsub{8(b) Discussions with more than 20 students}
 \textbf{Answer (c):} \sqlcd@ON discussion_id = id GROUP BY id HAVING COUNT(*) > 20@.

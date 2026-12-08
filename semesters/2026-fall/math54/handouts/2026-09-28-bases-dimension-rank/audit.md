@@ -16,3 +16,5 @@
   - `python -B scripts/check_handout.py`: `0 findings`.
 - **Figure Addition (2026-12-06):**
   - Added 2-panel hand-inked **Standard vs.\ $\mathcal{B}$-coordinate grids** figure in §2.1 (p. 2) reading $\vv x=(5,2)$ in the standard orthogonal grid vs.\ the skewed basis grid $\mathcal{B}=(\vv b_1,\vv b_2)$ with $[\vv x]_{\mathcal{B}}=(3,1)$ and $\vv x=P_{\mathcal{B}}[\vv x]_{\mathcal{B}}$. Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.
+
+- **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
