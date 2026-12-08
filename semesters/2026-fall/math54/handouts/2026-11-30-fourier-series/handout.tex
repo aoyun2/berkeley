@@ -29,18 +29,94 @@ A function is \textbf{piecewise continuous} on $[a,b]$ if it is continuous at ev
   together with integration by parts ($\int u\,dv = uv - \int v\,du$), yielding $\int u\cos u\,du=\cos u+u\sin u+C$ and $\int u\sin u\,du=\sin u-u\cos u+C$.
 \end{enumerate}
 
-\Needspace{22\baselineskip}
 \section{This week}
 \subsection{Fourier series, Euler--Fourier formulas, and convergence (Nagle 10.3)}
-Consider the square wave on $(-\pi,\pi)$ (Nagle 10.3, Ex.~4):
+Suppose we want to approximate a periodic wave out of simpler standard functions, taking as our test case the $2\pi$-periodic square wave on $(-\pi,\pi)$ (Nagle 10.3, Ex.~4):
 \[
   f(x) = \begin{cases}-1, & -\pi<x<0,\\ 1, & 0<x<\pi.\end{cases}
 \]
-A \textbf{Taylor series} of $f$ around $x_0$,
+A natural first attempt is a \textbf{Taylor series} around a chosen base point $x_0$,
 \[
   \sum_{k=0}^\infty \frac{f^{(k)}(x_0)}{k!}(x-x_0)^k,
 \]
-is determined purely by the derivatives of $f$ at $x_0$: it cannot represent $f$ across the jump at $x=0$, and around $x=\pi/2$ every derivative $f^{(k)}(\pi/2)$ ($k\ge 1$) vanishes, so its Taylor series is the constant $1$. Expanding $f$ in mutually orthogonal sines and cosines on $[-\pi,\pi]$ works even across jump discontinuities and converges to the midpoint value at every jump.
+which tries to approximate $f$ near $x_0$ by a polynomial built solely from $f(x_0)$ and its derivatives at $x_0$. On the square wave this single-point probe fails completely: at $x_0=\pi/2$ every derivative $f^{(k)}(\pi/2)=0$ ($k\ge 1$), so the Taylor series collapses to the flat line $y=1$ and misses the jump to $-1$ on $(-\pi,0)$, while at the jump $x_0=0$ derivatives fail to exist altogether.
+
+Instead of sampling derivatives at one point, we project $f$ globally by integrating over $[-T,T]$ against mutually orthogonal sines and cosines. For the square wave, even the five-term Fourier partial sum
+\[
+  S_5(x) = \frac{4}{\pi}\left(\sin x + \frac{1}{3}\sin 3x + \frac{1}{5}\sin 5x\right)
+\]
+already tracks both plateaus and passes through the jump midpoint at $0$.
+
+\begin{fig}
+\begin{tikzpicture}[scale=1.0]
+  % (a) Taylor series at x0 = pi/2
+  \begin{axis}[
+    name=axTay,
+    at={(0,0)},anchor=south west,
+    width=5.6cm,height=3.4cm,
+    axis lines*=left,
+    axis line style={-{Stealth[length=3.6pt,width=2.1pt]},black!80,line width=0.52pt},
+    xmin=-3.4,xmax=3.4,ymin=-1.45,ymax=1.45,
+    xtick={-3.14159,0,1.5708,3.14159},
+    xticklabels={\InkLabel{$-\pi$},\InkLabel{$0$},\InkLabel{$\frac{\pi}{2}$},\InkLabel{$\pi$}},
+    ytick={-1,0,1},
+    yticklabels={\InkLabel{$-1$},\InkLabel{$0$},\InkLabel{$1$}},
+    tick style={black!65,line width=0.50pt},
+    tick label style={font=\footnotesize},
+    label style={font=\footnotesize},
+    xlabel={\InkLabel{$x$}},
+    ylabel={\InkLabel{$y$}},
+    ylabel style={rotate=-90},
+    clip=false
+  ]
+    \draw[ink v3 stroke,black!22,line width=0.50pt] (axis cs:-3.35,0) -- (axis cs:3.35,0);
+    \addplot[ink plot,black,line width=0.90pt] coordinates {(-3.14159,-1) (0,-1)};
+    \addplot[ink plot,black,line width=0.90pt] coordinates {(0,1) (3.14159,1)};
+    \addplot[ink plot,inkred,line width=0.95pt] coordinates {(-3.14159,1) (3.14159,1)};
+    \addplot[only marks,mark=inkring,mark options={fill=white,draw=black,line width=0.55pt},mark size=1.7pt]
+      coordinates {(-3.14159,-1) (0,-1) (0,1) (3.14159,1)};
+    \addplot[only marks,mark=inkdot,mark options={fill=inkred,draw=inkred},mark size=1.7pt]
+      coordinates {(1.5708,1)};
+    \node[font=\footnotesize] at (axis cs:-1.6,1.20) {\InkLabel[inkred]{$y=1$}};
+    \node[font=\footnotesize] at (axis cs:-1.6,-0.72) {\InkLabel{$f(x)$}};
+  \end{axis}
+  \node[font=\footnotesize] at ($(axTay.south)+(0,-1.12cm)$) {\InkLabel{(a) Taylor series at $x_0=\pi/2$}};
+
+  % (b) Fourier sum S_5(x)
+  \begin{axis}[
+    name=axFour,
+    at={(axTay.east)},xshift=1.45cm,anchor=west,
+    width=5.6cm,height=3.4cm,
+    axis lines*=left,
+    axis line style={-{Stealth[length=3.6pt,width=2.1pt]},black!80,line width=0.52pt},
+    xmin=-3.4,xmax=3.4,ymin=-1.45,ymax=1.45,
+    xtick={-3.14159,0,3.14159},
+    xticklabels={\InkLabel{$-\pi$},\InkLabel{$0$},\InkLabel{$\pi$}},
+    ytick={-1,0,1},
+    yticklabels={\InkLabel{$-1$},\InkLabel{$0$},\InkLabel{$1$}},
+    tick style={black!65,line width=0.50pt},
+    tick label style={font=\footnotesize},
+    label style={font=\footnotesize},
+    xlabel={\InkLabel{$x$}},
+    ylabel={\InkLabel{$y$}},
+    ylabel style={rotate=-90},
+    clip=false
+  ]
+    \draw[ink v3 stroke,black!22,line width=0.50pt] (axis cs:-3.35,0) -- (axis cs:3.35,0);
+    \addplot[ink plot,inkblue,line width=0.95pt,domain=-3.14:3.14,samples=120]
+      {(4/pi)*(sin(deg(x)) + sin(deg(3*x))/3 + sin(deg(5*x))/5)};
+    \draw[ink dotted,black!75] (axis cs:-3.14159,-1) -- (axis cs:0,-1);
+    \draw[ink dotted,black!75] (axis cs:0,1) -- (axis cs:3.14159,1);
+    \addplot[only marks,mark=inkring,mark options={fill=white,draw=black,line width=0.55pt},mark size=1.7pt]
+      coordinates {(-3.14159,-1) (0,-1) (0,1) (3.14159,1)};
+    \addplot[only marks,mark=inkdot,mark size=1.7pt,black]
+      coordinates {(0,0)};
+    \node[font=\footnotesize,anchor=south] at (axis cs:1.57,1.24) {\InkLabel[inkblue]{$S_5(x)$}};
+  \end{axis}
+  \node[font=\footnotesize] at ($(axFour.south)+(0,-1.12cm)$) {\InkLabel{(b) Fourier sum $S_5(x)$}};
+\end{tikzpicture}
+\figcap{A Taylor series around $x_0=\pi/2$ flattens to $y=1$ and misses the jump of $f(x)$, whereas the Fourier sum $S_5(x)$ tracks both levels and meets the midpoint $0$.}
+\end{fig}
 
 \medskip\noindent\textbf{Periodicity and notation.} A function $f$ has \textbf{period} $P>0$ if $f(x+P)=f(x)$ for all $x$ in its domain; the smallest such $P>0$ is its \textbf{fundamental period}. Use the symmetric interval $[-T,T]$ (half-period $T$, full period $2T$), noting that Nagle writes $L$ in place of $T$.
 
@@ -254,7 +330,7 @@ whose terms do not even tend to $0$, so it diverges for every $x$: Theorem~4 fai
 \end{trapbox}
 
 \subsection{Half-range cosine and sine series (Nagle 10.4)}
-For a rod of length $T$ with initial temperature $f(x)$ on $(0,T)$, boundary conditions determine which trigonometric basis is needed: zero-temperature endpoints $u(0,t)=u(T,t)=0$ require expanding $f$ purely in $\sin\frac{n\pi x}{T}$, whereas insulated endpoints $u_x(0,t)=u_x(T,t)=0$ require expanding $f$ purely in $\cos\frac{n\pi x}{T}$ (including $1$). Because $f$ is only specified on $(0,T)$, we are free to extend $f$ to $(-T,0)$ in any way before computing a Fourier series on $[-T,T]$; on $(0,T)$ any extension agrees with $f(x)$. Two symmetric extensions eliminate half of the Euler--Fourier coefficients automatically:
+For a rod of length $T$ with initial temperature $f(x)$ given only on $(0,T)$, a full Fourier series needs a function on $[-T,T]$, and boundary conditions forbid mixing sines and cosines: zero-temperature endpoints $u(0,t)=u(T,t)=0$ require pure sines $\sin\frac{n\pi x}{T}$, whereas insulated endpoints $u_x(0,t)=u_x(T,t)=0$ require pure cosines $\cos\frac{n\pi x}{T}$ (including $1$). Extending $f$ symmetrically to $(-T,0)$ leaves $f(x)$ unchanged on $(0,T)$ while eliminating half of the Euler--Fourier coefficients:
 \begin{itemize}
   \ii \textbf{Even $2T$-periodic extension $f_e$:} Define $f_e(x)=f(x)$ on $(0,T)$ and $f_e(x)=f(-x)$ on $(-T,0)$, then extend with period $2T$. Because $f_e$ is even, $b_n=0$ for all $n\ge 1$.
   \ii \textbf{Odd $2T$-periodic extension $f_o$:} Define $f_o(x)=f(x)$ on $(0,T)$ and $f_o(x)=-f(-x)$ on $(-T,0)$, then extend with period $2T$. Because $f_o$ is odd, $a_n=0$ for all $n\ge 0$.

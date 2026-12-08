@@ -364,6 +364,13 @@ Suppose the null model gives a standard Normal test statistic $Z$. Larger values
   \ii \textbf{Causes and signature of overfitting:} Adding high-degree polynomial terms or too many predictors relative to sample size lets the model chase random noise in the training set. Training MSE decreases monotonically with flexibility, whereas test MSE forms a U-curve: dropping until true structure is captured, then rising sharply as noise-fitting hurts out-of-sample generalization.
 \end{itemize}
 
+\begin{theorem*}[OLS zero-sum residuals and bounded training $R^2$]\target{thm-ols-residuals}
+  Whenever an OLS linear model includes an intercept $b_0$, its residuals satisfy $\sum_{i=1}^n \hat e_i = 0$, and $0 \le R^2 \le 1$ on the training data.
+\end{theorem*}
+\begin{proof}
+  Holding slopes fixed, minimizing $\sum_{i=1}^n \bigl((y_i - \mathbf{x}_i^\top \mathbf{b}) - b_0\bigr)^2$ sets $b_0$ to the sample mean of $(y_i - \mathbf{x}_i^\top \mathbf{b})$, forcing $\sum_{i=1}^n \hat e_i = 0$. Since the constant baseline $\hat y = \bar y$ is a special case of OLS with zero slopes, optimal training MSE satisfies $0 \le \mathrm{MSE}_{\text{OLS}} \le \mathrm{MSE}_{\text{baseline}}$, giving $0 \le R^2 = 1 - \mathrm{MSE}_{\text{OLS}}/\mathrm{MSE}_{\text{baseline}} \le 1$.
+\end{proof}
+
 \begin{example*}[Computing residual, MSE, baseline MSE, and $R^2$]
   Suppose three test homes have actual prices $(8, 24, 31)$ (mean $\bar y = 21$) and model predictions $(10, 20, 30)$. Residuals ($y_i - \hat y_i$) are $8 - 10 = -2$, $24 - 20 = +4$, and $31 - 30 = +1$, giving
   \[
@@ -453,11 +460,26 @@ Increasing predictor $x_j$ by $1$ unit (holding the other predictors fixed) adds
 
 \section{Causation, experiments, and observational studies (Weeks 13 \& 15)}
 
-\medskip\noindent\textbf{Potential outcomes, RCTs, and observational identification.} Each unit carries potential outcomes $(Y_c, Y_t) = (Y(0), Y(1))$, of which only one is observed. Randomized controlled trials (built on control, random assignment, replication, and blinding) guarantee $(Y(0), Y(1)) \perp X$, making $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$ (proved in \ilink{proofs}{Section~8}). In observational studies, causal identification of the $\mathrm{ATT} = E(Y(1) - Y(0) \mid X = 1)$ requires:
+\medskip\noindent\textbf{Potential outcomes, RCTs, and observational identification.} Each unit carries potential outcomes $(Y_c, Y_t) = (Y(0), Y(1))$, of which only one is observed. Randomized controlled trials (built on control, random assignment, replication, and blinding) guarantee $(Y(0), Y(1)) \perp X$, making $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$. In observational studies, causal identification of the $\mathrm{ATT} = E(Y(1) - Y(0) \mid X = 1)$ requires:
 \begin{enumerate}
   \ii \textbf{Conditional exchangeability (unconfoundedness):} $(Y(0), Y(1)) \perp X \mid Z$ given measured pre-treatment covariates $Z$ (no unmeasured confounders).
   \ii \textbf{Positivity (common support):} $0 < P(X = 1 \mid Z = z) < 1$ across the covariate range of interest so treated units have genuine control peers without extrapolation.
 \end{enumerate}
+
+\begin{theorem*}[Unbiasedness of RCT mean difference]\target{proofs}\target{thm-proofs-bank}
+  In a completely randomized experiment assigning $m$ of $n$ units uniformly to treatment ($I_i = 1$) and $n-m$ to control,
+  \[
+    E(\bar y_t - \bar y_c) = \mathrm{ATE} = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}).
+  \]
+\end{theorem*}
+\begin{proof}
+  Because all $\binom{n}{m}$ subsets are equally likely, $P(I_i = 1) = \binom{n-1}{m-1}/\binom{n}{m} = m/n$. By \ilink{thm-exp-var}{Linearity of expectation and variance scaling},
+  \[
+    E(\bar y_t) = \frac{1}{m}\sum_{i=1}^n E(I_i)Y_{t,i} = \frac{1}{n}\sum_{i=1}^n Y_{t,i}, \qquad
+    E(\bar y_c) = \frac{1}{n-m}\sum_{i=1}^n \frac{n-m}{n}Y_{c,i} = \frac{1}{n}\sum_{i=1}^n Y_{c,i},
+  \]
+  so $E(\bar y_t - \bar y_c) = \mathrm{ATE}$.
+\end{proof}
 
 \medskip\noindent\textbf{Simpson's reversal, before--after studies, $1$-to-$1$ matching, and SMDs.} When sicker or lower-scoring units disproportionately choose treatment, pooled comparisons mix baseline risk with treatment and can reverse the effect sign (\vocab{Simpson's paradox}). A \vocab{before--after study} compares outcomes on the same treated group before and after an intervention ($\bar y_{\text{after}} - \bar y_{\text{before}}$); because it lacks an untreated comparison group, it cannot separate the intervention from concurrent time trends. By contrast, stratification or \textbf{$1$-to-$1$ nearest-neighbor matching without replacement} forms $m$ pairs inside common support, one treated unit and one different control per pair, leaving $2m$ rows. Under the causal assumptions, the mean within-pair difference estimates the effect for the matched treated group (all treated units if every treated unit is matched). Check the balance of each measured covariate with its standardized mean difference:
 \[
@@ -573,7 +595,8 @@ trips_df |>
 \begin{steps}
   \ii \textbf{Variable types and claim classification:} \cd{trip\_id} carries numeric digits \cd{4001}--\cd{4200}, yet averaging IDs is meaningless, so \cd{trip\_id} is \textbf{nominal categorical}; \cd{duration\_min} is \textbf{continuous numerical}. Because the quoted sentence extrapolates from $200$ sampled campus trips to ``all Bay Area bike shares'' without claiming intervention, it is a \textbf{generalization} claim.
   \ii \textbf{Reading table denominators:} Out of all $200$ trips, the \textbf{joint} proportion that are North and on time is $36/200 = 0.18$. The \textbf{marginal} proportion on time is $130/200 = 0.65$. Restricting to North trips fixes the denominator to $70$, giving conditional share $P(\text{Yes} \mid \text{North}) = 36/70 \approx 0.514$; restricting to on-time trips fixes the denominator to $130$, giving $P(\text{North} \mid \text{Yes}) = 36/130 \approx 0.277$. In \cd{ggplot2}, \cd{geom\_bar(position = "fill")} with \cd{aes(x = station\_zone, fill = on\_time)} plots the conditional shares $36/70$, $54/70$, and $40/60$.
-  \ii \textbf{Fixing the broken pipeline:} The submitted code fails on four counts and omits the requested sort: \cd{select()} chooses columns rather than rows (use \cd{filter()}), \cd{=} inside a filter fails without \cd{==} and quotes around \cd{"E-Bike"}, \cd{mean("duration\_min")} averages a string and returns \cd{NA}, and \cd{group\_by(station\_zone)} arrives after \cd{summarize()} has already collapsed the table and dropped \cd{station\_zone}; finally append \cd{arrange(desc(avg\_dur))} so the highest mean comes first. Corrected pipeline:
+  \ii \textbf{Fixing the broken pipeline:} The submitted code fails on four counts and omits the requested sort: \cd{select()} chooses columns rather than rows (use \cd{filter()}), \cd{=} inside a filter fails without \cd{==} and quotes around \cd{"E-Bike"}, \cd{mean("duration\_min")} averages a string and returns \cd{NA}, and \cd{group\_by(station\_zone)} arrives after \cd{summarize()} has already collapsed the table and dropped \cd{station\_zone}; finally append \cd{arrange(desc(avg\_dur))} so the highest mean comes first.
+  \par\Needspace{9\baselineskip}\noindent Corrected pipeline:
   \begin{rcode}
 trips_df |>
   filter(bike_type == "E-Bike") |>
@@ -714,6 +737,7 @@ OLS on common support:
   \ii Eliminate adding \cd{interviews} ``for extra precision'': post-treatment mediators attenuate total causal effects.
 \end{itemize}
 
+\Needspace{12\baselineskip}
 \section{Cumulative Exam Trap Bank}
 
 \begin{trapbox}
@@ -723,6 +747,9 @@ OLS on common support:
   \ii \textbf{\cd{dplyr} \& \cd{ggplot2} syntax (Section~1):} Use \cd{mean(col)} without quotes; \cd{==} not \cd{=} inside \cd{filter()}; quote character values (\cd{"cargo"}); place \cd{group\_by()} before \cd{summarize()}; verify \cd{labs(x, y)} matches \cd{aes(x, y)}.
   \ii \textbf{Box models \& sampling (Section~2):} Without replacement from a finite box is \emph{Hypergeometric}; with replacement is \emph{Binomial}. Always pass \cd{replace = TRUE} when \cd{size > length(box)}, and never sample directly from \cd{3:18} to simulate a $3$-die sum.
   \ii \textbf{Discrete CDF \& linearity (Section~2):} $P(X=c)=0$ on flat CDF segments; $E(aX+b) = aE(X)+b$, while $\operatorname{Var}(aX+b) = a^2\operatorname{Var}(X)$.
+\end{trapbox}
+
+\begin{trapbox}
   \ii \textbf{Distributions \& CI scaling (Section~3):} Large SRSs mimic the \emph{population} shape (skewed if population is skewed), whereas the \emph{sampling distribution} of $\bar X$ is symmetric/Normal for large $n$ with $\mathrm{SE} \propto 1/\sqrt{n}$. To cut CI width by $4\times$, multiply $n$ by $16$.
   \ii \textbf{95\% Bootstrap CI (Section~3):} Use the \textbf{$2.5$th and $97.5$th percentiles} of resamples of size $n$ drawn \emph{with replacement}. Bootstrap distributions center at the sample statistic, and increasing $B$ never narrows the CI.
   \ii \textbf{Tail direction and two-sided $p$-values (Section~3):} Match the inequality ($\le$ vs.\ $\ge$) to $H_A$; for a two-sided test, double the one-sided tail probability matching the observed statistic's side (e.g.\ \cd{2 * mean(null\_stat <= obs\_stat)} when $\hat p_{\text{obs}} < p_0$), cap at $1$, and reject $H_0$ only when $p \le \alpha$ (failing to reject $H_0$ never proves $H_0$ true).
@@ -730,30 +757,8 @@ OLS on common support:
   \ii \textbf{Causation (Section~5):} Check Simpson's reversal, positivity/common support, $2m$ rows after $1$-to-$1$ matching (ATT), $|\mathrm{SMD}| < 0.1$ instead of $p$-values, and exclude mediators and colliders.
 \end{trapbox}
 
-\Needspace{22\baselineskip}
-\section{Proofs of key facts and cumulative problem set}\target{proofs}
-
-\begin{theorem*}[Unbiasedness of RCT mean difference and OLS zero-sum residuals]\target{thm-proofs-bank}
-  \begin{enumerate}
-    \ii In a completely randomized experiment assigning $m$ of $n$ units uniformly to treatment ($I_i = 1$) and $n-m$ to control,
-    \[
-      E(\bar y_t - \bar y_c) = \mathrm{ATE} = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}).
-    \]
-    \ii Whenever an OLS linear model includes an intercept $b_0$, its residuals satisfy $\sum_{i=1}^n \hat e_i = 0$, and $0 \le R^2 \le 1$ on the training data.
-  \end{enumerate}
-\end{theorem*}
-
-\begin{proof}
-  \begin{steps}
-    \ii Because all $\binom{n}{m}$ subsets are equally likely, $P(I_i = 1) = \binom{n-1}{m-1}/\binom{n}{m} = m/n$. By \ilink{thm-exp-var}{Linearity of expectation and variance scaling},
-    \[
-      E(\bar y_t) = \frac{1}{m}\sum_{i=1}^n E(I_i)Y_{t,i} = \frac{1}{n}\sum_{i=1}^n Y_{t,i}, \qquad
-      E(\bar y_c) = \frac{1}{n-m}\sum_{i=1}^n \frac{n-m}{n}Y_{c,i} = \frac{1}{n}\sum_{i=1}^n Y_{c,i},
-    \]
-    so $E(\bar y_t - \bar y_c) = \mathrm{ATE}$.
-    \ii Holding slopes fixed, minimizing $\sum_{i=1}^n ((y_i - \mathbf{x}_i^\top \mathbf{b}) - b_0)^2$ sets $b_0$ to the sample mean of $(y_i - \mathbf{x}_i^\top \mathbf{b})$, forcing $\sum_{i=1}^n \hat e_i = 0$. Since the constant baseline $\hat y = \bar y$ is a special case of OLS with zero slopes, optimal training MSE satisfies $0 \le \mathrm{MSE}_{\text{OLS}} \le \mathrm{MSE}_{\text{baseline}}$, giving $0 \le R^2 = 1 - \mathrm{MSE}_{\text{OLS}}/\mathrm{MSE}_{\text{baseline}} \le 1$.
-  \end{steps}
-\end{proof}
+\Needspace{18\baselineskip}
+\section{Cumulative problem set}
 
 \subsection*{Cumulative exam-grade problems (P1--P16)}
 

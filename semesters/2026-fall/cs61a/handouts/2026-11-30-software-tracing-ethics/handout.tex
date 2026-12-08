@@ -24,7 +24,7 @@
 \subsection{Software execution tracing and memoization profiling (Lecture 38)}
 
 \begin{qbox}
-  Calling \cd{print} inside a recursive function mixes debugging lines into standard output and fails to restore indentation if a call raises an error. How can a reusable decorator trace call depth, localize the first failing recursive call, and measure memoization savings?
+  Sprinkling \cd{print} inside a recursive function clutters output and skews depth on errors. What reusable decorator records balanced depths, pinpoints the deepest failing call, and separates cache hits from misses?
 \end{qbox}
 
 An \vocab{execution trace} records function entry and exit events as a program runs. Putting tracing logic inside a decorator separates debugging instrumentation from the function's core algorithm and records structured tuples in a \cd{log} list for automated inspection.
@@ -75,6 +75,7 @@ def make_tracer():
 
 \medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an \vocab{oracle} (a trusted reference specification or hand-computed expected output) isolates the deepest failing call first, before outer callers propagate the wrong value upward.
 
+\Needspace{14\baselineskip}
 \medskip\noindent\textbf{Call counting and decorator order with \cd{memoize}.} When decorators are stacked, Python applies them bottom to top: placing \cd{@outer} above \cd{@inner} binds \cd{f = outer(inner(f))}. Thus an outer counter runs on \emph{every} wrapper invocation (including cache hits), whereas a counter inside \cd{memoize} runs only on cache misses. Wrapping both counters around a shared cache defines \cd{count\_and\_memo(fn)}:
 \begin{py}
 def count_and_memo(fn):
@@ -172,6 +173,7 @@ A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} satisfies
 
 \medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces and amplifies the historical disparity.
 
+\Needspace{12\baselineskip}
 \medskip\noindent\textbf{Four confusion-matrix fairness metrics.} For a binary classifier predicting $\hat{Y} \in \{0, 1\}$ against true outcome $Y \in \{0, 1\}$ inside group $g$, partition the $N_g$ individuals into four confusion-matrix counts: \vocab{true positives} $\mathrm{TP}_g$ ($Y = 1, \hat{Y} = 1$), \vocab{false positives} $\mathrm{FP}_g$ ($Y = 0, \hat{Y} = 1$), \vocab{false negatives} $\mathrm{FN}_g$ ($Y = 1, \hat{Y} = 0$), and \vocab{true negatives} $\mathrm{TN}_g$ ($Y = 0, \hat{Y} = 0$). Then $N_g = \mathrm{TP}_g + \mathrm{FP}_g + \mathrm{FN}_g + \mathrm{TN}_g$ and the base rate of true positives is $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$:
 \begin{itemize}
   \ii \textbf{Positive Prediction Rate ($\mathrm{PPR}_g$):} $\frac{\mathrm{TP}_g + \mathrm{FP}_g}{N_g}$. The \vocab{disparate impact ratio} compares the lowest selection rate to the highest across groups, $\frac{\min_g \mathrm{PPR}_g}{\max_g \mathrm{PPR}_g}$ (regulatory guidelines often flag ratios below $0.80$).

@@ -107,7 +107,7 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
 \subsection{Select, where, order by, and joins (Lecture 35)}
 
 \begin{qbox}
-  Databases split facts across separate tables---such as \cd{cities} and \cd{temps(city, temp)} with rows \cd{('Berkeley', 68)}, \cd{('Chicago', 59)}, and \cd{('Minneapolis', 55)}---so a city's coordinates are never duplicated every time a temperature is recorded. How does SQL's \emph{join} recombine rows across two tables by matching a shared key, and how does joining \cd{temps} to \emph{itself} list every unordered pair of distinct cities with their temperature difference?
+  Normalizing a database splits coordinates in \cd{cities} from readings in \cd{temps(city, temp)} with rows \cd{('Berkeley', 68)}, \cd{('Chicago', 59)}, and \cd{('Minneapolis', 55)}, leaving a single \cd{SELECT} unable to read both tables at once or compare two rows of \cd{temps} side by side. What mechanism pairs matching rows across two tables---or pairs \cd{temps} with itself without listing every city pair twice?
 \end{qbox}
 
 \Needspace{10\baselineskip}
@@ -328,7 +328,7 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \subsection{Aggregation and grouping (Lecture 36)}
 
 \begin{qbox}
-  A \cd{WHERE} clause tests one row at a time, so it cannot compare a row against the rest of its group---nor ask how many rows share a value. Why does SQL separate row filtering (\cd{WHERE}) from group partitioning (\cd{GROUP BY}) and group filtering (\cd{HAVING})? On \cd{animals(name, legs, weight)}, how does that pipeline find the maximum weight for each leg count and list every weight shared by at least two animals?
+  Because \cd{WHERE} inspects one row at a time, it cannot find the maximum weight per leg count in \cd{animals(name, legs, weight)} or reject weights shared by fewer than two animals. What pipeline separates pre-group row filtering from partitioning into buckets and filtering whole groups by summary counts?
 \end{qbox}
 
 \Needspace{12\baselineskip}
@@ -561,7 +561,7 @@ ORDER BY total_w DESC;
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
 \begin{qbox}
-  An inner join silently discards every row without a partner, so it can never answer ``which cities in \cd{cities} have \emph{no} row in \cd{temps}?'' Why does SQL introduce both \cd{LEFT JOIN} and a third truth value (\cd{NULL}, meaning ``unknown'') rather than treating missing data as \cd{False}---and why does that three-valued logic break \cd{NOT IN} whenever \cd{temps} contains a \cd{NULL} city?
+  An inner join silently drops any row of \cd{cities} lacking a partner in \cd{temps}, hiding unmatched cities, while a \cd{NULL} value in \cd{temps} unexpectedly turns a naive \cd{NOT IN} filter empty. Why must SQL use three-valued \cd{NULL} logic together with \cd{LEFT JOIN} or \cd{NOT EXISTS} to detect unmatched rows reliably?
 \end{qbox}
 
 \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
@@ -590,7 +590,7 @@ Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities W
 
 \subsection{Local and recursive tables (Composing Programs 4.3.5)}
 
-A \vocab{common table expression} (CTE) introduced by \cd{WITH name(cols) AS (select)} creates a local table visible only within that statement. A recursive CTE unions a base \cd{SELECT} (the starting rows) with a recursive \cd{SELECT} that generates new rows from existing rows until no new rows satisfy its \cd{WHERE} termination bound. (On the Fall 2026 Final Exam, SQL problems use single-block \cd{SELECT}/\cd{JOIN}/\cd{WHERE}/\cd{GROUP BY}/\cd{HAVING}/\cd{ORDER BY}/\cd{LIMIT} queries and subqueries rather than \cd{WITH} CTEs.)
+When a multi-step query needs an intermediate derived table---or needs the same derived table referenced twice in a self-join---embedding inline subqueries inside \cd{FROM} or \cd{WHERE} quickly turns deeply nested and unreadable, and a plain subquery cannot generate an arbitrary-length sequence such as Fibonacci numbers because it cannot refer to itself. Naming a \vocab{common table expression} (CTE) with \cd{WITH name(cols) AS (select)} solves both problems by defining a local table visible only within that statement. A recursive CTE unions a base \cd{SELECT} (the starting rows) with a recursive \cd{SELECT} that generates new rows from existing rows until no new rows satisfy its \cd{WHERE} termination bound. (On the Fall 2026 Final Exam, SQL problems use single-block \cd{SELECT}/\cd{JOIN}/\cd{WHERE}/\cd{GROUP BY}/\cd{HAVING}/\cd{ORDER BY}/\cd{LIMIT} queries and subqueries rather than \cd{WITH} CTEs.)
 
 \Needspace{14\baselineskip}
 \begin{sql}
