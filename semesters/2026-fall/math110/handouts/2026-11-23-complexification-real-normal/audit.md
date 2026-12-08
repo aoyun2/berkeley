@@ -22,3 +22,9 @@
   - Added 2-panel hand-inked V4 figure after `thm-tc-spectrum` illustrating complexification $V_{\CC}=V\oplus iV$, conjugation reflection $u+iv\mapsto u-iv$, and conjugate-pair action $T_{\CC}(\overline{w})=\overline{T_{\CC}w}$ pairing $(\lambda,w)$ with $(\overline{\lambda},\overline{w})$ (strokes $\ge 0.5\text{pt}$, `\InkRegion[inkslate]`, `\InkStroke`, `\InkLabel`, `inkdot`, `\footnotesize` labels).
   - Section 0 prose & solutions pass: Kept 1 illuminating `qbox` (§2.1) closed cleanly with `\revisit` and replaced the §2.2 `qbox` and rhetorical `Why?` prompt with direct motivating prose; removed exclamation mark in §2.1 example; bumped `figaxis` to `0.55pt`; smoothed all mid-sentence display splits in `handout.tex` and `solutions.tex` into fluent full-sentence `\begin{steps}` derivations with SymPy-verified sanity checks.
   - Rebuilt both `handout.tex` and `solutions.tex` with two-pass `pdflatex` (`0` overfull), `python -B scripts/check_handout.py` returned `0 findings`, and 96 DPI & 240 DPI visual inspection passed with zero collisions.
+
+## 2026-12-08 visual-pass repair
+
+- `verify_all` was already clean. The longest figure-free stretch is four pages, so no figure was added.
+- Broke the $\RR^2$/$\RR^3$ orthogonal classification into short paragraphs. Theorem statements and computed numbers are unchanged.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: `verify_all: 1 packets checked, 0 findings`.

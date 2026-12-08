@@ -21,3 +21,7 @@
 - **Acceptance Record (2026-12-06):**
   - Added 2-panel hand-inked V4 figure after `Def. 29` visualizing linear functionals $\varphi\in V'$ as parallel level lines $\varphi(v)=-1,0,1,2$ with $\ker\varphi$ through $0$, contrasting $U\subseteq\ker\varphi\iff\varphi\in U^0$ against $U\not\subseteq\ker\psi\iff\psi\notin U^0$, using `\InkRegion[inkslate]`, `\InkStroke`, `\InkLabel`, `inkdot`, strokes $\ge 0.5\text{pt}$, and `\footnotesize` labels.
   - Rebuilt with two-pass `pdflatex` (`0` overfull boxes), `python -B scripts/check_handout.py` returned `0 findings`, and 96 DPI & 240 DPI visual inspection passed with zero collisions.
+
+## 2026-12-08 visual-pass repair
+
+`verify_all` was already 0 findings. Pages 1--8 had no `tikzpicture` (the factorization diagram is `tikzcd`), so one figure was added before Prop.~43: $U=\spn((1,0))$ meets each parallel coset of $W=\spn((1,1))$ once, with two lines on why $U/(U\cap W)$ matches $(U+W)/W$. Split the long integration example, the double-dual injectivity argument, and the Markov reward paragraph. Rebuilt; `python -B scripts/verify_all.py` on this handout returned 0 findings.

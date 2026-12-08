@@ -15,10 +15,11 @@
 \maketitle
 
 \section{Facts used from earlier weeks}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
-  \ii \target{W1}\textbf{Comparing strings.} Two strings are compared character by character from the left; at the first position where they differ, the string whose character has the smaller code comes first, and if one string runs out first it comes first. The character codes put the uppercase letters \cd{A}--\cd{Z} at 65--90 and the lowercase letters \cd{a}--\cd{z} at 97--122. So \cd{'Berkeley' < 'Chicago'} (\cd{B} is 66, \cd{C} is 67), \cd{'Zebra' < 'apple'} (\cd{Z} is 90, \cd{a} is 97), and \cd{'ab' < 'abc'} (\cd{'ab'} runs out first). SQLite compares text the same way; each of these three comparisons evaluates to \cd{1} (true) in SQLite.
-  \ii \target{W2}\textbf{Counting pairs.} If \cd{s} has $m$ elements and \cd{t} has $n$, there are $mn$ pairs \cd{(a, b)} with \cd{a} from \cd{s} and \cd{b} from \cd{t}: each of the $m$ choices of \cd{a} combines with each of the $n$ choices of \cd{b}, so the pairs are counted as $n + n + \dots + n$ ($m$ terms). For three lists the same argument gives $mnp$ triples.
-  \ii \target{W3}\textbf{Floor division in Python.} \cd{7 // 2} is \cd{3} and \cd{-7 // 2} is \cd{-4}: Python's \cd{//} rounds the quotient down. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
+\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+  \ii \target{W1}\textbf{Comparing strings.} Compare characters left to right by character code (\cd{A}--\cd{Z} are $65$--$90$; \cd{a}--\cd{z} are $97$--$122$); if one string ends first, it is smaller.
+  In SQLite, \cd{'Berkeley' < 'Chicago'}, \cd{'Zebra' < 'apple'}, and \cd{'ab' < 'abc'} all evaluate to \cd{1}.
+  \ii \target{W2}\textbf{Counting pairs.} If \cd{s} has $m$ rows and \cd{t} has $n$ rows, there are $mn$ pairs \cd{(a, b)} (and $mnp$ triples across three tables of sizes $m, n, p$).
+  \ii \target{W3}\textbf{Floor division in Python.} Python's \cd{//} rounds down toward $-\infty$, so \cd{7 // 2} is \cd{3} and \cd{-7 // 2} is \cd{-4} (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
 \end{enumerate}
 
 \section{This week}
@@ -29,9 +30,15 @@
   In Python, searching or filtering a list of city records means writing loops and \cd{if} checks to walk through items one by one. When data is stored in rows and columns instead, what kind of commands let you describe \emph{which} table you want rather than writing the loop yourself?
 \end{qbox}
 
-Python is a procedural language: a program specifies the exact sequence of steps to compute a value. SQL (Structured Query Language) is a \vocab{declarative} language, answering \qlink{our question above}: instead of writing loops step by step, you describe the table you want and let SQLite's query engine figure out how to build it. A relational database stores \vocab{tables} (also called \vocab{relations}). Every table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. CS~61A uses SQLite, in which every statement terminates with a semicolon (\cd{;}) and keywords such as \cd{SELECT} and \cd{FROM} are case-insensitive.
+Python is procedural: you write the loops and \cd{if} checks that inspect each record. SQL (Structured Query Language) is \vocab{declarative}, answering \qlink{our question above} by letting you specify the target table while SQLite's query engine chooses how to scan and combine rows.
 
-\medskip\noindent\textbf{Building a table inline.} A \cd{SELECT} clause with constant expressions produces a single-row table, where \cd{AS} assigns each column name. Combining two compatible \cd{SELECT} statements with \cd{UNION} stacks their rows vertically, keeping the column names supplied by the first \cd{SELECT}. Wrapping the query inside \cd{CREATE TABLE name AS ...} saves the resulting table under \cd{name}, and \cd{SELECT * FROM name} displays all columns.
+A relational database stores \vocab{tables} (also called \vocab{relations}). Each table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. In SQLite, every statement ends with a semicolon (\cd{;}) and keywords like \cd{SELECT} and \cd{FROM} are case-insensitive.
+
+\medskip\noindent\textbf{Building a table inline.} A \cd{SELECT} clause with constant expressions creates a single-row table, with \cd{AS} naming each column.
+\begin{itemize}
+  \ii Joining compatible \cd{SELECT} statements with \cd{UNION} stacks their rows vertically under the column names of the first \cd{SELECT}.
+  \ii Wrapping the query in \cd{CREATE TABLE name AS ...} saves the table under \cd{name}, and \cd{SELECT * FROM name;} prints all columns.
+\end{itemize}
 
 \begin{howto}{How to build a small table by hand}
 \begin{steps}
@@ -134,7 +141,12 @@ SELECT name, 60 * ABS(latitude - 38) AS distance FROM cities;
 -- Minneapolis|420
 \end{sql}
 
-\medskip\noindent\textbf{Division and string helpers.} In SQLite, equality uses a single \cd{=} (though \cd{==} is also accepted), and inequality uses \cd{!=} or \cd{<>}. Dividing two integers truncates toward zero: \cd{7 / 2} is \cd{3}, whereas \cd{-7 / 2} is \cd{-3} (unlike Python's floor division in \ilink{W3}{W3}, which gives \cd{-4}); likewise \cd{-7 \% 2} is \cd{-1} in SQLite but \cd{1} in Python. Writing \cd{7 / 2.0} or \cd{7 * 1.0 / 2} triggers floating-point division (\cd{3.5}), and \cd{45 \% 7} gives the remainder \cd{3}. For strings, \cd{||} concatenates two strings, \cd{SUBSTR(s, start, len)} extracts a 1-indexed slice, \cd{INSTR(s, sub)} returns the 1-indexed position of \cd{sub} in \cd{s} (\cd{INSTR('Berkeley', 'ke')} is \cd{4}), and \cd{LIKE} matches case-insensitive ASCII patterns where \cd{\%} matches any sequence of zero or more characters and \cd{\_} matches any single character:
+\medskip\noindent\textbf{Division and string helpers.} SQLite expressions follow three rules that differ slightly from Python:
+\begin{itemize}
+  \ii \textbf{Equality and integer division:} SQLite tests equality with \cd{=} (or \cd{==}) and inequality with \cd{!=} or \cd{<>}. Integer division truncates toward zero: \cd{7 / 2} is \cd{3} and \cd{-7 / 2} is \cd{-3} (whereas Python's \cd{//} in \ilink{W3}{W3} gives \cd{-4}); likewise \cd{-7 \% 2} is \cd{-1} in SQLite vs.\ \cd{1} in Python.
+  \ii \textbf{Float division and remainder:} Writing \cd{7 / 2.0} or \cd{7 * 1.0 / 2} gives \cd{3.5}, and \cd{45 \% 7} gives \cd{3}.
+  \ii \textbf{Strings and patterns:} \cd{||} concatenates strings, \cd{SUBSTR(s, start, len)} takes a 1-indexed slice, \cd{INSTR(s, sub)} returns the 1-indexed position of \cd{sub} (\cd{INSTR('Berkeley', 'ke')} is \cd{4}), and \cd{LIKE} matches case-insensitive patterns using \cd{\%} (any zero or more characters) and \cd{\_} (one character):
+\end{itemize}
 \begin{sql}
 SELECT 'Hi, ' || name FROM cities WHERE SUBSTR(name, 1, 3) = 'Ber';  -- prints Hi, Berkeley
 \end{sql}
@@ -240,7 +252,9 @@ FROM   cities JOIN temps ON name = city;
 \figcap{\cd{FROM} forms all $3\times 3=9$ row pairs; the two blue arrows are the pairs with \cd{name = city}, which the join keeps, and the seven dotted lines are removed. The red rows have no partner.}
 \end{fig}
 
-\medskip\noindent\textbf{Self-joins and table aliases.} To compare two rows within the same table, join the table to itself using distinct aliases (\cd{AS a} and \cd{AS b}). Whenever two joined tables share a column name, every reference to that column must be qualified with \cd{alias.column}. Using \cd{a.city < b.city} breaks symmetry so each unordered pair appears exactly once in lexicographic order (\ilink{W1}{W1}), and pairs of a city with itself are excluded. Why exactly once: for two different cities $x\ne y$, exactly one of $x<y$ and $y<x$ is true, so of the two ordered pairs $(x,y)$ and $(y,x)$ exactly one passes; for $x=y$, $x<x$ is false.
+\medskip\noindent\textbf{Self-joins and table aliases.} To compare two rows within the same table, join the table to itself using distinct aliases (\cd{AS a} and \cd{AS b}). Whenever joined tables share a column name, qualify every reference as \cd{alias.column}.
+
+Using \cd{a.city < b.city} breaks symmetry so each unordered pair appears once in lexicographic order (\ilink{W1}{W1}) and self-pairs are dropped: for $x \ne y$, exactly one of $x < y$ and $y < x$ holds, while $x < x$ is always false.
 \Needspace{12\baselineskip}
 \begin{example*}[A self-join: every unordered pair of cities with its temperature difference]
 \begin{sql}
@@ -335,6 +349,47 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
   Because \cd{WHERE} checks one row at a time, it cannot find the heaviest animal for each leg count in \cd{animals(name, legs, weight)} or drop weights shared by fewer than two animals. What lets SQL group rows into buckets by leg count, summarize each bucket, and drop buckets that fail a summary rule?
 \end{qbox}
 
+\cd{WHERE} evaluates its condition one row at a time, which works for filtering individual animals (like \cd{name <> 't-rex'}) but cannot compare weights across rows or count rows in a bucket. To answer whole-group questions, SQL adds \cd{GROUP BY} to partition surviving rows into buckets by key, aggregate functions (\cd{MAX}, \cd{COUNT}) to collapse each bucket to one summary row, and \cd{HAVING} to filter those bucket summaries.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},node distance=12mm,
+  tbl/.style={figbox,inner xsep=5pt,inner ysep=4pt,font=\ttfamily\scriptsize,align=left},
+  bkt/.style={figbox,draw=black!85,inner xsep=5pt,inner ysep=4pt,font=\ttfamily\scriptsize,align=left},
+  outb/.style={figbox,draw=inkblue,postaction={ink grain=inkslate},line width=0.68pt,inner xsep=6pt,inner ysep=5pt,font=\ttfamily\scriptsize,align=left}]
+  \node[tbl] (raw) {\shortstack[l]{%
+    \rmfamily\textbf{\cd{animals} (6 rows)}\\[2pt]
+    t-rex \quad|\ 2 |\ 12000\\
+    penguin |\ 2 |\ 10\\
+    bird \quad\ |\ 2 |\ 6\\
+    dog \quad\ \ |\ 4 |\ 20\\
+    cat \quad\ \ |\ 4 |\ 10\\
+    ferret \ |\ 4 |\ 10}};
+
+  \node[bkt,right=14mm of raw,yshift=0.95cm] (b2) {\shortstack[l]{%
+    \rmfamily\textbf{Bucket \cd{legs = 2}}\\[1pt]
+    t-rex (12000), penguin (10), bird (6)\\[1pt]
+    \InkLabel[inkblue]{\cd{MAX=12000, COUNT(*)=3}}}};
+
+  \node[bkt,right=14mm of raw,yshift=-0.95cm] (b4) {\shortstack[l]{%
+    \rmfamily\textbf{Bucket \cd{legs = 4}}\\[1pt]
+    dog (20), cat (10), ferret (10)\\[1pt]
+    \InkLabel[inkblue]{\cd{MAX=20, COUNT(*)=3}}}};
+
+  \node[outb,right=16mm of b2,yshift=-0.95cm] (out) {\shortstack[l]{%
+    \rmfamily\InkLabel[inkblue]{\textbf{Output rows}}\\[2pt]
+    \InkLabel{2 |\ 12000 |\ 3}\\
+    \InkLabel{4 |\ 20 \quad\ |\ 3}}};
+
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(raw.east) -- node[midway,above left=1pt and -2pt,font=\ttfamily\scriptsize]{\InkLabel{GROUP BY}} (b2.west)}
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(raw.east) -- node[midway,below left=1pt and -2pt,font=\ttfamily\scriptsize]{\InkLabel{legs}} (b4.west)}
+  \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(b2.east) -- node[midway,above right=1pt and -3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{\cd{3 >= 2} keep}} (out.west)}
+  \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(b4.east) -- node[midway,below right=1pt and -3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{\cd{3 >= 2} keep}} (out.west)}
+  \node[above=10pt,font=\ttfamily\scriptsize] at (out.north) {\InkLabel[inkblue]{HAVING COUNT(*) >= 2}};
+\end{tikzpicture}
+\figcap{Partitioning \cd{animals} by \cd{GROUP BY legs}, summarizing each bucket with \cd{MAX(weight)} and \cd{COUNT(*)}, and keeping buckets that pass \cd{HAVING COUNT(*) >= 2}.}
+\end{fig}
+
 \Needspace{12\baselineskip}
 \begin{sql}
 CREATE TABLE animals AS
@@ -350,7 +405,9 @@ An \vocab{aggregate function} combines values from multiple rows into a single s
 SELECT MAX(legs), SUM(weight), COUNT(*), COUNT(DISTINCT legs) FROM animals;  -- 4|12056|6|2
 SELECT MIN(legs), MAX(weight) FROM animals WHERE name <> 't-rex';            -- 2|20
 \end{sql}
-\cd{COUNT(*)} counts all surviving rows (\cd{6}), whereas \cd{COUNT(DISTINCT legs)} counts unique non-null leg counts (\cd{2}). Edge case, an empty input: \cd{SELECT COUNT(*), MAX(weight), SUM(weight) FROM animals WHERE legs = 3;} still returns one row, \cd{0||}, because \cd{COUNT} of nothing is \cd{0} while \cd{MAX} and \cd{SUM} of nothing are \cd{NULL} (printed as nothing). With \cd{GROUP BY legs} added, the same empty input gives no rows at all, because there are no groups.
+\cd{COUNT(*)} counts all surviving rows (\cd{6}), whereas \cd{COUNT(DISTINCT legs)} counts unique non-null leg counts (\cd{2}).
+
+For an empty filtered input, \cd{SELECT COUNT(*), MAX(weight), SUM(weight) FROM animals WHERE legs = 3;} returns one row, \cd{0||}, because \cd{COUNT} of no rows is \cd{0} while \cd{MAX} and \cd{SUM} of no rows are \cd{NULL}. Adding \cd{GROUP BY legs} to that empty query returns no rows at all because no groups exist.
 
 \medskip\noindent\textbf{Splitting into groups and filtering groups.} Adding \cd{GROUP BY expr} partitions the rows that passed \cd{WHERE} into separate buckets, one per distinct value of \cd{expr}. Aggregate functions then run independently inside each bucket, outputting one row per group. Adding \cd{HAVING condition} discards entire groups whose aggregate summary fails the test.
 \begin{howto}{How to write a grouped query}
@@ -557,7 +614,7 @@ ORDER BY total_w DESC;
 \end{shortcuts}
 
 \begin{trapbox}
-  \ii \textbf{Putting a single-row filter in \cd{HAVING}:} \cd{SELECT legs, SUM(weight) FROM animals GROUP BY legs HAVING weight >= 10;} tests \cd{weight >= 10} on one arbitrary representative row per group rather than filtering individual animals first. In SQLite 3 it returns only \cd{4|40}: the representative of the \cd{legs = 2} group was \cd{bird}, so the whole group was dropped. With \cd{WHERE weight >= 10} the result is \cd{2|12010} and \cd{4|40}.
+  \ii \textbf{Putting a single-row filter in \cd{HAVING}:} \cd{SELECT legs, SUM(weight) FROM animals GROUP BY legs HAVING weight >= 10;} tests \cd{weight >= 10} on one arbitrary row per group instead of filtering rows first. It returns only \cd{4|40} because \cd{bird} represented \cd{legs = 2}; moving the condition to \cd{WHERE weight >= 10} returns \cd{2|12010} and \cd{4|40}.
   \ii \textbf{Nesting aggregates:} \cd{MAX(COUNT(*))} is illegal in SQLite. To find the largest group size, write \cd{GROUP BY ... ORDER BY COUNT(*) DESC LIMIT 1}.
   \ii \textbf{\cd{COUNT(col)} vs.\ \cd{COUNT(DISTINCT col)}:} \cd{COUNT(legs)} counts all non-null rows (\cd{6}), not distinct values (\cd{2}).
 \end{trapbox}
@@ -565,7 +622,7 @@ ORDER BY total_w DESC;
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
 \begin{qbox}
-  An inner join drops any city in \cd{cities} that has no match in \cd{temps}, and adding a missing (\cd{NULL}) city to \cd{temps} makes a simple \cd{NOT IN} query return nothing at all. Why do missing values break ordinary true/false checks, and what keeps unmatched cities from disappearing silently?
+  An inner join drops any city in \cd{cities} that has no match in \cd{temps}, and adding a missing (\cd{NULL}) city to \cd{temps} makes a simple \cd{NOT IN} query return nothing at all. Why do missing values break ordinary true/false checks, and what keeps unmatched cities from being dropped?
 \end{qbox}
 
 \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
@@ -588,8 +645,30 @@ SELECT name FROM cities LEFT JOIN temps ON name = city WHERE temp IS NULL;
 Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis with \cd{(Minneapolis, 55)}, and Cambridge has no partner, so it is kept once with \cd{city} and \cd{temp} both \cd{NULL}. The \cd{WHERE temp IS NULL} keeps only that row.
 \end{example*}
 
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},node distance=12mm,
+  tbl/.style={figbox,inner xsep=5pt,inner ysep=4pt,font=\ttfamily\scriptsize,align=left},
+  outb/.style={figbox,draw=inkblue,postaction={ink grain=inkslate},line width=0.68pt,inner xsep=6pt,inner ysep=4pt,font=\ttfamily\scriptsize,align=left}]
+  \node[tbl] (lj) {\shortstack[l]{%
+    \rmfamily\textbf{\cd{cities LEFT JOIN temps ON name = city}}\\[2pt]
+    Berkeley \quad\ |\ 38 |\ Berkeley \quad\ |\ 68\\
+    \InkLabel[inkblue]{Cambridge \quad |\ 42 |\ NULL \quad\quad\ |\ NULL}\\
+    Minneapolis |\ 45 |\ Minneapolis |\ 55}};
+
+  \node[outb,right=22mm of lj] (res) {\shortstack[l]{%
+    \rmfamily\InkLabel[inkblue]{\textbf{Output}}\\[2pt]
+    \InkLabel[inkblue]{Cambridge}}};
+
+  \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(lj.east) -- node[midway,above=3pt,font=\ttfamily\scriptsize]{\InkLabel[inkblue]{WHERE temp IS NULL}} (res.west)}
+\end{tikzpicture}
+\figcap{Anti-join via \cd{LEFT JOIN}. Unmatched \cd{Cambridge} stays in the intermediate table with \cd{NULL} in \cd{temps}'s columns (blue), so \cd{WHERE temp IS NULL} selects only \cd{Cambridge}.}
+\end{fig}
+
 \begin{example*}[Why \cd{NOT IN} fails when the list contains \cd{NULL}]
-Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. Together with the \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} forms above, SQL's three-valued logic (a condition evaluates to \cd{True}, \cd{False}, or \cd{NULL}/Unknown, and \cd{WHERE} keeps only \cd{True} rows) settles \qlink{which cities have no row in \cd{temps}}: even when \cd{temps} contains a \cd{NULL} city, \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} still return \cd{Cambridge}.
+Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}: for \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} expands to \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}, whose last term is \cd{NULL}, making the whole condition \cd{NULL} instead of true.
+
+SQL's three-valued logic (\cd{True}, \cd{False}, or \cd{NULL}/Unknown, with \cd{WHERE} keeping only \cd{True}) settles \qlink{which cities have no row in \cd{temps}}: both \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} above still return \cd{Cambridge} even when \cd{temps} contains a \cd{NULL} city.
 \end{example*}
 
 \subsection{Local and recursive tables (Composing Programs 4.3.5)}
@@ -598,7 +677,9 @@ Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities W
   When a query needs the same intermediate table twice, pasting subqueries inside \cd{FROM} or \cd{WHERE} quickly turns unreadable, and a plain subquery cannot refer to itself to build Fibonacci numbers. What lets us name a temporary table inside a query and build new rows from its own earlier rows?
 \end{qbox}
 
-Naming a \vocab{common table expression} (CTE) with \cd{WITH name(cols) AS (select)} solves \qlink{both repeated-subquery nesting and self-referential sequences} by defining a local table visible only within that statement. A recursive CTE unions a base \cd{SELECT} (the starting rows) with a recursive \cd{SELECT} that generates new rows from existing rows until no new rows satisfy its \cd{WHERE} termination bound. (On the Fall 2026 Final Exam, SQL problems use single-block \cd{SELECT}/\cd{JOIN}/\cd{WHERE}/\cd{GROUP BY}/\cd{HAVING}/\cd{ORDER BY}/\cd{LIMIT} queries and subqueries rather than \cd{WITH} CTEs.)
+Naming a \vocab{common table expression} (CTE) with \cd{WITH name(cols) AS (select)} solves \qlink{both repeated-subquery nesting and self-referential sequences} by defining a local table visible only inside that statement.
+
+A recursive CTE unions a base \cd{SELECT} (starting rows) with a recursive \cd{SELECT} that generates new rows until no row satisfies its \cd{WHERE} bound. (Final Exam SQL problems use single-block queries and subqueries rather than \cd{WITH} CTEs.)
 
 \Needspace{14\baselineskip}
 \begin{sql}

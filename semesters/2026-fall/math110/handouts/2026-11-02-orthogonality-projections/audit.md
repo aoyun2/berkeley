@@ -17,3 +17,9 @@
   - Mathematical checks: Gram--Schmidt bases on $\PP_2(\RR)$ (`Ex. 70`, `HW10 P1`), best approximations (`Ex. 71`, `O1`), Riesz functional (`HW10 P6`), and least-squares solutions verified in Python/SymPy (`python -B`).
   - Pedagogical & lint fixes: Replaced formulaic §2.1 and §2.2 `qbox`/`\revisit` wrappers with direct motivating prose and concrete coordinate/projection checks; switched Figs. 1–2 `inkblue` plane regions behind blue vectors (`e_1, e_2, P_U v`) to `inkslate`, bumped sub-`0.5pt` figure strokes to $\ge 0.50\text{pt}$, and upgraded `<8pt` diagram labels to `\footnotesize`; expanded all `solutions.tex` items into full-sentence `\begin{steps}` derivations with sanity checks.
   - LaTeX build & QC: Two-pass `pdflatex` exited `0` (`0` overfull boxes, `0` undefined refs); `python -B scripts/check_handout.py` returned `0 findings`; visual verification at 96 DPI and 240 DPI confirmed crisp rendering.
+
+## 2026-12-08 visual-pass repair
+
+- Replaced the caption verb "kills" with "eliminates".
+- Kept section 2 with the subsection that follows it, so the section heading is not the last line of the page.
+- No figure added. `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: `verify_all: 1 packets checked, 0 findings`.

@@ -23,3 +23,7 @@
 - **Visual fixes:** Switched `fact(1)` base-case box and `cp(0) = 1` leaf boxes from blue stipple (`ink grain=inkblue`) to crisp `fill=white, postaction={ink grain=inkslate}, draw=inkblue!90!black` for sharp zoomed-out contrast.
 - **Verification:** `pdflatex` x2 (`rc=0`, `0` overfull boxes), `python -B scripts/check_handout.py` (`0` findings), `python tests.py` (starter fails 4/4, `../solutions` passes 4/4), and `exercises.zip` parity verified.
 - **Figure Addition (2026-12-06):** Added 2-panel hand-inked **Linear recursion stack depth vs.\ Tree recursion branching** figure in §2.6 (p. 9) contrasting `fact(4)` ($4$ calls, $O(n)$ depth) against `fib(4)` ($9$ calls with highlighted repeated `fib(2)` subtrees, still $O(n)$ max stack depth). Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Rewrote the cascade order-of-events paragraph as four short sentences. The inner call still pauses the caller mid-body, statements before the call have already run, and the `\qlink` names the reverse reprint without a dangling colon.
+- `python -B scripts/ink_figures.py handout.tex` (4 inked figures). `python -B scripts/verify_all.py handout.tex`: `0 findings`. No `.aux`, `.log`, `.out`, or `.toc` in the packet folder.

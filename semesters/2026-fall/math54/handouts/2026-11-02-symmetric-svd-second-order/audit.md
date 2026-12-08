@@ -15,3 +15,7 @@
   - SymPy verification of `Revisit 1`, `ex-repeated-sym`, Section 2.2 SVD, `ex-svd-3x2`, and `P1`–`P3`, `P5`–`P9`, `P11` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Kept the Maclaurin-series definition in the sentence and displayed the series.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: 0 findings.

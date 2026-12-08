@@ -20,3 +20,7 @@
 - **Acceptance Record (2026-12-06):**
   - Added 2-panel hand-inked V4 figure after `Prop. 15–16` contrasting direct sum $U\oplus W$ in $\RR^2$ (unique $v=u+w$) against overlapping planes $U+W$ in $\RR^3$ ($U\cap W\neq\{0\}$, $\dim(U+W)=\dim U+\dim W-\dim(U\cap W)$), using `\InkRegion[inkslate]`, `\InkStroke`, `\InkLabel`, `inkdot`, strokes $\ge 0.5\text{pt}$, and `\footnotesize` labels.
   - Rebuilt with two-pass `pdflatex` (`0` overfull boxes), `python -B scripts/check_handout.py` returned `0 findings`, and 96 DPI & 240 DPI visual inspection passed with zero collisions.
+
+## 2026-12-08 visual-pass repair
+
+Linked the bare `Week~1` with `\xweek{math110}{2026-08-31-sets-fields-subspaces}{Week~1}`. Rewrote the Prop.~10 caption so it states the exchange in one sentence (no trailing participle, and the old last line `$m\le n$.` is gone). Put a three-sentence ideabox immediately before the four-step exchange proof. No figure was added. `python -B scripts/verify_all.py` on this handout returned 0 findings.

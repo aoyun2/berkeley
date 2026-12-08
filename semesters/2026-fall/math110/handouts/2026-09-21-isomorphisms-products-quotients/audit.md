@@ -20,3 +20,7 @@
 - **Acceptance Record (2026-12-06):**
   - Added 2-panel hand-inked V4 figure illustrating quotient geometry ($v+U$ parallel cosets collapsing along $U$ onto $V/U$) and the commutative factorization triangle $T=\widetilde{T}\circ\pi$ through $V/\nul T \xrightarrow{\sim} \range T$, using `\InkRegion[inkslate]`, `\InkStroke`, `\InkLabel`, `ink guide arrow`, `inkdot`, strokes $\ge 0.5\text{pt}$, and `\footnotesize` labels.
   - Rebuilt with two-pass `pdflatex` (`0` overfull boxes), `python -B scripts/check_handout.py` returned `0 findings`, and 96 DPI & 240 DPI visual inspection passed with zero collisions.
+
+## 2026-12-08 visual-pass repair
+
+Removed the adverb `cleanly` from the dimension-matching isomorphism caption. No figure was added. `python -B scripts/verify_all.py` on this handout returned 0 findings.

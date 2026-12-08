@@ -15,3 +15,7 @@
   - SymPy verification of the Section 2.3 opening $2\times 2$ system, `ex-nonhom-ivp`, and `P3`, `P5`–`P8` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Displayed the fundamental theorem and the integral comparison, rewrote the generalized-eigenvector sentences as ordinary prose, and escaped the raw ampersand in the bounds bullet so the packet compiles.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: 0 findings.

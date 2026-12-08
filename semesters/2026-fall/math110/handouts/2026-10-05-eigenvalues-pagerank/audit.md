@@ -20,3 +20,7 @@
   - Pedagogical & visual revision: Replaced 5 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract motivating prose preserving all worked computations; replaced `is clear` in `K3` and `HW6 P6` with explicit justifications; bumped `0.35pt`/`0.45pt` strokes in Figure 1 to `0.5pt` and `scriptsize` diagram labels in Figures 1–2 to `\footnotesize`; upgraded `R3` solution into full step-by-step derivations.
   - SymPy verification: Verified `A=[[2,1],[1,2]]` eigenpairs, `A_1, A_2, A_3` in `HW6 P5`, stationary distribution `(2/5,1/5,2/5)` and PageRank `(14/39,10/39,15/39)` (Fig. 2 / `E1`), `(15/39,14/39,10/39)` (text example), and `HW6 P7` stationary vector `(1/3,1/3,1/3)` in `python -B`.
   - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–2.
+
+## 2026-12-08 visual-pass repair
+
+`verify_all` was already 0 findings. Between the fundamental-theorem figure and the PageRank figure there was a stretch of more than five pages with no `tikzpicture`, so one figure was added after the rotation example: $e_1$, $Re_1=e_2$, and $R^2e_1=-e_1$ are dependent, with two lines on why $p(T)$ turns that count into an eigenvalue. Split the Prop.~53 idea box, the Bolzano--Weierstrass and minimum steps, the transition-matrix paragraph, and the stationary-distribution example. Rebuilt; `python -B scripts/verify_all.py` on this handout returned 0 findings.

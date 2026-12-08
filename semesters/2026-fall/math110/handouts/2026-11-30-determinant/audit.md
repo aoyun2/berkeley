@@ -21,3 +21,9 @@
   - Added 2-panel hand-inked V4 figure after `thm-ladr-9-57` illustrating shear invariance ($v_2\mapsto v_2+cv_1$ at fixed base and height $h$, preserving $\det$) and column-swap orientation flip ($(v_1,v_2)\to(v_2,v_1)$, counterclockwise $+$ to clockwise $-$, negating $\det$), using `\InkRegion[inkslate]`, `\InkStroke`, `\InkLabel`, `ink guide arrow`, `inkdot`, strokes $\ge 0.5\text{pt}$, and `\footnotesize` labels.
   - Section 0 prose & solutions pass: Kept 1 illuminating `qbox` (§2.1) closed cleanly with `\revisit` and replaced the §2.2 survey `qbox` with direct motivating prose; removed exclamation marks and fixed the `"Wait to count"` typo in LADR 9.34 proof; split the bundled $4\times 4$ & Vandermonde box into two standalone `example*` boxes; upgraded LADR 9.43–9.48 proof to `\begin{steps}`; bumped `figaxis` to `0.55pt`; smoothed all mid-sentence display splits and `psmallmatrix`-in-display quirks across `handout.tex` and `solutions.tex`.
   - Rebuilt both `handout.tex` and `solutions.tex` with two-pass `pdflatex` (`0` overfull), `python -B scripts/check_handout.py` returned `0 findings`, and 96 DPI & 240 DPI visual inspection passed with zero collisions.
+
+## 2026-12-08 visual-pass repair
+
+- `verify_all` was already clean. Existing figures already break the exposition, so no figure was added.
+- Broke the cofactor and block-triangular discussion into short paragraphs. The formulas are unchanged.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: `verify_all: 1 packets checked, 0 findings`.

@@ -14,3 +14,7 @@
   - SymPy verification of `P1`, `P2`, `P5`, `P6`, `P8` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Put `\Needspace{8\baselineskip}` before the similar-matrices proof so steps 1 and 2 stay together.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: 0 findings.

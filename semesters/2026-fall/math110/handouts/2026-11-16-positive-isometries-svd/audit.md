@@ -17,3 +17,9 @@
   - Zoomed-out figure fixes: Switched all 7 `inkblue` grain/wash fills (`\InkRegion[inkblue]` and `pattern color=inkblue`) to neutral `inkslate`, increased the 3-panel Polar/SVD figure scale from `0.52` to `0.60` with widened arrow spacing (`8.45 -> 10.05`), and bumped `0.38pt` right-angle strokes to `0.50pt`.
   - LaTeX build & QC: Two-pass `pdflatex` (`overfull=0`), `python -B scripts/check_handout.py` (`0 findings`), and `python -B scripts/check_finals.py` (`RC=0`).
   - Section 0 prose & solutions pass (2026-12-06): Reduced `qbox`/`\revisit` wrappers from 4 to 2 genuinely illuminating puzzles (positive vs.\ indefinite matrices in §2.1 and max stretch / Eckart--Young in §2.4), replacing the §2.2 and §2.3 wrappers with direct concrete-before-abstract prose preserving all verified theorems, proofs, examples, and `\target{prob-...}` anchors; bumped `figaxis` stroke width to `0.55pt`; upgraded `HW12 P2`, `HW12 P6`, `HW12 P7`, and `O4` in `solutions.tex` into full-sentence `\begin{steps}` derivations with SymPy-verified checks (`(\sqrt{A})^2=A`, `det(\sqrt{A})=\sqrt{3}`); verified two-pass `pdflatex` (`0` overfull) and `python -B scripts/check_handout.py` (`0 findings`).
+
+## 2026-12-08 visual-pass repair
+
+- Moved $\|(S+T)v\|\le\|Sv\|+\|Tv\|\le\|S\|_2+\|T\|_2$ into a displayed equation.
+- Replaced an angle arc that halted the ink build (`Dimension too large`) with a short Bezier of the same angle.
+- No figure added. `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: `verify_all: 1 packets checked, 0 findings`.

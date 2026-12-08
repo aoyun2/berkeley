@@ -17,3 +17,7 @@
   - Pedagogical & visual revision: Replaced 3 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract prose; cleared both baseline `check_handout.py` findings in `figures.tex:46` (`arrow-touches-box`, `arrow-leaves-box-border`) by adding `shorten <=3pt, shorten >=3pt` and `\InkLabel` halos while preserving all 3 `tikzpicture` environments (total figure count = 5 unchanged); switched Figure 2 `C`/`R` grain from `inkblue` to neutral `inkslate`, bumped `0.35pt`/`0.4pt`/`0.45pt` strokes to `0.5pt`, and upgraded `scriptsize` diagram labels to `\footnotesize`; expanded `R2`, `R3`, `R4` solutions into full step-by-step derivations.
   - SymPy verification: Verified `Ex. 28` & `Ex. 31` evaluation matrix times `(1,2,1,0)^T = (4,2i,0,-2i)^T`, `A=CR` rank-2 factorization, `Ex. 33` Markov powers and stationary vector `(1/4,1/2,1/4)^T`, `HW3 P5` matrix and null space, `HW3 P6` four solutions over $\FF_2$, and `R1` matrix in `python -B`.
   - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–2.
+
+## 2026-12-08 visual-pass repair
+
+Inserted an ideabox immediately before the four-step proof that $\LL(V,W)$ is a vector space and that composition distributes. No figure was added. `python -B scripts/verify_all.py` on this handout returned 0 findings.

@@ -16,3 +16,8 @@
   - Mathematical checks: All example matrices (`Ex. 61`, `B`, `C`, `A_ex`, `G1`), Jordan basis similarity checks $S^{-1}AS=J$, and nullity rank computations verified in Python/SymPy (`python -B`).
   - Pedagogical & lint fixes: Replaced formulaic §2.2 `qbox`/`\revisit` wrapper with direct $3\times 3$ concrete motivation; resolved `vague-reference` (`the dimension test` $\to$ `this dimension test`) and replaced metaphor (`survives`); switched Fig. 2 `inkblue` grain behind blue `$w$` to `inkslate` and upgraded `<8pt` diagram labels to `\footnotesize`; expanded all `solutions.tex` items into full-sentence `\begin{steps}` derivations with sanity checks.
   - LaTeX build & QC: Two-pass `pdflatex` exited `0` (`0` overfull boxes, `0` undefined refs); `python -B scripts/check_handout.py` returned `0 findings`; visual verification at 96 DPI and 240 DPI confirmed crisp rendering.
+
+## 2026-12-08 visual-pass repair
+
+- The Shortcuts frame was unbreakable and left about 320pt empty at the bottom of the page. It now breaks, the "Why" enumeration stays with its lead-in, and the LADR 8.18 proof keeps its steps together.
+- No figure added. `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: `verify_all: 1 packets checked, 0 findings`.

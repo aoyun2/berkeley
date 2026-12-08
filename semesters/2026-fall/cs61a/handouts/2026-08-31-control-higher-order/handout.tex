@@ -12,12 +12,12 @@
 \maketitle
 
 \section{Facts used from Week 1}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
-  \ii \target{W1}Call expression: evaluate the operator, evaluate the operands left to right, apply the function. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
-  \ii \target{W2}Calling a user-defined function: new local frame, bind parameters to arguments, execute the body. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
-  \ii \target{W3}A name is looked up in the current frame first, then in later frames of the environment. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
-  \ii \target{W4}\cd{print} displays its arguments and returns \cd{None}. A function with no \cd{return} returns \cd{None}. The interpreter does not display \cd{None}. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
-  \ii \target{W5}\cd{n \% 10} is the last digit of \cd{n}; \cd{n // 10} removes the last digit (for \cd{n} $\ge 0$). (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
+\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+  \ii \target{W1}\textbf{Call expressions.} Evaluate the operator, evaluate the operands left to right, and apply the function (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W2}\textbf{User-defined calls.} Open a new local frame, bind parameters to arguments, and execute the body (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W3}\textbf{Name lookup.} Search the current local frame first, then follow parent frames to the global frame (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W4}\textbf{\cd{print} vs.\ \cd{return}.} \cd{print} displays its arguments and returns \cd{None}; reaching the end without \cd{return} also returns \cd{None}, which the prompt hides (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W5}\textbf{Rightmost digits.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops the last digit (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
 \end{enumerate}
 
 \section{This week}
@@ -59,7 +59,7 @@ They differ when \cd{f} is not pure. The left version calls \cd{f} twice, so any
   Suppose we want to sort a number \cd{x} into three cases: \cd{'big'} when \cd{x > 2}, \cd{'less big'} when \cd{0 < x <= 2}, and \cd{'not pos'} otherwise. Checking each rule with its own \cd{if} prints both \cd{big} and \cd{less big} on \cd{x = 10}. What lets us chain conditions so at most one branch runs and still catch ``none of the above''?
 \end{qbox}
 
-Chaining clauses with \cd{elif} and \cd{else} fixes \qlink{the double-printing bug on \cd{x = 10}} by guaranteeing that at most one branch executes:
+Separate \cd{if} statements work well when conditions are independent and more than one action should run. When classifying \cd{x = 10} into mutually exclusive cases, however, independent \cd{if} headers still test every condition in turn. Chaining clauses with \cd{elif} and \cd{else} fits exclusive cases and fixes \qlink{the double-printing bug on \cd{x = 10}}, because each test runs only if every earlier test was false:
 \begin{py}
 if x > 2:
     print('big')
@@ -69,6 +69,52 @@ else:
     print('not pos')
 \end{py}
 Each clause consists of a \vocab{header} (for example, \cd{if x > 2:}) followed by an indented block of statements called its \vocab{suite} (such as \cd{print('big')}).
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  cbox/.style={figbox,minimum width=2.55cm,inner ysep=4pt,font=\ttfamily\footnotesize},
+  outbox/.style={figbox,draw=inkblue,postaction={ink grain=inkslate},line width=0.68pt,minimum width=2.15cm,inner ysep=4pt,font=\ttfamily\footnotesize},
+  badbox/.style={figbox,draw=inkred,postaction={ink grain=inkred},line width=0.68pt,minimum width=2.15cm,inner ysep=4pt,font=\ttfamily\footnotesize},
+  skipbox/.style={figbox,draw=black!45,inner ysep=4pt,minimum width=2.55cm,font=\ttfamily\footnotesize}]
+  % ==== Panel (a): Two independent if statements (x = 10) ====
+  \begin{scope}[shift={(0,0)}]
+    \node[cbox] (a1) at (1.35, 0.00) {\InkLabel{if x > 2:}};
+    \node[outbox] (ap1) at (4.85, 0.00) {\InkLabel[inkblue]{print('big')}};
+    \node[cbox] (a2) at (1.35,-1.35) {\InkLabel{if x > 0:}};
+    \node[badbox] (ap2) at (4.85,-1.35) {\InkLabel[inkred]{print('less big')}};
+
+    \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(a1.east) -- (ap1.west)}
+    \node[above=2pt,font=\rmfamily\scriptsize] at (3.10,0.00) {\InkLabel[inkblue]{True}};
+    \InkStroke[->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(a1.south) -- (a2.north)}
+    \node[right=3pt,font=\rmfamily\scriptsize] at (1.35,-0.68) {\InkLabel{always checks next}};
+    \InkStroke[->,inkred,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(a2.east) -- (ap2.west)}
+    \node[above=2pt,font=\rmfamily\scriptsize] at (3.10,-1.35) {\InkLabel[inkred]{True}};
+
+    \node[font=\rmfamily\footnotesize] at (3.00,-2.28) {\InkLabel{(a) Separate \cd{if}s for \cd{x = 10}: both run}};
+  \end{scope}
+
+  % Vertical divider
+  \InkStroke[black!20,line width=0.45pt]{(6.48,-2.45) -- (6.48,0.52)}
+
+  % ==== Panel (b): Chained if / elif / else (x = 10) ====
+  \begin{scope}[shift={(7.10,0)}]
+    \node[cbox] (b1) at (1.35, 0.00) {\InkLabel{if x > 2:}};
+    \node[outbox] (bp1) at (4.85, 0.00) {\InkLabel[inkblue]{print('big')}};
+    \node[skipbox] (b2) at (1.35,-1.35) {\InkLabel{elif x > 0:}};
+    \node[skipbox] (b3) at (4.85,-1.35) {\InkLabel{else:}};
+
+    \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(b1.east) -- (bp1.west)}
+    \node[above=2pt,font=\rmfamily\scriptsize] at (3.10,0.00) {\InkLabel[inkblue]{True (done)}};
+    \draw[ink guide arrow,draw=black!50,shorten <=3pt,shorten >=3pt] (b1.south) -- (b2.north);
+    \node[right=3pt,font=\rmfamily\scriptsize] at (1.35,-0.68) {\InkLabel{skipped}};
+    \draw[ink guide arrow,draw=black!50,shorten <=3pt,shorten >=3pt] (b2.east) -- (b3.west);
+
+    \node[font=\rmfamily\footnotesize] at (3.00,-2.28) {\InkLabel{(b) Chained \cd{elif} for \cd{x = 10}: stops after first}};
+  \end{scope}
+\end{tikzpicture}
+\figcap{Control flow on \cd{x = 10}. (a) Two separate \cd{if} headers are both tested and print two lines; (b) chaining with \cd{elif} stops after the first true branch (blue) and skips the rest.}
+\end{fig}
 \begin{howto}{How to execute a conditional statement}
 \begin{steps}
   \ii Evaluate the header expression of the first clause.
@@ -150,7 +196,26 @@ Displayed: \cd{Knock Knock} / \cd{Who's There?} / \cd{None} / \cd{None Who?}.
   A function body with \cd{if} clauses runs each block at most once, so it cannot divide out prime factors of an arbitrary integer $n$ like $858 = 2\cdot 3\cdot 11\cdot 13$ when the number of factors is unknown ahead of time. Repeating a block requires a control structure that re-checks a test before each pass. What statement repeats a block until a condition turns false, and what keeps it from running forever?
 \end{qbox}
 
-To solve \qlink{arbitrary-length repetition like factoring $858$} until a stopping condition holds, Python uses a \cd{while} statement.
+An \cd{if}/\cd{elif} chain runs a fixed number of branches, which works when the number of steps is known upfront. Factoring an arbitrary integer $n$ requires dividing out factors however many times it takes until $1$ remains. A \cd{while} statement fits \qlink{arbitrary-length repetition like factoring $858$} because it re-tests a condition before each pass and repeats until that condition turns false.
+
+\Needspace{12\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},node distance=11mm,
+  sbox/.style={figbox,minimum width=1.80cm,inner ysep=4pt,font=\ttfamily\footnotesize},
+  donebox/.style={figbox,draw=inkblue,postaction={ink grain=inkslate},line width=0.68pt,minimum width=1.95cm,inner ysep=4pt,font=\ttfamily\footnotesize}]
+  \node[sbox] (n0) {\InkLabel{\shortstack[c]{n = 858\\[1pt]\rmfamily\scriptsize $858>1$}}};
+  \node[sbox,right=of n0] (n1) {\InkLabel{\shortstack[c]{n = 429\\[1pt]\rmfamily\scriptsize $429>1$}}};
+  \node[sbox,right=of n1] (n2) {\InkLabel{\shortstack[c]{n = 143\\[1pt]\rmfamily\scriptsize $143>1$}}};
+  \node[sbox,right=of n2] (n3) {\InkLabel{\shortstack[c]{n = 13\\[1pt]\rmfamily\scriptsize $13>1$}}};
+  \node[donebox,right=of n3] (n4) {\shortstack[c]{\InkLabel{n = 1}\\[1pt]\rmfamily\scriptsize\InkLabel[inkblue]{stop ($1>1$ False)}}};
+
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(n0.east) -- node[midway,above=2pt,font=\ttfamily\scriptsize]{\InkLabel{k = 2}} (n1.west)}
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(n1.east) -- node[midway,above=2pt,font=\ttfamily\scriptsize]{\InkLabel{k = 3}} (n2.west)}
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(n2.east) -- node[midway,above=2pt,font=\ttfamily\scriptsize]{\InkLabel{k = 11}} (n3.west)}
+  \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(n3.east) -- node[midway,above=2pt,font=\ttfamily\scriptsize]{\InkLabel[inkblue]{k = 13}} (n4.west)}
+\end{tikzpicture}
+\figcap{Trace of \cd{prime\_factors(858)}. Each pass checks \cd{n > 1}, finds the smallest factor \cd{k}, prints \cd{k}, and updates \cd{n = n // k} until \cd{n = 1} terminates the loop.}
+\end{fig}
 \begin{howto}{How to execute \cd{while <condition>: <suite>}}
 \begin{steps}
   \ii Evaluate the condition.
@@ -183,7 +248,12 @@ def smallest_factor(n):
         k = k + 1
     return k
 \end{py}
-The job is split in two: one function finds one factor, the other repeats. Each loop has one name that changes (\cd{k} in one, \cd{n} in the other) and a condition that says when to stop. \cd{smallest\_factor} is a ``find the first'' loop: its condition is the negation of what it searches for, so it stops at the first \cd{k} that divides \cd{n}. The smallest factor greater than 1 is always prime because a smaller factor of it greater than 1 would already be a smaller factor of \cd{n}. At the boundaries, a prime such as \cd{13} keeps \cd{smallest\_factor} running until \cd{k = 13}, while for \cd{n = 1} the condition \cd{1 > 1} is false immediately and \cd{prime\_factors} prints nothing.
+The job is split in two: \cd{smallest\_factor} finds one factor, and \cd{prime\_factors} repeats until \cd{n = 1}. Each loop changes one variable (\cd{k} in the inner search, \cd{n} in the outer loop) and stops when its header condition turns false.
+
+\begin{itemize}
+  \ii \textbf{Find-the-first search:} \cd{smallest\_factor} loops while \cd{n \% k != 0}, stopping at the first \cd{k} that divides \cd{n}. That smallest factor above $1$ is prime because any smaller factor of it above $1$ would already divide \cd{n}.
+  \ii \textbf{Primes and \cd{n = 1}:} For a prime like \cd{13}, \cd{smallest\_factor} advances to \cd{k = 13}; for \cd{n = 1}, the header \cd{1 > 1} is false at the start and \cd{prime\_factors} prints nothing.
+\end{itemize}
 \end{example*}
 
 \begin{howto}{How to write a loop that computes a result}
@@ -214,7 +284,9 @@ def num_digits(n):
         count, n = count + 1, n // 10
     return count
 \end{py}
-\cd{num\_digits(0)} and \cd{num\_digits(7)} are \cd{1}, \cd{num\_digits(10)} is \cd{2}, \cd{num\_digits(2026)} is \cd{4}. Lecture 4's \cd{same\_length(a, b)} counts the digits of each number this way and compares the counts. To compare neighbouring digits, use \cd{n \% 10} (the last digit) and \cd{n // 10 \% 10} (the digit before it); that loop also needs \mbox{\cd{n >= 10}}, so that a digit before the last one exists.
+\cd{num\_digits(0)} and \cd{num\_digits(7)} are \cd{1}, \cd{num\_digits(10)} is \cd{2}, and \cd{num\_digits(2026)} is \cd{4}. Lecture 4's \cd{same\_length(a, b)} counts the digits of each number this way and compares the counts.
+
+To compare neighbouring digits, use \cd{n \% 10} (the last digit) and \cd{n // 10 \% 10} (the digit before it). That loop also needs \mbox{\cd{n >= 10}} so that a digit before the last one exists.
 \end{example*}
 
 \begin{example*}[Fall 2022 Midterm 1, Q3, from Lecture 5: accumulating a sum of factors]

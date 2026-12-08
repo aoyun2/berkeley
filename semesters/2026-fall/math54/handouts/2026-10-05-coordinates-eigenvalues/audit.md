@@ -15,3 +15,7 @@
   - SymPy verification of Figure 3 action and `P1`–`P7` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Put `\Needspace{20\baselineskip}` before Section 2 so the heading stays with the following text, and rewrote the two-eigenvector difference as an ordinary sentence.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: 0 findings.

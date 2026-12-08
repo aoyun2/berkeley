@@ -16,3 +16,7 @@
   - `python -B scripts/check_handout.py`: `0 findings`.
 - **Figure Addition (2026-12-06):**
   - Added 2-panel hand-inked **Linear transformation grid deformation** figure in §2.3 (p. 7) illustrating column-image action ($\vv a_1=A\vv e_1, \vv a_2=A\vv e_2$) for linearly independent columns (deformed 2D grid) vs.\ dependent columns (unit square collapsed to a 1D line $\spn\{\vv a_1\}$). Recompiled two-pass `pdflatex` (`0` Overfull boxes), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Moved the $-\vv a_2$ label up off the parallelogram stroke. Both flagged `2` samples were that subscript.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: 0 findings.

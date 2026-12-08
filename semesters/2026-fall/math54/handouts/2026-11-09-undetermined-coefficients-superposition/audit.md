@@ -16,3 +16,7 @@
   - SymPy verification of ODE substitutions and initial conditions for `P1`–`P4`, `P6`–`P8` passed (`0` discrepancies).
   - Two-pass `pdflatex` compile: `0` Overfull boxes in `handout.tex` and `solutions.tex`.
   - `python -B scripts/check_handout.py`: `0 findings`.
+
+## 2026-12-08 visual-pass repair
+- Rewrote the two resonance-factor sentences as ordinary prose.
+- `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: 0 findings.

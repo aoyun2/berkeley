@@ -12,20 +12,20 @@
 \maketitle
 
 \section{Facts used from Weeks 1--3}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
-  \ii \target{W1}Calling a function creates a new frame, binds the parameters, and runs the body; the call expression's value is the return value. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
-  \ii \target{W2}A function's parent is the frame where it was defined; lookup goes local frame, parent, \dots, global. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}.)
-  \ii \target{W3}Digit tools: \cd{n \% 10} (last digit), \cd{n // 10} (all but the last digit), for \cd{n} $\ge 0$. (Shown in \xweek{cs61a}{2026-08-24-functions}{Week~1}.)
-  \ii \target{W4}\cd{and}/\cd{or} short-circuit and return the last operand evaluated. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}.)
-  \ii \target{W5}A helper function defined inside another function can use the outer function's names, because the outer call's frame is its parent. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}.)
-  \ii \target{W6}The smallest factor greater than 1 of an integer $n\ge2$ is prime: a factor of it greater than 1 would be a smaller factor of $n$. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}.)
+\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+  \ii \target{W1}\textbf{Function calls.} A call opens a new local frame, binds parameters, runs the body, and evaluates to the return value (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W2}\textbf{Parent frames.} A function's parent is the frame where it was defined; lookup searches local frame, parent, \dots, global (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
+  \ii \target{W3}\textbf{Digit slicing.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops it (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W4}\textbf{Short-circuiting.} \cd{and} and \cd{or} stop as soon as the outcome is decided and return the last operand evaluated (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
+  \ii \target{W5}\textbf{Nested helpers.} A function defined inside another can read the outer function's names via its parent frame (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
+  \ii \target{W6}\textbf{Smallest factor.} The smallest factor above $1$ of an integer $n\ge2$ is prime, since any smaller factor of it above $1$ would also divide $n$ (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
 \end{enumerate}
 
 \section{This week}
 
 \subsection{Which frames an expression sees (Lecture 9)}
 \begin{qbox}
-  If a nested function looked up names in its \emph{caller's} frame, renaming a local variable anywhere in a program could silently break functions called from it. To prevent that, Python uses \emph{lexical scoping}: a function's parent frame is where it was \emph{defined}, not where it is called. Under that design, in which frame is each name in \cd{pow(b, x)} below found---without drawing an environment diagram?
+  If a nested function looked up names in its \emph{caller's} frame, renaming a local variable anywhere in a program could unexpectedly break functions called from it. To prevent that, Python uses \emph{lexical scoping}: a function's parent frame is where it was \emph{defined}, not where it is called. Under that design, in which frame is each name in \cd{pow(b, x)} below found---without drawing an environment diagram?
 \end{qbox}
 \begin{py}
 def exp(x):
@@ -138,7 +138,7 @@ def streak(n):
 \subsection{Iteration and recursion (Lecture 9)}
 
 \begin{qbox}
-  In a \cd{while} loop version of factorial, two local variables---\cd{result} and \cd{n}---keep changing on every pass, while a recursive call starts a fresh frame with no shared loop variables. Even worse, \cd{fact\_tail(n)} only accepts one argument. Where do those changing variables go when we rewrite the loop recursively?
+  In a \cd{while} loop version of factorial, two local variables (\cd{result} and \cd{n}) keep changing on every pass, while a recursive call starts a fresh frame with no shared loop variables. Even worse, \cd{fact\_tail(n)} only accepts one argument. Where do those changing variables go when we rewrite the loop recursively?
 \end{qbox}
 
 Converting \qlink{a \cd{while} loop with local state like \cd{fact\_iter}} into recursion turns the loop's changing variables into function parameters---using an inner helper when the public function takes fewer arguments:
@@ -192,7 +192,7 @@ When the function you were asked for has too few parameters to carry the state, 
   In \cd{cascade(n)}, \cd{print(n)} appears both before and after the recursive call \cd{cascade(n // 10)}, so calling \cd{cascade(123)} prints \cd{123, 12, 1, 12, 123} rather than stopping after \cd{1}. Why do the earlier values of \cd{n} reappear in reverse order after the base case finishes?
 \end{qbox}
 
-Tracking \qlink{why \cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse} follows one rule---statements before the recursive call run in call order on the way down, and statements after it wait in each frame until the call returns:
+In non-recursive code, each statement finishes before the next line runs. In a recursive body, the inner call pauses the caller's frame mid-body. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \qlink{\cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse}.
 \begin{py}
 def cascade(n):
     print(n)
@@ -200,6 +200,26 @@ def cascade(n):
         cascade(n // 10)
         print(n)
 \end{py}
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  cbox/.style={figbox,minimum width=3.55cm,minimum height=0.82cm,inner ysep=4pt,font=\ttfamily\footnotesize},
+  basebox/.style={figbox,draw=inkblue,postaction={ink grain=inkslate},line width=0.68pt,minimum width=3.55cm,minimum height=0.82cm,inner ysep=4pt,font=\ttfamily\footnotesize}]
+  \node[cbox]    (c3) at (4.8, 0.00) {\InkLabel{\shortstack[c]{cascade(123)\\[1pt]\rmfamily\scriptsize paused at line 4 (\cd{n = 123})}}};
+  \node[cbox]    (c2) at (4.8,-1.85) {\InkLabel{\shortstack[c]{cascade(12)\\[1pt]\rmfamily\scriptsize paused at line 4 (\cd{n = 12})}}};
+  \node[basebox] (c1) at (4.8,-3.70) {\shortstack[c]{\InkLabel{cascade(1)}\\[1pt]\rmfamily\scriptsize\InkLabel[inkblue]{base: \cd{1 >= 10} False, prints \cd{1}}}};
+
+  % Downward call & pre-call print arrows (left side)
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{([xshift=-0.85cm]c3.south) -- node[midway,left=4pt,align=right,font=\rmfamily\scriptsize]{\InkLabel{prints \cd{123}, calls \cd{12}}} ([xshift=-0.85cm]c2.north)}
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{([xshift=-0.85cm]c2.south) -- node[midway,left=4pt,align=right,font=\rmfamily\scriptsize]{\InkLabel{prints \cd{12}, calls \cd{1}}} ([xshift=-0.85cm]c1.north)}
+
+  % Upward return & post-call print arrows (right side)
+  \InkStroke[->,inkblue,line width=0.70pt,shorten <=3pt,shorten >=3pt]{([xshift=0.85cm]c1.north) -- node[midway,right=4pt,align=left,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{returns, resumes \cd{print(12)}}} ([xshift=0.85cm]c2.south)}
+  \InkStroke[->,inkblue,line width=0.70pt,shorten <=3pt,shorten >=3pt]{([xshift=0.85cm]c2.north) -- node[midway,right=4pt,align=left,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{returns, resumes \cd{print(123)}}} ([xshift=0.85cm]c3.south)}
+\end{tikzpicture}
+\figcap{Call stack of \cd{cascade(123)}. Pre-call \cd{print(n)} statements run going down (black) to the base case \cd{cascade(1)}, and post-call \cd{print(n)} statements run going back up (blue).}
+\end{fig}
 \begin{howto}{How to trace the output of a recursive function}
 \begin{steps}
   \ii Write the calls one under another, indented by depth: \cd{cascade(123)}, then \cd{cascade(12)}, then \cd{cascade(1)}.
@@ -277,7 +297,7 @@ For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2, leaving 1125; count 1 for 3, lea
 
 \subsection{Tree recursion (Lecture 10, CP 1.7)}
 \begin{qbox}
-  Linear recursion handles $n! = n\cdot(n-1)!$ with a single recursive call because only one smaller subproblem remains. When a counting problem branches into independent choices at the first step---such as leaving a spot empty, parking a motorcycle, or placing a two-spot car---why must a single frame launch multiple recursive calls on disjoint cases?
+  Linear recursion handles $n! = n\cdot(n-1)!$ with a single recursive call because only one smaller subproblem remains. When a counting problem branches into independent choices at the first step (such as leaving a spot empty, parking a motorcycle, or placing a two-spot car), why must a single frame launch multiple recursive calls on disjoint cases?
 \end{qbox}
 A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
 

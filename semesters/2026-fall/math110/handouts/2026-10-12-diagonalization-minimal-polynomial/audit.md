@@ -19,3 +19,9 @@
   - Pedagogical & visual revision: Replaced 4 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract prose; removed forward reference to $m_A$ in Subsection 2.2 method box; replaced `the same argument` / `is clear` in `Prop. 60`, `Def. 36`, `LADR 5.40`, and `F11` with explicit steps; switched Figure 1 `\InkRegion[inkblue]` to neutral `inkslate`; fixed Figure 2 (`scale=0.52` $\to$ `0.65`, `pattern color=inkblue` $\to$ `inkslate`, and upgraded `scriptsize`/5pt subscript labels to `\footnotesize`); bumped `0.35pt`/`0.42pt` strokes to `0.5pt` and upgraded Figure 3 `scriptsize` labels to `\footnotesize`; expanded `HW7 P2`, `HW7 P5`, `HW7 P6`, `HW7 P7`, `M3`, `M4`, `M5`, and `M9` solutions into full step-by-step derivations.
   - SymPy verification: Verified Gershgorin eigenvalues of `A = [[-3+3i,3,0],[2,2+4i,2],[0,2,7-i]]`, `Prop. 64` Markov chain `P^k p_0`, Method 2/3/4/5/6 minimal polynomials, `A^5 = [[9,20],[-5,-11]]` and `[[41,40],[40,41]]`, `HW7 P3` factorization, `HW7 P6` minimal polynomial `(x-2)^2(x-3)`, `M1` minimal polynomials, and `M9` `A^-1` and `A^3 = 27A+10I` in `python -B`.
   - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for Figures 1–3.
+
+## 2026-12-08 visual-pass repair
+
+- Rephrased the F7 orbit caption so it renders as one line. The previous last line was the widow "mT (F7)."
+- Moved the cubic formula above the local max and the simple-root label left of the crossing at $-2$, both with `\InkLabel`.
+- No figure added. `python -B scripts/ink_figures.py handout.tex`, then `python -B scripts/verify_all.py handout.tex`: `verify_all: 1 packets checked, 0 findings`.

@@ -12,14 +12,14 @@
 \maketitle
 
 \section{Facts used from Weeks 1--14}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
-  \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}, Weeks 1 and 4).} A \vocab{causal claim} states that intervening to change an explanatory variable $X$ changes the distribution of a response variable $Y$. A \vocab{generalization} describes a broader target population from sample data, and a \vocab{prediction} forecasts an unknown outcome for an individual unit. In observational data, a third variable influencing both $X$ and $Y$ creates association without causation.
-  \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Week~13}).} Each unit $i$ has potential outcomes $(Y_{c,i}, Y_{t,i}) = (Y_i(0), Y_i(1))$. Under uniform random assignment, $(Y_c, Y_t) \perp X$, so the sample mean difference $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y_t - Y_c)$ and balances pre-treatment covariates on average.
-  \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}).} To compare covariate imbalance across variables measured on different scales, divide the group mean difference by the square root of the average sample variance:
+\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+  \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}, Weeks 1 and 4).} A \vocab{causal claim} tests whether intervening on $X$ shifts the distribution of $Y$ (unlike descriptive generalizations or predictions). In observational data, a \vocab{confounder} driving both $X$ and $Y$ creates association without causation.
+  \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Week~13}).} Each unit $i$ has potential outcomes $(Y_i(0), Y_i(1))$. Uniform random assignment forces $(Y(0), Y(1)) \perp X$, so $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$.
+  \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}).} Compare covariate imbalance across scales via
   \[
     \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{\tfrac{1}{2}\hat\sigma_t^2 + \tfrac{1}{2}\hat\sigma_c^2}}, \qquad \hat\sigma^2 = \frac{1}{n-1}\sum_{i=1}^n (z_i - \bar z)^2.
   \]
-  \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Review~9--12}).} Fitting \cd{lm(y \textasciitilde{} x + z, data = df)} holds the covariate $z$ linearly fixed when estimating the partial slope on $x$.
+  \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Review~9--12}).} Fitting \cd{lm(y \textasciitilde{} x + z, data = df)} holds $z$ linearly fixed when estimating the partial slope on $x$.
 \end{enumerate}
 
 \section{This week}
@@ -32,7 +32,9 @@
 
 \noindent To tell when an observational comparison like \qlink{the $-3.11$ clinic-visit gap} reflects a true causal effect, we need two assumptions about how treatment was assigned and a clear rule for which variables to adjust for.
 
-\medskip\noindent In a randomized experiment (W2), the investigator assigns $X$ independently of unit background, forcing $(Y(0), Y(1)) \perp X$. In an \vocab{observational study}, units self-select or are sorted by clinicians, employers, or personal circumstances. Sicker patients seek extra follow-up visits, and higher-achieving students skip optional review sessions. Because treated and control groups differ at baseline, $\bar y_{\text{treated}} - \bar y_{\text{control}}$ mixes the treatment effect with baseline differences.
+\medskip\noindent In a randomized experiment (W2), the investigator assigns $X$ independently of unit background, forcing $(Y(0), Y(1)) \perp X$.
+
+In an \vocab{observational study}, units self-select or are sorted by clinicians, employers, or personal circumstances (sicker patients seek follow-up visits; higher-achieving students skip optional reviews). Because the groups differ at baseline, $\bar y_{\text{treated}} - \bar y_{\text{control}}$ mixes the treatment effect with baseline differences.
 
 \Needspace{10\baselineskip}
 \medskip\noindent\textbf{Assumptions needed for causal inference without randomization.} To replace physical randomization with statistical adjustment on measured pre-treatment covariates $Z$, two conditions must hold.
@@ -49,7 +51,9 @@
 \[
   \mathrm{ATE} = E(Y(1) - Y(0)), \qquad \mathrm{ATT} = E(Y(1) - Y(0) \mid X = 1).
 \]
-The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what the program achieved for the units who actually entered it. Matching treated units to comparable controls targets $\mathrm{ATT}$ directly because only control peers in the covariate region of the treated group are needed. Under \vocab{causal consistency}, each unit's observed outcome equals the potential outcome for its realized treatment: $Y = X Y(1) + (1 - X) Y(0)$ (so $Y = Y(1)$ when $X = 1$, and $Y = Y(0)$ when $X = 0$).
+The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what the program achieved for the units who actually entered it. Matching treated units to comparable controls targets $\mathrm{ATT}$ directly because it only requires control peers inside the treated group's covariate region.
+
+Under \vocab{causal consistency}, each unit's observed outcome equals the potential outcome for its realized treatment: $Y = X Y(1) + (1 - X) Y(0)$ (so $Y = Y(1)$ when $X = 1$, and $Y = Y(0)$ when $X = 0$).
 
 \begin{theorem*}[Identification of the ATT under ignorability and positivity]\target{thm-att-id}
   Suppose $(Y(0), Y(1)) \perp X \mid Z$ and $\mathbb P(X = 1 \mid Z = z) < 1$ for every $z$ in the support of $Z \mid X = 1$. Then the ATT is identified from observed data by conditioning on $Z$ and averaging over the covariate distribution of the treated group:
@@ -80,51 +84,68 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
 \end{proof}
 
 \Needspace{6\baselineskip}
-\medskip\noindent\textbf{Confounders vs.\ mediators and colliders.} Conditioning on the right pre-treatment covariates blocks confounding, whereas conditioning on the wrong variables creates bias:
+\medskip\noindent\textbf{Confounders vs.\ mediators and colliders.} Conditioning on pre-treatment covariates blocks confounding, whereas adjusting blindly for every recorded column adds bias whenever a column sits on or downstream of the causal path:
 \begin{itemize}
   \ii \textbf{Pre-treatment confounder $Z$ ($Z \to X$, $Z \to Y$):} Adjust or stratify on $Z$. Holding $Z$ fixed blocks the backdoor path between $X$ and $Y$.
-  \ii \textbf{Post-treatment mediator $M$ ($X \to M \to Y$):} Never adjust for $M$ when estimating the total effect of $X$ on $Y$. Conditioning on $M$ blocks the causal pathway that operates through $M$. For example, if a follow-up visit ($X$) raises recovery ($Y$) partly by increasing post-discharge medication adherence ($M$), adding adherence to the regression removes the benefit transmitted through $M$ and shrinks the estimated total effect.
-  \ii \textbf{Collider $C$ ($X \to C \leftarrow Y$):} Never condition on a shared consequence $C$ of $X$ and $Y$. When two independent causes $X$ and $Y$ both determine admission or selection $C$, restricting to $C=1$ induces a spurious association between $X$ and $Y$ (collider bias). For example, if a firm hires applicants whenever coding skill $X$ or communication $Y$ is strong ($X + Y \ge 1$), then among hired employees ($C=1$), lower coding skill predicts stronger communication even when $X$ and $Y$ are independent across all applicants.
+  \ii \textbf{Post-treatment mediator $M$ ($X \to M \to Y$):} Do not adjust for $M$ when estimating the total effect of $X$ on $Y$. Adjusting for a follow-up visit's intermediate adherence $M$ blocks the benefit transmitted through $M$ and shrinks the estimated effect.
+  \ii \textbf{Collider $C$ ($X \to C \leftarrow Y$):} Do not condition on a shared consequence $C$ of $X$ and $Y$. When hiring ($C=1$) requires $X + Y \ge 1$, conditioning on $C=1$ creates a spurious negative link between independent skills $X$ and $Y$.
 \end{itemize}
 
-\Needspace{18\baselineskip}
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small,
+  dagnd/.style={figbox,minimum width=0.82cm,minimum height=0.62cm,inner sep=3.5pt,font=\footnotesize},
+  confnd/.style={figbox,draw=inkblue,postaction={ink grain=inkslate},line width=0.68pt,minimum width=0.82cm,minimum height=0.62cm,inner sep=3.5pt,font=\footnotesize},
+  badnd/.style={figbox,draw=inkred,postaction={ink grain=inkred},line width=0.68pt,minimum width=0.82cm,minimum height=0.62cm,inner sep=3.5pt,font=\footnotesize}]
+  % ==== Panel (a): Confounder Z ====
+  \begin{scope}[shift={(0,0)}]
+    \node[confnd] (z1) at (1.95,1.55) {\InkLabel[inkblue]{$Z$}};
+    \node[dagnd]  (x1) at (0.45,0.00) {\InkLabel{$X$}};
+    \node[dagnd]  (y1) at (3.45,0.00) {\InkLabel{$Y$}};
+    \InkStroke[->,inkblue,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(z1.south west) -- (x1.north)}
+    \InkStroke[->,inkblue,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(z1.south east) -- (y1.north)}
+    \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(x1.east) -- (y1.west)}
+    \node[font=\scriptsize,above=2pt] at (1.95,1.88) {\InkLabel[inkblue]{blocks backdoor path}};
+    \node[font=\footnotesize] at (1.95,-0.92) {\InkLabel{(a) Confounder ($Z$): adjust}};
+  \end{scope}
+
+  \InkStroke[black!20,line width=0.45pt]{(4.55,-1.10) -- (4.55,2.22)}
+
+  % ==== Panel (b): Mediator M ====
+  \begin{scope}[shift={(5.15,0)}]
+    \node[dagnd] (x2) at (0.45,0.00) {\InkLabel{$X$}};
+    \node[badnd] (m2) at (1.95,1.55) {\InkLabel[inkred]{$M$}};
+    \node[dagnd] (y2) at (3.45,0.00) {\InkLabel{$Y$}};
+    \InkStroke[->,inkred,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(x2.north) -- (m2.south west)}
+    \InkStroke[->,inkred,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(m2.south east) -- (y2.north)}
+    \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(x2.east) -- (y2.west)}
+    \node[font=\scriptsize,above=2pt] at (1.95,1.88) {\InkLabel[inkred]{blocks causal effect}};
+    \node[font=\footnotesize] at (1.95,-0.92) {\InkLabel{(b) Mediator ($M$): do not adjust}};
+  \end{scope}
+
+  \InkStroke[black!20,line width=0.45pt]{(9.70,-1.10) -- (9.70,2.22)}
+
+  % ==== Panel (c): Collider C ====
+  \begin{scope}[shift={(10.30,0)}]
+    \node[dagnd] (x3) at (0.45,0.00) {\InkLabel{$X$}};
+    \node[badnd] (c3) at (1.95,1.55) {\InkLabel[inkred]{$C$}};
+    \node[dagnd] (y3) at (3.45,0.00) {\InkLabel{$Y$}};
+    \InkStroke[->,inkred,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(x3.north) -- (c3.south west)}
+    \InkStroke[->,inkred,line width=0.70pt,shorten <=3pt,shorten >=3pt]{(y3.north) -- (c3.south east)}
+    \draw[ink guide,draw=inkred,shorten <=3pt,shorten >=3pt] (x3.east) -- node[midway,below=2pt,font=\scriptsize]{\InkLabel[inkred]{spurious link}} (y3.west);
+    \node[font=\scriptsize,above=2pt] at (1.95,1.88) {\InkLabel[inkred]{opens path if fixed}};
+    \node[font=\footnotesize] at (1.95,-0.92) {\InkLabel{(c) Collider ($C$): do not adjust}};
+  \end{scope}
+\end{tikzpicture}
+\figcap{Causal roles of a third variable between $X$ and $Y$. Adjust only for pre-treatment confounders $Z$ (blue), never for post-treatment mediators $M$ or colliders $C$ (red).}
+\end{fig}
+
+\Needspace{15\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
-  \tikzset{
-    dagnd/.style={align=center,font=\footnotesize,inner sep=3.5pt},
-    dagarr/.style={-{Stealth[length=3.8pt,width=2.2pt]},line width=0.6pt,shorten <=3pt,shorten >=3pt}
-  }
-  % (a) DAG roles: Confounder Z (condition) vs Mediator M / Collider C (do not condition)
-  \node[ink v3 stroke,dagnd,draw=inkblue,line width=0.58pt] (z) at (2.05,2.25) {\InkLabel[inkblue]{$Z$ (confounder)}};
-  \node[dagnd] (x1) at (0.0,0.65) {\InkLabel{$X$}};
-  \node[dagnd] (y1) at (4.10,0.65) {\InkLabel{$Y$}};
-  \InkStroke[dagarr,inkblue]{(z) -- (x1)}
-  \InkStroke[dagarr,inkblue]{(z) -- (y1)}
-  \InkStroke[dagarr,black!85]{(x1) -- (y1)}
-  \node[font=\scriptsize,text=inkblue] at (2.05,2.78) {\InkLabel{condition on $Z$}};
-
-  % Mediator + Collider stacked cleanly in panel (a)
-  \node[dagnd] (x2) at (0.0,-0.55) {\InkLabel{$X$}};
-  \node[ink v3 stroke,dagnd,draw=inkred,line width=0.58pt] (m2) at (2.05,-0.55) {\InkLabel[inkred]{$M$ (mediator)}};
-  \node[dagnd] (y2) at (4.10,-0.55) {\InkLabel{$Y$}};
-  \InkStroke[dagarr,inkred]{(x2) -- (m2)}
-  \InkStroke[dagarr,inkred]{(m2) -- (y2)}
-
-  \node[dagnd] (x3) at (0.0,-1.55) {\InkLabel{$X$}};
-  \node[ink v3 stroke,dagnd,draw=inkred,line width=0.58pt] (c3) at (2.05,-1.55) {\InkLabel[inkred]{$C$ (collider)}};
-  \node[dagnd] (y3) at (4.10,-1.55) {\InkLabel{$Y$}};
-  \InkStroke[dagarr,inkred]{(x3) -- (c3)}
-  \InkStroke[dagarr,inkred]{(y3) -- (c3)}
-  \node[font=\scriptsize,text=inkred] at (2.05,-2.08) {\InkLabel{do not condition on $M$ or $C$}};
-  \node[font=\footnotesize,text=black] at (2.05,-2.58) {\InkLabel{(a)}};
-
-  % Subtle vertical divider
-  \InkStroke[black!15,line width=0.45pt]{(4.75,-2.60) -- (4.75,2.95)}
-
-  % (b) Common support / positivity strip plot on clinic_observational ages
+  % Common support / positivity strip plot on clinic_observational ages
   \begin{axis}[
-    at={(7.65cm,-1.60cm)},anchor=south west,
-    width=6.9cm,height=4.4cm,
+    width=10.4cm,height=4.4cm,
     axis lines*=left,
     axis on top,
     axis line style={draw=black!75,line width=0.52pt},
@@ -161,9 +182,8 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
       (73,1.96) (75,2.05) (76,1.94) (78,2.06) (80,1.95) (81,2.04)
     };
   \end{axis}
-  \node[font=\footnotesize,text=black] at (10.65cm,-2.58cm) {\InkLabel{(b)}};
 \end{tikzpicture}
-\figcap{(a) Condition on confounders $Z$ (blue), not mediators $M$ or colliders $C$ (red). (b) Controls ($25$--$63$) overlap $34$ treated patients ($27$--$65$); six treated patients ($73$--$81$) sit in the shaded tail.}
+\figcap{Age distribution in \cd{clinic\_observational.csv}. Controls ($25$--$63$, red) overlap $34$ treated patients ($27$--$65$, blue), while six treated patients aged $73$--$81$ lie in the shaded non-overlap tail.}
 \end{fig}
 
 \begin{example*}[Clinic follow-up visit: Simpson's reversal and positivity ($n=72$)]
@@ -187,7 +207,7 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
 \subsection{Matching, covariate balance, and sensitivity analysis}
 
 \begin{qbox}
-  Grouping by three severity levels works well, yet once records include continuous scores like \cd{prior\_gpa} alongside \cd{units} and \cd{first\_gen} status, exact matches rarely exist and cells end up empty. Even after pairing similar students, an unmeasured trait like motivation could still explain the score gap. When continuous scores leave no exact matches, what lets us compare similar treated and control units and check whether an unmeasured trait like motivation could still explain the gap?
+  Grouping by three severity levels works well, yet once records include continuous scores like \cd{prior\_gpa} alongside \cd{units} and \cd{first\_gen} status, exact matches rarely exist and cells end up empty. Even after pairing similar students, what lets us compare treated and control units without exact matches and check whether an unmeasured trait like motivation could still explain the score gap?
 \end{qbox}
 
 \noindent To overcome \qlink{empty cells on continuous covariates and hidden confounding}, \vocab{matching} pairs each treated unit with one or more control units lying closest in covariate space, trimming unmatched controls outside common support.
@@ -202,7 +222,11 @@ The \vocab{average treatment effect on the treated} ($\mathrm{ATT}$) asks what t
   \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Review~9--12}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
 \end{enumerate}
 
-\medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} uses every observation by fitting a global hyperplane. If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls and weights each stratum $z$ proportionally to its conditional treatment variance $\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)$ (highest where treatment is near $50/50$) rather than the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region and makes no linearity assumption on $Y(0)$.
+\medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} fits a global hyperplane across every observation, creating two risks that matching avoids:
+\begin{itemize}
+  \ii \textbf{Extrapolation outside support:} If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls.
+  \ii \textbf{Variance weighting vs.\ ATT:} OLS weights each stratum $z$ proportionally to $\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)$ (highest near $50/50$ treatment) instead of the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region without assuming a linear response.
+\end{itemize}
 
 \medskip\noindent\textbf{Checking balance with $|\mathrm{SMD}| < 0.1$ and Love plots.} After matching, verify that treated and matched control groups actually look alike using the standardized mean difference (W3):
 \begin{itemize}
@@ -351,7 +375,11 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \rcd@lm(y ~ treat + x1 + x2, data)@ & Response LHS, additive RHS (\rcd@+@) or interaction (\rcd@*@), \rcd@data@ frame & Adjusts linearly for pre-treatment confounders; never include post-treatment mediators or colliders on the RHS. \\
 \end{longtable}}
 
-\medskip\noindent Matching each of the $12$ mentored students in \cd{mentorship\_match.csv} $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and yields $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points. If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.3275$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points (more than a full letter-grade shift on the $4.0$ GPA scale), indicating strong robustness to moderate unobserved confounding. By contrast, adding the post-enrollment mediator \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated mentorship slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
+\medskip\noindent\textbf{Mentorship matching results and sensitivity.} Matching each of the $12$ mentored students in \cd{mentorship\_match.csv} $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and gives $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points:
+\begin{itemize}
+  \ii \textbf{Robustness to an omitted confounder:} If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.3275$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points on the $4.0$ scale.
+  \ii \textbf{Mediator bias check:} Adding the post-enrollment mediator \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
+\end{itemize}
 
 \subsection{Impromptu Science: rapid critique of empirical claims (Notes: Impromptu Science)}
 
@@ -373,10 +401,16 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
   \ii \textbf{Propose an observable diagnostic or bound.} Specify one concrete check on data or design: check covariate balance ($|\mathrm{SMD}| < 0.1$) and common support, test a placebo/negative-control outcome that $X$ cannot affect, compare responders with roster baselines, or compute sensitivity bounds ($\gamma \Delta_p$ or worst-case nonresponse bounds).
 \end{enumerate}
 
-\begin{example*}[Two rapid Impromptu Science critiques]\par\vspace{2pt}
+\begin{example*}[Two rapid Impromptu Science critiques]\par\vspace{3pt}
+  \noindent\textbf{Case A (sleep duration vs.\ GPA).}
   \begin{itemize}
-    \ii \textbf{Case A (sleep duration vs.\ GPA).} (1) \emph{Claim.} Causal claim that sleeping $\ge 7$ hours raises GPA by $0.35$. (2) \emph{Mechanism.} Observational self-report; students choose bedtimes. (3) \emph{Principal threats.} Confounding by course load, part-time work, and time management, plus reverse causation (exam panic lowers both sleep and grades). (4) \emph{Diagnostic.} Check pre-term GPA balance across sleep groups and run a longitudinal within-student comparison across lighter vs.\ heavier weeks, or compute $\gamma^* = 0.35/\Delta_p$.
-    \ii \textbf{Case B (alumni employment survey with $18\%$ response).} (1) \emph{Claim.} Generalization about the entire graduating class. (2) \emph{Mechanism.} Voluntary survey with $82\%$ nonresponse. (3) \emph{Principal threat.} Nonresponse selection bias, because employed graduates often respond at higher rates. (4) \emph{Diagnostic.} Compare observable baseline records (such as graduating GPA or major mix) between the $18\%$ respondents and the full registrar roster, and report worst-case bounds: if all $82\%$ nonrespondents were unemployed, employment could be as low as $0.18 \times 0.94 = 16.9\%$.
+    \ii \emph{Claim and mechanism:} Causal claim that sleeping $\ge 7$ hours raises GPA by $0.35$, from observational self-reports where students choose bedtimes.
+    \ii \emph{Threat and diagnostic:} Confounding (course load, work, time management) and reverse causation (exam stress cuts sleep); check pre-term GPA balance across sleep groups or compute $\gamma^* = 0.35/\Delta_p$.
+  \end{itemize}
+  \medskip\noindent\textbf{Case B (alumni employment survey, $18\%$ response).}
+  \begin{itemize}
+    \ii \emph{Claim and mechanism:} Generalization about the graduating class from a voluntary survey with $82\%$ nonresponse.
+    \ii \emph{Threat and diagnostic:} Nonresponse bias (employed graduates reply more often); compare respondent GPA and major mix against the registrar roster, and report the worst-case bound ($0.18 \times 0.94 = 16.9\%$).
   \end{itemize}
 \end{example*}
 

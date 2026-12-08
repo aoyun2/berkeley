@@ -18,3 +18,7 @@
   - Pedagogical & visual revision: Replaced 4 formulaic `qbox`/`\revisit` wrappers with direct concrete-before-abstract motivating prose; preserved all definitions, theorems, examples, and labels; switched Fig. 3 `\InkRegion[inkblue]` behind blue vector `v` to neutral `inkslate`, bumped `0.35pt`/`0.45pt` strokes to `0.5pt`, and upgraded `<8pt` diagram text to `\footnotesize`; upgraded `HW1 P4` and `P6` solutions to full step-by-step derivations.
   - SymPy verification: Verified complex arithmetic `((1+i)^3 = -2+2i, (5+i)(4+3i) = 17+19i, 5/(3+4i) = 3/5 - 4i/5, ((1+i)/sqrt(2))^8 = 1, (2+i)^3 = 2+11i, omega^3 = 1)` and $\FF_2$ polynomial expansion `(x+1)^8 mod 2 = x^8+1` in `python -B`.
   - LaTeX & automated QC: Two-pass `pdflatex` exited `0` with `0` overfull hboxes; `python -B scripts/check_handout.py` exited `0` (`0 findings`); 96 DPI and 240 DPI visual inspection passed for all 3 figures.
+
+## 2026-12-08 visual-pass repair
+
+Moved the `$y=x^2$` label in the image/preimage figure off the vertical guide at $x=2$ (the superscript 2 sat on that stroke) and placed it with `\InkLabel` above the parabola. No figure was added. `python -B scripts/verify_all.py` on this handout returned 0 findings.
