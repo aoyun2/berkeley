@@ -26,10 +26,10 @@
 \subsection{Tables (Lecture 34)}
 
 \begin{qbox}
-  In Python, querying a dataset of cities with coordinates and names requires writing explicit loops and conditionals that specify \emph{how} to walk through rows step by step. When data lives in structured records with named fields, a query language instead lets you describe \emph{what} table you want without coding the loop. What data model and declarative commands let SQLite build, name, and update tables directly?
+  In Python, searching or filtering a list of city records means writing loops and \cd{if} checks to walk through items one by one. When data is stored in rows and columns instead, what kind of commands let you describe \emph{which} table you want rather than writing the loop yourself?
 \end{qbox}
 
-Python is a procedural language: a program specifies the exact sequence of steps to compute a value. SQL (Structured Query Language) is a declarative language addressing \qlink{declarative table creation and queries}: a statement describes the properties of the table it should return, and the database query engine chooses how to construct it. A relational database stores \vocab{tables} (also called \vocab{relations}). Every table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. CS~61A uses SQLite, in which every statement terminates with a semicolon (\cd{;}) and keywords such as \cd{SELECT} and \cd{FROM} are case-insensitive.
+Python is a procedural language: a program specifies the exact sequence of steps to compute a value. SQL (Structured Query Language) is a \vocab{declarative} language, answering \qlink{our question above}: instead of writing loops step by step, you describe the table you want and let SQLite's query engine figure out how to build it. A relational database stores \vocab{tables} (also called \vocab{relations}). Every table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. CS~61A uses SQLite, in which every statement terminates with a semicolon (\cd{;}) and keywords such as \cd{SELECT} and \cd{FROM} are case-insensitive.
 
 \medskip\noindent\textbf{Building a table inline.} A \cd{SELECT} clause with constant expressions produces a single-row table, where \cd{AS} assigns each column name. Combining two compatible \cd{SELECT} statements with \cd{UNION} stacks their rows vertically, keeping the column names supplied by the first \cd{SELECT}. Wrapping the query inside \cd{CREATE TABLE name AS ...} saves the resulting table under \cd{name}, and \cd{SELECT * FROM name} displays all columns.
 
@@ -111,7 +111,7 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
 \subsection{Select, where, order by, and joins (Lecture 35)}
 
 \begin{qbox}
-  Normalizing a database splits coordinates in \cd{cities} from readings in \cd{temps(city, temp)} with rows \cd{('Berkeley', 68)}, \cd{('Chicago', 59)}, and \cd{('Minneapolis', 55)}, leaving a single \cd{SELECT} unable to read both tables at once or compare two rows of \cd{temps} side by side. What mechanism pairs matching rows across two tables---or pairs \cd{temps} with itself without listing every city pair twice?
+  Suppose city coordinates sit in \cd{cities} while readings sit in a separate table \cd{temps(city, temp)} with rows \cd{('Berkeley', 68)}, \cd{('Chicago', 59)}, and \cd{('Minneapolis', 55)}. A basic query on one table cannot read both tables at once or compare two rows of \cd{temps} side by side. What lets us pair matching rows across two tables, or pair \cd{temps} with itself without listing every pair of cities twice?
 \end{qbox}
 
 \Needspace{10\baselineskip}
@@ -332,7 +332,7 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \subsection{Aggregation and grouping (Lecture 36)}
 
 \begin{qbox}
-  Because \cd{WHERE} inspects one row at a time, it cannot find the maximum weight per leg count in \cd{animals(name, legs, weight)} or reject weights shared by fewer than two animals. What pipeline separates pre-group row filtering from partitioning into buckets and filtering whole groups by summary counts?
+  Because \cd{WHERE} checks one row at a time, it cannot find the heaviest animal for each leg count in \cd{animals(name, legs, weight)} or drop weights shared by fewer than two animals. What lets SQL group rows into buckets by leg count, summarize each bucket, and drop buckets that fail a summary rule?
 \end{qbox}
 
 \Needspace{12\baselineskip}
@@ -565,7 +565,7 @@ ORDER BY total_w DESC;
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
 \begin{qbox}
-  An inner join silently drops any row of \cd{cities} lacking a partner in \cd{temps}, hiding unmatched cities, while a \cd{NULL} value in \cd{temps} unexpectedly turns a naive \cd{NOT IN} filter empty. Why must SQL use three-valued \cd{NULL} logic together with \cd{LEFT JOIN} or \cd{NOT EXISTS} to detect unmatched rows reliably?
+  An inner join drops any city in \cd{cities} that has no match in \cd{temps}, and adding a missing (\cd{NULL}) city to \cd{temps} makes a simple \cd{NOT IN} query return nothing at all. Why do missing values break ordinary true/false checks, and what keeps unmatched cities from disappearing silently?
 \end{qbox}
 
 \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
@@ -589,13 +589,13 @@ Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis wit
 \end{example*}
 
 \begin{example*}[Why \cd{NOT IN} fails when the list contains \cd{NULL}]
-Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. Together with the \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} forms above, three-valued logic settles \qlink{which cities have no row in \cd{temps}}: even when \cd{temps} contains a \cd{NULL} city, \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} still return \cd{Cambridge}.
+Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}. For \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} means \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}; the last comparison is \cd{NULL}, so the whole condition is \cd{NULL}, not true, and the row is dropped. Together with the \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} forms above, SQL's three-valued logic (a condition evaluates to \cd{True}, \cd{False}, or \cd{NULL}/Unknown, and \cd{WHERE} keeps only \cd{True} rows) settles \qlink{which cities have no row in \cd{temps}}: even when \cd{temps} contains a \cd{NULL} city, \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} still return \cd{Cambridge}.
 \end{example*}
 
 \subsection{Local and recursive tables (Composing Programs 4.3.5)}
 
 \begin{qbox}
-  When a multi-step query needs an intermediate table twice in a self-join, copying inline subqueries inside \cd{FROM} or \cd{WHERE} turns deeply nested and unreadable. Worse, a plain subquery cannot generate an arbitrary-length sequence such as Fibonacci numbers because it cannot refer to itself. What SQL construct names a temporary local table and lets its definition build new rows from existing ones?
+  When a query needs the same intermediate table twice, pasting subqueries inside \cd{FROM} or \cd{WHERE} quickly turns unreadable, and a plain subquery cannot refer to itself to build Fibonacci numbers. What lets us name a temporary table inside a query and build new rows from its own earlier rows?
 \end{qbox}
 
 Naming a \vocab{common table expression} (CTE) with \cd{WITH name(cols) AS (select)} solves \qlink{both repeated-subquery nesting and self-referential sequences} by defining a local table visible only within that statement. A recursive CTE unions a base \cd{SELECT} (the starting rows) with a recursive \cd{SELECT} that generates new rows from existing rows until no new rows satisfy its \cd{WHERE} termination bound. (On the Fall 2026 Final Exam, SQL problems use single-block \cd{SELECT}/\cd{JOIN}/\cd{WHERE}/\cd{GROUP BY}/\cd{HAVING}/\cd{ORDER BY}/\cd{LIMIT} queries and subqueries rather than \cd{WITH} CTEs.)
