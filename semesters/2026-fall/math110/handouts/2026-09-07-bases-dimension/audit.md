@@ -26,3 +26,26 @@
 Linked the bare `Week~1` with `\xweek{math110}{2026-08-31-sets-fields-subspaces}{Week~1}`. Rewrote the Prop.~10 caption so it states the exchange in one sentence (no trailing participle, and the old last line `$m\le n$.` is gone). Put a three-sentence ideabox immediately before the four-step exchange proof. No figure was added. `python -B scripts/verify_all.py` on this handout returned 0 findings.
 
 - **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
+
+
+## Prose and link pass (2026-12-09)
+
+- Cross-packet links now name the result or topic they point to (no "Week N" link text).
+- Exam provenance removed from problem and example titles.
+- Exercise sections are titled Exercises (the textbook list is titled Textbook exercises).
+- Figure labels moved off strokes and box edges (label-on-ink).
+- Homework labels (HWn) removed from visible text; problem targets unchanged.
+- Motivation boxes rewritten in plain, shorter prose that states the goal without giving away the result.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice for packets without inked figures); `python -B scripts/check_handout.py` reported 0 findings on the rebuilt sources. Semester-wide `verify_all.py` result is recorded in the final-review audits.
+
+
+## Layout pass for the wider template margins (2026-12-09)
+
+- Restored the missing node name `(L0)` in the exchange-lemma figure (build had failed); label $W$ moved off the red line.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the PDF layout checks report 0 findings for this packet.
+
+
+## Content-only pass (2026-12-09)
+
+- Section heading names the topics; the direct-sum equivalences are split over two aligned lines so they no longer overrun the margin.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.

@@ -32,4 +32,30 @@ The replacement key includes R1–R4 and E1–E9. Its E1 and E5 queries break ti
 - Removed the scratch-pad `(true)` tag from the SQLite string-order fact. The three comparisons (`'Berkeley' < 'Chicago'`, `'Zebra' < 'apple'`, `'ab' < 'abc'`) are unchanged and still evaluate to `1`.
 - `python -B scripts/ink_figures.py handout.tex` (5 inked figures). `python -B scripts/verify_all.py handout.tex`: `0 findings`. No `.aux`, `.log`, `.out`, or `.toc` in the packet folder.
 
+- **Definition, justification, and motivation (2026-12-08):** The five-stage `SELECT` rule now says why the written clause order is not the order of the work: each stage reads the table produced by the previous one, which is why `WHERE` and `ORDER BY` can use a column `SELECT` never prints. `python -B scripts/verify_all.py` on this handout: 0 findings.
+
 - **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
+
+- **2026-12-08, no course apparatus.** The section is `Exercises`. E1–E7 and E9 are hyperlinks to `exercises.html#e1`–`#e7` and `#e9`. E8 is a predict-by-hand question and has no editor. Lecture numbers, the folder tour, and the question boxes that asked "what kind of command" are gone. SQL, `JOIN`, `GROUP BY`, `NULL`, and `WITH` are named in the sentence that introduces them.
+- **2026-12-08, join caption.** The caption states the nine pairs and which cities the join keeps. It does not inventory arrows or dotted lines. Full statements in the early sections are displayed code blocks.
+- **2026-12-08, SQL and SQLite.** The opening places the Python loop next to `SELECT title FROM books WHERE pages > 260`. The loop names the next record; the statement names the result; SQLite stores the table and runs the statement. The packet does not address the reader.
+
+
+## Prose and link pass (2026-12-09)
+
+- Cross-packet links now name the result or topic they point to (no "Week N" link text).
+- Exam provenance removed from problem and example titles.
+- Removed "rather than", "note/notice that", "simply", "clearly".
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice for packets without inked figures); `python -B scripts/check_handout.py` reported 0 findings on the rebuilt sources. Semester-wide `verify_all.py` result is recorded in the final-review audits.
+
+
+## Layout pass for the wider template margins (2026-12-09)
+
+- Exercise labels use `\arabic{enumi}` (the `\arabic*` form failed to compile); GROUP BY arrow label set along the arrow, off the table box.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the PDF layout checks report 0 findings for this packet.
+
+
+## Content-only pass (2026-12-09)
+
+- Section heading names the topics; "Exam questions" is now "Further problems"; the CREATE TABLE sentence reworded so the inline code stays inside the margin.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.

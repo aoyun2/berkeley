@@ -6,23 +6,23 @@
 \mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
 \newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{CS 61A --- Week 2}
-\subtitle{Control, boolean expressions, iteration, higher-order functions, environments (Lectures 3--5, Composing Programs 1.4--1.6)}
+\subtitle{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\section{Facts used from Week 1}
+\section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
-  \ii \target{W1}\textbf{Call expressions.} Evaluate the operator, evaluate the operands left to right, and apply the function (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
-  \ii \target{W2}\textbf{User-defined calls.} Open a new local frame, bind parameters to arguments, and execute the body (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
-  \ii \target{W3}\textbf{Name lookup.} Search the current local frame first, then follow parent frames to the global frame (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
-  \ii \target{W4}\textbf{\cd{print} vs.\ \cd{return}.} \cd{print} displays its arguments and returns \cd{None}; reaching the end without \cd{return} also returns \cd{None}, which the prompt hides (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
-  \ii \target{W5}\textbf{Rightmost digits.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops the last digit (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W1}\textbf{Call expressions.} Evaluate the operator, evaluate the operands left to right, and apply the function (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+  \ii \target{W2}\textbf{User-defined calls.} Open a new local frame, bind parameters to arguments, and execute the body (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+  \ii \target{W3}\textbf{Name lookup.} Search the current local frame first, then follow parent frames to the global frame (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+  \ii \target{W4}\textbf{\cd{print} vs.\ \cd{return}.} \cd{print} displays its arguments and returns \cd{None}; reaching the end without \cd{return} also returns \cd{None}, which the prompt hides (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+  \ii \target{W5}\textbf{Rightmost digits.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops the last digit (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
 \end{enumerate}
 
-\section{This week}
+\section{Control, boolean expressions, iteration, higher-order functions, environments}
 
-\subsection{Print versus return, once more (Lecture 3)}
+\subsection{Print versus return, once more}
 
 \begin{qbox}
   With \cd{def f(x): return x + 1}, writing \cd{f(x)}, \cd{print(f(x))}, \cd{return print(f(x))}, or \cd{return f(x)} inside \cd{h(x)} looks similar at the prompt, yet three of the four leave \cd{h(3) + 1} crashing with a \cd{TypeError}. Which combinations display \cd{4} on screen, and which actually hand \cd{4} back to a caller?
@@ -53,7 +53,7 @@ def h(x):              def h(x):
 They differ when \cd{f} is not pure. The left version calls \cd{f} twice, so any side effect of \cd{f} happens twice. With \cd{f = print}: the left version of \cd{h(2)} displays \cd{2}, \cd{None}, \cd{2}; the right version displays \cd{2}, \cd{None}. So call the function once, bind its value to a name, and use that name both in the \cd{print} and in the \cd{return}.
 \end{example*}
 
-\subsection{Conditional statements (Lecture 3, CP 1.5)}
+\subsection{Conditional statements (CP 1.5)}
 
 \begin{qbox}
   Suppose we want to sort a number \cd{x} into three cases: \cd{'big'} when \cd{x > 2}, \cd{'less big'} when \cd{0 < x <= 2}, and \cd{'not pos'} otherwise. Checking each rule with its own \cd{if} prints both \cd{big} and \cd{less big} on \cd{x = 10}. What lets us chain conditions so at most one branch runs and still catch ``none of the above''?
@@ -132,9 +132,9 @@ Each clause consists of a \vocab{header} (for example, \cd{if x > 2:}) followed 
 \cd{0}, \cd{''}, and \cd{None} are false values, and \cd{None == False} is \cd{False}. A false value is a different claim from equality with \cd{False}.
 \end{caution}
 
-\subsection{Boolean operators and short-circuiting (Lecture 4)}
+\subsection{Boolean operators and short-circuiting}
 \begin{qbox}
-  In a guard like \cd{x != 0 and 1 / x > 2}, evaluating both sides before combining them would crash on \cd{x = 0}---so Python makes \cd{and} and \cd{or} \emph{short-circuit} and return one of their operands rather than coercing to \cd{True}/\cd{False}. Why does that design make \cd{1 or 2} evaluate to \cd{1}, and \cd{print(1) or 2} display \cd{1} while returning \cd{2}?
+  In the guard \cd{x != 0 and 1 / x > 2}, evaluating both sides first would crash when \cd{x} is \cd{0}. So the right side of \cd{and} should only run when it matters, and we want to see what value \cd{and} and \cd{or} produce, for instance why \cd{1 or 2} is \cd{1} and why \cd{print(1) or 2} displays \cd{1} and evaluates to \cd{2}.
 \end{qbox}
 \begin{howto}{How to evaluate \cd{<left> and <right>}}
 \begin{steps}
@@ -159,7 +159,7 @@ Each clause consists of a \vocab{header} (for example, \cd{if x > 2:}) followed 
 \begin{ideabox}
 For \cd{and}, a false left side already decides the answer, so Python stops and hands back what it has. For \cd{or}, a true left side already decides it. In both cases the value of the whole expression is \emph{the value of the last operand Python evaluated}. That one sentence answers every such question: find where evaluation stops, and report that operand's value.
 
-Two consequences used on exams:
+Two consequences:
 \begin{enumerate}[(1)]
   \ii An operand that is skipped has no effect: no printing, no error. \cd{True or 1 / 0} is \cd{True}, with no division by zero.
   \ii A \cd{print} call as an operand has value \cd{None}, a false value, so \cd{print(1) or 2} continues to \cd{2}, and \cd{print(1) and 2} stops with \cd{None}.
@@ -182,7 +182,7 @@ Applying these rules to \qlink{the two \cd{or} expressions at the top of the sub
 1
 \end{py}
 
-\begin{example*}[Fall 2022 Midterm 1, Q1(c), from Lecture 5: nested print calls with \cd{or}]
+\begin{example*}[Nested print calls with \cd{or}]
 What does this program display?
 \begin{py}
 s = "Knock"
@@ -197,7 +197,7 @@ print(print(print(s, s) or print("Who's There?")), "Who?")
 Displayed: \cd{Knock Knock} / \cd{Who's There?} / \cd{None} / \cd{None Who?}.
 \end{example*}
 
-\subsection{While statements (Lecture 3, CP 1.5)}
+\subsection{While statements (CP 1.5)}
 
 \begin{qbox}
   A function body with \cd{if} clauses runs each block at most once, so it cannot divide out prime factors of an arbitrary integer $n$ like $858 = 2\cdot 3\cdot 11\cdot 13$ when the number of factors is unknown ahead of time. Repeating a block requires a control structure that re-checks a test before each pass. What statement repeats a block until a condition turns false, and what keeps it from running forever?
@@ -241,7 +241,7 @@ An \cd{if}/\cd{elif} chain runs a fixed number of branches, which works when the
 Some name in a \cd{while} condition has to change on every pass that leaves the condition true, or the loop does not end. An update placed inside an \cd{if} is skipped when that test is false, and the condition can stay true forever.
 \end{caution}
 
-\begin{example*}[The lecture's prime factorisation: one loop repeats, the other searches]
+\begin{example*}[The prime factorisation: one loop repeats, the other searches]
 Find the smallest factor $k>1$ of $n$ (it is prime), print it, divide it out, and repeat. For $858$: $858=2\cdot429=2\cdot3\cdot143=2\cdot3\cdot11\cdot13$.
 \begin{py}
 def prime_factors(n):
@@ -278,7 +278,7 @@ The job is split in two: \cd{smallest\_factor} finds one factor, and \cd{prime\_
 \end{howto}
 
 \begin{example*}[The digit loop, and the edge case \cd{n = 0}: counting digits]
-Most Midterm 1 iteration questions walk through the digits of a number from the right:
+Many iteration problems walk through the digits of a number from the right:
 \begin{py}
 while n > 0:
     d = n % 10      # the current last digit
@@ -294,12 +294,12 @@ def num_digits(n):
         count, n = count + 1, n // 10
     return count
 \end{py}
-\cd{num\_digits(0)} and \cd{num\_digits(7)} are \cd{1}, \cd{num\_digits(10)} is \cd{2}, and \cd{num\_digits(2026)} is \cd{4}. Lecture 4's \cd{same\_length(a, b)} counts the digits of each number this way and compares the counts.
+\cd{num\_digits(0)} and \cd{num\_digits(7)} are \cd{1}, \cd{num\_digits(10)} is \cd{2}, and \cd{num\_digits(2026)} is \cd{4}. \cd{same\_length(a, b)} counts the digits of each number this way and compares the counts.
 
 To compare neighbouring digits, use \cd{n \% 10} (the last digit) and \cd{n // 10 \% 10} (the digit before it). That loop also needs \mbox{\cd{n >= 10}} so that a digit before the last one exists.
 \end{example*}
 
-\begin{example*}[Fall 2022 Midterm 1, Q3, from Lecture 5: accumulating a sum of factors]
+\begin{example*}[Accumulating a sum of factors]
 \cd{classify(n)} returns \cd{'perfect'}, \cd{'abundant'} or \cd{'deficient'} according to whether the sum of the factors of \cd{n} below \cd{n} equals, exceeds, or is less than \cd{n}.
 \begin{steps}
   \ii Accumulate the \emph{sum} of the proper factors in a name \cd{total}, starting at \cd{0}.
@@ -323,7 +323,7 @@ def classify(n):
 \cd{classify(6)} is \cd{'perfect'} ($1+2+3=6$), \cd{classify(12)} is \cd{'abundant'} ($16>12$), \cd{classify(8)} is \cd{'deficient'} ($7<8$). Off-by-one check: with \cd{k <= n} the loop would also add \cd{n} itself, and \cd{6} would get the total \cd{12}. On the smallest input \cd{n = 1}, the loop runs zero times, leaving \cd{total} at \cd{0} and returning \cd{'deficient'}.
 \end{example*}
 
-\subsection{Designing functions (Lecture 4, CP 1.4)}
+\subsection{Designing functions (CP 1.4)}
 
 \begin{qbox}
   Once a helper function is reused across a program, callers may pass bad inputs (like a negative length) or repeat the same option (like \cd{factor=2}) in every call, and later edits can break edge cases. What Python features let us document what a helper expects, supply a default option, and automatically check example calls whenever the code changes?
@@ -361,13 +361,13 @@ def scale(x, factor=2):
 In \cd{scale(5)} the call supplies one argument, so the new frame binds \cd{x} to \cd{5} and \cd{factor} to its default \cd{2}. In \cd{scale(5, 3)} the argument \cd{3} replaces the default.
 \end{example*}
 
-\subsection{Higher-order functions (Lecture 4, CP 1.6)}
+\subsection{Higher-order functions (CP 1.6)}
 \begin{qbox}
   Summing the first $n$ integers, the first $n$ cubes, and the first $n$ terms of a series for $\pi$ requires the exact same \cd{while} loop with only the $k$-th term formula changed. Why copy-paste that loop three times when only the term computation varies?
 \end{qbox}
-A \vocab{higher-order function} takes a function as an argument or returns a function. This is possible because functions are values (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+A \vocab{higher-order function} takes a function as an argument or returns a function. This is possible because functions are values (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
 
-\begin{example*}[Functions as arguments: \cd{summation} (from lecture)]
+\begin{example*}[Functions as arguments: \cd{summation}]
 To solve \qlink{the repeated summation-loop problem} once without duplicating the loop, pass the changing computation (``what is the $k$-th term'') as a function parameter \cd{term}:
 \begin{py}
 def cube(k):
@@ -443,11 +443,11 @@ def compose1(f, g):
 With \cd{square(x)} returning \cd{x * x}, \cd{compose1(square, make\_adder(1))(3)} first adds 1 and then squares: \cd{16}. The order matters: \cd{compose1(make\_adder(1), square)(3)} is \cd{10}.
 \end{example*}
 
-\textbf{Lecture example: strategies.} In the lecture's game, \cd{play(strategy0, strategy1)} takes two functions; each maps the current score to a move. \cd{make\_heckling\_strategy(strategy, heckle)} returns a new strategy that prints \cd{heckle} and then returns what \cd{strategy} would. A function can be wrapped in this way to add behaviour without changing its code.
+\textbf{Strategies.} \cd{play(strategy0, strategy1)} takes two functions; each maps the current score to a move. \cd{make\_heckling\_strategy(strategy, heckle)} returns a new strategy that prints \cd{heckle} and then returns what \cd{strategy} would. A function can be wrapped in this way to add behaviour without changing its code.
 
-\textbf{Program design words from lecture}: \vocab{modularity} (separate parts with separate jobs), \vocab{abstraction} (use a part knowing only what it does, not how), \vocab{separation of concerns}.
+\textbf{Program design words.} \vocab{modularity} means separate parts with separate jobs. \vocab{abstraction} means using a part knowing only what it does, not how. \vocab{separation of concerns} means each part has one job.
 
-\subsection{Environments for higher-order functions (Lecture 5)}
+\subsection{Environments for higher-order functions}
 \begin{qbox}
   When \cd{add\_three(4)} runs, \cd{make\_adder(3)} finished long ago. Where does the body \cd{k + n} find \cd{n}?
 \end{qbox}
@@ -463,15 +463,15 @@ So to predict what a name means inside a function, look at where the function wa
 \end{ideabox}
 \begin{howto}{How to draw an environment diagram with higher-order functions}
 \begin{steps}
-  \ii Follow the \xweek{cs61a}{2026-08-24-functions}{Week~1} steps: execute statements in order; a \cd{def} creates a function value; an assignment binds in the current frame; a call opens a new frame.
+  \ii Follow the \xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)} steps: execute statements in order; a \cd{def} creates a function value; an assignment binds in the current frame; a call opens a new frame.
   \ii At a \cd{def}: write \cd{[parent=...]} on the function value at once. The parent is the \emph{current} frame (global, or the local frame being executed).
   \ii At a call: label the new frame with the function's name from its \cd{def} line and \emph{copy the function's parent} onto the frame.
   \ii A name bound to a function as an argument works like any binding: with \cd{def twice(f, x): return f(f(x))}, the call \cd{twice(square, 3)} binds \cd{f} to the \cd{square} function in the new frame.
   \ii To look up a name, follow the parents from the current frame: local frame, its parent, \dots, global.
 \end{steps}
 \end{howto}
-Figure~1 traces \qlink{how \cd{add\_three(4)} locates \cd{n}} step by step:
-\Needspace{18\baselineskip}
+Figure~1 traces \qlink{how \cd{add\_three(4)} locates \cd{n}} step by step.
+\begin{figure}[tp]
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
   % ---- Global frame ----
@@ -539,10 +539,11 @@ Figure~1 traces \qlink{how \cd{add\_three(4)} locates \cd{n}} step by step:
   \InkStroke[->,figblue,line width=0.65pt,shorten >=3pt]{(3.88,-2.16) -- (fadd.west)}
   \InkStroke[->,figblue,line width=0.65pt,shorten >=3pt]{(3.88,-2.98) -| (fadd.south)}
 \end{tikzpicture}
-\figcap{The diagram after \cd{add\_three = make\_adder(3)} and \cd{add\_three(4)}. The three blue arrows point to one \cd{adder} function, whose parent is \cd{f1}; the red arrow shows where the lookup of \cd{n} in \cd{f2} finds \cd{3}.}
+\figcap{After \cd{add\_three = make\_adder(3)} and \cd{add\_three(4)}, the inner function's parent is \cd{f1}, and the lookup of \cd{n} in \cd{f2} finds \cd{3}.}
 \end{fig}
+\end{figure}
 
-\begin{example*}[Variations on \cd{make\_adder} (the lecture's ``wrong make\_adder?'' quiz)]
+\begin{example*}[Variations on \cd{make\_adder}]
 Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} follows.
 \begin{itemize}
   \ii Add \cd{k = 5} inside \cd{make\_adder}, before the inner \cd{def}: prints \cd{7}. The \cd{k} of \cd{adder} is its own parameter in \cd{f2}; the \cd{k} in \cd{f1} is never reached.
@@ -553,7 +554,7 @@ Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} fo
 \end{itemize}
 \end{example*}
 
-\Needspace{18\baselineskip}
+\begin{figure}[tp]
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
   % ---- Global frame ----
@@ -622,7 +623,7 @@ Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} fo
 
   % ---- Parent-chain lookup arrow on left margin (skips f2, stops at f1 before Global) ----
   \InkStroke[->,inkred,line width=0.78pt]{(-0.04,-5.04) -- (-0.88,-5.04) -- (-0.88,-1.20) -- (-0.08,-1.20)}
-  \node[rotate=90,anchor=south,font=\rmfamily\footnotesize] at (-0.98,-3.12) {\InkLabel[inkred]{parent chain: \cd{f3} $\to$ \cd{f1} (skips \cd{f2} \& Global)}};
+  \node[rotate=90,anchor=south,font=\rmfamily\footnotesize] at (-0.98,-3.12) {\InkLabel[inkred]{$f_3$ parent is $f_1$}};
 
   % ---- Function objects on right ----
   \node[ink v3 stroke,anchor=west,draw=black!85,fill=white,line width=0.55pt,inner xsep=8pt,inner ysep=5pt,align=center] (fma) at (6.85,2.18) {\InkLabel{\shortstack[c]{%
@@ -653,6 +654,7 @@ Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} fo
 \end{tikzpicture}
 \figcap{Two independent \cd{adder} function objects for \cd{add\_three = make\_adder(3)} (\cd{f1}) and \cd{add\_five = make\_adder(5)} (\cd{f2}) with global \cd{n = 5}. Evaluating \cd{k + n} in \cd{f3} follows its parent pointer to \cd{f1}, skipping \cd{f2}.}
 \end{fig}
+\end{figure}
 
 \begin{shortcuts}
   \ii \textbf{\cd{and}/\cd{or}}: the value is the last operand evaluated. \cd{and} stops at the first false value; \cd{or} stops at the first true value.
@@ -666,8 +668,8 @@ Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} fo
   \ii \textbf{\cd{return} inside a loop} ends the whole function at once: use it for ``find the first \dots''.
 \end{shortcuts}
 
-\section{Problem set}
-The programming exercises are in \cd{exercises/} (run \cd{python3 tests.py} there).
+\section{Exercises}
+\href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-08-31-control-higher-order/exercises.zip}{Programming versions of these exercises}, with tests, are available to download.
 
 \begin{prob}\textbf{P1 (boolean expressions).}\ What is displayed? Write \cd{ERROR} for an error and \emph{nothing} if nothing is displayed.
 \begin{py}
@@ -680,7 +682,7 @@ The programming exercises are in \cd{exercises/} (run \cd{python3 tests.py} ther
 \end{py}
 (\cd{and} binds more tightly than \cd{or}; \cd{not} more tightly than \cd{and}.)
 \end{prob}
-\begin{prob}\textbf{P2 (if versus elif).}\ What does \cd{f(5)} display with the code as written? What if the second \cd{if} is changed to \cd{elif}?
+\begin{prob}\textbf{P2 (if versus elif).}\ Consider the function below.
 \begin{py}
 def f(x):
     if x > 3:
@@ -691,6 +693,7 @@ def f(x):
     else:
         print('c')
 \end{py}
+What does \cd{f(5)} display with the code as written? What if the second \cd{if} is changed to \cd{elif}?
 \end{prob}
 \begin{prob}\textbf{P3 (while).}\ What is displayed?
 \begin{py}
@@ -720,7 +723,7 @@ print(h(0))
 print(twice(twice(inc))(10))
 \end{py}
 \end{prob}
-\begin{prob}\textbf{P6 (environment diagram).}\ Draw the diagram and give what is displayed.
+\begin{prob}\textbf{P6 (environment diagram).}\ Consider the code below.
 \begin{py}
 x = 10
 def outer(x):
@@ -733,8 +736,9 @@ f = outer(1)
 x = 100
 print(f(5))
 \end{py}
+Draw the environment diagram and give what is displayed.
 \end{prob}
-\begin{prob}\textbf{E1 (Fall 2026 Midterm 1, Question 2: New Print, 4 points).}\ Write what is displayed. The code does not error.
+\begin{prob}\textbf{E1 (New Print).}\ Write what is displayed. The code does not error.
 \begin{py}
 def new_print(print):
     """Return a better print that returns its argument"""
@@ -751,7 +755,7 @@ print = new_print(print)
 og('print returned', print(2))
 \end{py}
 \end{prob}
-\begin{prob}\textbf{E2 (Fall 2026 Midterm 1, Question 3: Long Odds, 4 points).}\ A \emph{group} is a consecutive sequence of digits that are all odd or all even; a group fully inside another is not counted. \cd{num\_long\_groups(n, k)} returns the number of groups in \cd{n} with at least \cd{k} digits. \cd{15732429999} has groups \cd{1573}, \cd{242}, \cd{9999}: 3 groups with at least 3 digits, 2 with at least 4, 0 with at least 5. You may not write \cd{str}, \cd{len}, \cd{if}, \cd{else}, \cd{[}, \cd{]}, or the digits 3--9 in the blanks.
+\begin{prob}\textbf{E2 (Long Odds).}\ A \emph{group} is a consecutive sequence of digits that are all odd or all even; a group fully inside another is not counted. \cd{num\_long\_groups(n, k)} returns the number of groups in \cd{n} with at least \cd{k} digits. \cd{15732429999} has groups \cd{1573}, \cd{242}, \cd{9999}: 3 groups with at least 3 digits, 2 with at least 4, 0 with at least 5. The solution may not use \cd{str}, \cd{len}, \cd{if}, \cd{else}, \cd{[}, \cd{]}, or the digits 3--9 in the blanks.
 \begin{py}
 def num_long_groups(n, k):
     group_size, count = 0, 0

@@ -107,8 +107,9 @@ def check_weekly_keys():
         if source.parent.name == "final-review":
             continue
         tex = source.read_text(encoding="utf-8")
-        if r"\section{Problem set}" in tex:
-            tex = tex.split(r"\section{Problem set}", 1)[1].split(r"\section{Hints}", 1)[0]
+        heading = next((h for h in (r"\section{Problem set}", r"\section{Exercises}") if h in tex), None)
+        if heading:
+            tex = tex.split(heading, 1)[1].split(r"\section{Hints}", 1)[0].split(r"\section*{Hints}", 1)[0]
             tex = tex.split(r"\section{Proofs of the facts used}", 1)[0]
         elif "tables-sql" in source.parent.name:
             tex = tex[tex.index(r"\textbf{R1 ("):]

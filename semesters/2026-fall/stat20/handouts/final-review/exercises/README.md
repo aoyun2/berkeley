@@ -1,4 +1,4 @@
-# Final Exam Review Exercises (STAT 20)
+# Final Review Exercises (STAT 20)
 
 All six datasets in `datasets/` (`course_surveys.csv`, `warranty_pmf.csv`, `battery_pairs.csv`, `battery_lot.csv`, `housing_predict.csv`, `tutoring_obs.csv`) are simulated teaching datasets created deterministically for this packet.
 

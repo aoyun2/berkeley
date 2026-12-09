@@ -23,3 +23,19 @@
 - **Figure Additions (2026-12-06):** Loaded `figure-ink` and added two hand-inked figures (previously 0 figures): (1) 2-panel **`lambda` vs.\ `def` environment & currying pipeline** in §2.3 (p. 4) contrasting intrinsic `def` names vs.\ anonymous `lambda` bindings and tracing `make_scaler(3)(5)` across `f1 -> f2`; (2) **`and`/`or` short-circuit evaluation flow** in §2.5 (p. 6) with concrete Python short-circuit examples. Recompiled two-pass `pdflatex` (`0` Overfull boxes, 11 pp.), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.
 
 - **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
+
+
+## Prose and link pass (2026-12-09)
+
+- Cross-packet links now name the result or topic they point to (no "Week N" link text).
+- Exam provenance removed from problem and example titles.
+- Exercise sections are titled Exercises (the textbook list is titled Textbook exercises).
+- Motivation boxes rewritten in plain, shorter prose that states the goal without giving away the result.
+- Removed "rather than", "note/notice that", "simply", "clearly".
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice for packets without inked figures); `python -B scripts/check_handout.py` reported 0 findings on the rebuilt sources. Semester-wide `verify_all.py` result is recorded in the final-review audits.
+
+
+## Content-only pass (2026-12-09)
+
+- Section heading names the topics; "Writing functions by hand" replaces the exam heading; removed exam wording from the template workflow, the built-in rebinding note and P5; the absolute-value lambda is displayed so it stays inside the margin. Exercise README updated and the zip rebuilt.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.

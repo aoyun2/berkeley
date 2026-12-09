@@ -29,3 +29,29 @@
 - `python -B scripts/ink_figures.py handout.tex` (4 inked figures). `python -B scripts/verify_all.py handout.tex`: `0 findings`. No `.aux`, `.log`, `.out`, or `.toc` in the packet folder.
 
 - **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
+
+
+## Prose and link pass (2026-12-09)
+
+- Cross-packet links now name the result or topic they point to (no "Week N" link text).
+- Exam provenance removed from problem and example titles.
+- Exercise sections are titled Exercises (the textbook list is titled Textbook exercises).
+- Motivation boxes rewritten in plain, shorter prose that states the goal without giving away the result.
+- Removed "rather than", "note/notice that", "simply", "clearly".
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice for packets without inked figures); `python -B scripts/check_handout.py` reported 0 findings on the rebuilt sources. Semester-wide `verify_all.py` result is recorded in the final-review audits.
+
+
+## Layout pass for the wider template margins (2026-12-09)
+
+- Needspace before the This week section and before the loop-to-recursion paragraph so neither heading nor colon line ends a page.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the PDF layout checks report 0 findings for this packet.
+
+
+## Content-only pass (2026-12-09)
+
+- Section heading names the topics; the (6,4) partition sentence reworded so the inline code no longer overruns the margin.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.
+
+- The `(6,4)` sentence now reads `count_partitions(2, 4)`, which is 2, and `count_partitions(6, 3)`, which is 7, so 9 in total (checked by running the recursion: 9, 2, 7).
+
+- Semester check after these fixes: `python -B scripts/verify_all.py semesters/2026-fall` reports `132 packets checked, 0 findings`; the margin, footer and frame-overflow scans over every handout and final PDF report nothing.

@@ -11,20 +11,20 @@
 \begin{document}
 \maketitle
 
-\section{Facts used from Weeks 1--14}
+\section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=2pt]
-  \ii \textbf{Higher-order functions and decorators (\xweek{cs61a}{2026-08-31-control-higher-order}{Week 2}).} Writing \cd{@dec} above \cd{def f(...)} rebinds \cd{f = dec(f)}, allowing a wrapper function to intercept arguments, call \cd{f}, and inspect or log the return value.
-  \ii \textbf{Tree recursion (\xweek{cs61a}{2026-09-14-recursion}{Week 4}).} Functions such as \cd{fib(n)} make multiple recursive calls per frame, forming an exponential tree of repeated subproblems unless cached.
+  \ii \textbf{Higher-order functions and decorators (\xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}).} Writing \cd{@dec} above \cd{def f(...)} rebinds \cd{f = dec(f)}, allowing a wrapper function to intercept arguments, call \cd{f}, and inspect or log the return value.
+  \ii \textbf{Tree recursion (\xweek{cs61a}{2026-09-14-recursion}{Recursion, mutual recursion, tree recursion (Composing Programs 1.7)}).} Functions such as \cd{fib(n)} make multiple recursive calls per frame, forming an exponential tree of repeated subproblems unless cached.
   \ii \textbf{Dictionaries and \cd{nonlocal} state (Weeks 5--7).} A dictionary provides $O(1)$ lookup for memoizing argument tuples, and \cd{nonlocal} allows an inner wrapper to update a counter or depth bound in its enclosing frame.
-  \ii \textbf{SQL grouping and \cd{HAVING} (\xweek{cs61a}{2026-11-16-tables-sql-aggregation}{Week 13}).} Partitioning rows by key columns with \cd{GROUP BY} and filtering group sizes with \cd{HAVING COUNT(*) < k} identifies undersized equivalence classes directly.
+  \ii \textbf{SQL grouping and \cd{HAVING} (\xweek{cs61a}{2026-11-16-tables-sql-aggregation}{Tables, SQL, and aggregation (Composing Programs 4.3)}).} Partitioning rows by key columns with \cd{GROUP BY} and filtering group sizes with \cd{HAVING COUNT(*) < k} identifies undersized equivalence classes directly.
 \end{enumerate}
 
-\section{This week}
+\section{Software tracing and ethics}
 
-\subsection{Software execution tracing and memoization profiling (Lecture 38)}
+\subsection{Software execution tracing and memoization profiling}
 
 \begin{qbox}
-  Sprinkling \cd{print} inside a recursive function clutters output and skews depth on errors. What reusable decorator records balanced depths, pinpoints the deepest failing call, and separates cache hits from misses?
+  Adding \cd{print} calls inside a recursive function clutters the output, and when an error happens the indentation no longer matches the depth. We want one reusable decorator that records the depth of each call, finds the deepest failing call, and tells cache hits from misses.
 \end{qbox}
 
 An \vocab{execution trace} records function entry and exit events as a program runs. Putting tracing logic inside a decorator separates debugging instrumentation from the function's core algorithm and records structured tuples in a \cd{log} list for automated inspection.
@@ -69,7 +69,7 @@ def make_tracer():
 \coderowsep
 \pycd@try: res = fn(*args)@\newline\pycd@finally: depth -= 1@ & Cleanup block always executed on return or exception & Guarantees recursion depth is restored even when \pycd@fn@ raises an error mid-trace. \\
 \coderowsep
-\pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name rather than \pycd@"wrapped"@. \\
+\pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name instead of \pycd@"wrapped"@. \\
 \bottomrule
 \end{tabular}}
 \begin{caution}
@@ -168,7 +168,7 @@ def count_and_memo(fn):
 
 A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} satisfies \qlink{all three tracing requirements}: it records balanced \cd{("enter", ...)} and \cd{("exit", ...)} events at exact depths, isolates the deepest failing exit on a post-order scan, and counts wrapper calls separately from cache misses when paired with memoization.
 
-\subsection{Algorithmic ethics: fairness metrics, tradeoffs, and anonymity (Lecture 39)}
+\subsection{Algorithmic ethics: fairness metrics, tradeoffs, and anonymity}
 
 \begin{qbox}
   A loan classifier omits the applicant's demographic group attribute from its inputs, yet approves Group~A at $60\%$ and Group~B at $20\%$. Why does omitting a sensitive column fail to guarantee fairness, and why can equalizing precision across groups force false-positive rates to diverge?
@@ -281,7 +281,7 @@ Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \
 
 Both parts of \qlink{the loan-classifier disparity} follow from these structural limits: omitting a sensitive column leaves correlated proxies and biased historical labels intact, while unequal base rates mathematically force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$ whenever $\mathrm{PPV}$ and $\mathrm{FNR}$ match across groups.
 
-\subsection{Course synthesis and accountable engineering (Lecture 40)}
+\subsection{accountable engineering}
 
 Software correctness and social accountability rest on the same discipline across every layer of CS~61A:
 \begin{enumerate}[(1)]
@@ -297,8 +297,8 @@ Software correctness and social accountability rest on the same discipline acros
   \ii \textbf{Safe confusion-matrix metrics:} For precision, check $\mathrm{TP}+\mathrm{FP}$. For the false-positive rate, check $\mathrm{FP}+\mathrm{TN}$. Return \cd{None} for a rate only when its denominator is zero. If $\mathrm{FP}=3$ and $\mathrm{TN}=0$, the false-positive rate is $3/3=1$.
 \end{shortcuts}
 
-\section{Problem set}
-All problems below are original practice questions aligned with Lectures 38--40. Executable coding exercises are in \cd{exercises/} and \cd{exercises.html}.
+\section{Exercises}
+The \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-11-30-software-tracing-ethics/exercises.html}{coding exercises page} runs these problems with tests in the browser.
 
 \begin{prob}\textbf{P1 (tracing calls and memoization counts).}\ Let \cd{ways(n)} return \cd{1} if \cd{n <= 1}, else \cd{ways(n - 1) + ways(n - 2)}.
 \begin{enumerate}[(a)]
@@ -363,7 +363,7 @@ List every equivalence class violating $2$-anonymity, explain why checking \cd{z
   \ii For \cd{ways(3)}, draw the 5-call tree; with memoization on \cd{ways(4)}, compute subproblems $4 \to 3,2$, $3 \to 2,1$, $2 \to 1,0$.
   \ii Check what happens to the return value of \cd{wrapped} and what happens to \cd{depth} if \cd{fn(*args)} raises an error.
   \ii Look at the very first \cd{'exit'} entry in the log and what base case produced it.
-  \ii Count joint pairs \cd{(zip, age)} first; then recompute counts after mapping each row to \cd{(zip[:3] + "**", decade\_band)}.
+  \ii Count joint pairs \cd{(zip, age)} first; then recompute counts after mapping each row to the pair \cd{(zip[:3] + "**", decade\_band)}.
   \ii For Group~Y, check $N_Y = 100$ and $p_Y = (18 + 6)/100 = 0.24$.
   \ii Placing \cd{@memoize} outside \cd{@require\_nonnegative} runs the invariant check once per distinct uncached input.
 \end{enumerate}

@@ -11,23 +11,23 @@
 \begin{document}
 \maketitle
 
-\section{Facts used from Weeks 1--14}
+\section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
-  \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}, Weeks 1 and 4).} A \vocab{causal claim} tests whether intervening on $X$ shifts the distribution of $Y$ (unlike descriptive generalizations or predictions). In observational data, a \vocab{confounder} driving both $X$ and $Y$ creates association without causation.
-  \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Week~13}).} Each unit $i$ has potential outcomes $(Y_i(0), Y_i(1))$. Uniform random assignment forces $(Y(0), Y(1)) \perp X$, so $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$.
-  \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}).} Compare covariate imbalance across scales via
+  \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Defining causation and randomized experiments}).} A \vocab{causal claim} tests whether intervening on $X$ shifts the distribution of $Y$ (unlike descriptive generalizations or predictions). In observational data, a \vocab{confounder} driving both $X$ and $Y$ creates association without causation.
+  \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Random assignment gives an unbiased estimate of the ATE}).} Each unit $i$ has potential outcomes $(Y_i(0), Y_i(1))$. Uniform random assignment forces $(Y(0), Y(1)) \perp X$, so $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$.
+  \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Defining causation and randomized experiments}).} Compare covariate imbalance across scales via
   \[
     \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{\tfrac{1}{2}\hat\sigma_t^2 + \tfrac{1}{2}\hat\sigma_c^2}}, \qquad \hat\sigma^2 = \frac{1}{n-1}\sum_{i=1}^n (z_i - \bar z)^2.
   \]
-  \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Review~9--12}).} Fitting \cd{lm(y \textasciitilde{} x + z, data = df)} holds $z$ linearly fixed when estimating the partial slope on $x$.
+  \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}).} The fit \cd{lm(y \textasciitilde{} x + z, data = df)} holds $z$ linearly fixed when estimating the partial slope on $x$.
 \end{enumerate}
 
-\section{This week}
+\section{Causal effects in observational studies and impromptu science}
 
 \subsection{Observational studies and confounding (Notes: Observational Studies)}
 
 \begin{qbox}
-  In \cd{clinic\_observational.csv} ($72$ discharged patients), the $40$ patients who chose an intensive follow-up visit ($X=1$) averaged a $69.59$ thirty-day recovery score, compared with $72.71$ for the $32$ who declined ($X=0$). Because sicker patients chose follow-up more often, the raw $-3.11$-point gap makes the visit look harmful, yet adjusting for every recorded column (including measurements taken after the visit) can add new bias. When does an observational comparison actually measure a causal effect, and which baseline or post-visit variables should we adjust for or leave out?
+  Of $72$ discharged patients, the $40$ who chose an intensive follow-up visit averaged a thirty-day recovery score of $69.59$, and the $32$ who declined averaged $72.71$. Sicker patients chose the visit more often, so the raw $-3.11$ gap makes the visit look harmful. Adjusting for every recorded column does not fix this, because some columns were measured after the visit. We want to know when an observational comparison measures a causal effect, and which variables to adjust for.
 \end{qbox}
 
 \noindent To tell when an observational comparison like \qlink{the $-3.11$ clinic-visit gap} reflects a true causal effect, we need two assumptions about how treatment was assigned and a clear rule for which variables to adjust for.
@@ -215,7 +215,7 @@ For clinic patients aged $73$--$81$, there are no controls of the same age. In t
 \subsection{Matching, covariate balance, and sensitivity analysis}
 
 \begin{qbox}
-  Grouping by three severity levels works well, yet once records include continuous scores like \cd{prior\_gpa} alongside \cd{units} and \cd{first\_gen} status, exact matches rarely exist and cells end up empty. Even after pairing similar students, what lets us compare treated and control units without exact matches and check whether an unmeasured trait like motivation could still explain the score gap?
+  Grouping by three severity levels works, but once the records include continuous scores like \cd{prior\_gpa} together with \cd{units} and \cd{first\_gen}, exact matches are rare and most cells are empty. We want a way to compare treated and control units without exact matches, and a way to ask whether an unmeasured trait like motivation could still explain the gap.
 \end{qbox}
 
 \noindent To overcome \qlink{empty cells on continuous covariates and hidden confounding}, \vocab{matching} pairs each treated unit with one or more control units lying closest in covariate space, trimming unmatched controls outside common support.
@@ -227,7 +227,7 @@ For clinic patients aged $73$--$81$, there are no controls of the same age. In t
 \begin{enumerate}
   \ii \textbf{Exact stratification plus nearest neighbor:} Require exact agreement on key categorical indicators (such as \cd{first\_gen}) and minimize $|z_{t,\text{gpa}} - z_{c,\text{gpa}}|$ on the continuous covariate, either \emph{without replacement} (each control used at most once) or with a maximum distance \vocab{caliper}.
   \ii \textbf{Mahalanobis distance:} Measure multivariate distance $\sqrt{(z_t - z_c)^\top \hat\Sigma^{-1} (z_t - z_c)}$, where $\hat\Sigma$ is the sample covariance matrix of the covariates. Multiplying by $\hat\Sigma^{-1}$ rescales each covariate by its variance (so larger-scale variables such as units do not drown out GPA) and adjusts for correlations between covariates.
-  \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Review~9--12}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
+  \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
 \end{enumerate}
 
 \medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} fits a global hyperplane across every observation, creating two risks that matching avoids:
@@ -386,7 +386,7 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \medskip\noindent\textbf{Mentorship matching results and sensitivity.} Matching each of the $12$ mentored students in \cd{mentorship\_match.csv} $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and gives $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points:
 \begin{itemize}
   \ii \textbf{Robustness to an omitted confounder:} If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.3275$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points on the $4.0$ scale.
-  \ii \textbf{Mediator bias check:} Adding the post-enrollment mediator \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
+  \ii \textbf{Mediator bias check:} Adding the post-enrollment mediator \cd{office\_hours} to the model \[\cd{lm(term\_gpa \textasciitilde{} mentorship + ...)}\] shrinks the estimated slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
 \end{itemize}
 
 \begin{caution}
@@ -396,7 +396,7 @@ Even with every pre-treatment confounder already in the mentorship regression, a
 \subsection{Impromptu Science: rapid critique of empirical claims (Notes: Impromptu Science)}
 
 \begin{qbox}
-  Headlines like ``students who sleep $\ge 7$ hours earn a $0.35$ higher GPA'' or an alumni survey ($18\%$ response rate) claiming $94\%$ employment often blur descriptions, forecasts, and causal claims while hiding who responded or self-selected. What quick questions expose the weakest link in an unfamiliar statistical headline and point to one concrete check on the data?
+  Headlines like ``students who sleep $\ge 7$ hours earn a $0.35$ higher GPA'' or an alumni survey with an $18\%$ response rate reporting $94\%$ employment mix descriptions, predictions and causal claims, and hide who responded. We want a short list of questions that finds the weakest link in such a claim.
 \end{qbox}
 
 \noindent When reading an unfamiliar claim like \qlink{the sleep or alumni headlines}, ask four quick questions:
@@ -433,7 +433,7 @@ Even with every pre-treatment confounder already in the mentorship regression, a
   \ii \textbf{Four-step Impromptu Science order:} Claim type $\to$ Sampling/assignment mechanism $\to$ Principal threat $\to$ Concrete check or bound.
 \end{shortcuts}
 
-\section{Problem set}
+\section{Exercises}
 
 \begin{prob}
 \textbf{P1.} An observational study records recovery scores across two risk strata:

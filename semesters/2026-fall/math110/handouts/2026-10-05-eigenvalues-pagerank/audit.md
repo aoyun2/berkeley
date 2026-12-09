@@ -26,3 +26,26 @@
 `verify_all` was already 0 findings. Between the fundamental-theorem figure and the PageRank figure there was a stretch of more than five pages with no `tikzpicture`, so one figure was added after the rotation example: $e_1$, $Re_1=e_2$, and $R^2e_1=-e_1$ are dependent, with two lines on why $p(T)$ turns that count into an eigenvalue. Split the Prop.~53 idea box, the Bolzano--Weierstrass and minimum steps, the transition-matrix paragraph, and the stationary-distribution example. Rebuilt; `python -B scripts/verify_all.py` on this handout returned 0 findings.
 
 - **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
+
+
+## Prose and link pass (2026-12-09)
+
+- Cross-packet links now name the result or topic they point to (no "Week N" link text).
+- Exam provenance removed from problem and example titles.
+- Exercise sections are titled Exercises (the textbook list is titled Textbook exercises).
+- Homework labels (HWn) removed from visible text; problem targets unchanged.
+- Motivation boxes rewritten in plain, shorter prose that states the goal without giving away the result.
+- Removed "rather than", "note/notice that", "simply", "clearly".
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice for packets without inked figures); `python -B scripts/check_handout.py` reported 0 findings on the rebuilt sources. Semester-wide `verify_all.py` result is recorded in the final-review audits.
+
+
+## Layout pass for the wider template margins (2026-12-09)
+
+- Label $q(it)=1-t^2$ set in scriptsize inside the disk, clear of the imaginary axis and the circle.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the PDF layout checks report 0 findings for this packet.
+
+
+## Content-only pass (2026-12-09)
+
+- Section heading names the topics; "stationary regime" replaced by "in the long run" in the solutions.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.

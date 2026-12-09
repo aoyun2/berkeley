@@ -2,7 +2,7 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \title{CS 61A --- Final Review}
-\subtitle{Solutions to the final practice set P1--P16 (code for the hands-on exercises is in \texttt{solutions/})}
+\subtitle{Solutions to the mixed practice set P1--P16}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
@@ -21,7 +21,7 @@
 \begin{steps}
   \ii \textbf{Base case and branch filtering for \cd{prune\_below}:} At a leaf (\cd{t.is\_leaf()}), return a fresh \cd{Tree(t.label)} when \cd{t.label >= min\_sum} and \cd{None} otherwise. At an internal node, pass the remaining required sum \cd{min\_sum - t.label} down to each branch, collect only non-\cd{None} subtrees into \cd{kept}, and return \cd{Tree(t.label, kept)} if \cd{kept} is non-empty (or \cd{None} if all branches failed).
   \ii \textbf{Why \cd{t.is\_leaf()} must come before building \cd{kept}:} On \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}, the only root-to-leaf path sums to $100 + (-95) = 5 < 20$, so \cd{prune\_below(Tree(-95), -80)} returns \cd{None} and \cd{kept} is empty. Returning \cd{Tree(100, [])} when \cd{kept} is empty instead of \cd{None} would turn the root into a new false leaf whose sum $100 \ge 20$ passes.
-  \ii \textbf{Copying nodes in \cd{merge\_links}:} When \cd{a} is \cd{Link.empty}, keep recursing down \cd{b.rest} (returning \cd{Link.empty} once both are empty) rather than returning \cd{b} directly, so every node in the returned chain is newly allocated. When both inputs are non-empty, place the smaller head first (\cd{a.first <= b.first}) and recurse on the remainder.
+  \ii \textbf{Copying nodes in \cd{merge\_links}:} When \cd{a} is \cd{Link.empty}, keep recursing down \cd{b.rest} (returning \cd{Link.empty} once both are empty) instead of returning \cd{b} directly, so every node in the returned chain is newly allocated. When both inputs are non-empty, place the smaller head first (\cd{a.first <= b.first}) and recurse on the remainder.
 \end{steps}
 \begin{py}
 def prune_below(t, min_sum):
@@ -89,7 +89,7 @@ rest: [30]
 \begin{steps}
   \ii \textbf{MRO of \cd{class Diamond(Left, Right)}:} C3 linearization places subclasses before superclasses and preserves left-to-right base order: \cd{(Diamond, Left, Right, Base, object)}.
   \ii \textbf{Tracing \cd{Diamond(4).compute()}:} \cd{self.tag} searches from \cd{Diamond} and finds \cd{"L"} in \cd{Left}. Meanwhile \cd{super().compute()} walks the MRO one step at a time: \cd{Diamond} $\to$ \cd{Left} $\to$ \cd{Right} $\to$ \cd{Base}. \cd{Base.compute} returns \cd{self.val = 4}, \cd{Right.compute} doubles it to $8$, \cd{Left.compute} adds $10$ to get $18$, and \cd{Diamond.compute} returns \cd{"L:18"}.
-  \ii \textbf{Reversing parents to \cd{class Diamond(Right, Left)}:} The MRO becomes \cd{(Diamond, Right, Left, Base, object)}. Now \cd{self.tag} resolves to \cd{"R"}, and \cd{Left.compute} runs before \cd{Right.compute} as calls unwind: $4 \to 4 + 10 = 14 \to 14 \cdot 2 = 28$, returning \cd{"R:28"}.
+  \ii \textbf{Reversing parents to \cd{class Diamond(Right, Left)}:} The MRO becomes \[\cd{(Diamond, Right, Left, Base, object)}.\] Now \cd{self.tag} resolves to \cd{"R"}, and \cd{Left.compute} runs before \cd{Right.compute} as calls unwind: $4 \to 4 + 10 = 14 \to 14 \cdot 2 = 28$, returning \cd{"R:28"}.
 \end{steps}
 
 \subsection*{P8. Records and paired lists}
@@ -130,7 +130,9 @@ fn paired(xs: List(Int), ys: List(Int), limit: Int, acc: Int) -> Int {
 \begin{steps}
   \ii \textbf{Bug 1 (pattern variable shadowing):} Writing \gleamcd@Var(target)@ binds a fresh local pattern variable \cd{target} that shadows the parameter \cd{target} and matches \emph{every} \cd{Var} node (turning \cd{Var("+")} and \cd{Var("y")} into \cd{LiteralInt(5)}!). Bind a fresh name with an \cd{if} guard instead: \gleamcd@Var(n) if n == target -> LiteralInt(val)@.
   \ii \textbf{Bug 2 (\cd{Let} scope shadowing):} In \cd{Let(bound, rhs, body)}, \cd{rhs} is evaluated \emph{before} \cd{bound} enters scope, so \cd{target} is still free inside \cd{rhs}; inside \cd{body}, however, \cd{bound == target} shadows the outer variable, so \cd{body} must remain unchanged.
-  \ii \textbf{Trace on the example:} On \cd{Let("x", Var("x"), Call(Var("+"), [Var("x"), Var("y")]))} with \cd{target = "x", val = 5}, only the right-hand side \cd{Var("x")} becomes \cd{LiteralInt(5)}, while \cd{Call(Var("+"), [Var("x"), Var("y")])} stays intact.
+  \ii \textbf{Trace on the example:} Take \cd{target = "x"}, \cd{val = 5}, and the expression
+  \begin{center}\cd{Let("x", Var("x"), Call(Var("+"), [Var("x"), Var("y")]))}.\end{center}
+  Only the right-hand side \cd{Var("x")} becomes \cd{LiteralInt(5)}; the body \cd{Call(Var("+"), [Var("x"), Var("y")])} stays intact.
 \end{steps}
 \begin{gleam}
 pub fn subst(e: Expr, target: String, val: Int) -> Expr {
@@ -168,7 +170,9 @@ pub fn subst(e: Expr, target: String, val: Int) -> Expr {
 \subsection*{P12. One source for each fact}
 \begin{steps}
   \ii \textbf{Restoring Single Source of Truth:} Storing \cd{score: Int} alongside \cd{answers} and \cd{correct} duplicates derived data: any update that inserts or changes an answer without recomputing \cd{score} leaves stale state. Remove \cd{score} from \cd{Model} and compute \cd{score(model)} directly inside \cd{view(model)}.
-  \ii \textbf{Immutable \cd{update}:} On \cd{SubmitAnswer(qid, choice)}, return \gleamcd@Model(..model, answers: dict.insert(model.answers, qid, choice))@. Because \cd{dict.insert} overwrites any prior choice for \cd{qid}, resubmitting a question updates the score without double-counting.
+  \ii \textbf{Immutable \cd{update}:} On \cd{SubmitAnswer(qid, choice)}, return
+  \begin{center}\gleamcd@Model(..model, answers: dict.insert(model.answers, qid, choice))@.\end{center}
+  Because \cd{dict.insert} overwrites any prior choice for \cd{qid}, resubmitting a question updates the score without double-counting.
   \ii \textbf{Server authority in Hog GUI:} Keeping turn progression and dice RNG on the server gives both players a single authoritative roll history and prevents modified client JavaScript from forging dice outcomes or acting out of turn.
 \end{steps}
 \begin{gleam}
