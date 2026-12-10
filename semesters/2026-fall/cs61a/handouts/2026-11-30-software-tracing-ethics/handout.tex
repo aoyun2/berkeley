@@ -12,11 +12,28 @@
 \maketitle
 
 \section{Prerequisites}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=2pt]
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=2pt]
   \ii \textbf{Higher-order functions and decorators (\xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}).} Writing \cd{@dec} above \cd{def f(...)} rebinds \cd{f = dec(f)}, allowing a wrapper function to intercept arguments, call \cd{f}, and inspect or log the return value.
   \ii \textbf{Tree recursion (\xweek{cs61a}{2026-09-14-recursion}{Recursion, mutual recursion, tree recursion (Composing Programs 1.7)}).} Functions such as \cd{fib(n)} make multiple recursive calls per frame, forming an exponential tree of repeated subproblems unless cached.
   \ii \textbf{Dictionaries and \cd{nonlocal} state (Weeks 5--7).} A dictionary provides $O(1)$ lookup for memoizing argument tuples, and \cd{nonlocal} allows an inner wrapper to update a counter or depth bound in its enclosing frame.
   \ii \textbf{SQL grouping and \cd{HAVING} (\xweek{cs61a}{2026-11-16-tables-sql-aggregation}{Tables, SQL, and aggregation (Composing Programs 4.3)}).} Partitioning rows by key columns with \cd{GROUP BY} and filtering group sizes with \cd{HAVING COUNT(*) < k} identifies undersized equivalence classes directly.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \textbf{Class, instance, attribute, method}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
+    \ii \textbf{Dictionary}: a mutable mapping \cd{\{key: value\}} from distinct keys to values; \cd{d[k]} looks up the value for key \cd{k}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-08-31-control-higher-order}{def-higher-order}{\textbf{Higher-order function}}: a function that takes a function as an argument or returns a function.
+    \ii \textbf{List}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \textbf{Memoization}: storing the result of each call in a dictionary keyed by its arguments, so repeated calls return the stored value instead of recomputing it.
+    \ii \textbf{Mutable, mutation}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it sees the change; an immutable object (a number, a string, a tuple) cannot.
+    \ii \textbf{nonlocal}: the statement \cd{nonlocal x} makes assignments to \cd{x} inside a function rebind \cd{x} in the nearest enclosing function frame that binds it, instead of creating a local name.
+    \ii \textbf{Order of growth}: $\Theta(f(n))$ describes how the time or space a process uses grows with input size $n$, ignoring constant factors.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+    \ii \xlink{cs61a}{2026-11-16-tables-sql-aggregation}{def-tables}{\textbf{Table, row, column}}: a table has named columns, and each row holds one value per column.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{\textbf{Tree and mutual recursion}}: a call that makes more than one recursive call is tree recursive; two functions that call each other are mutually recursive.
+    \ii \textbf{Tuple}: an ordered, immutable sequence \cd{(a, b)}.
+  \end{itemize}
 \end{enumerate}
 
 \section{Software tracing and ethics}
@@ -210,10 +227,7 @@ By definition of $\mathrm{PPV}_g$, we have
 \] and multiplying both sides by $\frac{p_g}{1 - p_g}(1 - \mathrm{FNR}_g)$ yields the stated identity. When $p_A \neq p_B$, equal $\mathrm{PPV}$ and equal $\mathrm{FNR}$ force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$.
 \end{proof}
 
-\medskip\noindent\textbf{Data anonymization and $k$-anonymity.} Removing names or ID numbers leaves \vocab{quasi-identifiers} (attributes such as postal code, birth year, or job title whose combination often uniquely identifies a person). A table satisfies \vocab{$k$-anonymity} with respect to quasi-identifiers $Q$ when every distinct tuple of values in $Q$ appears in at least $k$ rows (W4). When $k$-anonymity fails, \vocab{generalization} coarsens values into broader prefixes or intervals, and \vocab{suppression} removes outlier records.
-\begin{caution}
-Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \cd{(zip, age)} appears once. $k$-anonymity counts that joint tuple, so a pair of size $1$ fails $k = 2$.
-\end{caution}
+\medskip\noindent\textbf{Data anonymization and $k$-anonymity.} Removing names or ID numbers leaves \vocab{quasi-identifiers} (attributes such as postal code, birth year, or job title whose combination often uniquely identifies a person). A table satisfies \vocab{$k$-anonymity} with respect to quasi-identifiers $Q$ when every distinct tuple of values in $Q$ appears in at least $k$ rows. When $k$-anonymity fails, \vocab{generalization} coarsens values into broader prefixes or intervals, and \vocab{suppression} removes outlier records.
 
 \Needspace{20\baselineskip}
 \begin{fig}
@@ -278,10 +292,13 @@ Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \
 \end{minipage}
 \figcap{Left: generalizing \cd{(zip, age)} merges \cd{947**} ($k=2$) while \cd{941**} stays a singleton (red). Right: matching $\mathrm{PPV}$ and $\mathrm{FNR}$ across unequal base rates forces $\mathrm{FPR}_A=0.375$ vs.\ $\mathrm{FPR}_B=0.0625$.}
 \end{fig}
+\begin{caution}
+Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \cd{(zip, age)} appears once. $k$-anonymity counts that joint tuple, so a pair of size $1$ fails $k = 2$.
+\end{caution}
 
 Both parts of \qlink{the loan-classifier disparity} follow from these structural limits: omitting a sensitive column leaves correlated proxies and biased historical labels intact, while unequal base rates mathematically force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$ whenever $\mathrm{PPV}$ and $\mathrm{FNR}$ match across groups.
 
-\subsection{accountable engineering}
+\subsection{Accountable engineering}
 
 Software correctness and social accountability rest on the same discipline across every layer of CS~61A:
 \begin{enumerate}[(1)]
@@ -359,7 +376,7 @@ List every equivalence class violating $2$-anonymity, explain why checking \cd{z
 \end{prob}
 
 \subsection*{Hints}
-\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.2em,itemsep=2pt]
+\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=*,widest=00,itemsep=2pt]
   \ii For \cd{ways(3)}, draw the 5-call tree; with memoization on \cd{ways(4)}, compute subproblems $4 \to 3,2$, $3 \to 2,1$, $2 \to 1,0$.
   \ii Check what happens to the return value of \cd{wrapped} and what happens to \cd{depth} if \cd{fn(*args)} raises an error.
   \ii Look at the very first \cd{'exit'} entry in the log and what base case produced it.

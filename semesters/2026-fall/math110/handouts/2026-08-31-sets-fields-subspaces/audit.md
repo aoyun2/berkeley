@@ -47,3 +47,10 @@ Moved the `$y=x^2$` label in the image/preimage figure off the vertical guide at
 
 - Section heading names the topics instead of "This week".
 - Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.
+
+## evan.sty page, unbroken inline math, idea in the result box (2026-12-09)
+
+- Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
+- Removed the box definitions from the preamble; the packet uses the shared environments in `handout.sty`.
+- Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
+- Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.

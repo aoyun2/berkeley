@@ -13,3 +13,9 @@
 
 - MissDict solution code split into two listings so the first part fits on its page; `return s  # (j)` comment completed so the line reads as code, and `Answers and trace of produce(12)` kept with its list (Needspace). Truthy defined in one sentence.
 - Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the PDF layout checks report 0 findings for this packet.
+
+## evan.sty page, unbroken inline math, idea in the result box (2026-12-09)
+
+- Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
+- Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
+- Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.

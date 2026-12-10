@@ -50,11 +50,38 @@ except ImportError:
     link_refs = None
 
 BOLD = ("CMBX", "CMSSBX", "Bold", "BX")
-TEXT_FONTS = ("CMR10", "CMBX10", "CMTI10", "CMSS10")
+TEXT_FONT = re.compile(r"(?:CM(?:R|BX|TI|SS)10|LM(?:Roman|RomanSlant|Sans)10-)")  # 10pt text, Computer or Latin Modern
+
+
+def mono_font(font):
+    return any(k in font for k in ("Inconsolata", "zi4", "CMTT", "LMMono", "Courier"))
+
+
+def text_font(span):
+    return bool(TEXT_FONT.match(span["font"]))
+
+
 OPERATORS = "=+−-<>≤≥·×"
 PAGE_W, PAGE_H = 612, 792
-IDEA_FILL = (0.943, 0.962, 0.936)     # background of \\begin{ideabox} (OliveGreen!5)
-TOP, BOTTOM = 45, 755          # header rule above TOP, page number below BOTTOM
+# The text block, measured from each PDF by set_geometry(): the header rule spans the
+# text width, and the page number sits below the last line. These values are fallbacks.
+LEFT, RIGHT, TOP, BOTTOM = 63, 549, 45, 755
+
+
+def set_geometry(doc):
+    """Read the text block of this PDF, so the layout checks follow the page evan.sty sets."""
+    global LEFT, RIGHT, TOP, BOTTOM
+    for page in list(doc)[1:] or list(doc):
+        rules = [d["rect"] for d in page.get_drawings()
+                 if d["rect"].height < 1 and d["rect"].width > 200 and d["rect"].y0 < 150]
+        numbers = [s["bbox"][1] for b in page.get_text("dict")["blocks"] for l in b.get("lines", [])
+                   for s in l["spans"] if s["text"].strip().isdigit() and s["bbox"][1] > PAGE_H - 100]
+        if rules and numbers:
+            rule = min(rules, key=lambda r: r.y0)
+            # the page number is the lowest text on the page; digits in the last lines of text sit above it
+            LEFT, RIGHT, TOP, BOTTOM = rule.x0, rule.x1, rule.y0 + 1, max(numbers) - 2
+            return
+    LEFT, RIGHT, TOP, BOTTOM = 63, 549, 45, 755
 
 
 def rows(page):
@@ -91,6 +118,9 @@ def content_bottom(page):
 
 def is_heading(row):
     text = row["text"]
+    # a line of code (bold keywords in a listing) is not a heading (Aaron, 2026-12-09)
+    if all(mono_font(s["font"]) for s in row["spans"] if s["text"].strip()):
+        return False
     if text.startswith("§") or text.endswith(":"):
         return True
     words = [s for s in row["spans"] if re.search(r"[A-Za-z]{2}", s["text"])]
@@ -103,14 +133,14 @@ def is_heading(row):
 def one_line(row):
     """True if the row's running-text spans share one baseline. A row whose text sits on
     two baselines is two text lines merged beside a display or a figure, not a tall line."""
-    bases = sorted({round(s["origin"][1]) for s in row["spans"] if s["font"] in TEXT_FONTS})
+    bases = sorted({round(s["origin"][1]) for s in row["spans"] if text_font(s)})
     return bool(bases) and bases[-1] - bases[0] <= 3
 
 
 def continues_paragraph(prev, row):
     """True if row is a continuation line: the previous row reached the right margin and
     sits directly above it (no paragraph or list spacing in between)."""
-    return prev is not None and prev["x1"] > PAGE_W - 80 and row["y0"] - prev["y1"] < 3
+    return prev is not None and prev["x1"] > RIGHT - 17 and row["y0"] - prev["y1"] < 3
 
 
 MATH_WORDS = {"cos", "sin", "tan", "sec", "exp", "log", "det", "dim", "rank", "Span", "Nul", "Col",
@@ -119,7 +149,7 @@ MATH_WORDS = {"cos", "sin", "tan", "sec", "exp", "log", "det", "dim", "rank", "S
 
 def running_text(row):
     """At least five ordinary words in the text fonts (operator names such as cos, det do not count)."""
-    words = re.findall(r"[A-Za-z]{3,}", " ".join(s["text"] for s in row["spans"] if s["font"] in TEXT_FONTS))
+    words = re.findall(r"[A-Za-z]{3,}", " ".join(s["text"] for s in row["spans"] if text_font(s)))
     return len([w for w in words if w not in MATH_WORDS]) >= 5
 
 
@@ -127,14 +157,14 @@ def is_display(row, page_rows):
     """A centered row (both ends well inside the text block): a displayed formula."""
     left = min(s["bbox"][0] for r in page_rows for s in r["spans"])
     x0 = row["spans"][0]["bbox"][0]
-    return x0 > left + 40 and row["x1"] < PAGE_W - left - 40
+    return x0 > left + 40 and row["x1"] < RIGHT - 40
 
 
 def ends_paragraph(rs):
     """The first row of a page is running text that stops short of the right margin and is
     followed by paragraph spacing (or nothing): the last line of a paragraph."""
     first = rs[0]
-    if not any(s["font"] in TEXT_FONTS for s in first["spans"]) or first["x1"] > PAGE_W - 80:
+    if not any(text_font(s) for s in first["spans"]) or first["x1"] > RIGHT - 17:
         return False
     if not (len(rs) == 1 or rs[1]["y0"] - first["y1"] > 5):
         return False
@@ -422,6 +452,7 @@ def short_arrow_shafts(page, min_pt=7.0):
 def check_pdf(path):
     found = []
     doc = pymupdf.open(path)
+    set_geometry(doc)
     pages = [rows(p) for p in doc]
     for i, rs in enumerate(pages):
         n = i + 1
@@ -455,11 +486,11 @@ def check_pdf(path):
                 found.append((i, "split-list", f"numbered steps split across p.{i}->{n}: {ftxt[:60]}"))
         for r in rs:
             hyphenated = re.search(r"[A-Za-z]-$", r["text"])
-            if running_text(r) and r["text"][-1:] in OPERATORS and not hyphenated and r["x1"] > PAGE_W - 80:
+            if running_text(r) and r["text"][-1:] in OPERATORS and not hyphenated and r["x1"] > RIGHT - 17:
                 found.append((n, "operator-at-end", r["text"][-60:]))
             if running_text(r) and one_line(r) and r["y1"] - r["y0"] > 20.5:
                 found.append((n, "tall-inline", r["text"][:70]))
-        # Dense prose wall: >= 7 uninterrupted running-text lines with < 5.5pt vertical gap
+        # Dense prose wall: >= 7 running-text lines of one paragraph with < 5.5pt vertical gap
         is_problem_page = (os.path.basename(path) == "exam.pdf"
                            or any("Problemset" in r["text"].replace(" ", "") or "Hints" in r["text"]
                                   for r in rs[:12]))
@@ -474,7 +505,12 @@ def check_pdf(path):
                         run_len, run_start = 1, r
                     else:
                         prev_r = rs[idx_w - 1]
-                        if (r["y0"] - prev_r["y1"]) < 5.5 and abs(r["spans"][0]["bbox"][0] - prev_r["spans"][0]["bbox"][0]) <= 36:
+                        shift = r["spans"][0]["bbox"][0] - prev_r["spans"][0]["bbox"][0]
+                        # evan.sty marks a new paragraph by indenting it, or (\noindent) by a bold run-in
+                        # heading after a short last line, instead of by vertical space
+                        run_in = (any(b in r["spans"][0]["font"] for b in BOLD) and prev_r["x1"] < RIGHT - 17)
+                        new_paragraph = 5 <= shift <= 20 or run_in
+                        if (r["y0"] - prev_r["y1"]) < 5.5 and abs(shift) <= 36 and not new_paragraph:
                             run_len += 1
                         else:
                             if run_len >= 7:
@@ -487,9 +523,11 @@ def check_pdf(path):
             if run_len >= 7:
                 found.append((n, "dense-prose-wall", f"{run_len} dense lines: {run_start['text'][:60]}"))
         for d in doc[i].get_drawings():
-            fill = d.get("fill")
-            if fill and all(abs(a - b) < 0.01 for a, b in zip(fill, IDEA_FILL)) and d["rect"].height > (BOTTOM - TOP) / 4:
-                found.append((n, "long-idea-box", f"{d['rect'].height:.0f}pt tall"))
+            rect = d["rect"]
+            if d.get("fill") and rect.width > (RIGHT - LEFT) / 2 and rect.height > (BOTTOM - TOP) / 4:
+                head = doc[i].get_textbox(pymupdf.Rect(rect.x0, rect.y0, rect.x1, rect.y0 + 16)).replace(" ", "")
+                if head.startswith("Theidea"):
+                    found.append((n, "long-idea-box", f"{rect.height:.0f}pt tall"))
         for where in label_on_line(doc[i]):
             found.append((n, "label-on-line", where))
         for where in label_on_ink(doc[i], doc):
@@ -506,7 +544,7 @@ def check_pdf(path):
                 return any(b["bbox"][0] - a["bbox"][2] > 20 for a, b in zip(row["spans"], row["spans"][1:]))
             if abs(s_start["bbox"][0] - r1["spans"][0]["bbox"][0]) > 80 or _has_col_gap(r1) or _has_col_gap(r2):
                 continue
-            mono = lambda f: any(k in f for k in ("Inconsolata", "zi4", "CMTT", "LMMono", "Courier"))
+            mono = mono_font
             if mono(s_end["font"]) and mono(s_start["font"]):
                 has_prose = any(not mono(s["font"]) and re.search(r"[A-Za-z]{2}", s["text"]) for s in r1["spans"] + r2["spans"])
                 if has_prose:
@@ -525,14 +563,17 @@ def check_pdf(path):
         for m in re.finditer(r"(?<![?!])\?\?(?![?!])", page_txt):
             ctx = page_txt[max(0, m.start() - 20):m.end() + 20].replace("\n", " ")
             found.append((n, "undefined-ref", ctx))
-        # Right-margin overflow (>10pt past standard right margin) and \figcap 1-2 word widow lines
+        # Text past either edge of the text block (an overfull line or a figure wider than the page), and \figcap 1-2 word widow lines
         for b in doc[i].get_text("dict")["blocks"]:
             blines = b.get("lines", [])
             for bl in blines:
                 for s in bl["spans"]:
                     t = s["text"].strip()
-                    if t and TOP < s["bbox"][1] and s["bbox"][3] < BOTTOM and s["bbox"][2] > PAGE_W - 44:
-                        found.append((n, "right-margin-overflow", f"x1={s['bbox'][2]:.1f}pt: {t[:50]}"))
+                    if t and TOP < s["bbox"][1] and s["bbox"][3] < BOTTOM:
+                        if s["bbox"][2] > RIGHT + 3:
+                            found.append((n, "right-margin-overflow", f"{s['bbox'][2] - RIGHT:.1f}pt past: {t[:50]}"))
+                        elif s["bbox"][0] < LEFT - 3:
+                            found.append((n, "left-margin-overflow", f"{LEFT - s['bbox'][0]:.1f}pt past: {t[:50]}"))
             if len(blines) >= 2:
                 sizes = [s["size"] for bl in blines for s in bl["spans"] if s["text"].strip()]
                 if sizes and max(sizes) <= 9.2 and max(sizes) >= 8.7:
@@ -540,7 +581,7 @@ def check_pdf(path):
                     w_prev = blines[-2]["bbox"][2] - blines[-2]["bbox"][0]
                     w_last = blines[-1]["bbox"][2] - blines[-1]["bbox"][0]
                     last_txt = "".join(s["text"] for s in blines[-1]["spans"]).strip()
-                    if 75 <= x0_prev <= 84 and w_prev > 420 and 0 < w_last < 65 and len(last_txt.split()) <= 2 and last_txt[-1:] in ".)!?":
+                    if abs(x0_prev - (LEFT + 0.05 * (RIGHT - LEFT))) < 6 and w_prev > 0.85 * (RIGHT - LEFT) and 0 < w_last < 65 and len(last_txt.split()) <= 2 and last_txt[-1:] in ".)!?":
                         found.append((n, "figcap-widow", f"{w_last:.1f}pt: {last_txt}"))
     # Figure-drought check on weekly handouts (4+ consecutive interior exposition pages without a figure)
     low = path.lower()
@@ -1271,11 +1312,11 @@ def check_notation_and_captions(path):
         found.append((ep_ln, "end-proofs-section: inline proofs right after the statements/facts that use them", epm.group(0)[:80]))
 
     _CLAIM_RX = re.compile(
-        r"\\begin\{(proposition\*|theorem\*|lemma\*|corollary\*)\}.*?\\end\{\1\}",
+        r"\\begin\{(proposition\*|theorem\*|lemma\*|corollary\*|longtheorem|longproposition)\}.*?\\end\{\1\}",
         re.S,
     )
     _CLAIM_STOP_RX = re.compile(
-        r"\\begin\{(?:proposition\*|theorem\*|lemma\*|corollary\*)\}|\\(?:sub)*section\*?\s*\{"
+        r"\\begin\{(?:proposition\*|theorem\*|lemma\*|corollary\*|longtheorem|longproposition)\}|\\(?:sub)*section\*?\s*\{"
     )
     _CLAIM_REASON_RX = re.compile(
         r"\\begin\{(?:proof|ideabox)\}|\b(?:because|since|so that|follows from|the reason|which is why)\b",
@@ -1285,6 +1326,9 @@ def check_notation_and_captions(path):
         after = no_comments[cm.end():]
         sm = _CLAIM_STOP_RX.search(after)
         window = after[: sm.start()] if sm else after[:1200]
+        # the idea of the argument may sit inside the result's own box (thmidea)
+        if "\\begin{thmidea}" in cm.group(0):
+            continue
         if re.search(r"\\begin\{(?:proof|ideabox)\}", window) or _CLAIM_REASON_RX.search(window[:900]):
             continue
         cln = no_comments.count("\n", 0, cm.start()) + 1
@@ -1325,6 +1369,22 @@ def check_notation_and_captions(path):
     return found
 
 
+def check_local_styles(path):
+    """Flag page and box styling in a packet: evan.sty and templates/handout.sty own both (handout standard, Section 5)."""
+    raw = open(path, encoding="utf-8").read()
+    if not re.search(r"\\usepackage(\[[^]]*\])?\{handout\}", raw):
+        return []
+    text = re.sub(r"(?<!\\)%.*", "", raw)
+    preamble = text.split("\\begin{document}")[0]
+    found = []
+    msg = "local-box-style: use a box from templates/handout.sty (evan.sty palette); a packet defines no box or page style"
+    for m in re.finditer(r"\\(?:mdfdefinestyle|newtcolorbox|tcbset)\b|\\(?:re)?newenvironment\{[^}]*\}[^\n]*\b(?:mdframed|tcolorbox)\b", text):
+        found.append((text.count("\n", 0, m.start()) + 1, msg, m.group(0)[:60]))
+    for m in re.finditer(r"\\(?:usepackage(?:\[[^]]*\])?\{geometry\}|geometry\{|linespread\{|hypersetup\{|setlength\{\\par(?:skip|indent)\})", preamble):
+        found.append((preamble.count("\n", 0, m.start()) + 1, msg, m.group(0)[:60]))
+    return found
+
+
 def main():
     files = []
     for p in sys.argv[1:]:
@@ -1347,6 +1407,7 @@ def main():
             + check_unlinked_weeks(f)
             + check_colon_tics(f)
             + check_notation_and_captions(f)
+            + check_local_styles(f)
             if f.endswith(".tex")
             else []
         )

@@ -17,3 +17,9 @@
 - Exam: the fill-in labels read `Fill in (x) (N pt).` with only `Fill in (x)` in bold, so the last blank of a question is not read as a heading at the foot of page 9; `\Needspace` keeps blanks (b)--(d) together. Solutions: the post-order trace is an `align*`.
 
 - Semester check after these fixes: `python -B scripts/verify_all.py semesters/2026-fall` reports `132 packets checked, 0 findings`; the margin, footer and frame-overflow scans over every handout and final PDF report nothing.
+
+## evan.sty page, unbroken inline math, idea in the result box (2026-12-09)
+
+- Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
+- Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
+- Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.

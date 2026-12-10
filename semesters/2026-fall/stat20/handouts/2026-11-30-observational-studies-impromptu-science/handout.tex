@@ -12,7 +12,7 @@
 \maketitle
 
 \section{Prerequisites}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
   \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Defining causation and randomized experiments}).} A \vocab{causal claim} tests whether intervening on $X$ shifts the distribution of $Y$ (unlike descriptive generalizations or predictions). In observational data, a \vocab{confounder} driving both $X$ and $Y$ creates association without causation.
   \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Random assignment gives an unbiased estimate of the ATE}).} Each unit $i$ has potential outcomes $(Y_i(0), Y_i(1))$. Uniform random assignment forces $(Y(0), Y(1)) \perp X$, so $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$.
   \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Defining causation and randomized experiments}).} Compare covariate imbalance across scales via
@@ -20,6 +20,22 @@
     \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{\tfrac{1}{2}\hat\sigma_t^2 + \tfrac{1}{2}\hat\sigma_c^2}}, \qquad \hat\sigma^2 = \frac{1}{n-1}\sum_{i=1}^n (z_i - \bar z)^2.
   \]
   \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}).} The fit \cd{lm(y \textasciitilde{} x + z, data = df)} holds $z$ linearly fixed when estimating the partial slope on $x$.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \textbf{$p$-value, significance level}: the $p$-value is the probability, computed assuming the null hypothesis (the chance model being tested) is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
+    \ii \textbf{Association, correlation}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
+    \ii \textbf{Categorical, numerical variables}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \xlink{stat20}{2026-11-16-causation-experiments}{def-covariate}{\textbf{Covariate}}: a variable measured or fixed before treatment is assigned, so treatment cannot affect it.
+    \ii \xlink{stat20}{review-weeks-9-12}{def-features}{\textbf{Features, target}}: a prediction model maps known features $X_1,\dots,X_q$ to an unknown target $Y$ (regression when $Y$ is numerical, classification when it is categorical).
+    \ii \textbf{Independence}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables are independent if knowing one does not change the distribution of the other.
+    \ii \textbf{Linear model}: $\hat y=b_0+b_1x_1+\dots+b_px_p$; $b_0$ is the intercept, and the coefficient (slope) $b_j$ is the predicted change in $y$ per unit increase in $x_j$ with the other predictors held fixed.
+    \ii \textbf{Mean}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \textbf{Population, parameter}: the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.
+    \ii \xlink{stat20}{2026-11-16-causation-experiments}{def-potential-outcomes}{\textbf{Potential outcomes}}: each unit $i$ has an outcome $Y_{t,i}$ if treated and $Y_{c,i}$ if not; only one of them is ever observed.
+    \ii \textbf{Random sample}: a sample drawn by chance so that every unit of the population has a known, nonzero chance of selection (in a simple random sample, every subset of size $n$ is equally likely).
+    \ii \textbf{Sample, statistic}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+    \ii \textbf{Variance, standard deviation}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
 \end{enumerate}
 
 \section{Causal effects in observational studies and impromptu science}
@@ -64,11 +80,10 @@ Under \vocab{causal consistency}, each unit's observed outcome equals the potent
   \[
     \mathrm{ATT} = E_Z\Big[\, E(Y \mid X = 1, Z) - E(Y \mid X = 0, Z) \;\Big|\; X = 1 \,\Big].
   \]
-\end{theorem*}
-
-\begin{ideabox}
+  \begin{thmidea}
   For treated units ($X=1$), $Y(1)$ is already observed. What is missing is their counterfactual control mean $E(Y(0) \mid X = 1, Z = z)$. Conditional exchangeability lets us borrow that missing control mean from observed control units ($X=0$) in the same stratum $Z=z$, and positivity guarantees such control peers exist.
-\end{ideabox}
+  \end{thmidea}
+\end{theorem*}
 
 \Needspace{8\baselineskip}
 \begin{proof}
@@ -233,7 +248,9 @@ For clinic patients aged $73$--$81$, there are no controls of the same age. In t
 \medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} fits a global hyperplane across every observation, creating two risks that matching avoids:
 \begin{itemize}
   \ii \textbf{Extrapolation outside support:} If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls.
-  \ii \textbf{Variance weighting vs.\ ATT:} OLS weights each stratum $z$ proportionally to $\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)$ (highest near $50/50$ treatment) instead of the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region without assuming a linear response.
+  \ii \textbf{Variance weighting vs.\ ATT:} OLS weights each stratum $z$ proportionally to
+  \[\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)\]
+  (highest near $50/50$ treatment) instead of the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region without assuming a linear response.
 \end{itemize}
 
 \medskip\noindent\textbf{Checking balance with $|\mathrm{SMD}| < 0.1$ and Love plots.} After matching, verify that treated and matched control groups actually look alike using the standardized mean difference (W3):
@@ -383,6 +400,7 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \rcd@lm(y ~ treat + x1 + x2, data)@ & Response LHS, additive RHS (\rcd@+@) or interaction (\rcd@*@), \rcd@data@ frame & Adjusts linearly for pre-treatment confounders; never include post-treatment mediators or colliders on the RHS. \\
 \end{longtable}}
 
+\Needspace{9\baselineskip}
 \medskip\noindent\textbf{Mentorship matching results and sensitivity.} Matching each of the $12$ mentored students in \cd{mentorship\_match.csv} $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and gives $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points:
 \begin{itemize}
   \ii \textbf{Robustness to an omitted confounder:} If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.3275$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points on the $4.0$ scale.
@@ -502,7 +520,7 @@ Even with every pre-treatment confounder already in the mentorship regression, a
 \end{prob}
 
 \subsection*{Hints}
-\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.4em,itemsep=3pt]
+\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=*,widest=00,itemsep=3pt]
   \ii Weight within-stratum differences by treated counts $n_{t,s}/n_t$ for ATT and by $(n_{t,s}+n_{c,s})/80$ for ATE.
   \ii Compute sample variances with $n-1$ in each group's denominator (W3), and separate sample size $n$ from standardized mean difference.
   \ii Check temporal order: whether the variable sits before $X$, on the causal arrow $X \to \cdot \to Y$, or receives arrows from both $X$ and $Y$.

@@ -3,8 +3,6 @@
 \usepackage{handout}
 \usepackage{figure-ink}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{CS 61A --- Week 3}
 \subtitle{Lambda expressions, currying, functional abstraction; review of Chapter 1 (Composing Programs 1.6)}
 \author{}\date{}\ihead{}
@@ -12,12 +10,21 @@
 \maketitle
 
 \section{Prerequisites}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=4pt]
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=4pt]
   \ii \target{W1}Call expression: evaluate operator, then operands left to right, then apply. \cd{print} returns \cd{None}. (Shown in \xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}.)
   \ii \target{W2}\cd{and}/\cd{or}: the value is the last operand evaluated; \cd{and} stops at the first false value, \cd{or} at the first true value. False values: \cd{False}, \cd{0}, \cd{None}, \cd{''}. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
   \ii \target{W3}A function's parent is the frame in which it was defined. A new frame's parent is the parent of the function called. Lookup: local frame, then parent, \dots, then global. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
   \ii \target{W4}A name in a function body is looked up when the body runs, not when the function is defined. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
   \ii \target{W5}\cd{summation(n, term)} adds \cd{term(1)}, \dots, \cd{term(n)}. Digit loop: \cd{while n > 0}, \cd{n \% 10}, \cd{n // 10}. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-call-expression}{\textbf{Call expression}}: in \cd{f(a, b)}, Python evaluates the operator \cd{f} and the operands \cd{a}, \cd{b} (left to right), then applies the function to the resulting argument values.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-doctest}{\textbf{Docstring, doctest}}: a docstring is the string describing a function at the start of its body; the~\cd{>{}>{}>}~examples in it are doctests, run by \cd{python3 -m doctest}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \textbf{Tree}: a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.
+    \ii \textbf{True and false values}: in a condition, \cd{False}, \cd{0}, \cd{None}, empty strings and empty containers count as false values; every other value is a true value.
+  \end{itemize}
 \end{enumerate}
 
 \section{Lambda expressions, currying, functional abstraction}
@@ -30,7 +37,7 @@
 summation(5, lambda x: pow(1/2, x))
 \end{py}
 \begin{itemize}
-  \ii \cd{lambda x: pow(1/2, x)} is an \emph{expression} whose value is a function with formal parameter \cd{x} that returns the value of \cd{pow(1/2, x)}.
+  \ii \cd{lambda x: pow(1/2, x)} \target{def-lambda}is a \vocab{lambda expression}: an \emph{expression} whose value is a function with formal parameter \cd{x} that returns the value of \cd{pow(1/2, x)}.
   \ii The body is a \textbf{single expression}. There is \textbf{no \cd{return} keyword}; the value of the expression is returned.
   \ii Being an expression, it can be an operand, a return value, or the right side of an assignment: \cd{term = lambda x: pow(1/2, x)}.
   \ii Every lambda expression can be rewritten with \cd{def}. Not every \cd{def} can be written as a lambda (a lambda body cannot contain statements such as \cd{while} or assignment).
@@ -214,7 +221,7 @@ A lambda reads an outer name when it is called (\ilink{W4}{W4}), in the frame wh
 \begin{qbox}
   \cd{summation} expects a one-argument \cd{term} function, yet \cd{pow(base, exp)} takes two arguments and raises a \cd{TypeError} if called with just \cd{k}. What lets us split \cd{pow(base, exp)} into two one-argument calls so supplying \cd{3} first hands back $k\mapsto 3^k$?
 \end{qbox}
-\vocab{Currying} converts a function of several arguments into a chain of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
+\target{def-curry}\vocab{Currying} converts a function of several arguments into a chain of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
 \begin{py}
 def curry(f):
     def g(x):

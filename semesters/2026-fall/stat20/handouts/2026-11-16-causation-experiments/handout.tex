@@ -6,8 +6,6 @@
 \usepackage{tabularx}
 \usepackage{array}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{STAT 20 --- Week 13}
 \subtitle{Defining causation and randomized experiments (Notes: Defining Causality, Randomized Experiments)}
 \author{}\date{}\ihead{}
@@ -15,9 +13,9 @@
 \maketitle
 
 \section{Prerequisites}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
   \ii \target{W1}\textbf{Types of claims (Week~1).} A \vocab{causal claim} states that intervening on one variable changes another; a \vocab{generalization} describes a wider population; a \vocab{prediction} guesses an unknown unit outcome.
-  \ii \target{W2}\textbf{Confounding (Week~4).} Association does not establish causation when a third variable (\vocab{confounder}) drives both variables (e.g., hot weather drives both ice-cream sales and sunburns).
+  \ii \target{W2}\textbf{Confounding (Week~4).} Association does not establish causation when a third variable \target{def-confounder}(\vocab{confounder}) drives both variables (e.g., hot weather drives both ice-cream sales and sunburns).
   \ii \target{W3}\textbf{Sample mean and sample variance (Week~2).} For values $x_1,\dots,x_n$,
   \[
     \bar x = \frac{1}{n}\sum_{i=1}^n x_i, \qquad \hat\sigma^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i - \bar x)^2, \qquad \hat\sigma = \sqrt{\hat\sigma^2}.
@@ -38,6 +36,25 @@
   \end{steps}
   \end{proof}
   \ii \target{W5}\textbf{Permutation tests and two-sided doubling (\xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}).} Under independence, permuting group labels builds a null distribution; a two-sided $p$-value in \cd{infer} doubles the observed-side tail proportion, capped at $1$.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \textbf{$p$-value, significance level}: the $p$-value is the probability, computed assuming the null hypothesis (the chance model being tested) is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
+    \ii \textbf{Association, correlation}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
+    \ii \xlink{stat20}{review-weeks-9-12}{def-boot}{\textbf{Bootstrap}}: a bootstrap resample draws $n$ values with replacement from the sample of size $n$; the statistic computed on many resamples forms the bootstrap distribution.
+    \ii \xlink{stat20}{review-weeks-9-12}{def-features}{\textbf{Features, target}}: a prediction model maps known features $X_1,\dots,X_q$ to an unknown target $Y$ (regression when $Y$ is numerical, classification when it is categorical).
+    \ii \textbf{Independence}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables are independent if knowing one does not change the distribution of the other.
+    \ii \textbf{Linear model}: $\hat y=b_0+b_1x_1+\dots+b_px_p$; $b_0$ is the intercept, and the coefficient (slope) $b_j$ is the predicted change in $y$ per unit increase in $x_j$ with the other predictors held fixed.
+    \ii \textbf{Mean}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \textbf{Median}: the middle value of the sorted data (the average of the two middle values when $n$ is even).
+    \ii \textbf{Permutation test}: a test of the null hypothesis that group labels do not matter; it reshuffles the labels many times and recomputes the statistic to build the null distribution.
+    \ii \textbf{Population, parameter}: the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.
+    \ii \textbf{Random sample}: a sample drawn by chance so that every unit of the population has a known, nonzero chance of selection (in a simple random sample, every subset of size $n$ is equally likely).
+    \ii \textbf{Random variable, expected value}: a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.
+    \ii \textbf{Residual, least squares, $R^2$}: a residual is $y_i-\hat y_i$; least squares chooses the coefficients minimizing $\sum_i(y_i-\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\sum(y_i-\hat y_i)^2/\sum(y_i-\bar y)^2$ is the share of the variance of $y$ explained by the model.
+    \ii \textbf{Sample, statistic}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+    \ii \textbf{Test statistic, null distribution}: the test statistic is the number computed from the data to measure departure from the null hypothesis; its null distribution is the distribution of that statistic when the null hypothesis is true, built by simulation or exact counting.
+    \ii \textbf{Variance, standard deviation}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
 \end{enumerate}
 
 \Needspace{14\baselineskip}
@@ -54,7 +71,7 @@ Everyday statements such as ``aspirin cured the headache'' or ``graduating from 
 \medskip\noindent\textbf{The conditional counterfactual.} The definition compares what happened in the actual world with what would have happened in an otherwise identical hypothetical world in which the proposed cause was absent.
 
 \begin{definition*}[Counterfactual and event causation]
-  A \vocab{counterfactual} is a hypothetical world in which an event that occurred did not occur (or vice versa), with all prior circumstances kept fixed. Event $A$ \vocab{causes} event $B$ if, in the counterfactual world where $A$ does not happen, $B$ does not happen either.
+  \target{def-counterfactual}A \vocab{counterfactual} is a hypothetical world in which an event that occurred did not occur (or vice versa), with all prior circumstances kept fixed. Event $A$ \vocab{causes} event $B$ if, in the counterfactual world where $A$ does not happen, $B$ does not happen either.
 \end{definition*}
 
 \noindent\textbf{Extension to random variables.} Many real-world causes alter probabilities instead of guaranteeing an outcome: studying longer raises the chance of an A without making an A certain. We extend the counterfactual definition directly to probability distributions.
@@ -88,7 +105,7 @@ Everyday statements such as ``aspirin cured the headache'' or ``graduating from 
 \end{example*}
 
 \Needspace{14\baselineskip}
-\medskip\noindent\textbf{Potential outcomes and the fundamental problem.} Consider a binary treatment $X \in \{0,1\}$ ($1$ treated, $0$ control). Every unit $i$ has two \vocab{potential outcomes}: $Y_{c,i} = Y_i(0)$ under control and $Y_{t,i} = Y_i(1)$ under treatment, with individual \vocab{treatment effect} $\delta_i = Y_{t,i} - Y_{c,i}$.
+\medskip\noindent\textbf{Potential outcomes and the fundamental problem.} Consider a binary treatment $X \in \{0,1\}$ ($1$ treated, $0$ control). \target{def-potential-outcomes}Every unit $i$ has two \vocab{potential outcomes}: $Y_{c,i} = Y_i(0)$ under control and $Y_{t,i} = Y_i(1)$ under treatment, with individual \vocab{treatment effect} $\delta_i = Y_{t,i} - Y_{c,i}$.
 
 Because a single unit is observed under only one condition, the other potential outcome is permanently missing (\cd{NA}):
 \nopagebreak
@@ -108,7 +125,7 @@ Observed table & \$150{,}000 & \cd{NA} \\
 \medskip\noindent Because only one column is ever observed for each unit, $\delta_i = Y_{t,i} - Y_{c,i}$ cannot be computed directly for any individual. Instead, population claims target the mean difference across units.
 
 \begin{definition*}[Average treatment effect (ATE)]
-  For a population of $n$ units, the \vocab{average treatment effect} is the population parameter
+  For a population of $n$ units, \target{def-ate}the \vocab{average treatment effect} is the population parameter
   \[
     \tau = E(Y_t - Y_c) = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}) = E(Y_t) - E(Y_c).
   \]
@@ -151,7 +168,7 @@ because a sum of differences is the difference of the sums. It splits the paired
   Six students split into two study formats: three read the notes as a PDF (GPAs $3.81, 3.63, 3.20$; majors \cd{Statistics, Economics, Economics}) and three read a webpage (GPAs $2.85, 3.19, 3.80$; majors \cd{Statistics, Economics, Statistics}). If students choose their own format, stronger students may cluster in one group, but even a random split of six students can leave the GPAs uneven. We want to see what random assignment buys us, and how to check whether a gap this size is just chance.
 \end{qbox}
 
-\noindent In an \vocab{experiment}, the researcher assigns units to conditions; in an \vocab{observational study}, units sort into conditions themselves and the researcher only records what occurs. A \vocab{randomized controlled trial} (RCT) breaks confounding through four core design principles:
+\target{def-experiment}\noindent In an \vocab{experiment}, the researcher assigns units to conditions; in an \vocab{observational study}, units sort into conditions themselves and the researcher only records what occurs. A \target{def-rct}\vocab{randomized controlled trial} (RCT) breaks confounding through four core design principles:
 \begin{itemize}
   \ii \textbf{Control:} An explicit comparison condition (here, webpage vs.\ PDF) plus active control of external conditions so groups differ only by treatment.
   \ii \textbf{Random assignment:} Assigning each unit at random with equal probability cuts all systematic links between pre-existing characteristics and group membership.
@@ -168,9 +185,8 @@ because a sum of differences is the difference of the sums. It splits the paired
 \end{steps}
 \end{howto}
 
-\begin{caution}
-Random assignment establishes internal validity, a causal conclusion for the units actually studied, such as the volunteers in an RCT. Random sampling from a population establishes external validity, a conclusion about that population.
-\end{caution}
+\noindent Random assignment establishes \vocab{internal validity}, a causal conclusion for the units actually studied, such as the volunteers in an RCT. Random sampling from a population establishes \vocab{external validity}, a conclusion about that population.
+
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -207,11 +223,10 @@ Random assignment establishes internal validity, a causal conclusion for the uni
 
 \begin{theorem*}[Random assignment gives an unbiased estimate of the ATE]\target{thm-unbiased-rct}\target{name-random-assignment-gives-an-unbiased-estimate}
   Suppose $n$ units have fixed potential outcomes $(Y_{c,i}, Y_{t,i})$. If $m$ units are selected uniformly at random (all $\binom{n}{m}$ subsets equally likely) to receive treatment and the remaining $n-m$ receive control, then $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ satisfies $E(\hat\tau) = \tau$.
-\end{theorem*}
-
-\begin{ideabox}
+  \begin{thmidea}
   Each unit enters the treated group with the same probability $m/n$. By symmetry and linearity, the expected mean of $Y_t$ inside the random treated group equals the population mean of $Y_t$, and the expected mean of $Y_c$ inside the control group equals the population mean of $Y_c$. Subtracting yields $\tau$.
-\end{ideabox}
+  \end{thmidea}
+\end{theorem*}
 
 \begin{proof}
   \begin{steps}
@@ -228,7 +243,7 @@ Random assignment establishes internal validity, a causal conclusion for the uni
     \[
       E(\bar y_{\text{treated}}) = \frac{1}{m}\sum_{i=1}^n E(I_i) Y_{t,i} = \frac{1}{m}\sum_{i=1}^n \frac{m}{n} Y_{t,i} = \frac{1}{n}\sum_{i=1}^n Y_{t,i}.
     \]
-    \ii Similarly, by linearity $E(1 - I_i) = 1 - E(I_i) = (n-m)/n$, and the control mean is
+    \ii Similarly, by linearity $E(1 - I_i) = 1 - E(I_i) = (n-m)/n$ for every unit $i$. The control units show their $Y_c$, so the control mean and its expected value are
     \[
       \bar y_{\text{control}} = \frac{1}{n-m}\sum_{i=1}^n (1-I_i)Y_{c,i}, \qquad
       E(\bar y_{\text{control}}) = \frac{1}{n-m}\sum_{i=1}^n \frac{n-m}{n} Y_{c,i} = \frac{1}{n}\sum_{i=1}^n Y_{c,i}.
@@ -258,7 +273,7 @@ Random assignment establishes internal validity, a causal conclusion for the uni
 \end{steps}
 \end{howto}
 
-\medskip\noindent\textbf{Covariates, balance, and replication.} A \vocab{covariate} is any variable measured or determined \emph{before} treatment is assigned (such as major, prior GPA, or native-speaker status), so treatment cannot alter it.
+\medskip\noindent\textbf{Covariates, balance, and replication.} \target{def-covariate}A \vocab{covariate} is any variable measured or determined \emph{before} treatment is assigned (such as major, prior GPA, or native-speaker status), so treatment cannot alter it.
 \begin{itemize}
   \ii \textbf{Balance on average:} Repeating steps 1--3 of the \hyperref[thm-unbiased-rct]{unbiasedness theorem} with $Y_{t,i} = Y_{c,i} = x_i$ gives $E(\bar x_{\text{treated}} - \bar x_{\text{control}}) = 0$, so randomization balances both observed and unobserved covariates in expectation.
   \ii \textbf{Why replication helps:} Larger groups curb unlucky splits. With $4$ students ($2$ early risers, $2$ treated), both early risers share a group with chance $2/\binom{4}{2} = 1/3$; with $800$ students ($400$ early risers, $400$ treated), that chance falls to $2/\binom{800}{400} \approx 10^{-239}$.

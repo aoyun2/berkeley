@@ -6,8 +6,6 @@
 \usepackage{tabularx}
 \usepackage{array}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \DeclareRobustCommand{\exlab}{%
   \ifnum\value{enumi}=8 E8%
   \else\href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-11-16-tables-sql-aggregation/exercises.html\#e\arabic{enumi}}{E\arabic{enumi}}%
@@ -19,13 +17,22 @@
 \maketitle
 
 \section{Prerequisites}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
   \ii \target{W1}\textbf{Comparing strings.} Compare characters left to right by character code (\cd{A}--\cd{Z} are $65$--$90$; \cd{a}--\cd{z} are $97$--$122$); if one string ends first, it is smaller.
   In SQLite, \cd{'Berkeley' < 'Chicago'}, \cd{'Zebra' < 'apple'}, and \cd{'ab' < 'abc'} all evaluate to \cd{1}.
   \ii \target{W2}\textbf{Counting pairs.} If \cd{s} has $m$ rows and \cd{t} has $n$ rows, there are $mn$ pairs \cd{(a, b)} (and $mnp$ triples across three tables of sizes $m, n, p$).
   \ii \target{W3}\textbf{Floor division in Python.} Python's \cd{//} rounds down toward $-\infty$, so \cd{7 // 2} is \cd{3} and \cd{-7 // 2} is \cd{-4} (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \textbf{List}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \textbf{Mutable, mutation}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it sees the change; an immutable object (a number, a string, a tuple) cannot.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+    \ii \textbf{Tuple}: an ordered, immutable sequence \cd{(a, b)}.
+  \end{itemize}
 \end{enumerate}
 
+\Needspace{22\baselineskip}
 \section{Tables, SQL, and aggregation}
 
 \subsection{Tables}
@@ -45,7 +52,7 @@ SELECT title FROM books WHERE pages > 260;
 \end{sql}
 SQLite is the program that stores the tables and runs this statement.
 
-A relational database stores \vocab{tables} (also called \vocab{relations}). Each table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. In SQLite, every statement ends with a semicolon (\cd{;}) and keywords like \cd{SELECT} and \cd{FROM} are case-insensitive.
+\target{def-tables}A relational database stores \vocab{tables} (also called \vocab{relations}). Each table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. In SQLite, every statement ends with a semicolon (\cd{;}) and keywords like \cd{SELECT} and \cd{FROM} are case-insensitive.
 \begin{caution}
 SQLite keeps reading the next line as part of the same statement until it sees \cd{;}. Two queries written one after another, with no semicolon between them, become one invalid statement.
 \end{caution}
@@ -305,6 +312,7 @@ WHERE  a.city < b.city;
 Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six come in three reversed couples, so $3$ pairs remain. \cd{cities JOIN temps} recombines matching rows across two tables on \cd{name = city}, and \cd{temps AS a, temps AS b} with \cd{a.city < b.city} lists each unordered pair of distinct cities once.
 \end{example*}
 
+\Needspace{12\baselineskip}
 \medskip\noindent\textbf{Piece-by-piece breakdown of the self-join query.} Each clause narrows or transforms the working table:
 
 \medskip
@@ -354,7 +362,7 @@ SELECT name FROM cities WHERE latitude > 40 ORDER BY longitude LIMIT 1;
 \begin{itemize}
   \ii \cd{WHERE} may test columns that never appear in \cd{SELECT} (\cd{latitude} above).
   \ii \cd{ORDER BY} may sort by an unprinted table column (\cd{longitude} above) or by an \cd{AS} alias defined in \cd{SELECT}.
-  \ii SQLite also permits \cd{WHERE} to use a \cd{SELECT} alias by substituting its expression:
+  \Needspace{6\baselineskip}\ii SQLite also permits \cd{WHERE} to use a \cd{SELECT} alias by substituting its expression:
 \begin{sql}
 SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \end{sql}
@@ -437,7 +445,7 @@ CREATE TABLE animals AS
   SELECT 'penguin',     2,         10           UNION
   SELECT 'bird',        2,         6;
 \end{sql}
-An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
+\target{def-aggregate}An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
 \begin{sql}
 SELECT MAX(legs), SUM(weight), COUNT(*), COUNT(DISTINCT legs) FROM animals;  -- 4|12056|6|2
 SELECT MIN(legs), MAX(weight) FROM animals WHERE name <> 't-rex';            -- 2|20

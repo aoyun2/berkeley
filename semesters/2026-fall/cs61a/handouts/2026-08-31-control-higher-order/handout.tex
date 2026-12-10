@@ -3,8 +3,6 @@
 \usepackage{handout}
 \usepackage{figure-ink}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{CS 61A --- Week 2}
 \subtitle{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}
 \author{}\date{}\ihead{}
@@ -12,12 +10,21 @@
 \maketitle
 
 \section{Prerequisites}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
   \ii \target{W1}\textbf{Call expressions.} Evaluate the operator, evaluate the operands left to right, and apply the function (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
   \ii \target{W2}\textbf{User-defined calls.} Open a new local frame, bind parameters to arguments, and execute the body (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
   \ii \target{W3}\textbf{Name lookup.} Search the current local frame first, then follow parent frames to the global frame (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
   \ii \target{W4}\textbf{\cd{print} vs.\ \cd{return}.} \cd{print} displays its arguments and returns \cd{None}; reaching the end without \cd{return} also returns \cd{None}, which the prompt hides (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
   \ii \target{W5}\textbf{Rightmost digits.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops the last digit (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-call-expression}{\textbf{Call expression}}: in \cd{f(a, b)}, Python evaluates the operator \cd{f} and the operands \cd{a}, \cd{b} (left to right), then applies the function to the resulting argument values.
+    \ii \textbf{Class, instance, attribute, method}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-pure-function}{\textbf{Pure function, side effect}}: a pure function only returns a value; a non-pure function also has a side effect, a change visible outside the call such as printing or mutating an object.
+    \ii \textbf{True and false values}: in a condition, \cd{False}, \cd{0}, \cd{None}, empty strings and empty containers count as false values; every other value is a true value.
+  \end{itemize}
 \end{enumerate}
 
 \section{Control, boolean expressions, iteration, higher-order functions, environments}
@@ -59,6 +66,7 @@ They differ when \cd{f} is not pure. The left version calls \cd{f} twice, so any
   Suppose we want to sort a number \cd{x} into three cases: \cd{'big'} when \cd{x > 2}, \cd{'less big'} when \cd{0 < x <= 2}, and \cd{'not pos'} otherwise. Checking each rule with its own \cd{if} prints both \cd{big} and \cd{less big} on \cd{x = 10}. What lets us chain conditions so at most one branch runs and still catch ``none of the above''?
 \end{qbox}
 
+\Needspace{12\baselineskip}
 Separate \cd{if} statements work well when conditions are independent and more than one action should run. When classifying \cd{x = 10} into mutually exclusive cases, however, independent \cd{if} headers still test every condition in turn. Chaining clauses with \cd{elif} and \cd{else} fits exclusive cases and fixes \qlink{the double-printing bug on \cd{x = 10}}, because each test runs only if every earlier test was false:
 \begin{py}
 if x > 2:
@@ -241,6 +249,17 @@ An \cd{if}/\cd{elif} chain runs a fixed number of branches, which works when the
 Some name in a \cd{while} condition has to change on every pass that leaves the condition true, or the loop does not end. An update placed inside an \cd{if} is skipped when that test is false, and the condition can stay true forever.
 \end{caution}
 
+\begin{howto}{How to write a loop that computes a result}
+\begin{steps}
+  \ii Decide which names the loop needs and say in words what each one means after any number of passes (``\cd{total} is the sum of the terms for $1,\dots,k-1$'').
+  \ii Choose starting values that make those sentences true before the first pass (an empty sum is \cd{0}, an empty product is \cd{1}, a count is \cd{0}).
+  \ii Write the condition: the loop must continue exactly while there is something left to process. Check the last value the loop variable takes (\cd{<} against \cd{<=}).
+  \ii Write the suite so that one pass processes one item and keeps every sentence from step 1 true; update the name in the condition.
+  \ii After the loop, return the answer (or, for ``find the first \dots'', return from inside the loop as soon as it is found).
+  \ii Check the edge inputs by hand: the smallest allowed input, an input for which the loop runs zero times, and an input for which it runs once.
+\end{steps}
+\end{howto}
+
 \begin{example*}[The prime factorisation: one loop repeats, the other searches]
 Find the smallest factor $k>1$ of $n$ (it is prime), print it, divide it out, and repeat. For $858$: $858=2\cdot429=2\cdot3\cdot143=2\cdot3\cdot11\cdot13$.
 \begin{py}
@@ -265,17 +284,6 @@ The job is split in two: \cd{smallest\_factor} finds one factor, and \cd{prime\_
   \ii \textbf{Primes and \cd{n = 1}:} For a prime like \cd{13}, \cd{smallest\_factor} advances to \cd{k = 13}; for \cd{n = 1}, the header \cd{1 > 1} is false at the start and \cd{prime\_factors} prints nothing.
 \end{itemize}
 \end{example*}
-
-\begin{howto}{How to write a loop that computes a result}
-\begin{steps}
-  \ii Decide which names the loop needs and say in words what each one means after any number of passes (``\cd{total} is the sum of the terms for $1,\dots,k-1$'').
-  \ii Choose starting values that make those sentences true before the first pass (an empty sum is \cd{0}, an empty product is \cd{1}, a count is \cd{0}).
-  \ii Write the condition: the loop must continue exactly while there is something left to process. Check the last value the loop variable takes (\cd{<} against \cd{<=}).
-  \ii Write the suite so that one pass processes one item and keeps every sentence from step 1 true; update the name in the condition.
-  \ii After the loop, return the answer (or, for ``find the first \dots'', return from inside the loop as soon as it is found).
-  \ii Check the edge inputs by hand: the smallest allowed input, an input for which the loop runs zero times, and an input for which it runs once.
-\end{steps}
-\end{howto}
 
 \begin{example*}[The digit loop, and the edge case \cd{n = 0}: counting digits]
 Many iteration problems walk through the digits of a number from the right:
@@ -365,9 +373,9 @@ In \cd{scale(5)} the call supplies one argument, so the new frame binds \cd{x} t
 \begin{qbox}
   Summing the first $n$ integers, the first $n$ cubes, and the first $n$ terms of a series for $\pi$ requires the exact same \cd{while} loop with only the $k$-th term formula changed. Why copy-paste that loop three times when only the term computation varies?
 \end{qbox}
-A \vocab{higher-order function} takes a function as an argument or returns a function. This is possible because functions are values (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
+\target{def-higher-order}A \vocab{higher-order function} takes a function as an argument or returns a function. This is possible because functions are values (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}).
 
-\begin{example*}[Functions as arguments: \cd{summation}]
+\begin{longexample}[Functions as arguments: \cd{summation}]
 To solve \qlink{the repeated summation-loop problem} once without duplicating the loop, pass the changing computation (``what is the $k$-th term'') as a function parameter \cd{term}:
 \begin{py}
 def cube(k):
@@ -388,7 +396,7 @@ def summation(n, term):
   \ii \cd{summation(5, cube)} is $1+8+27+64+125=225$. With \cd{identity(k)} returning \cd{k}, \cd{summation(5, identity)} is $15$. With \cd{pi\_term(k)} returning \cd{8 / ((4*k - 3) * (4*k - 1))}, the sums approach $\pi$.
   \ii \cd{f} versus \cd{f()}: the first is the function value, the second is the result of calling it. \cd{summation(5, cube(2))} passes the number \cd{8} as \cd{term}, and \cd{term(k)} then fails because a number cannot be called.
 \end{itemize}
-\end{example*}
+\end{longexample}
 
 \begin{howto}{How to write similar functions once, as a higher-order function}
 \begin{steps}
@@ -400,7 +408,7 @@ def summation(n, term):
 \end{steps}
 \end{howto}
 
-\begin{example*}[A function that returns a function: \cd{make\_adder}]
+\begin{longexample}[A function that returns a function: \cd{make\_adder}]
 Each call of \cd{make\_adder} defines a new function and returns it.
 \begin{py}
 def make_adder(n):
@@ -418,7 +426,7 @@ def make_adder(n):
   \ii The body of \cd{adder} uses \cd{n}, which is not one of its own names. It finds \cd{n} in the frame of the \cd{make\_adder} call that created it, by the rule in the next subsection.
   \ii \cd{make\_adder(3)(4)}: the operator \cd{make\_adder(3)} is itself a call expression; it is evaluated first and gives a function, which is then applied to \cd{4}.
 \end{itemize}
-\end{example*}
+\end{longexample}
 
 \begin{howto}{How to write a function that returns a function}
 \begin{steps}
@@ -470,8 +478,7 @@ So to predict what a name means inside a function, look at where the function wa
   \ii To look up a name, follow the parents from the current frame: local frame, its parent, \dots, global.
 \end{steps}
 \end{howto}
-Figure~1 traces \qlink{how \cd{add\_three(4)} locates \cd{n}} step by step.
-\begin{figure}[tp]
+The figure below traces \qlink{how \cd{add\_three(4)} locates \cd{n}} step by step.
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
   % ---- Global frame ----
@@ -539,22 +546,9 @@ Figure~1 traces \qlink{how \cd{add\_three(4)} locates \cd{n}} step by step.
   \InkStroke[->,figblue,line width=0.65pt,shorten >=3pt]{(3.88,-2.16) -- (fadd.west)}
   \InkStroke[->,figblue,line width=0.65pt,shorten >=3pt]{(3.88,-2.98) -| (fadd.south)}
 \end{tikzpicture}
-\figcap{After \cd{add\_three = make\_adder(3)} and \cd{add\_three(4)}, the inner function's parent is \cd{f1}, and the lookup of \cd{n} in \cd{f2} finds \cd{3}.}
+\figcap{After \cd{add\_three = make\_adder(3)} and \cd{add\_three(4)}, the inner function's parent is \cd{f1}, so looking up \cd{n} in \cd{f2} finds \cd{3} in \cd{f1}.}
 \end{fig}
-\end{figure}
 
-\begin{example*}[Variations on \cd{make\_adder}]
-Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} follows.
-\begin{itemize}
-  \ii Add \cd{k = 5} inside \cd{make\_adder}, before the inner \cd{def}: prints \cd{7}. The \cd{k} of \cd{adder} is its own parameter in \cd{f2}; the \cd{k} in \cd{f1} is never reached.
-  \ii Add \cd{n = 5} inside \cd{make\_adder}, before or after the inner \cd{def} but before \cd{return}: prints \cd{9}. The body of \cd{adder} runs later and looks \cd{n} up then; \cd{f1} holds \cd{5} by that time.
-  \ii Add \cd{k = 5} as the first statement in the body of \cd{adder}: prints \cd{8}. The parameter is rebound in \cd{f2}.
-  \ii Add \cd{add\_five = make\_adder(5)} after \cd{add\_three} is created: prints \cd{7}. The second call has its own frame; \cd{f1} is untouched.
-  \ii Add \cd{n = 5} in the global frame: prints \cd{7}. Lookup finds \cd{n} in \cd{f1} before reaching global.
-\end{itemize}
-\end{example*}
-
-\begin{figure}[tp]
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
   % ---- Global frame ----
@@ -654,7 +648,17 @@ Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} fo
 \end{tikzpicture}
 \figcap{Two independent \cd{adder} function objects for \cd{add\_three = make\_adder(3)} (\cd{f1}) and \cd{add\_five = make\_adder(5)} (\cd{f2}) with global \cd{n = 5}. Evaluating \cd{k + n} in \cd{f3} follows its parent pointer to \cd{f1}, skipping \cd{f2}.}
 \end{fig}
-\end{figure}
+
+\begin{example*}[Variations on \cd{make\_adder}]
+Each variant changes one thing in \cd{make\_adder}; \cd{print(add\_three(4))} follows.
+\begin{itemize}
+  \ii Add \cd{k = 5} inside \cd{make\_adder}, before the inner \cd{def}: prints \cd{7}. The \cd{k} of \cd{adder} is its own parameter in \cd{f2}; the \cd{k} in \cd{f1} is never reached.
+  \ii Add \cd{n = 5} inside \cd{make\_adder}, before or after the inner \cd{def} but before \cd{return}: prints \cd{9}. The body of \cd{adder} runs later and looks \cd{n} up then; \cd{f1} holds \cd{5} by that time.
+  \ii Add \cd{k = 5} as the first statement in the body of \cd{adder}: prints \cd{8}. The parameter is rebound in \cd{f2}.
+  \ii Add \cd{add\_five = make\_adder(5)} after \cd{add\_three} is created: prints \cd{7}. The second call has its own frame; \cd{f1} is untouched.
+  \ii Add \cd{n = 5} in the global frame: prints \cd{7}. Lookup finds \cd{n} in \cd{f1} before reaching global.
+\end{itemize}
+\end{example*}
 
 \begin{shortcuts}
   \ii \textbf{\cd{and}/\cd{or}}: the value is the last operand evaluated. \cd{and} stops at the first false value; \cd{or} stops at the first true value.
