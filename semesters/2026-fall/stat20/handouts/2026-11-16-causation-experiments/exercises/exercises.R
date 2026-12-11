@@ -29,7 +29,7 @@ notes_bal <- notes_study |>
   summarize(n = n(), mean_gpa = ___, mean_score = ___)
 notes_bal
 
-obs_ate <- with(notes_study, mean(quiz_score[method == "Longhand"]) - mean(quiz_score[method == "Laptop"]))
+obs_ate <- mean(notes_study$quiz_score[notes_study$method == "Longhand"]) - mean(notes_study$quiz_score[notes_study$method == "Laptop"])
 obs_ate
 
 # --- w2b ---
@@ -63,8 +63,7 @@ coef(m_did)
 coef(m_did)["treated:post"]
 
 # --- w4 ---
-# Independent transfer (outreach_sim: 40 simulated clinic records)
-# Estimate the outreach program effect outreach_est accounting for clinic differences and time trend.
+# Estimate the outreach program effect outreach_est, accounting for clinic differences and the time trend.
 outreach_est <- ___
 outreach_est
 

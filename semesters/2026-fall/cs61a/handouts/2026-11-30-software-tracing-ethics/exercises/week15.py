@@ -53,7 +53,7 @@ def disparate_impact_ratio(audit):
 
 
 def anonymize_records(rows, k):
-    """Independent transfer: return (level, new_rows) for the smallest generalization level
+    """Return (level, new_rows) for the smallest generalization level
     in {0, 1, 2} that achieves k-anonymity on ("zip", "age") without mutating rows.
       - Level 0: exact zip and age.
       - Level 1: zip[:3] + "**", 10-year age band "20-29" via (age // 10) * 10.

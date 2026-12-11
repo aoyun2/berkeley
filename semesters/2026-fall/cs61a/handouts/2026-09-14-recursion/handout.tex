@@ -3,29 +3,39 @@
 \usepackage{handout}
 \usepackage{figure-ink}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{CS 61A --- Week 4}
-\subtitle{Recursion, mutual recursion, tree recursion (Lectures 9--10, Composing Programs 1.7)}
+\subtitle{Recursion, mutual recursion, tree recursion}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\section{Facts used from Weeks 1--3}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
-  \ii \target{W1}\textbf{Function calls.} A call opens a new local frame, binds parameters, runs the body, and evaluates to the return value (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
-  \ii \target{W2}\textbf{Parent frames.} A function's parent is the frame where it was defined; lookup searches local frame, parent, \dots, global (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
-  \ii \target{W3}\textbf{Digit slicing.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops it (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
-  \ii \target{W4}\textbf{Short-circuiting.} \cd{and} and \cd{or} stop as soon as the outcome is decided and return the last operand evaluated (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
-  \ii \target{W5}\textbf{Nested helpers.} A function defined inside another can read the outer function's names via its parent frame (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
-  \ii \target{W6}\textbf{Smallest factor.} The smallest factor above $1$ of an integer $n\ge2$ is prime, since any smaller factor of it above $1$ would also divide $n$ (\xweek{cs61a}{2026-08-31-control-higher-order}{Week~2}).
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Function calls.} A call opens a new local frame, binds parameters, runs the body, and evaluates to the return value (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None}).
+  \ii \target{W2}\textbf{Parent frames.} A function's parent is the frame where it was defined; lookup searches local frame, parent, \dots, global (\xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments}).
+  \ii \target{W3}\textbf{Digit slicing.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops it (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None}).
+  \ii \target{W4}\textbf{Short-circuiting.} \cd{and} and \cd{or} stop as soon as the outcome is decided and return the last operand evaluated (\xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments}).
+  \ii \target{W5}\textbf{Nested helpers.} A function defined inside another can read the outer function's names via its parent frame (\xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments}).
+  \ii \target{W6}\textbf{Smallest factor.} The smallest factor above $1$ of an integer $n\ge2$ is prime, since any smaller factor of it above $1$ would also divide $n$ (\xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-call-expression}{\textbf{Call expression}}: in \cd{f(a, b)}, Python evaluates the operator \cd{f} and the operands \cd{a}, \cd{b} (left to right), then applies the function to the resulting argument values.
+    \ii \textbf{Class, instance, attribute, method}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-doctest}{\textbf{Docstring, doctest}}: a docstring is the string describing a function at the start of its body; the~\cd{>{}>{}>}~examples in it are doctests, run by \cd{python3 -m doctest}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-09-07-lambda-midterm1-review}{def-lambda}{\textbf{Lambda expression}}: \cd{lambda x: expr} evaluates to an unnamed function of \cd{x} whose body is the single expression \cd{expr}.
+    \ii \textbf{List}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \textbf{Order of growth}: $\Theta(f(n))$ describes how the time or space a process uses grows with input size $n$, ignoring constant factors.
+  \end{itemize}
 \end{enumerate}
 
-\section{This week}
+\Needspace{30\baselineskip}
+\section{Recursion, mutual recursion, tree recursion}
 
-\subsection{Which frames an expression sees (Lecture 9)}
+\subsection{Which frames an expression sees}
 \begin{qbox}
-  If a nested function looked up names in its \emph{caller's} frame, renaming a local variable anywhere in a program could unexpectedly break functions called from it. To prevent that, Python uses \emph{lexical scoping}: a function's parent frame is where it was \emph{defined}, not where it is called. Under that design, in which frame is each name in \cd{pow(b, x)} below found---without drawing an environment diagram?
+  If a function looked up names in the frame of whoever called it, renaming a variable in one function could break another function it calls. We want to find, for the code below, the frame in which each name in \cd{pow(b, x)} is found, without drawing the whole environment diagram.
 \end{qbox}
 \begin{py}
 def exp(x):
@@ -42,9 +52,9 @@ def exp(x):
 \end{howto}
 This works because a function's parent is the frame in which its \cd{def} or \cd{lambda} was evaluated (\ilink{W2}{W2}), and that is the frame of the function written around it in the source.
 
-Reading the enclosing definitions directly resolves \qlink{each name in \cd{pow(b, x)}}: \cd{b} is found in the \cd{base} frame (a parameter of \cd{base}), \cd{x} in the \cd{exp} frame (a parameter of \cd{exp}), and \cd{pow} after the global frame among the built-in names. The same rule governs Midterm 1's ``New Print'': inside \cd{f}, the name \cd{print} always resolves in a \cd{new\_print} frame because \cd{f} is defined inside \cd{new\_print}, whose parameter is \cd{print}.
+Reading the enclosing definitions directly resolves \qlink{each name in \cd{pow(b, x)}}: \cd{b} is found in the \cd{base} frame (a parameter of \cd{base}), \cd{x} in the \cd{exp} frame (a parameter of \cd{exp}), and \cd{pow} after the global frame among the built-in names. The same rule settles the ``New Print'' problem: inside \cd{f}, the name \cd{print} always resolves in a \cd{new\_print} frame because \cd{f} is defined inside \cd{new\_print}, whose parameter is \cd{print}.
 
-\subsection{Recursive functions (Lecture 9, CP 1.7)}
+\subsection{Recursive functions (CP 1.7)}
 \begin{qbox}
   Evaluating \cd{fact(n)} calls \cd{fact(n - 1)} inside \cd{fact}'s own body, which at first looks circular---an unfinished function invoking itself without end. What stops the self-calls from looping forever and lets us trust \cd{fact(n - 1)} before \cd{fact} finishes running?
 \end{qbox}
@@ -57,7 +67,7 @@ def fact(n):
         return fact(n - 1) * n    # recursive case
 \end{py}
 \begin{itemize}
-  \ii A function is \vocab{recursive} if its body calls the function itself, directly or indirectly.
+  \ii \target{def-recursive}A function is \vocab{recursive} if its body calls the function itself, directly or indirectly.
   \ii \vocab{Base case}: an input simple enough to answer without a recursive call. It is tested first.
   \ii \vocab{Recursive case}: the answer is built from the answer to a \emph{smaller} instance of the same problem. $5!=5\cdot4!$.
   \ii Each recursive call must move toward a base case (here \cd{n} decreases by 1).
@@ -90,12 +100,12 @@ Nothing new happens in the environment: each call gets its own frame with its ow
 \figcap{The frames of \cd{fact(3)}. The calls go right along the top (black) to the base case \cd{fact(1)}; the return values go back left along the bottom (blue) and complete each waiting product.}
 \end{fig}
 
-\begin{howto}{How to check that a recursive function is correct (the recursive leap of faith, Lecture 10)}
+\begin{howto}{How to check that a recursive function is correct (the recursive leap of faith)}
 \begin{steps}
   \ii Check each base case directly: it returns the right value without a recursive call.
   \ii For the recursive case, \emph{assume} the function already returns the right answer for every smaller input (what its docstring promises), and check that the recursive case then builds the right answer for this input.
   \ii Check that every recursive call is on an input closer to a base case, so that the chain of calls ends.
-  \ii For tiny inputs you may also trace every call, as in the figure.
+  \ii For a tiny input, trace every call, as in the figure.
 \end{steps}
 \end{howto}
 
@@ -111,11 +121,11 @@ The claim says nothing about negative $n$: \cd{fact(-1)} calls \cd{fact(-2)}, \d
 A recursive call on \cd{n} itself, where the case should call \cd{fact(n - 1)}, never reaches a base case and raises \cd{RecursionError}.
 \end{caution}
 \end{example*}
-Together, decreasing inputs toward a base case and the leap of faith settle \qlink{why self-calls terminate and how a function can call itself while being written}: every recursive call moves closer to a base case, and the leap of faith treats the function by what its docstring promises rather than how it runs.
+Together, decreasing inputs toward a base case and the leap of faith settle \qlink{why self-calls terminate and how a function can call itself while being written}: every recursive call moves closer to a base case, and the leap of faith treats the function by what its docstring promises instead of how it runs.
 
-\begin{howto}{How to write a recursive function (Lecture 10)}
+\begin{howto}{How to write a recursive function}
 \begin{steps}
-  \ii Start with the recursive case. Write down calls on smaller inputs you might make, what they return (by the leap of faith), and how those values could be combined into the answer.
+  \ii Start with the recursive case. Write down calls on smaller inputs, what they return (by the leap of faith), and how those values could be combined into the answer.
   \ii Then find the base cases: follow the recursive calls and see where they end. Every input that the recursive case cannot handle must be a base case.
   \ii Test the base cases first, and \cd{return} the combined value in the recursive case.
 \end{steps}
@@ -124,7 +134,7 @@ Together, decreasing inputs toward a base case and the leap of faith settle \qli
 A recursive line that calls \cd{fact(n - 1)} and does not return the product still makes the call, then drops the value. The function returns \cd{None}.
 \end{caution}
 
-\begin{example*}[Spring 2024 Midterm 1, Q4(e), from Lecture 10: \cd{streak}, a one-line recursive boolean]
+\begin{example*}[\cd{streak}, a one-line recursive boolean]
 A \emph{dice integer} is a positive integer whose digits are all from 1 to 6. \cd{streak(n)} returns whether \cd{n} is a dice integer in which all digits are the same: \cd{streak(22222)} and \cd{streak(4)} are \cd{True}; \cd{streak(22322)}, \cd{streak(99999)}, \cd{streak(505)} are \cd{False}.
 \begin{py}
 def streak(n):
@@ -144,12 +154,13 @@ def streak(n):
 A digit recursion with base case \cd{n == 0} treats \cd{0} as having no digits. With base case \cd{n < 10}, the same input is the single digit \cd{0}.
 \end{caution}
 
-\subsection{Iteration and recursion (Lecture 9)}
+\subsection{Iteration and recursion}
 
 \begin{qbox}
-  In a \cd{while} loop version of factorial, two local variables (\cd{result} and \cd{n}) keep changing on every pass, while a recursive call starts a fresh frame with no shared loop variables. Even worse, \cd{fact\_tail(n)} only accepts one argument. Where do those changing variables go when we rewrite the loop recursively?
+  The \cd{while} version of factorial keeps two variables, \cd{result} and \cd{n}, that change on every pass, but each recursive call starts a fresh frame, and \cd{fact\_tail(n)} takes only one argument. We want to see where those changing values go when the loop is rewritten as recursion.
 \end{qbox}
 
+\Needspace{12\baselineskip}
 Converting \qlink{a \cd{while} loop with local state like \cd{fact\_iter}} into recursion turns the loop's changing variables into function parameters---using an inner helper when the public function takes fewer arguments:
 \begin{py}
 def fact_iter(n):
@@ -159,7 +170,7 @@ def fact_iter(n):
         n -= 1
     return result
 \end{py}
-If a function is easy to write with \cd{while}, it can be written that way first and then converted (Lecture 10):
+If a function is easy to write with \cd{while}, it can be written that way first and then converted:
 \begin{howto}{How to convert a \cd{while} loop into recursion}
 \begin{steps}
   \ii List the names the loop changes. Each becomes a parameter of a recursive function (a helper if the required function has fewer parameters).
@@ -192,13 +203,13 @@ def fact_tail(n):
 \begin{ideabox}
 Two styles of recursion. In \cd{fact}, work is done \emph{after} the recursive call returns (\cd{... * n}): the answer is assembled on the way back. In \cd{fact\_k}, work is done \emph{before} the call (\cd{k * n} is computed and passed along): the answer is carried forward in an argument and the base case returns it finished.
 
-When the function you were asked for has too few parameters to carry the state, define an inner helper with the extra parameters and start it with the initial values: \cd{return f(n, 1)}. (For example, tracking both a running total and whose turn it is requires passing both values as helper parameters.)
+When the function being defined has too few parameters to carry the state, define an inner helper with the extra parameters and start it with the initial values: \cd{return f(n, 1)}. (For example, tracking both a running total and whose turn it is requires passing both values as helper parameters.)
 \end{ideabox}
 
 \subsection{The order of events in a recursive call (CP 1.7)}
 
 \begin{qbox}
-  In \cd{cascade(n)}, \cd{print(n)} appears both before and after the recursive call \cd{cascade(n // 10)}, so calling \cd{cascade(123)} prints \cd{123, 12, 1, 12, 123} rather than stopping after \cd{1}. Why do the earlier values of \cd{n} reappear in reverse order after the base case finishes?
+  In \cd{cascade(n)}, \cd{print(n)} appears both before and after the recursive call \cd{cascade(n // 10)}, so calling \cd{cascade(123)} prints \cd{123, 12, 1, 12, 123} instead of stopping after \cd{1}. Why do the earlier values of \cd{n} reappear in reverse order after the base case finishes?
 \end{qbox}
 
 In non-recursive code, each statement finishes before the next line runs. In a recursive body, the inner call pauses the caller's frame mid-body. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \qlink{\cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse}.
@@ -249,7 +260,7 @@ def cascade(n):
 The first \cd{print(n)} of each call runs on the way down: \cd{123}, \cd{12}, \cd{1}. The call \cd{cascade(1)} is a base case where \cd{1 >= 10} is false, so it prints only once; then the second \cd{print(n)} runs on the way back in \cd{cascade(12)} and \cd{cascade(123)}. For a single-digit input such as \cd{cascade(5)}, \cd{5} is displayed just once.
 \end{example*}
 
-\subsection{Helper functions and mutual recursion (Lecture 10)}
+\subsection{Helper functions and mutual recursion}
 
 \begin{qbox}
   Finding \cd{smallest\_factor(n)} by testing divisors \cd{k = 2, 3, ...} needs a changing number \cd{k} that \cd{smallest\_factor(n)} does not accept. Counting unique prime factors goes further by alternating between finding a divisor and dividing out all copies of it. What can a recursive function do when it needs an extra changing input like \cd{k}, or when two alternating jobs need to call each other?
@@ -307,11 +318,11 @@ The parameter \cd{n} of \cd{no\_k} hides \cd{unique\_prime\_factors}'s \cd{n}. I
 \end{steps}
 For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2, leaving 1125; count 1 for 3, leaving 125; count 1 for 5, leaving 1. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 
-\subsection{Tree recursion (Lecture 10, CP 1.7)}
+\subsection{Tree recursion (CP 1.7)}
 \begin{qbox}
   Linear recursion handles $n! = n\cdot(n-1)!$ with a single recursive call because only one smaller subproblem remains. When a counting problem branches into independent choices at the first step (such as leaving a spot empty, parking a motorcycle, or placing a two-spot car), why must a single frame launch multiple recursive calls on disjoint cases?
 \end{qbox}
-A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
+\target{def-tree-recursive}A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
 
 \begin{howto}{How to count with tree recursion}
 \begin{steps}
@@ -324,7 +335,7 @@ A function is \vocab{tree recursive} if one call makes more than one recursive c
 \end{steps}
 \end{howto}
 
-\begin{example*}[The lecture's parking problem: split by what happens at the first spot]
+\begin{longexample}[The parking problem: split by what happens at the first spot]
 Applying this disjoint-split rule explains \qlink{why combinatorial problems branch into multiple recursive calls}: each mutually exclusive option for the first choice creates one recursive call on what remains, and adding their counts avoids double-counting or omitting cases. Given \cd{n} adjacent spots where each is empty (\cd{.}), holds a motorcycle (\cd{\%}), or is half of a car (\cd{<>}, two adjacent spots), the three possibilities for the first spot do not overlap and together cover everything:
 \begin{itemize}
   \ii The first spot is empty: the remaining $n-1$ spots can be filled in \cd{count\_park(n - 1)} ways.
@@ -342,7 +353,7 @@ def count_park(n):
         return 2 * count_park(n - 1) + count_park(n - 2)
 \end{py}
 \cd{count\_park(1) = 2}, \cd{count\_park(2) = 5}, \cd{count\_park(3) = 12}, \cd{count\_park(4) = 29}.
-\end{example*}
+\end{longexample}
 \Needspace{18\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
@@ -383,13 +394,13 @@ def count_park(n):
 \figcap{Call tree of \cd{count\_park(3)} (\cd{cp}): left branches double \cd{cp(n-1)} and right branches add \cd{cp(n-2)}. Blue-bordered slate leaves hit $n=0$ ($1$) while white leaves hit $n<0$ ($0$).}
 \end{fig}
 
-\begin{example*}[The lecture's partition count: split by a yes/no question]
+\begin{example*}[The partition count: split by a yes/no question]
 \cd{count\_partitions(n, m)} is the number of ways to write \cd{n} as a sum of positive integers, each at most \cd{m}, in non-decreasing order. \cd{count\_partitions(6, 4)} is 9: $2+4$, $1+1+4$, $3+3$, $1+2+3$, $1+1+1+3$, $2+2+2$, $1+1+2+2$, $1+1+1+1+2$, $1+1+1+1+1+1$. Split the partitions into two disjoint groups by asking whether the largest allowed part, \cd{m}, is used at least once:
 \begin{itemize}
   \ii Yes: remove one \cd{m}. What remains is a partition of \cd{n - m} with parts up to \cd{m} (another \cd{m} may still be used). \cd{count\_partitions(n - m, m)}.
   \ii No: every part is at most \cd{m - 1}. \cd{count\_partitions(n, m - 1)}.
 \end{itemize}
-For $(6,4)$, using a 4 yields \cd{count\_partitions(2, 4) = 2} partitions and omitting 4 yields \cd{count\_partitions(6, 3) = 7}. Following both recursive calls gives the three base cases: \cd{n} reaching \cd{0} completes a partition (one way), \cd{n} going negative means too much was subtracted (zero ways), and \cd{m} reaching \cd{0} while \cd{n > 0} leaves no parts available (zero ways).
+For $(6,4)$, using a $4$ leaves \cd{count\_partitions(2, 4)}, which is $2$, and omitting $4$ leaves \cd{count\_partitions(6, 3)}, which is $7$, so the answer is $2+7=9$. Following both recursive calls gives the three base cases: \cd{n} reaching \cd{0} completes a partition (one way), \cd{n} going negative means too much was subtracted (zero ways), and \cd{m} reaching \cd{0} while \cd{n > 0} leaves no parts available (zero ways).
 \begin{py}
 def count_partitions(n, m):
     if n == 0:
@@ -483,7 +494,7 @@ For example $C(10) = 177 \ge 2^5 = 32$. The call count at least doubles every ti
 
 \begin{shortcuts}
   \ii \textbf{Template for digit recursion}: base case a single digit (\cd{n < 10}); recursive call on \cd{n // 10}; combine with \cd{n \% 10}.
-  \ii \textbf{Counting problems}: split by the first choice (or by a yes/no question about one element), make one recursive call per option, add the results. ``One way'' when nothing is left; ``zero ways'' when you overshoot or run out of options.
+  \ii \textbf{Counting problems}: split by the first choice (or by a yes/no question about one element), make one recursive call per option, add the results. ``One way'' when nothing is left; ``zero ways'' when the count runs past what is left or run out of options.
   \ii \textbf{Order of base cases matters}: test ``success'' (\cd{n == 0}) before ``failure'' (\cd{m == 0}), or a finished partition is counted as a failure.
   \ii \textbf{Need extra state?} Write a helper with more parameters and call it with the starting values.
   \ii \textbf{One-line recursive booleans}: \cd{base or (guard and local\_check and f(smaller))}, as in \cd{streak}.
@@ -492,8 +503,8 @@ For example $C(10) = 177 \ge 2^5 = 32$. The call count at least doubles every ti
 \end{shortcuts}
 
 \clearpage
-\section{Problem set}
-The programming exercises are in \cd{exercises/} (run \cd{python3 tests.py} there).
+\section{Exercises}
+\href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-09-14-recursion/exercises.zip}{Programming versions of these exercises}, with tests, are available to download.
 
 \begin{prob}\textbf{P1 (trace).}\ What is displayed?
 \begin{py}

@@ -1,8 +1,6 @@
-# Week 3 exercises — Timed Midterm 1 Practice (CS 61A)
+# Week 3 exercises (CS 61A)
 
-Recommended timing: **35 minutes** without notes or AI help.
-
-Coverage rationale (Lectures 1--8):
+Exercises:
 1. `curry_binary`: curried higher-order conversion.
 2. `repeat_until`: a returned function that applies `f` until a condition holds, including the zero-application case.
 3. `make_alternator`: closure dispatch over parity.

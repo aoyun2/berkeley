@@ -3,13 +3,19 @@
 #   Rscript tests.R practice.R
 #   Rscript tests.R solutions.R
 suppressPackageStartupMessages(library(tidyverse))
+if (!requireNamespace("infer", quietly = TRUE)) {
+  stop("The battery tasks use infer. Install it with install.packages(\"infer\").", call. = FALSE)
+}
+suppressPackageStartupMessages(library(infer))
 
 course_surveys  <- read_csv("datasets/course_surveys.csv", show_col_types = FALSE)
 warranty_pmf    <- read_csv("datasets/warranty_pmf.csv", show_col_types = FALSE)
 battery_pairs   <- read_csv("datasets/battery_pairs.csv", show_col_types = FALSE)
 battery_lot     <- read_csv("datasets/battery_lot.csv", show_col_types = FALSE)
-housing_predict <- read_csv("datasets/housing_predict.csv", show_col_types = FALSE)
-tutoring_obs    <- read_csv("datasets/tutoring_obs.csv", show_col_types = FALSE)
+fuel_train <- read_csv("datasets/fuel_train.csv", show_col_types = FALSE)
+fuel_test  <- read_csv("datasets/fuel_test.csv", show_col_types = FALSE)
+parts_train <- read_csv("datasets/parts_train.csv", show_col_types = FALSE)
+parts_test  <- read_csv("datasets/parts_test.csv", show_col_types = FALSE)
 
 assert_true <- function(cond, msg) {
   if (!isTRUE(cond)) stop(msg, call. = FALSE)
@@ -87,105 +93,136 @@ checks <- list(
                 "sd_y must equal |-3| * SD(X) > 0 (never negative)")
   },
   f3a = function(env) {
-    assert_true(abs(get("obs_paired_diff", envir = env) - 3.627667) < 1e-3, "obs_paired_diff mismatch")
-    bd <- get("boot_paired_diffs", envir = env)
-    ci <- unname(get("boot_ci_95", envir = env))
-    assert_true(length(bd) == 1000 && sd(bd) > 0.12 && sd(bd) < 0.45,
-                "boot_paired_diffs must resample n_cells row indices with replace = TRUE (preserving pairs)")
-    assert_true(length(ci) == 2 && abs(ci[1] - 3.13) < 0.35 && abs(ci[2] - 4.13) < 0.35,
-                "boot_ci_95 must use probs = c(0.025, 0.975)")
+    obs <- get("obs_stat", envir = env)
+    bt <- get("boot", envir = env)
+    ci <- get("ci", envir = env)
+    assert_true(is.data.frame(obs) && abs(obs$stat - 3.627667) < 1e-3,
+                "obs_stat must be the mean of hrs_cool - hrs_warm")
+    assert_true(is.data.frame(bt) && nrow(bt) == 1000,
+                "boot must have 1000 bootstrap replicates")
+    assert_true(all(c("lower_ci", "upper_ci") %in% names(ci)),
+                "ci must be get_ci(level = 0.95, type = 'percentile')")
+    lo <- ci$lower_ci
+    hi <- ci$upper_ci
+    assert_true(lo < obs$stat && hi > obs$stat,
+                "the percentile interval must cover the observed mean")
+    assert_true((hi - lo) > 0.4 && (hi - lo) < 2,
+                "95% percentile interval width is off")
   },
   f3b = function(env) {
-    assert_true(abs(get("obs_diff", envir = env) - 3.9425) < 0.02, "obs_diff mismatch")
-    pd <- get("perm_diffs", envir = env)
-    assert_true(length(pd) == 1000 && sd(pd) > 1.0,
-                "perm_diffs must shuffle type labels with replace = FALSE")
-    p1 <- get("perm_p_one", envir = env)
-    p2 <- get("perm_p_two", envir = env)
-    assert_true(is.numeric(p1) && p1 > 0 && p1 < 0.03, "perm_p_one should be ~0.006-0.015")
-    assert_true(abs(p2 - min(1, 2 * p1)) < 1e-6, "perm_p_two must equal min(1, 2 * perm_p_one)")
+    obs <- get("obs_stat", envir = env)
+    nd <- get("null_dist", envir = env)
+    pg <- get("p_greater", envir = env)
+    pb <- get("p_both", envir = env)
+    assert_true(is.data.frame(obs) && abs(obs$stat - 3.9425) < 0.02,
+                "obs_stat must be mean hours for B minus mean hours for A")
+    assert_true(is.data.frame(nd) && nrow(nd) == 1000,
+                "null_dist must have 1000 permutations")
+    assert_true(is.data.frame(pg) && pg$p_value >= 0 && pg$p_value < 0.05,
+                "direction = greater should be a small p-value")
+    assert_true(is.data.frame(pb) && pb$p_value < 0.1 && pb$p_value + 1e-8 >= pg$p_value,
+                "direction = both stays small and is at least the greater-tail p-value")
   },
   f4a = function(env) {
-    tr <- get("train_df", envir = env); te <- get("test_df", envir = env)
-    assert_true(nrow(tr) == 56 && nrow(te) == 24 &&
-                length(unique(tr$house_id)) == 56 &&
-                length(intersect(tr$house_id, te$house_id)) == 0,
-                "Use slice_sample(n = 56, replace = FALSE) and keep disjoint 24-row test_df")
-    assert_true(get("train_mse_poly", envir = env) < get("train_mse_lin", envir = env),
-                "Overfitted m_poly must achieve lower training MSE than m_lin")
-    assert_true(get("test_mse_poly", envir = env) > get("test_mse_lin", envir = env),
-                "Overfitted m_poly must achieve higher test MSE than m_lin")
-    expected_r1 <- te$price_k[1] - unname(predict(get("m_lin", envir = env), newdata = te)[1])
-    assert_true(abs(get("first_test_resid", envir = env) - expected_r1) < 1e-4,
-                "first_test_resid must equal obs - pred (not pred - obs)")
+    tr <- get("train_err", envir = env)
+    te <- get("test_err", envir = env)
+    ybar <- mean(fuel_train$Y)
+    ytil <- median(fuel_train$Y)
+    assert_true(abs(tr$MSE_mean - mean((fuel_train$Y - ybar)^2)) < 1e-6,
+                "Training MSE of the mean must be mean((Y - Y_bar)^2) on fuel_train")
+    assert_true(abs(tr$MSE_median - mean((fuel_train$Y - ytil)^2)) < 1e-6,
+                "Training MSE of the median must use the training median on both columns")
+    assert_true(abs(te$MSE_mean - mean((fuel_test$Y - ybar)^2)) < 1e-6,
+                "The test set must be scored with the training mean, not its own mean")
+    assert_true(abs(te$MSE_median - mean((fuel_test$Y - ytil)^2)) < 1e-6,
+                "The test set must be scored with the training median")
+    assert_true(abs(tr$RMSE_mean - sqrt(tr$MSE_mean)) < 1e-6, "RMSE_mean = sqrt(MSE_mean)")
+    assert_true(abs(te$RMSE_median - sqrt(te$MSE_median)) < 1e-6, "RMSE_median = sqrt(MSE_median)")
   },
   f4b = function(env) {
-    assert_true(exists("train_df", envir = env) && exists("test_df", envir = env),
-                "Run task 4a first to define train_df and test_df")
-    te <- get("test_df", envir = env)
-    mhv <- get("m_hv", envir = env)
-    assert_true(mhv$family$family == "binomial", "m_hv must use family = 'binomial'")
-    pt <- get("p_test", envir = env)
-    assert_true(all(pt >= 0 & pt <= 1), "Use predict(..., type = 'response') so p_test lies in [0, 1]")
-    p_te <- predict(mhv, newdata = te, type = "response")
-    yh <- as.integer(p_te >= 0.5); yt <- te$high_value
-    tp <- sum(yt == 1 & yh == 1); fp <- sum(yt == 0 & yh == 1)
-    fn <- sum(yt == 1 & yh == 0); tn <- sum(yt == 0 & yh == 0)
-    cm <- get("cls_metrics", envir = env)
-    assert_true(abs(cm["accuracy"] - (tp + tn) / length(yt)) < 1e-4, "accuracy = (TP+TN)/n mismatch")
-    assert_true(abs(cm["misclass"] - (fp + fn) / length(yt)) < 1e-4, "misclass = (FP+FN)/n mismatch")
-    assert_true(abs(cm["precision"] - tp / (tp + fp)) < 1e-4, "precision = TP/(TP+FP) mismatch")
-    assert_true(abs(cm["recall"] - tp / (tp + fn)) < 1e-4, "recall = TP/(TP+FN) mismatch")
+    tm <- get("train_metrics", envir = env)
+    em <- get("test_metrics", envir = env)
+    tr <- fuel_train
+    te <- fuel_test
+    tr$X_1_t <- (tr$X_1 - 70)^2
+    te$X_1_t <- (te$X_1 - 70)^2
+    ybar <- mean(tr$Y)
+    fit <- lm(Y ~ X_1_t, data = tr)
+    ptr <- predict(fit, newdata = tr)
+    pte <- predict(fit, newdata = te)
+    mse_tr <- mean((tr$Y - ptr)^2)
+    mse_te <- mean((te$Y - pte)^2)
+    assert_true(abs(tm$MSE - mse_tr) < 1e-4, "train MSE of lm(Y ~ X_1_t) mismatch")
+    assert_true(abs(em$MSE - mse_te) < 1e-4, "test MSE of lm(Y ~ X_1_t) mismatch")
+    assert_true(abs(tm$RMSE - sqrt(mse_tr)) < 1e-4, "train RMSE = sqrt(MSE)")
+    assert_true(abs(tm$R2 - (1 - mse_tr / mean((tr$Y - ybar)^2))) < 1e-4,
+                "R2 = 1 - MSE / mean((Y - Y_bar)^2), with Y_bar from the training set")
+    assert_true(abs(em$R2 - (1 - mse_te / mean((te$Y - ybar)^2))) < 1e-4,
+                "Test R2 must use the training mean in the baseline MSE")
   },
   f4c = function(env) {
-    assert_true(exists("test_mse_lin", envir = env) && exists("p_test", envir = env),
-                "Run tasks 4a and 4b first")
-    te <- get("test_df", envir = env)
-    tml <- get("test_mse_lin", envir = env)
-    tmb <- mean((te$price_k - mean(te$price_k))^2)
-    r2u <- get("test_r2_lin", envir = env)
-    r2e <- get("test_r2_eur", envir = env)
-    tme <- get("test_mse_eur", envir = env)
-    assert_true(abs(r2u - (1 - tml / tmb)) < 1e-4, "test_r2_lin = 1 - test_mse_lin / test_mse_base mismatch")
-    assert_true(abs(tme - (0.92^2 * tml)) < 1e-3, "test_mse_eur must equal 0.92^2 * test_mse_lin")
-    assert_true(abs(r2e - r2u) < 1e-6, "Dimensionless R^2 must be unchanged under currency scaling")
-    pt <- get("p_test", envir = env)
-    yh07 <- as.integer(pt >= 0.7); yt <- te$high_value
-    tp07 <- sum(yt == 1 & yh07 == 1); fp07 <- sum(yt == 0 & yh07 == 1); fn07 <- sum(yt == 1 & yh07 == 0)
-    assert_true(abs(get("precision_07", envir = env) - tp07 / (tp07 + fp07)) < 1e-4, "precision_07 mismatch")
-    assert_true(abs(get("recall_07", envir = env) - tp07 / (tp07 + fn07)) < 1e-4, "recall_07 mismatch")
+    tr <- fuel_train
+    te <- fuel_test
+    tr$X_1_t <- (tr$X_1 - 70)^2
+    te$X_1_t <- (te$X_1 - 70)^2
+    ref1 <- lm(Y ~ X_1 + X_2 + X_3 + X_1_t + poly(X_4, 1), data = tr)
+    ref20 <- lm(Y ~ X_1 + X_2 + X_3 + X_1_t + poly(X_4, 20), data = tr)
+    r_tr1 <- sqrt(mean((tr$Y - predict(ref1, newdata = tr))^2))
+    r_te1 <- sqrt(mean((te$Y - predict(ref1, newdata = te))^2))
+    r_tr20 <- sqrt(mean((tr$Y - predict(ref20, newdata = tr))^2))
+    r_te20 <- sqrt(mean((te$Y - predict(ref20, newdata = te))^2))
+    assert_true(abs(get("rmse_train_d1", envir = env) - r_tr1) < 1e-3, "degree-1 training RMSE mismatch")
+    assert_true(abs(get("rmse_test_d1", envir = env) - r_te1) < 1e-3, "degree-1 test RMSE mismatch")
+    assert_true(abs(get("rmse_train_d20", envir = env) - r_tr20) < 1e-3, "degree-20 training RMSE mismatch")
+    assert_true(abs(get("rmse_test_d20", envir = env) - r_te20) < 1e-3,
+                "degree-20 test RMSE mismatch: use poly(X_4, 20)")
+    assert_true(get("rmse_test_d20", envir = env) > get("rmse_test_d1", envir = env) &&
+                get("rmse_train_d20", envir = env) < get("rmse_train_d1", envir = env),
+                "Degree 20 must lower the training RMSE and raise the test RMSE")
   },
   f5a = function(env) {
-    assert_true(abs(get("tut_naive", envir = env) - (-2.453167)) < 0.05, "tut_naive mismatch")
-    assert_true(abs(get("smd_pre_score_pre", envir = env) - (-0.5567)) < 0.03, "smd_pre_score_pre mismatch")
-    assert_true(abs(get("smd_work_pre", envir = env) - 0.7756) < 0.03, "smd_work_pre mismatch")
-    tcs <- get("tut_cs", envir = env)
-    assert_true(nrow(tcs) == 51 && max(tcs$pre_score) <= 75.8,
-                "tut_cs must filter to treated pre_score common support (51 rows)")
-    mc <- get("matched_c", envir = env)
-    assert_true(nrow(mc) == 20 && length(unique(mc$student_id)) == 20,
-                "matched_c must have 20 unique control rows without replacement")
-    assert_true(abs(get("smd_pre_score_post", envir = env)) < 0.1 &&
-                abs(get("smd_work_post", envir = env)) < 0.1,
-                "Post-matching SMDs must both satisfy |SMD| < 0.1")
-    assert_true(abs(get("matched_att", envir = env) - 4.245) < 0.05, "matched_att mismatch")
+    tr <- parts_train
+    te <- parts_test
+    p1 <- mean(tr$Y)
+    yh_tr <- ifelse(rep(p1, nrow(tr)) > 0.5, 1, 0)
+    yh_te <- ifelse(rep(p1, nrow(te)) > 0.5, 1, 0)
+    cls <- function(y, yh) {
+      tp <- sum(y == 1 & yh == 1); fp <- sum(y == 0 & yh == 1)
+      tn <- sum(y == 0 & yh == 0); fn <- sum(y == 1 & yh == 0)
+      c(MCR = (fp + fn) / (tp + fp + tn + fn), Recall = tp / (tp + fn))
+    }
+    got_tr <- get("train_cls", envir = env)
+    got_te <- get("test_cls", envir = env)
+    exp_tr <- cls(tr$Y, yh_tr)
+    exp_te <- cls(te$Y, yh_te)
+    assert_true(abs(got_tr$MCR - exp_tr["MCR"]) < 1e-6, "Training MCR of the baseline mismatch")
+    assert_true(abs(got_tr$Recall - 0) < 1e-8, "Training recall of the baseline is 0")
+    assert_true(is.nan(got_tr$Precision), "Training precision is NaN when no part is called defective")
+    assert_true(abs(got_te$MCR - exp_te["MCR"]) < 1e-6, "Test MCR must use the training proportion")
+    assert_true(abs(got_te$Recall - 0) < 1e-8, "Test recall of the baseline is 0")
   },
   f5b = function(env) {
-    assert_true(exists("tut_cs", envir = env) && exists("matched_att", envir = env),
-                "Run task 5a first to define tut_cs and matched_att")
-    cs_est <- get("tut_cs_est", envir = env)
-    med_tr <- get("tut_med_trap", envir = env)
-    assert_true(is.numeric(cs_est) && cs_est > 3.5 && cs_est < 5.2,
-                "tut_cs_est must recover positive common-support estimate (~ +4.29)")
-    assert_true(is.numeric(med_tr) && med_tr < 1.2,
-                "tut_med_trap must show mediator shrinkage (~ +0.51) when post_study_hours is added")
-    ma <- get("matched_att", envir = env)
-    asens <- get("att_sens", envir = env)
-    gstar <- get("gamma_star", envir = env)
-    assert_true(length(asens) == 5 && max(abs(asens - (ma - c(0, 2, 4, 6, 8) * 0.30))) < 1e-4,
-                "att_sens must equal matched_att - gammas * 0.30")
-    assert_true(is.numeric(gstar) && length(gstar) == 1 && abs(gstar - (ma / 0.30)) < 1e-4,
-                "gamma_star must equal matched_att / 0.30 (~ 14.15)")
+    tr <- parts_train
+    te <- parts_test
+    fit <- glm(Y ~ X_1 + X_2 + X_3 + X_4, data = tr, family = "binomial")
+    dec <- function(df) ifelse(predict(fit, newdata = df, type = "response") > 0.5, 1, 0)
+    cls <- function(y, d) {
+      tp <- sum(y == 1 & d == 1); fp <- sum(y == 0 & d == 1)
+      tn <- sum(y == 0 & d == 0); fn <- sum(y == 1 & d == 0)
+      prec <- if ((tp + fp) == 0) NaN else tp / (tp + fp)
+      c(MCR = (fp + fn) / length(y), Precision = prec, Recall = tp / (tp + fn))
+    }
+    got_tr <- get("train_logit", envir = env)
+    got_te <- get("test_logit", envir = env)
+    exp_tr <- cls(tr$Y, dec(tr))
+    exp_te <- cls(te$Y, dec(te))
+    assert_true(abs(got_tr$MCR - exp_tr["MCR"]) < 1e-4, "Training MCR mismatch")
+    assert_true(abs(got_tr$Recall - exp_tr["Recall"]) < 1e-4, "Training recall mismatch")
+    assert_true(abs(got_te$MCR - exp_te["MCR"]) < 1e-4, "Test MCR mismatch")
+    assert_true(abs(got_te$Precision - exp_te["Precision"]) < 1e-4, "Test precision mismatch")
+    assert_true(abs(got_te$Recall - exp_te["Recall"]) < 1e-4, "Test recall mismatch")
+    assert_true(get("model_all", envir = env)$family$family == "binomial",
+                "model_all must use family = binomial")
   }
 )
 

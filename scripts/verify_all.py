@@ -14,6 +14,7 @@ import pymupdf
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_handout as ch  # noqa: E402
+import terms_core  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP_TEX_NAMES = {"figures.tex"}
@@ -167,6 +168,10 @@ def main() -> int:
     tex_files = [p for p in dict.fromkeys(tex_files) if p.name not in SKIP_TEX_NAMES]
     results = [check_packet(p, staged_set=staged_set) for p in tex_files]
     all_findings = [f for r in results for f in r["findings"]]
+    # Every handout repeats the definitions of earlier terms it uses (scripts/terms.py).
+    all_findings += terms_core.check()
+    if any("stat20" in p.parts for p in tex_files):
+        all_findings += ch.check_stat20_course_r(REPO_ROOT)
 
     # Cross-repo / finals integrity check when running full suite or touching finals/reviews
     run_finals = (not args.staged and not args.paths) or any("final" in p.parts or "final-review" in p.parts or "review-" in str(p) for p in tex_files)

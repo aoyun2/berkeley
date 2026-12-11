@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Final review exercises &mdash; COMPSCI 61A</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
-<link rel="stylesheet" href="../../../../../assets/exercises.css">
+<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261211f">
+<script src="../../../../../assets/exercise-blanks.js?v=20261211k"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
@@ -20,8 +24,7 @@
 
 <p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
 
-<h1>Final review exercises: Python, SQL, and Gleam (18 tasks)</h1>
-<p class="sub">Fall 2026</p>
+<h1>Final review</h1>
 
 <p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
 <details>
@@ -39,80 +42,538 @@
     <button id="btn-download-gleam">Download cs61a_gleam_practice.gleam</button>
   </div>
   <div class="top-bar-right">
-    <span id="score" class="sub">0 / 12 live ok</span>
+    <span id="score" class="sub">0 / 12 passed</span>
     <span id="engine-status" class="sub" style="margin-left: 8px;">loading Python &amp; SQLite...</span>
   </div>
 </div>
 
 <nav class="toc-bar" aria-label="Sections">
-  <a href="#code-guide">Code Anatomy Guide</a>
-  <a href="#py-exercises">E1&ndash;E8 Python (Live)</a>
-  <a href="#sql-schema">SQL Schema</a>
-  <a href="#sql-exercises">S1&ndash;S4 SQL (Live)</a>
-  <a href="#gleam-exercises">G1&ndash;G6 Gleam (Offline)</a>
+  <a href="#practice">Problems</a>
+  <a href="#py-exercises">Python</a>
+  <a href="#sql-schema">SQL</a>
+  <a href="#gleam-exercises">Gleam</a>
 </nav>
 
-<section class="code-guide" id="code-guide">
-  <h2>Code Anatomy Guide: Python, Gleam ADTs, and SQL</h2>
-  <p>Before solving the 18 exercises, review the core patterns shared across the Fall 2026 final review: list-backed closures, call-counting memoization, non-mutating <code>Link</code>/<code>Tree</code> construction, <code>yield from</code> generators, and cooperative diamond <code>super()</code> in Python (<code>E1&ndash;E8</code>); shadow-safe <code>if</code> guards, immutable <code>FieldRow</code> record updates, and Animator Phase 1 lexical environments in Gleam (<code>G1&ndash;G6</code>); and <code>LIKE</code> patterns, <code>NULL</code>-safe <code>NOT EXISTS</code> anti-joins, and correlated top-<em>k</em> ranking without <code>WITH</code> CTEs in SQL (<code>S1&ndash;S4</code>).</p>
-  <table class="code-anatomy">
-    <thead>
-      <tr>
-        <th>Construct / Pattern</th>
-        <th>Mechanism / Role</th>
-        <th>Key Rule &amp; Pitfall</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>accepted = []</code> / <code>accepted[:] = [...]</code></td>
-        <td>List-backed mutable closure state without <code>nonlocal</code></td>
-        <td>Slice assignment mutates the captured list object in place so every call sees the update; writing <code>accepted = [...]</code> rebinds a local variable (and triggers <code>UnboundLocalError</code> if read first).</td>
-      </tr>
-      <tr>
-        <td><code>Link(v, rest)</code> / <code>Tree(label, kept)</code></td>
-        <td>Non-mutating recursive structure construction</td>
-        <td>Check <code>s is Link.empty</code> or <code>t.is_leaf()</code> first, copy any unused suffix in <code>weave</code>, and return <code>None</code> when <code>kept</code> is empty (never <code>Tree(t.label, [])</code>, which creates a false leaf).</td>
-      </tr>
-      <tr>
-        <td><code>if key not in memo:</code> (or sentinel <code>_EMPTY</code>)</td>
-        <td>Exact call counting &amp; memoization over valid falsy values</td>
-        <td>Test <code>key not in memo</code> (or compare against a unique sentinel) rather than truthiness so valid <code>0</code> or <code>None</code> results cache on one miss; include every constraining parameter (like <code>(node, target)</code>) in the key.</td>
-      </tr>
-      <tr>
-        <td><code>super().method(...)</code> + <code>self.attr</code></td>
-        <td>Cooperative multiple-inheritance diamond MRO</td>
-        <td><code>super()</code> delegates to the next class after the <em>current</em> class in <code>type(self).__mro__</code>, visiting each ancestor once, while <code>self.attr</code> (e.g. <code>self.withdraw_fee</code>) still resolves from the subclass first.</td>
-      </tr>
-      <tr>
-        <td><code>FieldRow(..row, values: xs)</code> &amp; <code>Var(n) if n == old</code></td>
-        <td>Immutable Gleam record update &amp; shadow-safe guards</td>
-        <td><code>FieldRow(..row, ...)</code> copies all untouched fields; inside <code>case</code>, a bare lowercase identifier binds a fresh variable rather than comparing, so always bind <code>Var(n)</code> and test equality in an <code>if</code> guard.</td>
-      </tr>
-      <tr>
-        <td><code>Local(bindings, parent)</code> &amp; <code>VClosure</code> / <code>UserFn</code></td>
-        <td>Animator Phase 1 lexical environment &amp; closure application</td>
-        <td><code>Lambda</code> captures its definition-time <code>env</code> inside the function value; <code>App</code> / <code>Call</code> extends that captured <code>closure_env</code> (never the caller&rsquo;s <code>env</code>), while variable lookup walks <code>Local -&gt; parent -&gt; Global</code>.</td>
-      </tr>
-      <tr>
-        <td><code>LIKE 'Lab__'</code> &amp; <code>WHERE NOT EXISTS (...)</code></td>
-        <td>SQL text wildcards, <code>NULL</code>-safe anti-joins, &amp; derived ranking</td>
-        <td><code>%</code> matches 0+ chars and <code>_</code> matches 1 char; <code>NOT IN</code> returns zero rows whenever a subquery yields <code>NULL</code>, so use <code>NOT EXISTS</code>; replace <code>WITH</code> CTEs with derived tables in <code>FROM (...) AS t1</code>.</td>
-      </tr>
-    </tbody>
-  </table>
-</section>
+<!-- PRACTICE-PROBLEMS -->
+<section id="practice">
+<h2>Practice problems</h2>
+<article class="exercise-block" id="p1">
+  <h3>P1. A shared box</h3>
+  <div class="problem"><pre><code class="language-python">def make_acc(x):
+    box = [x]
+    def step(y):
+        box[0] = box[0] + y
+        return lambda z: box[0] * z
+    return step
 
-<!-- PYTHON EXERCISES -->
-<h2 id="py-exercises">Part I &mdash; Python Implementation (E1&ndash;E8, Live Browser Checks)</h2>
+a = make_acc(2)
+f = a(3)
+g = a(4)
+print(f(2), g(2))</code></pre>
+  <p><strong>(a)</strong> <code>a = make_acc(2)</code> returns <code>step</code>. Which frame holds <code>box</code>?</p>
+  <p><strong>(b)</strong> What is <code>box[0]</code> after <code>f = a(3)</code>?</p>
+  <p><strong>(c)</strong> What is <code>box[0]</code> after <code>g = a(4)</code>?</p>
+  <p><strong>(d)</strong> What does the last line print?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box"><code>a(3)</code> and <code>a(4)</code> both mutate <code>box[0]</code> inside <code>make_acc</code>&#x27;s frame; <code>f(2)</code> reads <code>box[0]</code> at call time.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box">Mutating <code>box[0]</code> inside <code>make_acc</code>&#x27;s frame updates the shared list cell seen by every inner <code>lambda</code> when it executes. <ol><li>Calling <code>a = make_acc(2)</code> opens frame <code>f1</code> with <code>x = 2</code> and <code>box = [2]</code>, then returns <code>step</code> with <code>[parent=f1]</code>.</li><li>Calling <code>f = a(3)</code> opens frame <code>f2</code> (<code>y = 3</code>, <code>parent=f1</code>), follows its parent link to <code>box</code> in <code>f1</code>, updates <code>box[0] = 2 + 3 = 5</code>, and returns the first <code>lambda z: box[0] * z</code> with <code>[parent=f2]</code>.</li><li>Calling <code>g = a(4)</code> opens frame <code>f3</code> (<code>y = 4</code>, <code>parent=f1</code>), mutates the same list in <code>f1</code> to <code>box[0] = 5 + 4 = 9</code>, and returns a second <code>lambda z: box[0] * z</code> with <code>[parent=f3]</code>.</li><li>Evaluating <code>f(2)</code> and <code>g(2)</code> opens local frames (<code>z = 2</code>) whose parent chains walk <code>f2 -&gt; f1</code> and <code>f3 -&gt; f1</code>. Both look up <code>box[0]</code> at <em>call time</em>, read <code>9</code>, and return <code>18</code>, so <code>print(f(2), g(2))</code> prints <code>18 18</code>.</li></ol> <strong>Ownership &amp; why not 5:</strong> <code>box</code> lives in <code>make_acc</code>&#x27;s frame (<code>f1</code>). Defining <code>f</code> only captured the parent chain leading to <code>f1</code>, not a snapshot of <code>box[0] = 5</code>, so <code>a(4)</code>&#x27;s mutation is visible when <code>f(2)</code> later runs.</div>
+  </details>
+</article>
+<article class="exercise-block" id="p2">
+  <h3>P2. Paths that add up, and two sorted lists</h3>
+  <div class="problem">
+  <p><strong>(a)</strong> Write <code>prune_below(t, min_sum)</code>, which returns a new tree of the root-to-leaf paths whose labels add to at least <code>min_sum</code>. A path that falls short is dropped. On <code>Tree(100, [Tree(-95)])</code> with <code>min_sum</code> 20, the only path sums to 5. What should the call return?</p>
+  <p><strong>(b)</strong> If that root were kept as a leaf with no branches, would the leaf qualify?</p>
+  <p><strong>(c)</strong> Write <code>merge_links(a, b)</code>, which returns a new sorted linked list of the values in two sorted lists. Neither list is changed.</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">A node with no surviving branch is not a leaf of the original tree. The merged list is built from new nodes, smaller head first.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Base case and branch filtering for <code>prune_below</code>:</strong> At a leaf (<code>t.is_leaf()</code>), return a fresh <code>Tree(t.label)</code> when <code>t.label &gt;= min_sum</code> and <code>None</code> otherwise. At an internal node, pass the remaining required sum <code>min_sum - t.label</code> down to each branch, collect only non-<code>None</code> subtrees into <code>kept</code>, and return <code>Tree(t.label, kept)</code> if <code>kept</code> is non-empty (or <code>None</code> if all branches failed).</li><li><strong>Why <code>t.is_leaf()</code> must come before building <code>kept</code>:</strong> On <code>Tree(100, [Tree(-95)])</code> with <code>min_sum = 20</code>, the only root-to-leaf path sums to $100 + (-95) = 5 < 20$, so <code>prune_below(Tree(-95), -80)</code> returns <code>None</code> and <code>kept</code> is empty. Returning <code>Tree(100, [])</code> when <code>kept</code> is empty instead of <code>None</code> would turn the root into a new false leaf whose sum $100 \ge 20$ passes.</li><li><strong>Copying nodes in <code>merge_links</code>:</strong> When <code>a</code> is <code>Link.empty</code>, keep recursing down <code>b.rest</code> (returning <code>Link.empty</code> once both are empty) rather than returning <code>b</code> directly, so every node in the returned chain is newly allocated. When both inputs are non-empty, place the smaller head first (<code>a.first &lt;= b.first</code>) and recurse on the remainder.</li></ol> <pre><code class="language-python">def prune_below(t, min_sum):
+    if t.is_leaf():
+        return Tree(t.label) if t.label &gt;= min_sum else None
+    kept = []
+    for b in t.branches:
+        child = prune_below(b, min_sum - t.label)
+        if child is not None:
+            kept.append(child)
+    return Tree(t.label, kept) if kept else None
+
+def merge_links(a, b):
+    if a is Link.empty:
+        if b is Link.empty:
+            return Link.empty
+        return Link(b.first, merge_links(a, b.rest))
+    if b is Link.empty or a.first &lt;= b.first:
+        return Link(a.first, merge_links(a.rest, b))
+    return Link(b.first, merge_links(a, b.rest))</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p3">
+  <h3>P3. One generator, two lists</h3>
+  <div class="problem">
+  <p><strong>(a)</strong> <code>c</code> is a <code>FastCounter(3)</code>. What does the first call to <code>c.bump()</code> return?</p>
+  <p><strong>(b)</strong> What does the second call return?</p>
+  <pre><code class="language-python">class Counter:
+    step = 1
+    def __init__(self, start):
+        self.val = start
+    def bump(self):
+        self.val += self.step
+        return self.val
+
+class FastCounter(Counter):
+    step = 2
+    def bump(self):
+        return super().bump() * 10
+
+c = FastCounter(3)
+evens = (x for x in [c.bump(), c.bump()] if x % 25 == 0)
+print(list(evens))
+print(list(evens))</code></pre>
+  <p><strong>(c)</strong> The generator is built from the list <code>[c.bump(), c.bump()]</code>. When is that list built?</p>
+  <p><strong>(d)</strong> What does the first <code>print</code> print?</p>
+  <p><strong>(e)</strong> What does the second <code>print</code> print?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box"><code>FastCounter.step</code> shadows <code>Counter.step</code> when <code>self.step</code> runs inside <code>Counter.bump</code>.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Eager construction of the source list:</strong> When Python creates <code>evens = (x for x in [c.bump(), c.bump()] if x % 25 == 0)</code>, it evaluates the outer iterable <code>[c.bump(), c.bump()]</code> immediately before suspending the generator.</li><li><strong>Tracing <code>super().bump()</code> and <code>self.step</code>:</strong> Calling <code>c.bump()</code> runs <code>FastCounter.bump(c)</code>, which calls <code>super().bump()</code> $\to$ <code>Counter.bump(c)</code>. Inside <code>Counter.bump</code>, <code>self.step</code> still starts lookup on <code>FastCounter</code> and finds <code>2</code> (shadowing <code>Counter.step = 1</code>). Hence the first call sets <code>c.val = 3 + 2 = 5</code> and returns $5 \cdot 10 = 50$, while the second sets <code>c.val = 5 + 2 = 7</code> and returns $7 \cdot 10 = 70$, giving source list <code>[50, 70]</code>.</li><li><strong>Single-pass exhaustion:</strong> The first <code>list(evens)</code> filters <code>[50, 70]</code> with <code>x % 25 == 0</code>, keeping <code>50</code> and discarding <code>70</code>, so it prints <code>[50]</code>. Because that conversion advances the generator cursor to the end, the second <code>list(evens)</code> yields nothing and prints <code>[]</code>.</li></ol></div>
+  </details>
+</article>
+<article class="exercise-block" id="p4">
+  <h3>P4. Calls, hits, and comparisons</h3>
+  <div class="problem">
+  <p><strong>(a)</strong> How many calls does <code>ways(4)</code> make, including the first?</p>
+  <pre><code class="language-python">def ways(n):
+    if n &lt;= 1:
+        return 1
+    return ways(n - 1) + ways(n - 2)</code></pre>
+  <p><strong>(b)</strong> <code>ways = memo(ways)</code> starts with an empty cache, and every recursive call goes through the wrapper. For <code>ways(4)</code>, how many calls miss the cache?</p>
+  <p><strong>(c)</strong> How many calls hit the cache?</p>
+  <p><strong>(d)</strong> <code>has_dup_pair</code> runs on a linked list of length 5 whose values are all different. How many times does <code>s.first == t.first</code> run?</p>
+  <pre><code class="language-python">def has_dup_pair(s):
+    while s is not Link.empty:
+        t = s.rest
+        while t is not Link.empty:
+            if s.first == t.first:
+                return True
+            t = t.rest
+        s = s.rest
+    return False</code></pre>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">The uncached call tree has 9 calls. With a cache, a repeated argument on a right branch is a hit.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Unmemoized call count:</strong> Let $C(n)$ count all invocations of <code>ways(n)</code> (including the initial call). Base cases give $C(0) = C(1) = 1$, and each recursive step adds $1$ for itself plus both subtrees: $C(2) = 1 + 1 + 1 = 3$, $C(3) = 1 + 3 + 1 = 5$, and $C(4) = 1 + 5 + 3 = \mathbf{9}$ total calls.</li><li><strong>Memoized hits and misses:</strong> Tracing <code>ways(4)</code> left-to-right enters arguments in the order $4$ (miss), $3$ (miss), $2$ (miss), $1$ (miss), $0$ (miss), then $1$ (hit inside <code>ways(3)</code>) and $2$ (hit inside <code>ways(4)</code>). Thus <code>ways(4)</code> incurs $\mathbf{5}$ cache misses, $\mathbf{2}$ cache hits, and $\mathbf{7}$ total wrapper calls.</li><li><strong>Linked-list pair comparisons:</strong> On a length-$5$ <code>Link</code> of distinct values, node <code>s</code> at index $i \in \{0, 1, 2, 3, 4\}$ tests <code>s.first == t.first</code> against the $4 - i$ trailing nodes <code>t</code>, executing $4 + 3 + 2 + 1 + 0 = \mathbf{10}$ comparisons.</li></ol></div>
+  </details>
+</article>
+<article class="exercise-block" id="p5">
+  <h3>P5. What is printed</h3>
+  <div class="problem">
+  <p><strong>(a)</strong> The default <code>acc</code> starts as one list. After <code>f1 = outer(p)</code> and <code>f2 = outer(p, [5])</code>, what happened to that default list?</p>
+  <p><strong>(b)</strong> What happened to <code>p</code>?</p>
+  <pre><code class="language-python">def outer(items, acc=[]):
+    acc = acc + [len(items)]
+    items.append(99)
+    return lambda k: acc + [k, items[0]]
+
+p = [10]
+f1 = outer(p)
+f2 = outer(p, [5])
+p[0] = 77
+print(f1(1), f2(2), p)</code></pre>
+  <p><strong>(c)</strong> What does <code>print(f1(1), f2(2), p)</code> print?</p>
+  <p><strong>(d)</strong> <code>g = wrap()</code> has been created and not yet advanced. When <code>print(&quot;next:&quot;, next(g))</code> runs, which line is printed by <code>stream</code>?</p>
+  <p><strong>(e)</strong> Which line is printed by <code>print</code>?</p>
+  <pre><code class="language-python">def stream(xs):
+    for x in xs:
+        if x % 2 == 1:
+            print(x)
+            yield x * 10
+
+def wrap():
+    yield from stream([1, 2, 3])
+
+g = wrap()
+print(&quot;next:&quot;, next(g))
+print(&quot;rest:&quot;, list(g))</code></pre>
+  <p><strong>(f)</strong> What appears when <code>print(&quot;rest:&quot;, list(g))</code> runs?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box"><code>acc = acc + [...]</code> rebinds local <code>acc</code> without mutating the default <code>[]</code>, while <code>items.append(99)</code> mutates <code>p</code>; <code>yield from</code> delegates lazily to <code>stream</code>.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Left snippet (rebinding <code>acc</code> vs. mutating <code>p</code>):</strong> Initially <code>p = [10]</code> and <code>outer</code>&#x27;s default <code>acc</code> is empty list <code>L0</code>. Calling <code>f1 = outer(p)</code> binds a brand-new list <code>acc = [] + [1] = [1]</code> (leaving <code>L0</code> untouched!) and mutates <code>p</code> to <code>[10, 99]</code>. Calling <code>f2 = outer(p, [5])</code> creates <code>acc = [5, 2]</code> and mutates <code>p</code> to <code>[10, 99, 99]</code>. After <code>p[0] = 77</code>, <code>p</code> is <code>[77, 99, 99]</code>, so <code>f1(1)</code> returns <code>[1, 1, 77]</code> and <code>f2(2)</code> returns <code>[5, 2, 2, 77]</code>.</li><li><strong>Right snippet (lazy <code>yield from</code> order):</strong> Calling <code>g = wrap()</code> executes zero lines of <code>wrap</code> or <code>stream</code>. In <code>print(&quot;next:&quot;, next(g))</code>, Python evaluates <code>next(g)</code> <em>before</em> <code>print</code> runs: <code>stream</code> reaches <code>x = 1</code>, prints <code>1</code>, and yields <code>10</code>, after which <code>print</code> displays <code>next: 10</code>. Then <code>list(g)</code> skips <code>x = 2</code>, prints <code>3</code>, yields <code>30</code>, and exhausts <code>g</code>, after which <code>print</code> displays <code>rest: [30]</code>.</li></ol>  <pre><code class="language-plaintext">[1, 1, 77] [5, 2, 2, 77] [77, 99, 99]</code></pre>   <pre><code class="language-plaintext">1
+next: 10
+3
+rest: [30]</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p6">
+  <h3>P6. Sequences with two restrictions</h3>
+  <div class="problem"><code>count_non_adj_ways(n, steps)</code> counts the ordered sequences of values from <code>steps</code> that add to <code>n</code>. No two values in a row are equal, and no two values in a row add to 4. <code>steps</code> holds distinct positive integers, and <code>n</code> is at least 0. Complete the four blanks.<pre><code class="language-python">def count_non_adj_ways(n, steps):
+    memo = {}
+    def helper(rem, prev):
+        if rem == 0:
+            return 1
+        if __________:                               # (a)
+            return 0
+        key = __________                             # (b)
+        if key not in memo:
+            total = 0
+            for s in steps:
+                if prev is None or (__________):     # (c)
+                    total += helper(__________)      # (d)
+            memo[key] = total
+        return memo[key]
+    return helper(n, None)</code></pre></div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">Both <code>s != prev</code> and <code>s + prev != 4</code> must hold when <code>prev is not None</code>.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Blank (a) — overshoot base case:</strong> <code>rem &lt; 0</code> rejects any prefix whose sum exceeds <code>n</code>, returning <code>0</code> valid ways (checked right after <code>rem == 0 -&gt; 1</code>).</li><li><strong>Blank (b) — complete state key:</strong> <code>(rem, prev)</code> includes both the remaining sum and the previous step, because two paths reaching the same <code>rem</code> with different <code>prev</code> values forbid different next steps.</li><li><strong>Blank (c) — consecutive constraints:</strong> <code>s != prev and s + prev != 4</code> enforces both that consecutive steps are unequal and that they do not sum to $4$ whenever <code>prev is not None</code>.</li><li><strong>Blank (d) — recursive step:</strong> <code>rem - s, s</code> reduces the remaining sum by <code>s</code> and records <code>s</code> as the new previous step.</li></ol></div>
+  </details>
+</article>
+<article class="exercise-block" id="p7">
+  <h3>P7. Two parents</h3>
+  <div class="problem"><pre><code class="language-python">class Base:
+    tag = &quot;B&quot;
+    def __init__(self, x):
+        self.val = x
+    def compute(self):
+        return self.val
+
+class Left(Base):
+    tag = &quot;L&quot;
+    def compute(self):
+        return super().compute() + 10
+
+class Right(Base):
+    tag = &quot;R&quot;
+    def compute(self):
+        return super().compute() * 2
+
+class Diamond(Left, Right):
+    def compute(self):
+        return f&quot;{self.tag}:{super().compute()}&quot;</code></pre>
+  <p><strong>(a)</strong> What is <code>Diamond.__mro__</code>?</p>
+  <p><strong>(b)</strong> What does <code>Diamond(4).compute()</code> return?</p>
+  <p><strong>(c)</strong> The header is <code>class Diamond(Right, Left)</code> instead. What is the MRO, and what does <code>compute()</code> return?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box"><code>super()</code> continues at the next class in <code>Diamond.__mro__</code>, and <code>self.tag</code> is found by a fresh search from <code>Diamond</code>.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>MRO of <code>class Diamond(Left, Right)</code>:</strong> C3 linearization places subclasses before superclasses and preserves left-to-right base order: <code>(Diamond, Left, Right, Base, object)</code>.</li><li><strong>Tracing <code>Diamond(4).compute()</code>:</strong> <code>self.tag</code> searches from <code>Diamond</code> and finds <code>&quot;L&quot;</code> in <code>Left</code>. Meanwhile <code>super().compute()</code> walks the MRO one step at a time: <code>Diamond</code> $\to$ <code>Left</code> $\to$ <code>Right</code> $\to$ <code>Base</code>. <code>Base.compute</code> returns <code>self.val = 4</code>, <code>Right.compute</code> doubles it to $8$, <code>Left.compute</code> adds $10$ to get $18$, and <code>Diamond.compute</code> returns <code>&quot;L:18&quot;</code>.</li><li><strong>Reversing parents to <code>class Diamond(Right, Left)</code>:</strong> The MRO becomes <code>(Diamond, Right, Left, Base, object)</code>. Now <code>self.tag</code> resolves to <code>&quot;R&quot;</code>, and <code>Left.compute</code> runs before <code>Right.compute</code> as calls unwind: $4 \to 4 + 10 = 14 \to 14 \cdot 2 = 28$, returning <code>&quot;R:28&quot;</code>.</li></ol></div>
+  </details>
+</article>
+<article class="exercise-block" id="p8">
+  <h3>P8. Unlocked boxes and paired differences</h3>
+  <div class="problem">
+  <p>A <code>Box</code> has <code>label</code>, <code>item</code>, and <code>locked</code>.</p>
+  <p><strong>(a)</strong> Write <code>bump_unlocked(boxes, delta)</code>, which returns a new list. An unlocked box has <code>item</code> increased by <code>delta</code>. A locked box is the same box.</p>
+  <p><strong>(b)</strong> Write a tail-recursive <code>sum_paired_diffs(xs, ys, limit)</code> that adds <code>|x - y|</code> for aligned pairs whose absolute difference is at most <code>limit</code>.</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">Copy a box by naming only the field that changes. The sum travels in an accumulator, and the recursive call is the result of the function.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Record updates in <code>bump_unlocked</code>:</strong> Map over <code>boxes</code>; return <code>b</code> unchanged when <code>b.locked</code> is <code>True</code>, and use <code>Box(..b, item: b.item + delta)</code> when <code>False</code> so <code>label</code> and <code>locked</code> are preserved without mutation.</li><li><strong>Tail-recursive <code>sum_paired_diffs</code>:</strong> Delegate to a helper carrying accumulator <code>acc: Int</code> starting at <code>0</code>. Pattern match both lists at once with <code>case xs, ys</code>, compute <code>d = int.absolute_value(x - y)</code>, add <code>d</code> to <code>acc</code> only when <code>d &lt;= limit</code>, and return <code>acc</code> as soon as either list runs out (<code>_, _ -&gt; acc</code>).</li></ol> <pre><code class="language-plaintext">pub fn bump_unlocked(boxes: List(Box), delta: Int) -&gt; List(Box) {
+  list.map(boxes, fn(b) {
+    case b.locked {
+      True -&gt; b
+      False -&gt; Box(..b, item: b.item + delta)
+    }
+  })
+}</code></pre> <pre><code class="language-plaintext">pub fn sum_paired_diffs(xs: List(Int), ys: List(Int), limit: Int) -&gt; Int {
+  paired(xs, ys, limit, 0)
+}
+
+fn paired(xs: List(Int), ys: List(Int), limit: Int, acc: Int) -&gt; Int {
+  case xs, ys {
+    [x, ..xt], [y, ..yt] -&gt; {
+      let d = int.absolute_value(x - y)
+      case d {
+        n if n &lt;= limit -&gt; paired(xt, yt, limit, acc + n)
+        _ -&gt; paired(xt, yt, limit, acc)
+      }
+    }
+    _, _ -&gt; acc
+  }
+}</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p9">
+  <h3>P9. A free name</h3>
+  <div class="problem">
+  <p><code>subst</code> replaces each free <code>Var(target)</code> with <code>LiteralInt(val)</code>. <code>subst_buggy</code> does not. The expression is <code>Let(&quot;x&quot;, Var(&quot;x&quot;), Call(Var(&quot;+&quot;), [Var(&quot;x&quot;), Var(&quot;y&quot;)]))</code> with <code>target = &quot;x&quot;</code> and <code>val = 5</code>.</p>
+  <pre><code class="language-plaintext">pub fn subst_buggy(expr: Expr, target: String, val: Int) -&gt; Expr {
+  case expr {
+    LiteralInt(_) -&gt; expr
+    Var(target) -&gt; LiteralInt(val)
+    Call(f, args) -&gt; Call(subst_buggy(f, target, val), list.map(args, fn(a) { subst_buggy(a, target, val) }))
+    Let(bound, v, body) -&gt; Let(bound, subst_buggy(v, target, val), subst_buggy(body, target, val))
+  }
+}</code></pre>
+  <p><strong>(a)</strong> The arm is written <code>Var(target)</code>. Which <code>Var</code> nodes does that arm match?</p>
+  <p><strong>(b)</strong> The <code>Let</code> arm walks both the value and the body. This let binds <code>x</code>, and <code>target</code> is <code>x</code>. Which of those two parts should still be walked?</p>
+  <p><strong>(c)</strong> What does the corrected function return on this expression?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">A pattern name is a new binding. A <code>let</code> that binds the target name hides that name in the body, not in the value.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Bug 1 (pattern variable shadowing):</strong> Writing <code>Var(target)</code> binds a fresh local pattern variable <code>target</code> that shadows the parameter <code>target</code> and matches <em>every</em> <code>Var</code> node (turning <code>Var(&quot;+&quot;)</code> and <code>Var(&quot;y&quot;)</code> into <code>LiteralInt(5)</code>!). Bind a fresh name with an <code>if</code> guard instead: <code>Var(n) if n == target -&gt; LiteralInt(val)</code>.</li><li><strong>Bug 2 (<code>Let</code> scope shadowing):</strong> In <code>Let(bound, rhs, body)</code>, <code>rhs</code> is evaluated <em>before</em> <code>bound</code> enters scope, so <code>target</code> is still free inside <code>rhs</code>; inside <code>body</code>, however, <code>bound == target</code> shadows the outer variable, so <code>body</code> must remain unchanged.</li><li><strong>Trace on the example:</strong> On <code>Let(&quot;x&quot;, Var(&quot;x&quot;), Call(Var(&quot;+&quot;), [Var(&quot;x&quot;), Var(&quot;y&quot;)]))</code> with <code>target = &quot;x&quot;, val = 5</code>, only the right-hand side <code>Var(&quot;x&quot;)</code> becomes <code>LiteralInt(5)</code>, while <code>Call(Var(&quot;+&quot;), [Var(&quot;x&quot;), Var(&quot;y&quot;)])</code> stays intact.</li></ol> <pre><code class="language-plaintext">pub fn subst(e: Expr, target: String, val: Int) -&gt; Expr {
+  case e {
+    LiteralInt(_) -&gt; e
+    Var(n) if n == target -&gt; LiteralInt(val)
+    Var(_) -&gt; e
+    Call(f, args) -&gt;
+      Call(subst(f, target, val), list.map(args, fn(a) { subst(a, target, val) }))
+    Let(n, rhs, body) -&gt; {
+      let rhs = subst(rhs, target, val)
+      case n == target {
+        True -&gt; Let(n, rhs, body)
+        False -&gt; Let(n, rhs, subst(body, target, val))
+      }
+    }
+  }
+}</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p10">
+  <h3>P10. Lookup from a child frame</h3>
+  <div class="problem">
+  <p>A global frame binds <code>x</code> to 7 and <code>ys</code> to $[4, 6]$. A child frame binds <code>x</code> to 2. Lookup starts in the child.</p>
+  <p><strong>(a)</strong> What does lookup return for <code>x</code>, and which frame supplied it?</p>
+  <p><strong>(b)</strong> What does lookup return for <code>ys</code>, and which frames were visited?</p>
+  <p><strong>(c)</strong> What does lookup return for an unbound name <code>z</code>?</p>
+  <p><strong>(d)</strong> From the child, a list has head <code>x</code> and tail <code>ys</code>. What is the value?</p>
+  <p><strong>(e)</strong> The tail is <code>x</code> instead. Lookup of the tail succeeds. When does evaluation fail?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">Lookup starts in the child and follows <code>parent</code> only on a miss. The tail is checked after it has a value.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Tracing <code>lookup_env</code> from the child frame:</strong> Lookup checks the child&#x27;s <code>bindings</code> first and follows <code>parent</code> to <code>Global</code> only on a miss: <code>x</code> hits immediately in the child (<code>child</code>) and returns <code>2</code>; <code>ys</code> checks <code>child</code> (miss), then <code>Global</code> (hit), and returns <code>[4, 6]</code>; <code>z</code> checks <code>child</code>, then <code>Global</code>, and returns <code>Error(UnboundVar(&quot;z&quot;))</code>.</li><li><strong>Evaluating <code>LiteralList</code> with tail <code>ys</code>:</strong> Evaluating the head <code>x</code> in <code>child</code> yields <code>VInt(2)</code>, and evaluating the tail <code>ys</code> walks <code>child -&gt; Global</code> to yield <code>VList([4, 6])</code>. Prepending <code>2</code> returns <code>Ok(VList([2, 4, 6]))</code>.</li><li><strong>What changes when the tail is <code>x</code>:</strong> Name lookup still succeeds in <code>child</code> with <code>VInt(2)</code>. Only <em>after</em> evaluating the tail expression can <code>eval</code> inspect the resulting runtime <code>Value</code>, see <code>VInt(2)</code> instead of a <code>VList</code>, and raise a type error.</li></ol></div>
+  </details>
+</article>
+<article class="exercise-block" id="p11">
+  <h3>P11. The frame a function keeps</h3>
+  <div class="problem"><pre><code class="language-plaintext">let a = 3 in let f = fn(x) { x + a } in let a = 100 in f(5)</code></pre>
+  <p><strong>(a)</strong> <code>f</code> is created while <code>a</code> is 3. The call is written after <code>a</code> is 100. Which frame is the parent of the call frame?</p>
+  <p><strong>(b)</strong> What does <code>f(5)</code> return?</p>
+  <p><strong>(c)</strong> Suppose the call frame's parent were the frame where the call is written. What would the body return?</p>
+  <p><strong>(d)</strong> The call is <code>f(a)</code> instead. Where is the argument evaluated?</p>
+  <p><strong>(e)</strong> What does the body return?</p>
+  <p><strong>(f)</strong> The call is given two arguments. What happens before the body runs?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">The argument is evaluated where the call is written. The body is evaluated where the function was created.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Lexical vs. dynamic scope on <code>f(5)</code>:</strong> Evaluating <code>fn(x) { x + a }</code> in frame <code>e1</code> (where <code>a = 3</code>) stores <code>e1</code> inside <code>UserFn(&quot;&quot;, [&quot;x&quot;], ..., e1)</code>. Calling <code>f(5)</code> from frame <code>e2</code> (where <code>a = 100</code>) opens a call frame <code>call_env</code> binding <code>x = 5</code> with <strong><code>parent = e1</code></strong> (the closure&#x27;s captured frame, not <code>e2</code>). Thus <code>x + a</code> resolves <code>a</code> in <code>e1</code> and returns $5 + 3 = \mathbf{8}$. Under dynamic scope, <code>parent</code> would be <code>e2</code> and the body would return $5 + 100 = \mathbf{105}$.</li><li><strong>Evaluating <code>f(a)</code>:</strong> Operands are evaluated in the <em>caller&#x27;s</em> environment <code>e2</code> before <code>apply</code> opens the call frame, so argument <code>a</code> resolves to <code>100</code> and binds <code>x = 100</code> in <code>call_env</code>. The body still reads <code>a = 3</code> through <code>parent = e1</code> and returns $100 + 3 = \mathbf{103}$.</li><li><strong>Supplying two arguments:</strong> <code>apply</code> checks <code>list.length(args) == list.length(params)</code> before evaluating the body, so calling <code>f</code> with two arguments immediately returns an arity error.</li></ol></div>
+  </details>
+</article>
+<article class="exercise-block" id="p12">
+  <h3>P12. A score computed from the answers</h3>
+  <div class="problem">A quiz stores this model:<pre><code class="language-plaintext">pub type Model {
+  Model(answers: Dict(String, Int), correct: Dict(String, Int), score: Int)
+}</code></pre>
+  <p><strong>(a)</strong> <code>score</code> is stored next to <code>answers</code> and <code>correct</code>. A new answer is recorded and <code>score</code> is left as it was. What is wrong with the model the page then draws?</p>
+  <p><strong>(b)</strong> Where should the score be computed?</p>
+  <p><strong>(c)</strong> <code>SubmitAnswer(qid, choice)</code> records that choice. The same question is submitted again. What does <code>update</code> return?</p>
+  <p><strong>(d)</strong> Two players share one game. One player changes the page in the browser. Can that page roll the dice for both players?</p>
+  <p><strong>(e)</strong> Where is the roll decided?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box"><code>score</code> is determined by <code>answers</code> and <code>correct</code>. A new choice replaces the old one for that question.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Restoring Single Source of Truth:</strong> Storing <code>score: Int</code> alongside <code>answers</code> and <code>correct</code> duplicates derived data: any update that inserts or changes an answer without recomputing <code>score</code> leaves stale state. Remove <code>score</code> from <code>Model</code> and compute <code>score(model)</code> directly inside <code>view(model)</code>.</li><li><strong>Immutable <code>update</code>:</strong> On <code>SubmitAnswer(qid, choice)</code>, return <code>Model(..model, answers: dict.insert(model.answers, qid, choice))</code>. Because <code>dict.insert</code> overwrites any prior choice for <code>qid</code>, resubmitting a question updates the score without double-counting.</li><li><strong>The turn and the dice:</strong> Both players read one roll history. A changed page cannot invent a roll or take a turn that is not its own.</li></ol> <pre><code class="language-plaintext">import gleam/dict.{type Dict}
+
+pub type Msg { SubmitAnswer(String, Int) }
+
+pub type Model {
+  Model(answers: Dict(String, Int), correct: Dict(String, Int))
+}
+
+pub fn score(model: Model) -&gt; Int {
+  dict.fold(model.answers, 0, fn(total, qid, choice) {
+    case dict.get(model.correct, qid) {
+      Ok(expected) if expected == choice -&gt; total + 1
+      _ -&gt; total
+    }
+  })
+}
+
+pub fn update(model: Model, msg: Msg) -&gt; Model {
+  case msg {
+    SubmitAnswer(qid, choice) -&gt;
+      Model(..model, answers: dict.insert(model.answers, qid, choice))
+  }
+}</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p13">
+  <h3>P13. Null mentors and lab totals</h3>
+  <div class="problem">
+  <p>The tables are <code>students(sid, name, track, mentor_sid)</code>, <code>assignments(aid, title, category, max_pts)</code>, and <code>submissions(sub_id, sid, aid, score)</code>.</p>
+  <p><strong>(a)</strong> Some <code>mentor_sid</code> is null. For a student who is not a mentor, what is the result of <code>sid NOT IN (SELECT mentor_sid FROM students)</code>?</p>
+  <p><strong>(b)</strong> Write a query that returns the students who are nobody's mentor.</p>
+  <p><strong>(c)</strong> Which students have at least two graded submissions on assignments whose title is <code>Lab</code> followed by exactly two characters? Return the name, the number of those scores, and their sum, highest sum first, then by name.</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">A comparison with null is unknown, so <code>NOT IN</code> keeps no row. A lab title is five characters. Group by student, then keep groups with at least two scores.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Why <code>NOT IN</code> returns zero rows:</strong> If any student has <code>mentor_sid IS NULL</code>, <code>sid NOT IN (..., NULL)</code> evaluates to <code>sid != m1 AND ... AND sid != NULL</code>. Every non-mentor makes the <code>NULL</code> check <code>UNKNOWN</code> (falsy in <code>WHERE</code>), while every mentor hits an earlier <code>FALSE</code>, so zero rows survive. Using <code>NOT EXISTS</code> tests only whether an actual matching mentor row exists.</li><li><strong>Lab aggregation query:</strong> Join <code>students</code>, <code>submissions</code>, and <code>assignments</code>; filter <code>a.title LIKE &#x27;Lab__&#x27;</code> (each <code>_</code> matches exactly one character) and <code>sub.score IS NOT NULL</code> in <code>WHERE</code>; group by <code>st.sid, st.name</code> so distinct students with identical names stay separate; and keep <code>HAVING COUNT(sub.score) &gt;= 2</code>.</li></ol> <pre><code class="language-sql">SELECT s.name FROM students AS s
+WHERE NOT EXISTS (
+  SELECT 1 FROM students AS m WHERE m.mentor_sid = s.sid
+);
+
+SELECT st.name, COUNT(sub.score) AS graded_count,
+       SUM(sub.score) AS total_score
+FROM students AS st
+JOIN submissions AS sub ON st.sid = sub.sid
+JOIN assignments AS a ON sub.aid = a.aid
+WHERE a.title LIKE &#x27;Lab__&#x27; AND sub.score IS NOT NULL
+GROUP BY st.sid, st.name
+HAVING COUNT(sub.score) &gt;= 2
+ORDER BY total_score DESC, st.name ASC;</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p14">
+  <h3>P14. Two highest totals in a track</h3>
+  <div class="problem">
+  <p>The tables are <code>students(sid, name, track, mentor_sid)</code> and <code>submissions(sub_id, sid, aid, score)</code>.</p>
+  <p><strong>(a)</strong> Return <code>track</code>, <code>sid</code>, <code>name</code>, and <code>total_graded</code> for the two students in each track with the highest totals. <code>total_graded</code> is the sum of that student's scores. A missing score does not count, and a student with no graded score is omitted. Rank by the total descending, then by <code>sid</code> ascending, and list tracks in ascending order. The query has no <code>WITH</code> clause.</p>
+  <p><strong>(b)</strong> A query left-joins <code>submissions</code> and never requires <code>score</code> to be present. A student has only null scores. What is <code>total_graded</code> for that student when the rank comparison runs?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">Count how many students in the same track are strictly ahead. A null total compares as unknown, so the ahead count stays 0.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Derived tables instead of <code>WITH</code>:</strong> Compute each eligible student&#x27;s <code>total_graded</code> inside a <code>FROM (... GROUP BY st.sid, st.name, st.track) AS t1</code> subquery with <code>WHERE sub.score IS NOT NULL</code> so students with zero graded submissions are excluded.</li><li><strong>Correlated rank filter:</strong> Keep row <code>t1</code> when a matching subquery <code>t2</code> in the same <code>track</code> finds fewer than $2$ strictly ahead peers—either <code>t2.total_graded &gt; t1.total_graded</code> or <code>(t2.total_graded = t1.total_graded AND t2.sid &lt; t1.sid)</code>.</li><li><strong>Why unguarded <code>LEFT JOIN</code> fails:</strong> A student with only <code>NULL</code> scores would enter <code>t1</code> with <code>total_graded = NULL</code>. Every comparison <code>t2.total_graded &gt; NULL</code> and <code>t2.total_graded = NULL</code> then evaluates to <code>UNKNOWN</code>, making the ahead count $0 < 2$ and wrongly admitting an ungraded student into the top $2$.</li></ol> <pre><code class="language-sql">SELECT t1.track, t1.sid, t1.name, t1.total_graded
+FROM (
+  SELECT st.sid AS sid, st.name AS name, st.track AS track, SUM(sub.score) AS total_graded
+  FROM students AS st JOIN submissions AS sub ON st.sid = sub.sid
+  WHERE sub.score IS NOT NULL
+  GROUP BY st.sid, st.name, st.track
+) AS t1
+WHERE (
+  SELECT COUNT(*)
+  FROM (
+    SELECT st2.sid AS sid, st2.track AS track, SUM(sub2.score) AS total_graded
+    FROM students AS st2 JOIN submissions AS sub2 ON st2.sid = sub2.sid
+    WHERE sub2.score IS NOT NULL
+    GROUP BY st2.sid, st2.track
+  ) AS t2
+  WHERE t2.track = t1.track
+    AND (t2.total_graded &gt; t1.total_graded
+         OR (t2.total_graded = t1.total_graded AND t2.sid &lt; t1.sid))
+) &lt; 2
+ORDER BY t1.track ASC, t1.total_graded DESC, t1.sid ASC;</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p15">
+  <h3>P15. Paths, leaves, and a stored count</h3>
+  <div class="problem">
+  <p><strong>(a)</strong> Write <code>tree_to_path_links(t)</code>, which returns a new linked list for each root-to-leaf path.</p>
+  <p><strong>(b)</strong> Write <code>iter_leaves(t)</code>, which yields the leaf labels from left to right.</p>
+  <p><strong>(c)</strong> A path counter stores each count under the node alone, with no target in the key. Give a 3-node graph and say what <code>count_paths(&quot;A&quot;, &quot;B&quot;)</code> stores.</p>
+  <p><strong>(d)</strong> What does a later <code>count_paths(&quot;A&quot;, &quot;C&quot;)</code> read back from that store?</p>
+  <p><strong>(e)</strong> The key is the pair of node and target, and the cache starts empty. The graph has one node, <code>A</code>. For <code>count_paths(&quot;A&quot;, &quot;A&quot;)</code>, how many calls are there?</p>
+  <p><strong>(f)</strong> How many of those calls miss?</p>
+  <p><strong>(g)</strong> How many hit?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">A leaf yields its label. An internal node asks each branch for its leaves. Look at what the stored key contains.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Non-mutating <code>tree_to_path_links</code>:</strong> A leaf returns <code>[Link(t.label)]</code>; an internal node prepends <code>Link(t.label, path)</code> onto every path chain returned by each branch left-to-right, allocating fresh <code>Link</code> nodes without mutating <code>t</code>.</li><li><strong>Lazy <code>iter_leaves</code>:</strong> Yield <code>t.label</code> at a leaf, and otherwise iterate over <code>t.branches</code> delegating with <code>yield from iter_leaves(b)</code> so later branches are traversed only when requested.</li><li><strong>Keying the DAG cache by <code>(node, target)</code>:</strong> Take the $3$-node DAG with edges $A \to B$, $A \to C$, and $B \to C$. Calling <code>count_paths(&quot;A&quot;, &quot;B&quot;)</code> finds $1$ path ($A \to B$); if <code>memo</code> keys only by <code>node</code>, then calling <code>count_paths(&quot;A&quot;, &quot;C&quot;)</code> reads stale <code>memo[&quot;A&quot;] = 1</code> instead of $2$ ($A \to C$ and $A \to B \to C$). With the correct <code>(node, target)</code> key and an empty cache, <code>count_paths(&quot;A&quot;, &quot;A&quot;)</code> on a $1$-node DAG hits the base case immediately: <code>1</code> call, <code>1</code> miss, and <code>0</code> hits (returning <code>1</code> empty path).</li></ol> <pre><code class="language-python">def tree_to_path_links(t):
+    if t.is_leaf():
+        return [Link(t.label)]
+    return [Link(t.label, path) for b in t.branches
+            for path in tree_to_path_links(b)]
+
+def iter_leaves(t):
+    if t.is_leaf():
+        yield t.label
+    else:
+        for b in t.branches:
+            yield from iter_leaves(b)</code></pre></div>
+  </details>
+</article>
+<article class="exercise-block" id="p16">
+  <h3>P16. A field name, and a function that returns a function</h3>
+  <div class="problem">
+  <p>A <code>Book</code> value holds <code>[&quot;Ada&quot;, 12]</code>, and the schema for <code>Book</code> lists <code>[&quot;author&quot;, &quot;pages&quot;]</code>.</p>
+  <p><strong>(a)</strong> What does reading <code>pages</code> return?</p>
+  <p><strong>(b)</strong> What does reading <code>price</code> return?</p>
+  <p><strong>(c)</strong> Suppose every tag read its second field from one fixed index. What goes wrong for a tag whose second field is not pages?</p>
+  <p><strong>(d)</strong> <code>mk</code> is <code>fn(a) { fn(b) { a + b } }</code>. In <code>mk(7)(8)</code>, when is the inner function created?</p>
+  <p><strong>(e)</strong> Which frame does that function keep?</p>
+  <p><strong>(f)</strong> When does the addition run?</p>
+  </div>
+  <details>
+    <summary>Hint</summary>
+    <div class="ans-box">The field name is matched against that tag's schema. <code>mk(7)</code> creates the inner function and does not add yet.</div>
+  </details>
+  <details>
+    <summary>Show answer</summary>
+    <div class="ans-box"><ol><li><strong>Schema-driven <code>FieldAccess</code>:</strong> For <code>VData(&quot;Book&quot;, [&quot;Ada&quot;, 12])</code>, scanning schema <code>[&quot;author&quot;, &quot;pages&quot;]</code> alongside the value list matches <code>&quot;pages&quot;</code> at index $1$ and returns <code>12</code>. Scanning for <code>&quot;price&quot;</code> exhausts the schema without a match and returns an unknown-field error. Using one fixed position across all tags would read the wrong value whenever another constructor places its fields in a different order.</li><li><strong>Tracing curried <code>mk(7)(8)</code>:</strong> Initially <code>mk</code> is <code>UserFn(&quot;&quot;, [&quot;a&quot;], Lambda([&quot;b&quot;], a + b), env0)</code>. Applying <code>mk(7)</code> opens frame <code>f1</code> (<code>a = 7</code>, <code>parent = env0</code>) and evaluates <code>Lambda([&quot;b&quot;], a + b)</code> without running <code>a + b</code>, returning <code>VFunc(UserFn(&quot;&quot;, [&quot;b&quot;], a + b, f1))</code>. Applying that returned closure to <code>8</code> opens frame <code>f2</code> (<code>b = 8</code>, <code>parent = f1</code>); only now does <code>a + b</code> run, resolving <code>a = 7</code> in <code>f1</code> and <code>b = 8</code> in <code>f2</code> to return <code>15</code>.</li></ol></div>
+  </details>
+</article>
+</section>
+<!-- /PRACTICE-PROBLEMS -->
+<h2 id="py-exercises">Python</h2>
 
 <!-- E1 -->
 <div class="exercise-block" id="exercises-start">
   <h2>E1 &mdash; <code>make_rate_limiter(limit, window)</code></h2>
-  <p>Validate that <code>limit</code> and <code>window</code> are positive integers (raising <code>ValueError</code> if <code>&lt; 1</code>, non-<code>int</code>, or <code>bool</code>). Return a closure <code>allow(timestamp)</code> assuming non-decreasing timestamps: a prior accepted call at <code>t</code> stays active at <code>timestamp</code> iff <code>t &gt; timestamp - window</code>. If fewer than <code>limit</code> active calls remain, record <code>timestamp</code> and return <code>True</code>; otherwise do not record <code>timestamp</code> and return <code>False</code>.</p>
+  <p>Write a function <code>make_rate_limiter</code> that takes <code>limit</code> and <code>window</code> and returns <code>allow</code>. <code>allow(timestamp)</code> returns true when fewer than <code>limit</code> accepted times are still inside the window. A rejected time is not stored, and two limiters do not share their stored times.</p>
+
   <textarea class="code-editor" id="code-e1" rows="13" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e1" disabled>Run</button>
+    <button class="btn-run" data-target="e1" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e1">Reset</button>
     <span class="exercise-status" id="status-e1"></span>
   </div>
@@ -141,10 +602,11 @@
 <!-- E2 -->
 <div class="exercise-block">
   <h2>E2 &mdash; <code>count_constrained_ways(n, steps)</code></h2>
-  <p>Given integer <code>n &gt;= 0</code> and a non-empty sequence of positive integers <code>steps</code> (raise <code>ValueError</code> otherwise), return the number of ordered sequences of step sizes from <code>steps</code> summing to <code>n</code> such that no two consecutive steps have the same size. Use memoized recursion over <code>(remaining, last_step)</code> so <code>n = 40</code> completes immediately.</p>
+  <p>Write a function <code>count_constrained_ways</code> that takes <code>n</code> and <code>steps</code> and returns how many ordered sequences from <code>steps</code> add to <code>n</code> with no two equal values in a row.</p>
+
   <textarea class="code-editor" id="code-e2" rows="15" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e2" disabled>Run</button>
+    <button class="btn-run" data-target="e2" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e2">Reset</button>
     <span class="exercise-status" id="status-e2"></span>
   </div>
@@ -182,11 +644,12 @@
 
 <!-- E3 -->
 <div class="exercise-block">
-  <h2>E3 &mdash; Copy alternating nodes</h2>
-  <p>Return a new Link containing the first value of a, the first of b, then the second of each, in order. Copy the unused suffix when one input ends. Preserve duplicates and both inputs. For [1, 2] and [1, 3, 4], return [1, 1, 2, 3, 4].</p>
+  <h2>E3 &mdash; Alternate two linked lists</h2>
+  <p>Write a function <code>weave</code> that takes two linked lists and returns a new linked list alternating one value from each, then copies the rest of the longer list. Neither input is changed, and the result does not reuse their nodes.</p>
+
   <textarea class="code-editor" id="code-e3" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e3" disabled>Run</button>
+    <button class="btn-run" data-target="e3" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e3">Reset</button>
     <span class="exercise-status" id="status-e3"></span>
   </div>
@@ -204,11 +667,12 @@
 
 <!-- E4 -->
 <div class="exercise-block">
-  <h2>E4 &mdash; Keep qualifying paths</h2>
-  <p>Return a fresh tree with exactly the original root-to-leaf paths whose label sum is at least threshold. Return None if all paths fail. Keep branch order. Labels may be negative.</p>
+  <h2>E4 &mdash; Paths whose labels add to at least a threshold</h2>
+  <p>Write a function <code>keep_paths</code> that takes a tree <code>t</code> and a number <code>threshold</code> and returns a new tree of the root-to-leaf paths whose labels add to at least <code>threshold</code>. The result is <code>None</code> when no such path exists, and <code>t</code> is not changed.</p>
+
   <textarea class="code-editor" id="code-e4" rows="15" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e4" disabled>Run</button>
+    <button class="btn-run" data-target="e4" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e4">Reset</button>
     <span class="exercise-status" id="status-e4"></span>
   </div>
@@ -216,7 +680,7 @@
   <details>
     <summary>Solution</summary>
     <pre><code class="language-python">def keep_paths(t, threshold):
-    if t.is_leaf():
+    if is_leaf(t):
         return Tree(t.label) if t.label &gt;= threshold else None
     kept = []
     for branch in t.branches:
@@ -229,11 +693,12 @@
 
 <!-- E5 -->
 <div class="exercise-block">
-  <h2>E5 &mdash; Read leaves on demand</h2>
-  <p>Write a generator yielding the leaf labels of a tree from left to right. Internal labels never appear. Read each branch when iteration reaches it.</p>
+  <h2>E5 &mdash; Leaf labels, left to right</h2>
+  <p>Write a function <code>leaf_labels</code> that takes a tree and yields its leaf labels from left to right.</p>
+
   <textarea class="code-editor" id="code-e5" rows="20" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e5" disabled>Run</button>
+    <button class="btn-run" data-target="e5" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e5">Reset</button>
     <span class="exercise-status" id="status-e5"></span>
   </div>
@@ -241,7 +706,7 @@
   <details>
     <summary>Solution</summary>
     <pre><code class="language-python">def leaf_labels(t):
-    if t.is_leaf():
+    if is_leaf(t):
         yield t.label
     else:
         for branch in t.branches:
@@ -251,17 +716,18 @@
 
 <!-- E6 -->
 <div class="exercise-block">
-  <h2>E6 &mdash; Measure repeated calls</h2>
-  <p>Return (run, stats) for a one-argument function on hashable inputs. Cache each value including zero. Each call to stats() returns a new (calls, misses, hits) tuple. Each wrapper owns its own cache.</p>
+  <h2>E6 &mdash; Count calls, including a stored zero</h2>
+  <p>Write a function <code>counted_cache</code> that takes a one-argument function <code>f</code> and returns <code>run</code> and <code>stats</code>. <code>run(x)</code> returns <code>f(x)</code>, and a repeated <code>x</code> returns the stored result without calling <code>f</code> again. Then <code>stats()</code> returns how many times <code>run</code> was called, how many of those calls ran <code>f</code>, and how many reused a stored result.</p>
+
   <textarea class="code-editor" id="code-e6" rows="18" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e6" disabled>Run</button>
+    <button class="btn-run" data-target="e6" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e6">Reset</button>
     <span class="exercise-status" id="status-e6"></span>
   </div>
   <div class="test-output" id="output-e6" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-python">def counted_cache(f):
     cache = {}
     counts = [0, 0]
@@ -280,18 +746,12 @@
 
 <!-- E7 -->
 <div class="exercise-block">
-  <h2>E7 &mdash; Diamond MRO &amp; Lazy Generators: <code>Account</code> / <code>CheckingAccount</code> &amp; <code>TransactionFilter</code></h2>
-  <p>Implement a cooperative multiple-inheritance diamond:</p>
-  <ul>
-    <li><code>Account(owner, balance=0)</code> with class attribute <code>min_balance = 0</code>, storing <code>self.owner</code>, <code>self.balance</code>, <code>self._transactions = []</code>, and <code>self.init_order = ["Account"]</code>. <code>deposit(amount)</code> and <code>withdraw(amount)</code> validate positive non-<code>bool</code> numbers (raising <code>ValueError</code> otherwise), enforce <code>self.balance - amount &gt;= self.min_balance</code> on withdrawal (raising <code>ValueError("insufficient funds")</code>), update <code>self.balance</code>, record <code>("deposit"|"withdraw", amount)</code> in <code>self._transactions</code>, and return the new balance. Expose a <code>@property</code> <code>deposits</code> returning a lazy generator yielding deposited amounts.</li>
-    <li><code>AuditedMixin(Account)</code> calls <code>super().__init__(*args, **kwargs)</code>, initializes <code>self.audit_log = []</code>, appends <code>"AuditedMixin"</code> to <code>self.init_order</code>, and wraps <code>deposit</code>/<code>withdraw</code> via <code>super()</code> to append <code>(kind, amount, new_bal)</code> to <code>self.audit_log</code>.</li>
-    <li><code>FeeMixin(Account)</code> sets class attribute <code>withdraw_fee = 2</code>, calls <code>super().__init__(*args, **kwargs)</code>, initializes <code>self.total_fees = 0</code>, appends <code>"FeeMixin"</code> to <code>self.init_order</code>, and charges <code>self.withdraw_fee</code> via <code>super().withdraw(amount + self.withdraw_fee)</code> (incrementing <code>self.total_fees</code> only if <code>super().withdraw</code> succeeds).</li>
-    <li><code>CheckingAccount(AuditedMixin, FeeMixin)</code> sets <code>withdraw_fee = 1</code>, <code>min_balance = 10</code>, calls <code>super().__init__(owner, balance)</code>, and appends <code>"CheckingAccount"</code> to <code>self.init_order</code>.</li>
-    <li><code>TransactionFilter(transactions, pred)</code> implements a lazy iterator (<code>__iter__</code>, <code>__next__</code>) yielding elements of <code>transactions</code> satisfying <code>pred</code>.</li>
-  </ul>
+  <h2>E7 &mdash; A checking account that logs activity and charges a fee</h2>
+  <p>Write the class <code>CheckingAccount</code>. <code>deposit</code> adds the amount and returns the balance, and <code>withdraw</code> subtracts the amount and <code>withdraw_fee</code> and returns the balance. A withdrawal that would fall below <code>min_balance</code> raises <code>ValueError</code> and changes nothing. Then <code>deposits</code> yields the deposit amounts one at a time, and <code>TransactionFilter</code> yields the transactions for which <code>pred</code> returns true.</p>
+
   <textarea class="code-editor" id="code-e7" rows="24" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e7" disabled>Run</button>
+    <button class="btn-run" data-target="e7" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e7">Reset</button>
     <span class="exercise-status" id="status-e7"></span>
   </div>
@@ -390,19 +850,20 @@ class TransactionFilter:
 
 <!-- E8 -->
 <div class="exercise-block">
-  <h2>E8 &mdash; Paths in a tree and a directed acyclic graph</h2>
-  <p>tree_to_path_links(t) returns fresh Link chains, one per root-to-leaf path in left-to-right order. make_dag_counter(adj) returns (count_paths, get_stats). Count the empty path when start equals target. Cache by node and target across calls. get_stats() returns a copy of the calls and misses counts.</p>
+  <h2>E8 &mdash; Paths in a tree and in a directed acyclic graph</h2>
+  <p>Write <code>tree_to_path_links</code>, which returns one new linked list for each root-to-leaf path. Then write <code>make_dag_counter</code>, which returns <code>count_paths</code> and <code>get_stats</code>. <code>count_paths(start, target)</code> counts the paths from <code>start</code> to <code>target</code>.</p>
+
   <textarea class="code-editor" id="code-e8" rows="24" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e8" disabled>Run</button>
+    <button class="btn-run" data-target="e8" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="e8">Reset</button>
     <span class="exercise-status" id="status-e8"></span>
   </div>
   <div class="test-output" id="output-e8" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-python">def tree_to_path_links(t):
-    if t.is_leaf():
+    if is_leaf(t):
         return [Link(t.label)]
     paths = []
     for b in t.branches:
@@ -441,10 +902,9 @@ def make_dag_counter(adj):
 </div>
 
 <!-- SQL SCHEMA & EXERCISES -->
-<h2 id="sql-schema">Part II &mdash; SQL Implementation (S1&ndash;S4, Live Browser Checks)</h2>
+<h2 id="sql-schema">SQL</h2>
 
 <section class="schema-panel">
-  <p>Sample tables from <code>exercises/schema.sql</code>. Your queries must not modify <code>students</code>, <code>assignments</code>, or <code>submissions</code>, and are checked against four datasets: the sample dataset, a ties/NULL-mentor/duplicate-name dataset, a 3-way tie/NULL-only dataset, and an empty-submissions dataset.</p>
   <div class="schema-grid">
     <div class="tablewrap">
       <table>
@@ -495,11 +955,12 @@ def make_dag_counter(adj):
 
 <!-- S1 -->
 <div class="exercise-block" id="sql-exercises">
-  <h2>S1 &mdash; Multi-table join, <code>GROUP BY</code>, and <code>HAVING</code></h2>
-  <p>For each student with at least two graded submissions on assignments whose title matches <code>LIKE 'Lab__'</code>, return name, graded_count and total_score. Sort by total_score descending, then name ascending.</p>
+  <h2>S1 &mdash; Lab scores by student</h2>
+  <p>Write a query that returns each student with at least two graded labs, how many, and the total. A lab title is <code>Lab</code> followed by exactly two characters, a missing score does not count, and the rows go by the total and then by name.</p>
+
   <textarea class="code-editor" id="code-s1" rows="7" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="s1" disabled>Run</button>
+    <button class="btn-run" data-target="s1" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="s1">Reset</button>
     <span class="exercise-status" id="status-s1"></span>
   </div>
@@ -521,11 +982,12 @@ def make_dag_counter(adj):
 
 <!-- S2 -->
 <div class="exercise-block">
-  <h2>S2 &mdash; Self-join / aggregation comparison</h2>
-  <p>Return <code>mentee, mentor, mentee_max, mentor_max</code> in table <code>s2</code> for every <code>(student, mentor)</code> pair where <strong>both</strong> have at least one graded submission (<code>score IS NOT NULL</code>) and the student's highest graded score across all assignments is strictly greater than their mentor's highest graded score, ordered by <code>mentee ASC, mentor ASC</code>.</p>
+  <h2>S2 &mdash; A best score above the mentor's best score</h2>
+  <p>Write a query for the students whose highest graded score is strictly above their mentor's. A missing score does not count.</p>
+
   <textarea class="code-editor" id="code-s2" rows="7" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="s2" disabled>Run</button>
+    <button class="btn-run" data-target="s2" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="s2">Reset</button>
     <span class="exercise-status" id="status-s2"></span>
   </div>
@@ -550,11 +1012,12 @@ def make_dag_counter(adj):
 
 <!-- S3 -->
 <div class="exercise-block">
-  <h2>S3 &mdash; <code>NULL</code>-safe anti-join (<code>NOT EXISTS</code>)</h2>
-  <p>Return <code>sid, name, track</code> in table <code>s3</code> for every student who does <strong>not</strong> mentor any other student (never appears as <code>mentor_sid</code>), ordered by <code>sid ASC</code>. Beware of <code>NULL</code> values in <code>mentor_sid</code>, which cause a naive <code>NOT IN</code> subquery to return zero rows.</p>
+  <h2>S3 &mdash; Students who mentor nobody</h2>
+  <p>Write a query for the students who are nobody's mentor. Return <code>sid</code>, <code>name</code>, and <code>track</code>.</p>
+
   <textarea class="code-editor" id="code-s3" rows="7" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="s3" disabled>Run</button>
+    <button class="btn-run" data-target="s3" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="s3">Reset</button>
     <span class="exercise-status" id="status-s3"></span>
   </div>
@@ -577,17 +1040,18 @@ def make_dag_counter(adj):
 
 <!-- S4 -->
 <div class="exercise-block">
-  <h2>S4 &mdash; Top-2 per track with deterministic tie-breaking</h2>
-  <p>Using only graded submissions (<code>score IS NOT NULL</code>), compute each student's <code>total_graded</code> across all assignments (excluding students with zero graded submissions). Keep the top <code>2</code> students per <code>track</code> ranked by <code>total_graded DESC, sid ASC</code> (smaller <code>sid</code> wins ties). Return <code>track, sid, name, total_graded</code> in table <code>s4</code> ordered by <code>track ASC, total_graded DESC, sid ASC</code>.</p>
+  <h2>S4 &mdash; Two highest totals in each track</h2>
+  <p>Write a query for the two students in each track with the highest graded totals. A missing score does not count, and a tie keeps the smaller <code>sid</code>.</p>
+
   <textarea class="code-editor" id="code-s4" rows="10" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="s4" disabled>Run</button>
+    <button class="btn-run" data-target="s4" disabled>Run &amp; Check</button>
     <button class="btn-reset" data-target="s4">Reset</button>
     <span class="exercise-status" id="status-s4"></span>
   </div>
   <div class="test-output" id="output-s4" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-sql">SELECT t1.track AS track,
          t1.sid AS sid,
          t1.name AS name,
@@ -625,22 +1089,13 @@ SELECT st.sid AS sid,
 </div>
 
 <!-- GLEAM EXERCISES -->
-<h2 id="gleam-exercises">Part III &mdash; Gleam Implementation (G1&ndash;G6, Offline Compiler Suite)</h2>
-
-<section class="code-guide">
-  <p><strong>Execution note:</strong> Exercises <code>G1&ndash;G6</code> edit in-browser with Gleam syntax highlighting, clipboard Copy/Reset, and <code>cs61a_gleam_practice.gleam</code> download; because the Gleam compiler does not run inside the browser, their type-checker and <code>gleeunit</code> test suite execute offline after extracting <a href="exercises.zip">exercises.zip</a> via <code>cd gleam_practice &amp;&amp; gleam test --target javascript</code>. Shared ADT types in <code>src/cs61a_gleam_practice.gleam</code>:</p>
-  <pre><code class="language-gleam">pub type Operator { Add Sub Mul Div }
-pub type Expr { Num(Int) Var(String) BinOp(Operator, Expr, Expr) Let(String, Expr, Expr) }
-pub type Tree(a) { Tree(label: a, branches: List(Tree(a))) }
-pub type Expr2 { EInt(Int) EVar(String) EAdd(Expr2, Expr2) ELet(String, Expr2, Expr2) Lam(String, Expr2) App(Expr2, Expr2) }
-pub type Val { VInt(Int) VClosure(param: String, body: Expr2, env: Dict(String, Val)) }
-pub type FieldRow { FieldRow(names: List(String), values: List(Int)) }</code></pre>
-</section>
+<h2 id="gleam-exercises">Gleam</h2>
 
 <!-- G1 -->
 <div class="exercise-block">
-  <h2>G1 &mdash; <code>longest_filtered_increasing(xs, min_val)</code> (Q6-style)</h2>
-  <p>Return the longest strictly increasing subsequence of integers in <code>xs</code> whose elements are all <code>&gt;= min_val</code>. Break equal-length ties by preferring the earlier element. Example: <code>longest_filtered_increasing([5, 1, 8, 2, 10, 9, 12], 4)</code> returns <code>[5, 8, 10, 12]</code>.</p>
+  <h2>G1 &mdash; Longest increasing run at or above a floor</h2>
+  <p>Write a function <code>longest_filtered_increasing</code> that returns the longest strictly increasing sequence of values from <code>xs</code> that are at least <code>min_val</code>, in their original order. Skip a value below <code>min_val</code>. When two sequences have the same length, keep the one that takes the earlier value.</p>
+
   <textarea class="code-editor" id="code-g1" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g1">Copy</button>
@@ -685,8 +1140,8 @@ fn longest_helper(
 
 <!-- G2 -->
 <div class="exercise-block">
-  <h2>G2 &mdash; <code>count_matching(expr, pred)</code> &amp; <code>rename_var(expr, old_name, new_name)</code> (Q7-style)</h2>
-  <p>Implement <code>count_matching(expr, pred)</code> to count every node in <code>expr</code> (including <code>expr</code> itself) where <code>pred(node)</code> returns <code>True</code>. Then implement <code>rename_var(expr, old_name, new_name)</code> using a shadow-safe pattern guard on <code>Var</code> and respecting <code>Let(bound, val_expr, body)</code> scope rules: always rename inside <code>val_expr</code>, and rename inside <code>body</code> only when <code>bound != old_name</code>.</p>
+  <h2>G2 &mdash; Count matching nodes, and rename a variable</h2>
+  <p>An expression is a number, a name, an operator applied to two expressions, or a let that binds a name. Write <code>count_matching</code>, which takes an expression and a function <code>pred</code> and returns how many subexpressions make <code>pred</code> return true. Then write <code>rename_var</code>, which replaces each use of an old name with a new name. When a let binds the old name, rename the value and leave the body as it is.</p>
   <textarea class="code-editor" id="code-g2" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g2">Copy</button>
@@ -736,8 +1191,9 @@ pub fn rename_var(expr: Expr, old_name: String, new_name: String) -&gt; Expr {
 
 <!-- G3 -->
 <div class="exercise-block">
-  <h2>G3 &mdash; <code>eval_env(expr, env)</code></h2>
-  <p>Evaluate <code>expr</code> under immutable environment <code>env: Dict(String, Int)</code> returning <code>Result(Int, String)</code>. Look up variables with <code>dict.get</code> returning <code>Error("unbound variable: " &lt;&gt; name)</code> when absent; chain binary operations left-to-right with <code>result.try</code>; return <code>Error("division by zero")</code> when dividing by <code>0</code>; and evaluate <code>Let(name, val_expr, body)</code> by extending <code>env</code> via <code>dict.insert</code>.</p>
+  <h2>G3 &mdash; Evaluate an arithmetic expression</h2>
+  <p>Write <code>eval_env</code>, which returns the value of an arithmetic expression in an environment of names. A <code>let</code> binds a name for its body.</p>
+
   <textarea class="code-editor" id="code-g3" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g3">Copy</button>
@@ -777,8 +1233,9 @@ pub fn rename_var(expr: Expr, old_name: String, new_name: String) -&gt; Expr {
 
 <!-- G4 -->
 <div class="exercise-block">
-  <h2>G4 &mdash; <code>tree_fold</code>, <code>tree_flatten</code>, &amp; <code>tree_count</code></h2>
-  <p>Implement bottom-up higher-order <code>tree_fold(tree, combine)</code> over generic <code>Tree(a)</code>, where <code>combine(tree.label, branch_results)</code> combines a node's label with the list of recursively folded branch results. Then implement <code>tree_flatten(tree)</code> (pre-order list of labels) and <code>tree_count(tree, pred)</code> (count of labels satisfying <code>pred</code>).</p>
+  <h2>G4 &mdash; Fold a tree, then list and count its labels</h2>
+  <p>Write <code>tree_fold</code>, which combines a label with the results of folding each branch. Then write <code>tree_flatten</code> and <code>tree_count</code> by calling <code>tree_fold</code>.</p>
+
   <textarea class="code-editor" id="code-g4" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g4">Copy</button>
@@ -812,15 +1269,9 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -&gt; Bool) -&gt; Int {
 
 <!-- G5 -->
 <div class="exercise-block">
-  <h2>G5 &mdash; Animator-style Closure Evaluator: <code>eval_closure(expr, env)</code></h2>
-  <p>Evaluate <code>expr: Expr2</code> under lexical environment <code>env: Dict(String, Val)</code> returning <code>Result(Val, String)</code> using <code>use ... &lt;- result.try(...)</code>:</p>
-  <ul>
-    <li><code>EInt(n)</code> &rarr; <code>Ok(VInt(n))</code>; <code>EVar(name)</code> &rarr; lookup returning <code>Error("unbound variable: " &lt;&gt; name)</code> if absent.</li>
-    <li><code>EAdd(l, r)</code> &rarr; evaluate <code>l</code> then <code>r</code>; sum two <code>VInt</code> values or return <code>Error("expected int")</code>.</li>
-    <li><code>ELet(name, val_expr, body)</code> &rarr; bind <code>name</code> in a new child <code>Dict</code> for <code>body</code>.</li>
-    <li><code>Lam(param, body)</code> &rarr; return <code>Ok(VClosure(param, body, env))</code> capturing definition-time scope.</li>
-    <li><code>App(fn_expr, arg_expr)</code> &rarr; evaluate <code>fn_expr</code> then <code>arg_expr</code>; if <code>fn_val</code> is <code>VClosure(param, body, closure_env)</code>, evaluate <code>body</code> in <code>dict.insert(closure_env, param, arg_val)</code>; otherwise return <code>Error("cannot apply non-function")</code>.</li>
-  </ul>
+  <h2>G5 &mdash; Evaluate an expression that defines functions</h2>
+  <p>Write <code>eval_closure</code>, which evaluates an expression that can define a function. A call uses the environment where the function was created.</p>
+
   <textarea class="code-editor" id="code-g5" rows="18" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g5">Copy</button>
@@ -864,8 +1315,9 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -&gt; Bool) -&gt; Int {
 
 <!-- G6 -->
 <div class="exercise-block">
-  <h2>G6 &mdash; Update a record field</h2>
-  <p>A FieldRow stores unique field names and their integer values in two lists of equal length. Return Ok(new_row) with key updated or Error(key) if absent. Preserve field order.</p>
+  <h2>G6 &mdash; Change one field of a row</h2>
+  <p>Write <code>set_field</code>, which returns a new row with one field changed. An unknown key is an error, and the original row is unchanged.</p>
+
   <textarea class="code-editor" id="code-g6" rows="18" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-copy" data-target="g6">Copy</button>
@@ -873,7 +1325,7 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -&gt; Bool) -&gt; Int {
     <span class="exercise-status" id="status-g6"></span>
   </div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-gleam">pub fn set_field(row: FieldRow, key: String, value: Int) -&gt; Result(FieldRow, String) {
   use values &lt;- result.map(replace_value(row.names, row.values, key, value))
   FieldRow(..row, values: values)
@@ -900,28 +1352,180 @@ const GLEAM_KEYS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
 const LIVE_KEYS = [...PY_KEYS, ...SQL_KEYS];
 const ALL_KEYS = [...PY_KEYS, ...SQL_KEYS, ...GLEAM_KEYS];
 
-const STARTER = {
-  "e1": "def make_rate_limiter(limit, window):\n    \"\"\"E1: Return allow(timestamp) enforcing at most `limit` accepted calls in (t - window, t].\"\"\"\n    raise NotImplementedError(\"TODO: implement make_rate_limiter\")",
-  "e2": "def count_constrained_ways(n, steps):\n    \"\"\"E2: Return number of ordered sequences from `steps` summing to `n` with no repeated adjacent step.\"\"\"\n    raise NotImplementedError(\"TODO: implement count_constrained_ways\")",
-  "e3": "def weave(a, b):\n    \"\"\"Return a new Link containing the first value of a, the first of b, then the second of each, in order. Copy the unused suffix when one input ends. Preserve duplicates and both inputs. For [1, 2] and [1, 3, 4], return [1, 1, 2, 3, 4].\"\"\"\n    raise NotImplementedError(\"E3\")",
-  "e4": "def keep_paths(t, threshold):\n    \"\"\"Return a fresh tree with exactly the original root-to-leaf paths whose label sum is at least threshold. Return None if all paths fail. Keep branch order. Labels may be negative.\"\"\"\n    raise NotImplementedError(\"E4\")",
-  "e5": "def leaf_labels(t):\n    \"\"\"Write a generator yielding the leaf labels of a tree from left to right. Internal labels never appear. Read each branch when iteration reaches it.\"\"\"\n    raise NotImplementedError(\"E5\")",
-  "e6": "def counted_cache(f):\n    \"\"\"Return (run, stats) for a one-argument function on hashable inputs. Cache each value including zero. Each call to stats() returns a new (calls, misses, hits) tuple. Each wrapper owns its own cache.\"\"\"\n    raise NotImplementedError(\"E6\")",
-  "e7": "class Account:\n    \"\"\"E7a: Base bank account with deposit, withdraw, and a lazy `deposits` generator property.\"\"\"\n\n    min_balance = 0\n\n    def __init__(self, owner, balance=0):\n        raise NotImplementedError(\"TODO: implement Account\")\n\n    def deposit(self, amount):\n        raise NotImplementedError(\"TODO: implement Account.deposit\")\n\n    def withdraw(self, amount):\n        raise NotImplementedError(\"TODO: implement Account.withdraw\")\n\n    @property\n    def deposits(self):\n        raise NotImplementedError(\"TODO: implement Account.deposits\")\n\n\nclass AuditedMixin(Account):\n    \"\"\"E7b: Cooperative mixin recording (kind, amount, new_balance) in self.audit_log.\"\"\"\n\n    def __init__(self, *args, **kwargs):\n        raise NotImplementedError(\"TODO: implement AuditedMixin\")\n\n    def deposit(self, amount):\n        raise NotImplementedError(\"TODO: implement AuditedMixin.deposit\")\n\n    def withdraw(self, amount):\n        raise NotImplementedError(\"TODO: implement AuditedMixin.withdraw\")\n\n\nclass FeeMixin(Account):\n    \"\"\"E7c: Cooperative mixin deducting self.withdraw_fee on withdrawals and tracking self.total_fees.\"\"\"\n\n    withdraw_fee = 2\n\n    def __init__(self, *args, **kwargs):\n        raise NotImplementedError(\"TODO: implement FeeMixin\")\n\n    def withdraw(self, amount):\n        raise NotImplementedError(\"TODO: implement FeeMixin.withdraw\")\n\n\nclass CheckingAccount(AuditedMixin, FeeMixin):\n    \"\"\"E7d: Diamond-inheritance checking account with withdraw_fee = 1 and min_balance = 10.\"\"\"\n\n    withdraw_fee = 1\n    min_balance = 10\n\n    def __init__(self, owner, balance=0):\n        raise NotImplementedError(\"TODO: implement CheckingAccount\")\n\n\nclass TransactionFilter:\n    \"\"\"E7e: Lazy iterator yielding transactions matching `pred`.\"\"\"\n\n    def __init__(self, transactions, pred):\n        raise NotImplementedError(\"TODO: implement TransactionFilter\")\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        raise NotImplementedError(\"TODO: implement TransactionFilter.__next__\")",
-  "e8": "def tree_to_path_links(t):\n    \"\"\"E8a: A+ Boss \u2014 return list of Link chains for all root-to-leaf paths of Tree `t` left-to-right.\"\"\"\n    raise NotImplementedError(\"TODO: implement tree_to_path_links\")\n\n\ndef make_dag_counter(adj):\n    \"\"\"E8c: A+ Boss \u2014 return (count_paths, get_stats) memoizing directed DAG paths across queries.\"\"\"\n    raise NotImplementedError(\"TODO: implement make_dag_counter\")",
-  "s1": "CREATE TABLE s1 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
-  "s2": "CREATE TABLE s2 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
-  "s3": "CREATE TABLE s3 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
-  "s4": "CREATE TABLE s4 AS\\n  SELECT 'YOUR QUERY HERE' AS unfinished;",
-  "g1": "pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {\n  let _ = #(xs, min_val)\n  todo as \"implement longest_filtered_increasing\"\n}",
-  "g2": "pub fn count_matching(expr: Expr, pred: fn(Expr) -> Bool) -> Int {\n  let _ = #(expr, pred)\n  todo as \"implement count_matching\"\n}\n\npub fn rename_var(expr: Expr, old_name: String, new_name: String) -> Expr {\n  let _ = #(expr, old_name, new_name)\n  todo as \"implement rename_var\"\n}",
-  "g3": "pub fn eval_env(expr: Expr, env: Dict(String, Int)) -> Result(Int, String) {\n  let _ = #(expr, env)\n  todo as \"implement eval_env\"\n}",
-  "g4": "pub fn tree_fold(tree: Tree(a), combine: fn(a, List(b)) -> b) -> b {\n  let _ = #(tree, combine)\n  todo as \"implement tree_fold\"\n}\n\npub fn tree_flatten(tree: Tree(a)) -> List(a) {\n  let _ = tree\n  todo as \"implement tree_flatten\"\n}\n\npub fn tree_count(tree: Tree(a), pred: fn(a) -> Bool) -> Int {\n  let _ = #(tree, pred)\n  todo as \"implement tree_count\"\n}",
-  "g5": "pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) {\n  let _ = #(expr, env)\n  todo as \"implement eval_closure\"\n}",
-  "g6": "pub fn set_field(row: FieldRow, key: String, value: Int) -> Result(FieldRow, String) {\n  let _ = #(row, key, value)\n  todo as \"G6\"\n}"
-};
+const CHUNKS = {
+  e1: `def make_rate_limiter(limit, window):
+    """A stored time t counts when t > timestamp - window.
 
-const HARNESS_PY = "import io, contextlib, types, unittest\nclass Link:\n    empty = ()\n    def __init__(self, first, rest=empty):\n        self.first = first\n        self.rest = rest\n\n\nclass Tree:\n    def __init__(self, label, branches=()):\n        self.label = label\n        self.branches = list(branches)\n\n    def is_leaf(self):\n        return not self.branches\n\ndef link_to_list(s):\n    out = []\n    while s is not Link.empty:\n        out.append(s.first)\n        s = s.rest\n    return out\n\n\ndef list_to_link(items):\n    s = Link.empty\n    for x in reversed(items):\n        s = Link(x, s)\n    return s\n\n\ndef link_nodes(s):\n    nodes = []\n    while s is not Link.empty:\n        nodes.append(s)\n        s = s.rest\n    return nodes\n\n\nclass TestFinalPy(unittest.TestCase):\n    def test_e1_rate_limiter(self):\n        allow = final_py.make_rate_limiter(2, 10)\n        self.assertTrue(allow(0))\n        self.assertTrue(allow(5))\n        self.assertFalse(allow(9))   # rejected call must not be recorded\n        self.assertTrue(allow(10))   # t=0 expired since 0 <= 10 - 10\n        self.assertFalse(allow(14))  # t=5 and t=10 are active\n        self.assertTrue(allow(15))   # t=5 expired\n\n        # Independent closure state\n        other = final_py.make_rate_limiter(1, 5)\n        self.assertTrue(other(9))\n        self.assertFalse(other(10))\n\n        for bad in ((0, 5), (2, 0), (True, 5), (2, False)):\n            with self.assertRaises(ValueError):\n                final_py.make_rate_limiter(*bad)\n\n    def test_e2_count_constrained_ways(self):\n        self.assertEqual(final_py.count_constrained_ways(0, (1, 2)), 1)\n        self.assertEqual(final_py.count_constrained_ways(3, (1, 2)), 2)\n        self.assertEqual(final_py.count_constrained_ways(4, (1, 2)), 1)\n        self.assertEqual(final_py.count_constrained_ways(5, (1, 2, 3)), 4)\n        # Changed input + memoization performance check (exponential without memo)\n        val = final_py.count_constrained_ways(40, (1, 2, 3))\n        self.assertEqual(val, 1100098)\n\n        with self.assertRaises(ValueError):\n            final_py.count_constrained_ways(-1, (1, 2))\n        with self.assertRaises(ValueError):\n            final_py.count_constrained_ways(3, ())\n\n    def test_e3_weave(self):\n        a, b = list_to_link([1, 2]), list_to_link([1, 3, 4])\n        out = final_py.weave(a, b)\n        self.assertEqual(link_to_list(out), [1, 1, 2, 3, 4])\n        self.assertEqual(link_to_list(a), [1, 2])\n        self.assertEqual(link_to_list(b), [1, 3, 4])\n        self.assertTrue(set(link_nodes(out)).isdisjoint(link_nodes(a) + link_nodes(b)))\n        self.assertIs(final_py.weave(Link.empty, Link.empty), Link.empty)\n        self.assertEqual(link_to_list(final_py.weave(Link.empty, a)), [1, 2])\n\n\n    def test_e4_keep_paths(self):\n        left, right = Tree(-6), Tree(4)\n        src = Tree(5, [left, right])\n        out = final_py.keep_paths(src, 9)\n        self.assertEqual([b.label for b in out.branches], [4])\n        self.assertIsNot(out.branches[0], right)\n        self.assertEqual(src.branches, [left, right])\n        self.assertIsNone(final_py.keep_paths(Tree(20, [Tree(-20)]), 10))\n        self.assertIsNone(final_py.keep_paths(src, 10))\n        self.assertEqual(final_py.keep_paths(Tree(-2), -2).label, -2)\n\n\n    def test_e5_leaf_labels(self):\n        tail = Tree(3)\n        it = final_py.leaf_labels(Tree(0, [Tree(1), Tree(9, [Tree(2), tail])]))\n        self.assertIs(iter(it), it)\n        self.assertEqual(next(it), 1)\n        tail.label = 7\n        self.assertEqual(list(it), [2, 7])\n        self.assertEqual(list(it), [])\n        self.assertEqual(list(final_py.leaf_labels(Tree(8))), [8])\n\n\n    def test_e6_counted_cache(self):\n        seen = []\n        def double(x):\n            seen.append(x)\n            return 2 * x\n        run, stats = final_py.counted_cache(double)\n        self.assertEqual(stats(), (0, 0, 0))\n        self.assertEqual([run(x) for x in [0, 2, 0, 2, 3]], [0, 4, 0, 4, 6])\n        self.assertEqual(seen, [0, 2, 3])\n        self.assertEqual(stats(), (5, 3, 2))\n        other, info = final_py.counted_cache(double)\n        self.assertEqual(other(2), 4)\n        self.assertEqual(info(), (1, 1, 0))\n\n\n    def test_e7_diamond_mro_and_lazy_tx(self):\n        self.assertEqual(\n            final_py.CheckingAccount.__mro__,\n            (\n                final_py.CheckingAccount,\n                final_py.AuditedMixin,\n                final_py.FeeMixin,\n                final_py.Account,\n                object,\n            ),\n        )\n        acct = final_py.CheckingAccount(\"Ada\", 100)\n        self.assertEqual(\n            acct.init_order,\n            [\"Account\", \"FeeMixin\", \"AuditedMixin\", \"CheckingAccount\"],\n        )\n        self.assertEqual(acct.deposit(25), 125)\n        # CheckingAccount.withdraw_fee is 1, so withdraw(20) deducts 21 -> 104\n        self.assertEqual(acct.withdraw(20), 104)\n        self.assertEqual(acct.total_fees, 1)\n        self.assertEqual(\n            acct.audit_log,\n            [(\"deposit\", 25, 125), (\"withdraw\", 20, 104)],\n        )\n\n        # Insufficient funds below min_balance = 10 must not record fee or audit entry\n        with self.assertRaises(ValueError):\n            acct.withdraw(94)  # 104 - (94 + 1) = 9 < 10\n        self.assertEqual(acct.balance, 104)\n        self.assertEqual(acct.total_fees, 1)\n        self.assertEqual(len(acct.audit_log), 2)\n\n        with self.assertRaises(ValueError):\n            acct.deposit(0)\n        with self.assertRaises(ValueError):\n            acct.withdraw(False)\n\n        # Lazy generator property\n        dep_gen = acct.deposits\n        self.assertIsInstance(dep_gen, types.GeneratorType)\n        self.assertEqual(next(dep_gen), 25)\n        acct.deposit(50)\n        self.assertEqual(next(dep_gen), 50)\n        with self.assertRaises(StopIteration):\n            next(dep_gen)\n\n        # Custom iterator TransactionFilter\n        big_tx = final_py.TransactionFilter(acct._transactions, lambda tx: tx[1] >= 25)\n        self.assertEqual(iter(big_tx), big_tx)\n        self.assertEqual(list(big_tx), [(\"deposit\", 25), (\"deposit\", 50)])\n        self.assertEqual(list(big_tx), [])\n\n    def test_e8_boss_tree_link_dag(self):\n        t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])\n        paths = final_py.tree_to_path_links(t)\n        self.assertEqual(\n            [link_to_list(p) for p in paths],\n            [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]],\n        )\n        self.assertEqual([link_to_list(p) for p in final_py.tree_to_path_links(Tree(9))], [[9]])\n\n        # In-place Link partition with 0 new Link allocations\n        # Memoized DAG path counter on a 25-layer diamond DAG (2^25 paths)\n        adj = {}\n        for i in range(25):\n            base = f\"N{i}\"\n            a = f\"A{i}\"\n            b = f\"B{i}\"\n            nxt = f\"N{i + 1}\"\n            adj[base] = (a, b)\n            adj[a] = (nxt,)\n            adj[b] = (nxt,)\n        adj[\"N25\"] = ()\n        count_paths, get_stats = final_py.make_dag_counter(adj)\n        self.assertEqual(count_paths(\"N0\", \"N25\"), 2 ** 25)\n        st1 = get_stats()\n        self.assertEqual(st1[\"misses\"], 76)  # 25*3 + 1 distinct nodes\n        self.assertLess(st1[\"calls\"], 200)\n        # Second query with same target reuses cached subproblems\n        self.assertEqual(count_paths(\"N20\", \"N25\"), 2 ** 5)\n        st2 = get_stats()\n        self.assertEqual(st2[\"misses\"], st1[\"misses\"])\n        # Querying a different target on the same counter must NOT collide in memo\n        self.assertEqual(count_paths(\"N20\", \"N23\"), 2 ** 3)\n        self.assertEqual(count_paths(\"N20\", \"N20\"), 1)\n\n\n\ndef grade_exercise(key, code):\n    buf = io.StringIO()\n    try:\n        ns = {\"Link\": Link, \"Tree\": Tree}\n        with contextlib.redirect_stdout(buf):\n            exec(compile(code, \"<exercise>\", \"exec\"), ns)\n            global final_py\n            final_py = types.SimpleNamespace(**ns)\n            name = next(n for n in dir(TestFinalPy) if n.startswith(\"test_\" + key + \"_\"))\n            getattr(TestFinalPy(), name)()\n        status, detail = \"pass\", \"All cases passed.\"\n    except NotImplementedError as exc:\n        status, detail = \"incomplete\", str(exc)\n    except AssertionError as exc:\n        status, detail = \"fail\", str(exc)\n    except Exception as exc:\n        status, detail = \"error\", str(exc)\n    return {\"status\": status, \"detail\": detail, \"stdout\": buf.getvalue()}\n";
+    >>> allow = make_rate_limiter(2, 10)
+    >>> allow(0), allow(5), allow(9), allow(10)
+    (True, True, False, True)
+    """
+{{1}}`,
+  e2: `def count_constrained_ways(n, steps):
+    """
+    >>> count_constrained_ways(3, [1, 2])
+    2
+    >>> count_constrained_ways(4, [1, 2])
+    1
+    """
+{{1}}`,
+  e3: `def weave(a, b):
+    """1, 2 woven with 1, 3, 4 is 1, 1, 2, 3, 4.
+    """
+{{1}}`,
+  e4: `def keep_paths(t, threshold):
+    """
+    >>> t = Tree(5, [Tree(-6), Tree(4)])
+    >>> [b.label for b in keep_paths(t, 9).branches]
+    [4]
+    """
+{{1}}`,
+  e5: `def leaf_labels(t):
+    """
+    >>> tail = Tree(3)
+    >>> it = leaf_labels(Tree(0, [Tree(1), Tree(9, [Tree(2), tail])]))
+    >>> next(it)
+    1
+    >>> tail.label = 7
+    >>> list(it)
+    [2, 7]
+    """
+{{1}}`,
+  e6: `def counted_cache(f):
+    """
+    >>> run, stats = counted_cache(lambda x: 2 * x)
+    >>> [run(x) for x in [0, 2, 0, 2, 3]]
+    [0, 4, 0, 4, 6]
+    >>> stats()
+    (5, 3, 2)
+    """
+{{1}}`,
+  e7: `class Account:
+    min_balance = 0
+
+    def __init__(self, owner, balance=0):
+{{1}}
+    def deposit(self, amount):
+{{2}}
+    def withdraw(self, amount):
+{{3}}
+    @property
+    def deposits(self):
+{{4}}
+
+class AuditedMixin(Account):
+    def __init__(self, *args, **kwargs):
+{{5}}
+    def deposit(self, amount):
+{{6}}
+    def withdraw(self, amount):
+{{7}}
+
+class FeeMixin(Account):
+    withdraw_fee = 2
+
+    def __init__(self, *args, **kwargs):
+{{8}}
+    def withdraw(self, amount):
+{{9}}
+
+class CheckingAccount(AuditedMixin, FeeMixin):
+    """
+    >>> acct = CheckingAccount("Ada", 100)
+    >>> acct.deposit(25)
+    125
+    >>> acct.withdraw(20)
+    104
+    >>> acct.total_fees
+    1
+    >>> acct.audit_log
+    [("deposit", 25, 125), ("withdraw", 20, 104)]
+    >>> acct.init_order
+    ["Account", "FeeMixin", "AuditedMixin", "CheckingAccount"]
+    """
+    withdraw_fee = 1
+    min_balance = 10
+
+    def __init__(self, owner, balance=0):
+{{10}}
+
+class TransactionFilter:
+    def __init__(self, transactions, pred):
+{{11}}
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+{{12}}`,
+  e8: `def tree_to_path_links(t):
+    """
+    >>> t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])
+    >>> [link_to_list(p) for p in tree_to_path_links(t)]
+    [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]]
+    """
+{{1}}
+
+def make_dag_counter(adj):
+    """count_paths(node, node) is 1. A stored pair is not counted again.
+    """
+{{2}}`,
+  s1: `CREATE TABLE s1 AS
+-- Ada 175, Ben 175, Dia 166
+{{1}}`,
+  s2: `CREATE TABLE s2 AS
+-- Ben above Ada, Cam above Ada, Fay above Dia
+{{1}}`,
+  s3: `CREATE TABLE s3 AS
+-- Cam, Eli, Fay
+{{1}}`,
+  s4: `CREATE TABLE s4 AS
+-- two rows per track; a tie keeps the smaller sid
+{{1}}`,
+  g1: `pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {
+  // [5, 1, 8, 2, 10, 9, 12] at floor 4 is [5, 8, 10, 12]
+{{1}}
+}`,
+  g2: `pub fn count_matching(expr: Expr, pred: fn(Expr) -> Bool) -> Int {
+  // Let("x", Var("x"), Var("y")) counts 3 when every node counts
+{{1}}
+}
+
+pub fn rename_var(expr: Expr, old_name: String, new_name: String) -> Expr {
+  // renaming x to y in Let("x", Var("x"), Var("x"))
+  // is Let("x", Var("y"), Var("x"))
+{{2}}
+}`,
+  g3: `pub fn eval_env(expr: Expr, env: Dict(String, Int)) -> Result(Int, String) {
+  // an unbound name is Error("unbound variable: " <> name)
+  // dividing by zero is Error("division by zero")
+{{1}}
+}`,
+  g4: `pub fn tree_fold(tree: Tree(a), combine: fn(a, List(b)) -> b) -> b {
+{{1}}
+}
+
+pub fn tree_flatten(tree: Tree(a)) -> List(a) {
+  // label 1 with leaves 2 and 3 lists as [1, 2, 3]
+{{2}}
+}
+
+pub fn tree_count(tree: Tree(a), pred: fn(a) -> Bool) -> Int {
+  // labels greater than 1: 2
+{{3}}
+}`,
+  g5: `pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) {
+  // x is 10 where f is created. After x = 99, f(5) is still 15.
+{{1}}
+}`,
+  g6: `pub fn set_field(row: FieldRow, key: String, value: Int) -> Result(FieldRow, String) {
+  // names a, b and values 1, 2: setting b to 9 gives 1, 9
+{{1}}
+}`,
+};
+const SEGMENTS = {};
+for (const [k, template] of Object.entries(CHUNKS)) SEGMENTS[k] = BlankEditor.parseSegments(template);
+
+const HARNESS_PY = "import io, contextlib, types, unittest\nclass Link:\n    empty = ()\n    def __init__(self, first, rest=empty):\n        self.first = first\n        self.rest = rest\n\n\nclass Tree:\n    def __init__(self, label, branches=()):\n        self.label = label\n        self.branches = list(branches)\n\ndef is_leaf(t):\n    return not t.branches\n\ndef link_to_list(s):\n    out = []\n    while s is not Link.empty:\n        out.append(s.first)\n        s = s.rest\n    return out\n\n\ndef list_to_link(items):\n    s = Link.empty\n    for x in reversed(items):\n        s = Link(x, s)\n    return s\n\n\ndef link_nodes(s):\n    nodes = []\n    while s is not Link.empty:\n        nodes.append(s)\n        s = s.rest\n    return nodes\n\n\nclass TestFinalPy(unittest.TestCase):\n    def test_e1_rate_limiter(self):\n        allow = final_py.make_rate_limiter(2, 10)\n        self.assertTrue(allow(0))\n        self.assertTrue(allow(5))\n        self.assertFalse(allow(9))   # rejected call must not be recorded\n        self.assertTrue(allow(10))   # t=0 expired since 0 <= 10 - 10\n        self.assertFalse(allow(14))  # t=5 and t=10 are active\n        self.assertTrue(allow(15))   # t=5 expired\n\n        # Independent closure state\n        other = final_py.make_rate_limiter(1, 5)\n        self.assertTrue(other(9))\n        self.assertFalse(other(10))\n\n\n    def test_e2_count_constrained_ways(self):\n        self.assertEqual(final_py.count_constrained_ways(0, (1, 2)), 1)\n        self.assertEqual(final_py.count_constrained_ways(3, (1, 2)), 2)\n        self.assertEqual(final_py.count_constrained_ways(4, (1, 2)), 1)\n        self.assertEqual(final_py.count_constrained_ways(5, (1, 2, 3)), 4)\n        # Changed input + memoization performance check (exponential without memo)\n        val = final_py.count_constrained_ways(40, (1, 2, 3))\n        self.assertEqual(val, 1100098)\n\n\n    def test_e3_weave(self):\n        a, b = list_to_link([1, 2]), list_to_link([1, 3, 4])\n        out = final_py.weave(a, b)\n        self.assertEqual(link_to_list(out), [1, 1, 2, 3, 4])\n        self.assertEqual(link_to_list(a), [1, 2])\n        self.assertEqual(link_to_list(b), [1, 3, 4])\n        self.assertTrue(set(link_nodes(out)).isdisjoint(link_nodes(a) + link_nodes(b)))\n        self.assertIs(final_py.weave(Link.empty, Link.empty), Link.empty)\n        self.assertEqual(link_to_list(final_py.weave(Link.empty, a)), [1, 2])\n\n\n    def test_e4_keep_paths(self):\n        left, right = Tree(-6), Tree(4)\n        src = Tree(5, [left, right])\n        out = final_py.keep_paths(src, 9)\n        self.assertEqual([b.label for b in out.branches], [4])\n        self.assertIsNot(out.branches[0], right)\n        self.assertEqual(src.branches, [left, right])\n        self.assertIsNone(final_py.keep_paths(Tree(20, [Tree(-20)]), 10))\n        self.assertIsNone(final_py.keep_paths(src, 10))\n        self.assertEqual(final_py.keep_paths(Tree(-2), -2).label, -2)\n\n\n    def test_e5_leaf_labels(self):\n        tail = Tree(3)\n        it = final_py.leaf_labels(Tree(0, [Tree(1), Tree(9, [Tree(2), tail])]))\n        self.assertIs(iter(it), it)\n        self.assertEqual(next(it), 1)\n        tail.label = 7\n        self.assertEqual(list(it), [2, 7])\n        self.assertEqual(list(it), [])\n        self.assertEqual(list(final_py.leaf_labels(Tree(8))), [8])\n\n\n    def test_e6_counted_cache(self):\n        seen = []\n        def double(x):\n            seen.append(x)\n            return 2 * x\n        run, stats = final_py.counted_cache(double)\n        self.assertEqual(stats(), (0, 0, 0))\n        self.assertEqual([run(x) for x in [0, 2, 0, 2, 3]], [0, 4, 0, 4, 6])\n        self.assertEqual(seen, [0, 2, 3])\n        self.assertEqual(stats(), (5, 3, 2))\n        other, info = final_py.counted_cache(double)\n        self.assertEqual(other(2), 4)\n        self.assertEqual(info(), (1, 1, 0))\n\n\n    def test_e7_diamond_mro_and_lazy_tx(self):\n        self.assertEqual(\n            final_py.CheckingAccount.__mro__,\n            (\n                final_py.CheckingAccount,\n                final_py.AuditedMixin,\n                final_py.FeeMixin,\n                final_py.Account,\n                object,\n            ),\n        )\n        acct = final_py.CheckingAccount(\"Ada\", 100)\n        self.assertEqual(\n            acct.init_order,\n            [\"Account\", \"FeeMixin\", \"AuditedMixin\", \"CheckingAccount\"],\n        )\n        self.assertEqual(acct.deposit(25), 125)\n        # CheckingAccount.withdraw_fee is 1, so withdraw(20) deducts 21 -> 104\n        self.assertEqual(acct.withdraw(20), 104)\n        self.assertEqual(acct.total_fees, 1)\n        self.assertEqual(\n            acct.audit_log,\n            [(\"deposit\", 25, 125), (\"withdraw\", 20, 104)],\n        )\n\n        # Insufficient funds below min_balance = 10 must not record fee or audit entry\n        with self.assertRaises(ValueError):\n            acct.withdraw(94)  # 104 - (94 + 1) = 9 < 10\n        self.assertEqual(acct.balance, 104)\n        self.assertEqual(acct.total_fees, 1)\n        self.assertEqual(len(acct.audit_log), 2)\n\n\n        # Lazy generator property\n        dep_gen = acct.deposits\n        self.assertIsInstance(dep_gen, types.GeneratorType)\n        self.assertEqual(next(dep_gen), 25)\n        acct.deposit(50)\n        self.assertEqual(next(dep_gen), 50)\n        with self.assertRaises(StopIteration):\n            next(dep_gen)\n\n        # Custom iterator TransactionFilter\n        big_tx = final_py.TransactionFilter(acct._transactions, lambda tx: tx[1] >= 25)\n        self.assertEqual(iter(big_tx), big_tx)\n        self.assertEqual(list(big_tx), [(\"deposit\", 25), (\"deposit\", 50)])\n        self.assertEqual(list(big_tx), [])\n\n    def test_e8_boss_tree_link_dag(self):\n        t = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6)])\n        paths = final_py.tree_to_path_links(t)\n        self.assertEqual(\n            [link_to_list(p) for p in paths],\n            [[1, 2], [1, 3, 4], [1, 3, 5], [1, 6]],\n        )\n        self.assertEqual([link_to_list(p) for p in final_py.tree_to_path_links(Tree(9))], [[9]])\n\n        # In-place Link partition with 0 new Link allocations\n        # Memoized DAG path counter on a 25-layer diamond DAG (2^25 paths)\n        adj = {}\n        for i in range(25):\n            base = f\"N{i}\"\n            a = f\"A{i}\"\n            b = f\"B{i}\"\n            nxt = f\"N{i + 1}\"\n            adj[base] = (a, b)\n            adj[a] = (nxt,)\n            adj[b] = (nxt,)\n        adj[\"N25\"] = ()\n        count_paths, get_stats = final_py.make_dag_counter(adj)\n        self.assertEqual(count_paths(\"N0\", \"N25\"), 2 ** 25)\n        st1 = get_stats()\n        self.assertEqual(st1[\"misses\"], 76)  # 25*3 + 1 distinct nodes\n        self.assertLess(st1[\"calls\"], 200)\n        # Second query with same target reuses cached subproblems\n        self.assertEqual(count_paths(\"N20\", \"N25\"), 2 ** 5)\n        st2 = get_stats()\n        self.assertEqual(st2[\"misses\"], st1[\"misses\"])\n        # Querying a different target on the same counter must NOT collide in memo\n        self.assertEqual(count_paths(\"N20\", \"N23\"), 2 ** 3)\n        self.assertEqual(count_paths(\"N20\", \"N20\"), 1)\n\n\n\ndef grade_exercise(key, code):\n    buf = io.StringIO()\n    try:\n        ns = {\"Link\": Link, \"Tree\": Tree}\n        with contextlib.redirect_stdout(buf):\n            exec(compile(code, \"<exercise>\", \"exec\"), ns)\n            global final_py\n            final_py = types.SimpleNamespace(**ns)\n            name = next(n for n in dir(TestFinalPy) if n.startswith(\"test_\" + key + \"_\"))\n            getattr(TestFinalPy(), name)()\n        status, detail = \"pass\", \"All cases passed.\"\n    except NotImplementedError as exc:\n        status, detail = \"incomplete\", str(exc)\n    except AssertionError as exc:\n        status, detail = \"fail\", str(exc)\n    except Exception as exc:\n        status, detail = \"error\", str(exc)\n    return {\"status\": status, \"detail\": detail, \"stdout\": buf.getvalue()}\n";
 
 const BASE_SCHEMA_SQL = `
 CREATE TABLE students (
@@ -1130,7 +1734,15 @@ function registerGleamModes() {
         'EInt', 'EVar', 'EAdd', 'ELet', 'Lam', 'App', 'VInt', 'VClosure'
       ]);
       return {
-        startState: () => ({ inString: false }),
+        startState: () => ({ inString: false, indent: 0, hang: false }),
+        electricChars: '{}',
+        indent: function(state, textAfter) {
+          let n = state.indent;
+          const closers = /^\s*([}\])]+)/.exec(textAfter);
+          if (closers) n = Math.max(0, n - closers[1].length);
+          else if (state.hang) n += 1;
+          return n * 2;
+        },
         token: function(stream, state) {
           if (state.inString) {
             while (!stream.eol()) {
@@ -1140,11 +1752,15 @@ function registerGleamModes() {
             }
             return 'string';
           }
+          if (stream.sol()) state.hang = false;
           if (stream.eatSpace()) return null;
           if (stream.match('//')) { stream.skipToEnd(); return 'comment'; }
           if (stream.eat('"')) { state.inString = true; return 'string'; }
           if (stream.match(/^[0-9]+/)) return 'number';
-          if (stream.match(/^(?:\|>|->|<-|\.\.|<>|==|!=|<=|>=|&&|\|\||[+\-*/%<>=])/)) return 'operator';
+          if (stream.match(/^(?:\|>|->|<-|\.\.|<>|==|!=|<=|>=|&&|\|\||[+\-*/%<>=])/)) {
+            if (stream.current() === '->' && stream.match(/^[\t ]*(?:\/\/.*)?$/, false)) state.hang = true;
+            return 'operator';
+          }
           if (stream.match(/^[A-Z][A-Za-z0-9_]*/)) {
             const w = stream.current();
             if (atoms.has(w)) return 'atom';
@@ -1156,7 +1772,9 @@ function registerGleamModes() {
             if (keywords.has(w)) return 'keyword';
             return 'variable';
           }
-          stream.next();
+          const ch = stream.next();
+          if (ch === '{' || ch === '(' || ch === '[') state.indent++;
+          else if (ch === '}' || ch === ')' || ch === ']') state.indent = Math.max(0, state.indent - 1);
           return null;
         }
       };
@@ -1187,7 +1805,7 @@ let passState = {
   s1: false, s2: false, s3: false, s4: false
 };
 const cmInstances = {};
-const STORAGE_PREFIX = 'cs61a_final_f26_scope_';
+const STORAGE_PREFIX = 'cs61a_final_f26_blanks_';
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1197,12 +1815,114 @@ function getCodeValue(k) {
   return cmInstances[k] ? cmInstances[k].getValue() : document.getElementById('code-' + k).value;
 }
 
-function setCodeValue(k, val) {
-  if (cmInstances[k]) {
-    cmInstances[k].setValue(val);
-  } else {
-    document.getElementById('code-' + k).value = val;
+
+function emptyText(k) {
+  return BlankEditor.compose(SEGMENTS[k], null, 'empty');
+}
+
+function blanksReady(k) {
+  return BlankEditor.blanksReady(getCodeValue(k), SEGMENTS[k]);
+}
+
+function withFrame(k, text) {
+  const segs = SEGMENTS[k];
+  if (BlankEditor.locateHoles(text, segs)) return text;
+  let out = text;
+  const docRe = /[ \t]*(?:\"\"\"[\s\S]*?\"\"\"|\/\/[^\n]*|\-\-[^\n]*)\n(?:[ \t]*(?:\/\/|\-\-)[^\n]*\n)*/;
+  for (const seg of segs) {
+    if (seg.type !== 'fixed' || !seg.text || out.includes(seg.text)) continue;
+    const doc = seg.text.match(docRe);
+    if (!doc) continue;
+    const atDoc = seg.text.indexOf(doc[0]);
+    const before = seg.text.slice(0, atDoc);
+    const after = seg.text.slice(atDoc + doc[0].length);
+    const glue = before + after;
+    if (!glue || out.indexOf(glue) < 0) continue;
+    const at = out.indexOf(glue);
+    out = out.slice(0, at) + before + doc[0] + after + out.slice(at + glue.length);
   }
+  return BlankEditor.locateHoles(out, segs) ? out : null;
+}
+
+function solutionText(k) {
+  const el = document.getElementById('code-' + k);
+  const code = el && el.closest('.exercise-block').querySelector('details pre code');
+  if (!code) return null;
+  let text = code.textContent.replace(/\r\n/g, '\n').replace(/\s+$/, '');
+  if (SQL_KEYS.includes(k)) {
+    text = text.replace(/;\s*$/, '');
+    if (!/^create\s+table/i.test(text)) text = 'CREATE TABLE ' + k + ' AS\n' + text;
+  }
+  return withFrame(k, text);
+}
+
+function blankLabels(k) {
+  const labels = [];
+  let prev = '';
+  for (const seg of SEGMENTS[k]) {
+    if (seg.type === 'fixed') {
+      prev = seg.text;
+      continue;
+    }
+    const names = prev.match(/\b(?:def|fn|class)\s+([A-Za-z_][A-Za-z0-9_]*)/g) || [];
+    labels.push(names.length ? names[names.length - 1].split(/\s+/).pop() : ('Blank ' + (labels.length + 1)));
+  }
+  return labels;
+}
+
+function clearBlankMarks(k) {
+  const cm = cmInstances[k];
+  if (!cm) return;
+  cm.eachLine(line => cm.removeLineClass(line, 'background', 'cm-blank-bad'));
+}
+
+function markBlank(k, index) {
+  const cm = cmInstances[k];
+  const holes = (cm && cm._holes) || [];
+  const h = holes[index];
+  if (!cm || !h) return;
+  const from = cm.posFromIndex(h.start).line;
+  const endIdx = h.end > h.start ? h.end - 1 : h.start;
+  const to = cm.posFromIndex(endIdx).line;
+  for (let line = from; line <= to; line++) cm.addLineClass(line, 'background', 'cm-blank-bad');
+}
+
+function failingBlank(k, msg) {
+  const labels = blankLabels(k);
+  if (labels.length === 1) return 0;
+  const hits = [];
+  labels.forEach((name, i) => {
+    if (name && msg && msg.includes(name)) hits.push(i);
+  });
+  return hits.length === 1 ? hits[0] : -1;
+}
+
+function failHtml(k, detail) {
+  const idx = failingBlank(k, detail || '');
+  clearBlankMarks(k);
+  if (idx >= 0) markBlank(k, idx);
+  const name = idx >= 0 ? blankLabels(k)[idx] : '';
+  if (!name) return escapeHtml(detail);
+  return '<div class="blank-report"><div class="blank-report-name">' + escapeHtml(name) + '</div><div class="fail-text">' + escapeHtml(detail) + '</div></div>';
+}
+
+function installLoadButtons() {
+  document.querySelectorAll('.exercise-actions').forEach(row => {
+    if (row.querySelector('.btn-load')) return;
+    const reset = row.querySelector('.btn-reset');
+    if (!reset || !reset.dataset.target) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-load';
+    b.dataset.target = reset.dataset.target;
+    b.textContent = 'Load solution';
+    reset.insertAdjacentElement('afterend', b);
+  });
+}
+
+function setCodeValue(k, val) {
+  if (cmInstances[k]) BlankEditor.show(cmInstances[k], SEGMENTS[k], val);
+  else document.getElementById('code-' + k).value = val;
 }
 
 function invalidateExercise(k) {
@@ -1242,51 +1962,70 @@ function loadSaved() {
   ALL_KEYS.forEach(k => {
     const el = document.getElementById('code-' + k);
     const saved = localStorage.getItem(STORAGE_PREFIX + k);
-    el.value = saved !== null ? saved : STARTER[k];
-    if (window.CodeMirror) {
-      const isSql = SQL_KEYS.includes(k);
-      const cm = CodeMirror.fromTextArea(el, {
-        mode: modeForKey(k),
-        lineNumbers: true,
-        viewportMargin: Infinity,
-        indentUnit: isSql || GLEAM_KEYS.includes(k) ? 2 : 4,
-        tabSize: isSql || GLEAM_KEYS.includes(k) ? 2 : 4,
-        lineWrapping: true,
-        extraKeys: {
-          'Ctrl-Enter': () => { if (LIVE_KEYS.includes(k)) runExercise(k); },
-          'Cmd-Enter': () => { if (LIVE_KEYS.includes(k)) runExercise(k); }
-        }
-      });
-      cm.on('change', () => {
-        invalidateExercise(k);
-        triggerSave();
-      });
-      cmInstances[k] = cm;
-    } else {
+    const fresh = emptyText(k);
+    const initial = saved != null && BlankEditor.locateHoles(saved, SEGMENTS[k]) ? saved : fresh;
+    el.value = initial;
+    if (!window.CodeMirror) {
       el.addEventListener('input', () => {
         invalidateExercise(k);
         triggerSave();
+        updateRunButtons();
       });
+      return;
     }
+    const small = SQL_KEYS.includes(k) || GLEAM_KEYS.includes(k);
+    const cm = CodeMirror.fromTextArea(el, {
+      mode: modeForKey(k),
+      lineNumbers: true,
+      viewportMargin: Infinity,
+      indentUnit: small ? 2 : 4,
+      tabSize: small ? 2 : 4,
+      smartIndent: true,
+      electricChars: false,
+      lineWrapping: true,
+      extraKeys: {
+        Tab: cm => cm.execCommand('indentMore'),
+        'Shift-Tab': cm => cm.execCommand('indentLess'),
+        Enter: 'newlineAndIndent',
+        'Ctrl-Enter': () => { if (LIVE_KEYS.includes(k)) runExercise(k); },
+        'Cmd-Enter': () => { if (LIVE_KEYS.includes(k)) runExercise(k); }
+      }
+    });
+    cmInstances[k] = cm;
+    BlankEditor.bind(cm, () => SEGMENTS[k]);
+    BlankEditor.show(cm, SEGMENTS[k], initial);
+    cm.on('change', (cm, change) => {
+      if (change.origin === 'setValue' || change.origin === '+indent' || change.origin === '+dedent') return;
+      invalidateExercise(k);
+      triggerSave();
+      updateRunButtons();
+    });
   });
+  installLoadButtons();
 }
 
 function updateScore() {
   const n = Object.values(passState).filter(Boolean).length;
-  document.getElementById('score').textContent = `${n} / ${LIVE_KEYS.length} live ok`;
+  document.getElementById('score').textContent = `${n} / ${LIVE_KEYS.length} passed`;
 }
 
 function updateRunButtons() {
+  const pyUp = !!pyodide && !engineBusy;
+  const sqlUp = !!SQL_ENGINE && !engineBusy;
   PY_KEYS.forEach(k => {
     const btn = document.querySelector(`.btn-run[data-target="${k}"]`);
-    if (btn) btn.disabled = !pyodide;
+    if (!btn) return;
+    btn.disabled = !(pyUp && blanksReady(k));
+    btn.title = pyUp && !blanksReady(k) ? 'The answer is still empty' : '';
   });
   SQL_KEYS.forEach(k => {
     const btn = document.querySelector(`.btn-run[data-target="${k}"]`);
-    if (btn) btn.disabled = !SQL_ENGINE;
+    if (!btn) return;
+    btn.disabled = !(sqlUp && blanksReady(k));
+    btn.title = sqlUp && !blanksReady(k) ? 'The answer is still empty' : '';
   });
   document.getElementById('btn-restart-py').disabled = !pyodide;
-  document.getElementById('btn-run-all').disabled = !(pyodide && SQL_ENGINE);
+  document.getElementById('btn-run-all').disabled = !(pyodide && SQL_ENGINE && !engineBusy && LIVE_KEYS.every(blanksReady));
   const stEl = document.getElementById('engine-status');
   if (pyodide && SQL_ENGINE) stEl.textContent = 'ready';
   else if (pyodide && !SQL_ENGINE) stEl.textContent = 'Python ready; loading SQLite...';
@@ -1321,7 +2060,8 @@ async function initRuntimes() {
 }
 
 async function runPythonExercise(key) {
-  if (!pyodide || engineBusy) return;
+  if (!pyodide || engineBusy || !blanksReady(key)) return;
+  clearBlankMarks(key);
   engineBusy = true;
   const statusEl = document.getElementById('status-' + key);
   const outEl = document.getElementById('output-' + key);
@@ -1348,26 +2088,27 @@ async function runPythonExercise(key) {
       passState[key] = false;
       statusEl.className = 'exercise-status fail';
       statusEl.textContent = 'incomplete';
-      outEl.innerHTML = `<span class="fail-text">incomplete:</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+      outEl.innerHTML = failHtml(key, res.detail) + stdoutBlock;
     } else if (res.status === 'fail') {
       passState[key] = false;
       statusEl.className = 'exercise-status fail';
-      statusEl.textContent = 'FAIL';
-      outEl.innerHTML = `<span class="fail-text">FAIL:</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+      statusEl.textContent = 'failed';
+      outEl.innerHTML = failHtml(key, res.detail) + stdoutBlock;
     } else {
       passState[key] = false;
       statusEl.className = 'exercise-status fail';
-      statusEl.textContent = 'error';
-      outEl.innerHTML = `<span class="fail-text">error:</span> ${escapeHtml(res.detail)}${stdoutBlock}`;
+      statusEl.textContent = 'failed';
+      outEl.innerHTML = failHtml(key, res.detail) + stdoutBlock;
     }
   } catch (e) {
     passState[key] = false;
     statusEl.className = 'exercise-status fail';
-    statusEl.textContent = 'error';
-    outEl.innerHTML = `<span class="fail-text">error:</span> ${escapeHtml(e.message || String(e))}`;
+    statusEl.textContent = 'failed';
+    outEl.innerHTML = escapeHtml(e.message || String(e));
   } finally {
     engineBusy = false;
     updateScore();
+    updateRunButtons();
   }
 }
 
@@ -1415,7 +2156,8 @@ function readSortedTable(db, table) {
 }
 
 function runSqlExercise(key) {
-  if (!SQL_ENGINE) return;
+  if (!SQL_ENGINE || !blanksReady(key)) return;
+  clearBlankMarks(key);
   const raw = getCodeValue(key);
   const statusEl = document.getElementById('status-' + key);
   const outEl = document.getElementById('output-' + key);
@@ -1427,8 +2169,8 @@ function runSqlExercise(key) {
   } catch (e) {
     passState[key] = false;
     statusEl.className = 'exercise-status fail';
-    statusEl.textContent = 'FAIL';
-    outEl.innerHTML = `<span class="fail-text">error:</span> ${escapeHtml(e.message || String(e))}`;
+    statusEl.textContent = 'failed';
+    outEl.innerHTML = escapeHtml(e.message || String(e));
     updateScore();
     return;
   }
@@ -1451,7 +2193,7 @@ function runSqlExercise(key) {
       for (const tbl of ['students', 'assignments', 'submissions']) {
         if (JSON.stringify(readSortedTable(refDb, tbl)) !== JSON.stringify(readSortedTable(db, tbl))) {
           allOk = false;
-          failureHtml = `<span class="fail-text">FAIL (${escapeHtml(fx.name)})</span>\n   Source table ${escapeHtml(tbl)} was modified.`;
+          failureHtml = `${escapeHtml(fx.name)}\nSource table ${escapeHtml(tbl)} was modified.`;
           break;
         }
       }
@@ -1479,15 +2221,15 @@ function runSqlExercise(key) {
       if (!colsMatch || !rowsMatch) {
         allOk = false;
         if (!colsMatch) {
-          failureHtml = `<span class="fail-text">FAIL (${escapeHtml(fx.name)})</span>\n   expected columns: ${escapeHtml(JSON.stringify(exp.columns))}\n   got columns:      ${escapeHtml(JSON.stringify(actualCols))}` + renderSqlTable(actualCols, vals);
+          failureHtml = `${escapeHtml(fx.name)}\nexpected columns: ${escapeHtml(JSON.stringify(exp.columns))}\ngot columns:      ${escapeHtml(JSON.stringify(actualCols))}` + renderSqlTable(actualCols, vals);
         } else {
-          failureHtml = `<span class="fail-text">FAIL (${escapeHtml(fx.name)})</span>\n   expected: ${escapeHtml(JSON.stringify(exp.rows))}${exp.ordered ? ' (in order)' : ''}\n   got:      ${escapeHtml(JSON.stringify(vals))}` + renderSqlTable(actualCols, vals);
+          failureHtml = `${escapeHtml(fx.name)}\nexpected: ${escapeHtml(JSON.stringify(exp.rows))}${exp.ordered ? ' (in order)' : ''}\ngot:      ${escapeHtml(JSON.stringify(vals))}` + renderSqlTable(actualCols, vals);
         }
         break;
       }
     } catch (e) {
       allOk = false;
-      failureHtml = `<span class="fail-text">error (${escapeHtml(fx.name)}):</span> ${escapeHtml(e.message || String(e))}`;
+      failureHtml = `${escapeHtml(fx.name)}\n${escapeHtml(e.message || String(e))}`;
       break;
     } finally {
       if (db) db.close();
@@ -1499,10 +2241,11 @@ function runSqlExercise(key) {
   if (allOk) {
     statusEl.className = 'exercise-status pass';
     statusEl.textContent = 'ok';
-    outEl.innerHTML = `<span class="sub">Passed all ${SQL_FIXTURES.length} datasets (example output below):</span>` + renderSqlTable(exampleCols, exampleVals);
+    outEl.innerHTML = `<span class="sub">Passed all ${SQL_FIXTURES.length} datasets.</span>` + renderSqlTable(exampleCols, exampleVals);
   } else {
     statusEl.className = 'exercise-status fail';
-    statusEl.textContent = 'FAIL';
+    statusEl.textContent = 'failed';
+    markBlank(key, 0);
     outEl.innerHTML = failureHtml;
   }
   updateScore();
@@ -1519,7 +2262,7 @@ async function runAll() {
 }
 
 function assemblePyScript() {
-  const header = "class Link:\n    empty = ()\n    def __init__(self, first, rest=empty):\n        self.first = first\n        self.rest = rest\n\n\nclass Tree:\n    def __init__(self, label, branches=()):\n        self.label = label\n        self.branches = list(branches)\n\n    def is_leaf(self):\n        return not self.branches\n\n\n";
+  const header = "class Link:\n    empty = ()\n    def __init__(self, first, rest=empty):\n        self.first = first\n        self.rest = rest\n\n\nclass Tree:\n    def __init__(self, label, branches=()):\n        self.label = label\n        self.branches = list(branches)\n\ndef is_leaf(t):\n    return not t.branches\n\n\n";
   const blocks = PY_KEYS.map(k => getCodeValue(k).trimEnd());
   return header + '\n\n' + blocks.join('\n\n\n') + '\n';
 }
@@ -1567,7 +2310,7 @@ document.querySelectorAll('.btn-reset').forEach(b => {
   b.addEventListener('click', () => {
     const k = b.dataset.target;
     localStorage.removeItem(STORAGE_PREFIX + k);
-    setCodeValue(k, STARTER[k]);
+    setCodeValue(k, emptyText(k));
     invalidateExercise(k);
   });
 });
@@ -1591,7 +2334,7 @@ document.getElementById('btn-reset-all').addEventListener('click', () => {
   if (!confirm('Reset all 18 exercises?')) return;
   ALL_KEYS.forEach(k => {
     localStorage.removeItem(STORAGE_PREFIX + k);
-    setCodeValue(k, STARTER[k]);
+    setCodeValue(k, emptyText(k));
     invalidateExercise(k);
   });
   updateScore();
@@ -1601,11 +2344,40 @@ document.getElementById('btn-download-py').addEventListener('click', () => downl
 document.getElementById('btn-download-sql').addEventListener('click', () => downloadText('queries.sql', assembleSqlScript()));
 document.getElementById('btn-download-gleam').addEventListener('click', () => downloadText('cs61a_gleam_practice.gleam', assembleGleamModule()));
 
+
+document.addEventListener('click', event => {
+  const b = event.target.closest && event.target.closest('.btn-load');
+  if (!b) return;
+  const k = b.dataset.target;
+  const text = solutionText(k);
+  const st = document.getElementById('status-' + k);
+  if (!text) {
+    if (st) {
+      st.className = 'exercise-status fail';
+      st.textContent = 'could not load';
+    }
+    return;
+  }
+  setCodeValue(k, text);
+  localStorage.setItem(STORAGE_PREFIX + k, getCodeValue(k));
+  invalidateExercise(k);
+  updateRunButtons();
+});
+
 window.addEventListener('DOMContentLoaded', async () => {
   registerGleamModes();
   loadSaved();
   if (window.hljs) {
     hljs.highlightAll();
+  }
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });
   }
   await initRuntimes();
 });

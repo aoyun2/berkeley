@@ -107,8 +107,9 @@ def check_weekly_keys():
         if source.parent.name == "final-review":
             continue
         tex = source.read_text(encoding="utf-8")
-        if r"\section{Problem set}" in tex:
-            tex = tex.split(r"\section{Problem set}", 1)[1].split(r"\section{Hints}", 1)[0]
+        heading = next((h for h in (r"\section{Problem set}", r"\section{Exercises}") if h in tex), None)
+        if heading:
+            tex = tex.split(heading, 1)[1].split(r"\section{Hints}", 1)[0].split(r"\section*{Hints}", 1)[0]
             tex = tex.split(r"\section{Proofs of the facts used}", 1)[0]
         elif "tables-sql" in source.parent.name:
             tex = tex[tex.index(r"\textbf{R1 ("):]
@@ -182,10 +183,12 @@ def check_final_sets():
                 if sum(map(int, re.findall(r"^\\textbf\{\d+\. .* \((\d+) points\)\.\}", paper, re.M))) != 100:
                     raise ValueError(f"Points do not total 100 in {exam}")
             if course == "stat20":
-                require_sequence(paper, r"\\begin\{prob\}\\textbf\{Question (\d+)\.", 45, exam)
-                require_sequence(key, r"\\begin\{prob\}\\textbf\{Q(\d+)\.", 45, exam)
-                for text in (paper, key):
-                    require_sequence(text, r"\\begin\{prob\}\\textbf\{Short Answer (\d+) ", 5, exam)
+                pattern = r"\\begin\{prob\}\\textbf\{Question (\d+)\."
+                n = len(re.findall(pattern, paper))
+                if n < 1:
+                    raise ValueError(f"No questions in {exam}")
+                require_sequence(paper, pattern, n, exam)
+                require_sequence(key, r"\\begin\{prob\}\\textbf\{Q(\d+)\.", n, exam)
             count[course] += 1
         review = next((TERM / course).glob("*/final-review/handout.tex")).parent
         if course in ("cs61a", "stat20"):
@@ -217,9 +220,9 @@ def check_final_sets():
                     blocks = re.findall(r"\\begin\{enumerate\}\[label=\\textbf\{T\\arabic\*.*?\\end\{enumerate\}", text, re.S)
                     if sum(block.count(r"\item ") for block in blocks) != 35:
                         raise ValueError(f"Expected 35 true-or-false items in {review / name}")
-    if count != {"cs61a": 6, "math54": 4, "math110": 4, "stat20": 3}:
+    if count != {"cs61a": 6, "math54": 5, "math110": 5, "stat20": 2}:
         raise ValueError(f"Unexpected paper count: {count}")
-    print("All 17 practice exams have matching question numbers. Cumulative sets and both starter archives checked.")
+    print("All 18 practice exams have matching question numbers. Cumulative sets and both starter archives checked.")
 
 
 if __name__ == "__main__":

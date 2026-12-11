@@ -18,7 +18,6 @@
 <p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
 
 <h1>Week 14 exercises: software testing</h1>
-<p class="sub">Fall 2026</p>
 
 <p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/2026-11-23-software-testing/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/2026-11-23-software-testing/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
 
@@ -36,34 +35,8 @@
 </div>
 
 <nav class="toc-bar" aria-label="Sections">
-  <a href="#code-guide">Test Harness Breakdown</a>
   <a href="#exercises-start">E1&ndash;E6 Exercises</a>
 </nav>
-
-<section class="code-guide" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: Specification Tests, Fake Clocks, and Mutation Checks</h2>
-  <p>A unit test suite verifies return values, non-mutation of inputs, boundary transitions, and required exceptions without relying on wall-clock time or implementation details.</p>
-  <pre><code class="language-python">def test_limiter_boundary():
-    now = [100.0]
-    clock = lambda: now[0]
-    lim = SlidingLimiter(2, 10.0, clock)
-    assert lim.allow() is True
-    now[0] = 109.9
-    assert lim.allow() is True
-    assert lim.allow() is False   # rejected; must not consume quota
-    now[0] = 110.0
-    assert lim.allow() is True    # t = 100.0 expired at now - t == 10.0</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>Python piece</th><th>What it controls</th><th>Exact role and bug caught</th></tr></thead>
-    <tbody>
-      <tr><td><code>now = [100.0]; clock = lambda: now[0]</code></td><td>Deterministic fake clock</td><td>Replaces <code>time.time</code> so tests step across exact timestamps instantly without sleeping.</td></tr>
-      <tr><td><code>assert res is True</code></td><td>Strict boolean identity</td><td>Catches functions returning truthy integers like <code>1</code> (since <code>1 == True</code> in Python).</td></tr>
-      <tr><td><code>snap = list(xs); fn(xs); assert xs == snap</code></td><td>Caller container immutability</td><td>Detects in-place sorting or element mutation in functions specified as pure.</td></tr>
-      <tr><td><code>try: fn(bad) ... except ValueError</code></td><td>Exception contract</td><td>Confirms invalid inputs raise <code>ValueError</code> instead of silently returning a wrong fallback.</td></tr>
-      <tr><td><code>test_fn(mutant_fn)</code></td><td>Mutation testing</td><td>Runs your test suite against injected buggy copies to verify every edge case is actually tested.</td></tr>
-    </tbody>
-  </table>
-</section>
 
 <!-- E1 -->
 <div class="exercise-block" id="exercises-start">
@@ -94,7 +67,7 @@
 <!-- E2 -->
 <div class="exercise-block">
   <h2>E2 &mdash; <code>test_clamp_range_suite(fn)</code></h2>
-  <p>Write a specification-driven unit test suite for <code>clamp_range(values, low, high)</code>. Spec: raise <code>ValueError</code> if <code>low &gt; high</code>; otherwise return a <em>new</em> list clamping each element to <code>[low, high]</code> without mutating <code>values</code>. The checker runs your suite against a correct reference implementation and four buggy mutants (missing upper clamp, in-place mutation, missing <code>ValueError</code>, broken negative bounds).</p>
+  <p>Write a specification-driven unit test suite for <code>clamp_range(values, low, high)</code>. Spec: raise <code>ValueError</code> if <code>low &gt; high</code>; otherwise return a <em>new</em> list clamping each element to <code>[low, high]</code> without mutating <code>values</code>. The suite is run against a correct <code>clamp_range</code> and four buggy copies: a missing upper clamp, an in-place mutation, a missing <code>ValueError</code>, and broken negative bounds.</p>
   <textarea class="code-editor" id="code-e2" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e2" disabled>Run</button>
@@ -166,7 +139,7 @@
 <!-- E4 -->
 <div class="exercise-block">
   <h2>E4 &mdash; <code>test_merge_intervals_suite(fn)</code></h2>
-  <p>Write a unit test suite for <code>merge_intervals(intervals)</code>. Spec: takes a list of <code>(start, end)</code> tuples with <code>start &lt;= end</code>; returns a new sorted list of merged disjoint <code>(start, end)</code> tuples; touching intervals <code>(a, b)</code> and <code>(b, c)</code> merge into <code>(a, c)</code>; must not mutate the caller&rsquo;s list. Your suite must pass the reference and catch four mutants (unsorted, strict overlap, shrunk nested end, in-place sort).</p>
+  <p>Write a unit test suite for <code>merge_intervals(intervals)</code>. Spec: takes a list of <code>(start, end)</code> tuples with <code>start &lt;= end</code>; returns a new sorted list of merged disjoint <code>(start, end)</code> tuples; touching intervals <code>(a, b)</code> and <code>(b, c)</code> merge into <code>(a, c)</code>; must not mutate the caller&rsquo;s list. The suite passes a correct <code>merge_intervals</code> and fails four buggy copies: an unsorted result, a strict-overlap merge, a shrunk nested end, and an in-place sort.</p>
   <textarea class="code-editor" id="code-e4" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e4" disabled>Run</button>
@@ -221,8 +194,8 @@
 
 <!-- E6 -->
 <div class="exercise-block">
-  <h2>E6 &mdash; Independent transfer: <code>apply_transactions</code> &amp; <code>test_apply_transactions_suite</code></h2>
-  <p>Implement both <code>apply_transactions(balances, txs)</code> and a spec-driven test suite <code>test_apply_transactions_suite(fn)</code> without copying earlier test code. Spec: <code>txs</code> contains <code>(op, account, amount)</code> tuples where <code>op</code> is <code>'deposit'</code> or <code>'withdraw'</code>, <code>amount &gt; 0</code>, and <code>account</code> exists in <code>balances</code>. Withdrawals may reduce a balance to <code>0</code>, never below <code>0</code>. Raise <code>ValueError</code> on any invalid operation, unknown account, non-positive amount, or overdraft, and never mutate <code>balances</code>.</p>
+  <h2>E6 &mdash; <code>apply_transactions</code> &amp; <code>test_apply_transactions_suite</code></h2>
+  <p>Implement both <code>apply_transactions(balances, txs)</code> and a spec-driven test suite <code>test_apply_transactions_suite(fn)</code> Spec: <code>txs</code> contains <code>(op, account, amount)</code> tuples where <code>op</code> is <code>'deposit'</code> or <code>'withdraw'</code>, <code>amount &gt; 0</code>, and <code>account</code> exists in <code>balances</code>. Withdrawals may reduce a balance to <code>0</code>, never below <code>0</code>. Raise <code>ValueError</code> on any invalid operation, unknown account, non-positive amount, or overdraft, and never mutate <code>balances</code>.</p>
   <textarea class="code-editor" id="code-e6" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e6" disabled>Run</button>
@@ -231,7 +204,7 @@
   </div>
   <div class="test-output" id="output-e6" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-python">def apply_transactions(balances, txs):
     updated = dict(balances)
     for op, acct, amt in txs:
@@ -325,12 +298,12 @@ const STARTER = {
     """
     raise NotImplementedError("TODO: implement evaluate_mutants")`,
   e6: `def apply_transactions(balances, txs):
-    """Independent transfer: apply (op, account, amount) transactions to a copy of balances."""
+    """Apply (op, account, amount) transactions to a copy of balances."""
     raise NotImplementedError("TODO: implement apply_transactions")
 
 
 def test_apply_transactions_suite(fn):
-    """Independent transfer: unit test suite for apply_transactions(balances, txs)."""
+    """Unit test suite for apply_transactions(balances, txs)."""
     raise NotImplementedError("TODO: implement test_apply_transactions_suite")`
 };
 

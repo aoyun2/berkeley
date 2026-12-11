@@ -11,9 +11,9 @@
    - Code `w2a`, `w2b`: compute `ment_naive` (`-0.047`), pre-matching SMDs, `matched_c` (12 unique matched controls), post-matching SMDs, and `matched_att` (`+0.3275`).
 
 3. **Case Study 3 (`mentorship_match.csv`, Post-Treatment Traps & Sensitivity Analysis):**
-   - `Q3.1`: Explain why adding `office_hours` (measured after enrollment) drops the estimated mentorship coefficient from `+0.326` to `+0.197`, and why post-treatment mediators and colliders must be excluded.
+   - `Q3.1`: Fit the mentorship model with and without `office_hours`. Office hours are attended after mentorship begins. What happens to the mentorship coefficient, and which path does the second fit hold fixed?
    - `Q3.2`: Interpret the sensitivity tipping point `gamma_star = 1.31` GPA points at prevalence gap `delta_p = 0.25`.
    - Code `w3a`, `w3b`: fit `m_ment_pre`, `m_ment_post`, and compute `att_adj` across `gammas` and `gamma_star`.
 
 4. **Independent practice with the drop-in lab data**
-   Use `study_habits_obs.csv`. Who chose to attend the lab? Identify a pretreatment difference. Decide which students have peers in the other group. State which students your estimate describes. Compute `lab_est` and name an unmeasured factor that could still affect the comparison.
+   Use `study_habits_obs.csv`. Who chose to attend the lab? Identify a pretreatment difference. Decide which students have peers in the other group. State which students the estimate describes. Compute `lab_est` and name an unmeasured factor that could still affect the comparison.

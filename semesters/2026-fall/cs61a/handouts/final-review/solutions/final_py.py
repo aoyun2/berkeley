@@ -10,8 +10,8 @@ class Tree:
         self.label = label
         self.branches = list(branches)
 
-    def is_leaf(self):
-        return not self.branches
+def is_leaf(t):
+    return not t.branches
 
 
 
@@ -74,7 +74,7 @@ def weave(a, b):
 
 # E4
 def keep_paths(t, threshold):
-    if t.is_leaf():
+    if is_leaf(t):
         return Tree(t.label) if t.label >= threshold else None
     kept = []
     for branch in t.branches:
@@ -86,7 +86,7 @@ def keep_paths(t, threshold):
 
 # E5
 def leaf_labels(t):
-    if t.is_leaf():
+    if is_leaf(t):
         yield t.label
     else:
         for branch in t.branches:
@@ -201,7 +201,7 @@ class TransactionFilter:
 
 # E8
 def tree_to_path_links(t):
-    if t.is_leaf():
+    if is_leaf(t):
         return [Link(t.label)]
     paths = []
     for b in t.branches:

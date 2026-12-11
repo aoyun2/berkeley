@@ -1,37 +1,58 @@
-# Final Exam Review — Case Study Prompts & Self-Review Criteria
+# Final review
 
-## Case Study 1: Course Surveys (`datasets/course_surveys.csv`, n = 60)
-- **Q1.1:** Is `student_id` (1001–1060) numerical or nominal categorical, and why is `mean(student_id) = 1030.5` meaningless?
-  - *Self-review:* Nominal categorical. Digits act purely as labels with no quantitative magnitude or spacing.
-- **Q1.2:** Contrast the joint proportion `13/60` (`0.217`), conditional proportion `13/30` (`0.433`), and conditional proportion `13/38` (`0.342`).
-  - *Self-review:* `13/60` divides by all 60 students; `13/30` conditions on the 30 Morning students; `13/38` conditions on the 38 OH attendees.
-- **Tasks `1a`, `1b`, `1c`:** Filter/group/summarize + `arrange(desc(...))`, compute joint/conditional/marginal proportions and major OH rates, and debug an unpiped/quoted/`group_by`-omitted snippet.
+## Course surveys (`datasets/course_surveys.csv`, 60 rows)
 
-## Case Study 2: Warranty Payouts & Sensor Crate (`datasets/warranty_pmf.csv`, 5 support points)
-- **Q2.1:** Why does `sample(3:18, size = 1)` fail to simulate the sum of three fair 6-sided dice, and why does `sample(1:6, size = 10)` error?
-  - *Self-review:* Sums 3–18 are not equally likely (`10` has 27 outcomes vs `1` for `3`), and drawing 10 items without replacement from 6 tickets is impossible; use `sum(sample(1:6, size = 3, replace = TRUE))`.
-- **Q2.2:** On a discrete step-function CDF, what is $P(X = 10)$ when $10$ lies on a flat segment, and how do $E(aX+b)$ and $\mathrm{SD}(aX+b)$ scale when $a = -3$?
-  - *Self-review:* Flat CDF segments have zero jump, so $P(X = 10) = 0$. For $Y = -3X + 25$, $E(Y) = -3E(X) + 25 = 4$ and $\mathrm{SD}(Y) = |-3|\mathrm{SD}(X) \approx 88.79 > 0$.
-- **Tasks `2a`, `2b`:** Compare `dbinom`, `dhyper`, `1 - pbinom(7, ...)`, and 3-dice simulation; evaluate discrete CDF/PMF moments and linear transformation $Y = -3X + 25$.
+- **1.1.** `student_id` runs from 1001 to 1060, and `mean(student_id)` is 1030.5. Is `student_id` nominal or quantitative? Is 1030.5 the id of a student in the table, or only the average of the labels?
+  - Nominal. The digits label students. The gap from 1001 to 1002 is not a measured quantity, so 1030.5 is not a feature of the students.
+- **1.2.** Thirteen students are in the morning section and attended office hours. There are 60 students, 30 morning students, and 38 students who attended office hours. State what 13/60, 13/30, and 13/38 each count.
+  - 13/60 counts morning office-hour students among all 60 students. 13/30 counts them among the 30 morning students. 13/38 counts them among the 38 office-hour students.
+- **1a.** Among students with `study_hours >= 6`, `major_summary` has one row per major, with `n` and `mean_final`, highest mean first. `section_oh` has one row per section, with `n` and `oh_rate`, highest rate first.
+- **1b.** Compute `p_joint_morn_oh`, `p_oh_given_morn`, `p_morn_given_oh`, and `p_marg_oh`. `major_oh_rates` has `major`, `n`, and `oh_rate`, highest rate first.
+- **1c.** `fixed_mid_summary` has one row per major among students with `study_hours >= 5`, with `n` and `avg_mid`, highest mean first.
 
-## Case Study 3: Battery Testing (`datasets/battery_pairs.csv`, n = 30; `datasets/battery_lot.csv`, n = 40)
-- **Q3.1:** Why must a paired bootstrap resample entire rows `(hrs_cool, hrs_warm)` rather than resampling `hrs_cool` and `hrs_warm` independently?
-  - *Self-review:* The two measurements share a strong within-cell correlation ($r \approx 0.95$); breaking pairs ignores within-cell pairing and inflates the SE from $\approx 0.25$ to $\approx 1.13$.
-- **Q3.2:** Which quantiles form a 95% bootstrap percentile CI, where does the bootstrap distribution center, and how do one-sided and two-sided permutation $p$-values relate?
-  - *Self-review:* Use the 2.5th and 97.5th percentiles (`c(0.025, 0.975)`); bootstrap centers at the observed sample statistic, not the population parameter; when `obs_diff > 0`, `perm_p_two = min(1, 2 * mean(perm_diffs >= obs_diff))`.
-- **Tasks `3a`, `3b`:** Paired 95% bootstrap percentile CI (`c(0.025, 0.975)`) and permutation null distribution with one-sided/two-sided $p$-values.
+## Warranty payouts (`datasets/warranty_pmf.csv`)
 
-## Case Study 4: Housing Prediction (`datasets/housing_predict.csv`, n = 80)
-- **Q4.1:** Why must `slice_sample()` use `replace = FALSE` for a 70/30 train/test split ($56$/$24$), and what does a residual of `-25` mean?
-  - *Self-review:* `replace = FALSE` prevents duplicate training rows and train/test leakage. Residuals are always `obs - pred`, so `-25` means actual price was `$25k` below prediction.
-- **Q4.2:** Why does $R^2$ stay invariant when USD prices are converted to EUR (`0.92 * price_k`), and how does raising logistic cutoff $\tau$ from $0.5$ to $0.7$ affect precision and recall?
-  - *Self-review:* Both model MSE and baseline MSE scale by $0.92^2$, which cancels in $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{base}}$. Raising $\tau$ makes positive predictions stricter, lowering recall (more false negatives) while typically maintaining or raising precision.
-- **Tasks `4a`, `4b`, `4c`:** Deterministic 70/30 split + overfitting MSE comparison, logistic regression confusion-matrix metrics (`accuracy`, `misclass`, `precision`, `recall`), and held-out $R^2$ unit invariance + $\tau = 0.7$ trade-off.
+A crate has 30 sensors, 18 passing and 12 failing.
 
-## Case Study 5. Tutoring program
+- **2.1.** `sample(3:18, size = 1)` draws one integer from 3 through 18. The sum of three dice is also an integer from 3 to 18. State how the two distributions differ. `sample(1:6, size = 10)` draws 10 values from six faces with `replace = FALSE`. State what that call returns.
+  - `sample(3:18, size = 1)` gives every integer probability 1/16. The sum of three dice is near 10 much more often than it is 3 or 18. `sample(1:6, size = 10)` has no result: 10 draws without replacement need 10 distinct faces. The sum of three dice is `sum(sample(1:6, size = 3, replace = TRUE))`.
+- **2.2.** The cdf is flat from 0 to 15. State `P(X = 10)`. For `Y = -3X + 25`, state why `SD(Y)` is positive.
+  - A flat cdf has no jump, so `P(X = 10) = 0`. `SD(aX+b) = |a| SD(X)`, so `SD(Y) = 3 SD(X)`.
+- **2a.** `p_binom_6` is exactly 6 passing sensors in 10 draws with replacement. `p_hyper_6` is the same count without replacement. `p_binom_ge8` is the with-replacement probability of at least 8. `sim_dice_3` holds 3,000 sums of three fair dice.
+- **2b.** From `warranty_pmf`, compute `P(X = 10)`, `P(X <= 15)`, `E(X)`, `Var(X)`, and `SD(X)`. For `Y = -3X + 25`, compute `E(Y)` and `SD(Y)`.
 
-Use the 64 records in `datasets/tutoring_obs.csv`.
+## Batteries
 
-- **5a.** Which students have a comparable peer in the other group? Define your target group. Check the balance of the pretreatment variables and compute the matched difference.
-- **5b.** Compare the raw difference, the estimate adjusted for pretreatment variables, and the estimate that also uses hours of study after enrollment. Explain which question each answers.
-- Under the specified sensitivity model, use a prevalence gap of 0.30. Find the outcome effect an omitted factor would need to explain the matched difference. Show how you checked that value.
+`battery_pairs` has 30 cells, each measured cool and warm (`r = 0.951`). `battery_lot` has 40 cells, Type A or Type B.
+
+- **3.1.** A paired bootstrap resamples rows, so `hrs_cool - hrs_warm` stays on one cell. Drawing the two columns as two separate samples pairs a cool lifetime with a different cell. State what that second sample changes about the differences.
+  - The paired differences have standard error about 0.25. Mixing cells makes the standard error about 1.13.
+- **3.2.** `get_ci(level = 0.95, type = "percentile")` uses two quantiles. Name them. The observed difference in means is about +3.94. State what `get_p_value` counts for `direction = "greater"` and for `direction = "both"`.
+  - The 2.5% and 97.5% quantiles. `"greater"` is the share of permuted differences at least as large as the observed difference. `"both"` doubles the smaller one-sided tail and caps the result at 1.
+- **3a.** `diff` is `hrs_cool - hrs_warm`. `obs_stat` is the mean of `diff`. `boot` holds 1,000 bootstrap means of `diff`. `ci` is the 95% percentile interval.
+- **3b.** `obs_stat` is the difference in mean `hours`, type `"B"` minus type `"A"`. `null_dist` holds 1,000 permutations under independence. `p_greater` uses direction `"greater"`. `p_both` uses direction `"both"`.
+
+## Fuel consumption (`datasets/fuel_train.csv`, 80 vehicles; `datasets/fuel_test.csv`, 60 vehicles)
+
+`Y` is fuel consumption in L/100 km. `X_1` is speed (km/h), `X_2` is mass (kg), `X_3` is outside temperature (°C), and `X_4` is driver age (years). These are the Fall 2026 prediction extra-practice tables.
+
+- **4.1.** A fit of `Y` on `X_2` has intercept 6.11000 and slope 0.00305. One training vehicle has `X_2` = 1780 and `Y` = 13.3. Another has `X_2` = 1120 and `Y` = 8.0. Compute each residual in L/100 km. A positive residual means the vehicle used more fuel than the fit predicted.
+  - At 1780 kg the prediction is 11.54 and the residual is 1.76 L/100 km. At 1120 kg the prediction is 9.53 and the residual is −1.53 L/100 km.
+- **4.2.** The training-mean baseline has training MSE about 13.7 and training RMSE about 3.70. State the units of the MSE, the RMSE, and `R^2`. State why the mean and median baselines are not overfitting.
+  - MSE is in (L/100 km)^2. RMSE is in L/100 km. `R^2` has no units. Each baseline is one number from the training set, so it cannot follow individual vehicles. A small train/test gap is the split, not overfitting.
+- **4a.** `Y_bar` and `Y_tilde` come from `fuel_train`. Both sets get those two predictions. `train_err` and `test_err` hold the MSE and RMSE of each baseline.
+- **4b.** `X_1_t = (X_1 - 70)^2` is added to both sets. `model_1_t` is `lm(Y ~ X_1_t)` on the training set. `train_metrics` and `test_metrics` hold MSE, RMSE, and `R^2 = 1 - MSE / mean((Y - Y_bar)^2)`, with `Y_bar` the training mean on both sets.
+- **4.3.** `poly(X_4, 1)` beside `X_1`, `X_2`, `X_3`, and `X_1_t` has training RMSE about 0.362 and test RMSE about 0.472. `poly(X_4, 20)` has training RMSE about 0.273 and test RMSE about 2.21. State which RMSE moved down, which moved up, and what that gap is.
+  - The training RMSE fell and the test RMSE rose. That gap is overfitting.
+- **4c.** Record the training and test RMSE of the degree-1 fit and the degree-20 fit.
+
+## Defective parts (`datasets/parts_train.csv`, 150 parts; `datasets/parts_test.csv`, 500 parts)
+
+`Y` is 1 when the part is defective. `X_1` is curing temperature (°C), `X_2` is line speed (parts/min), `X_3` is humidity (%), and `X_4` is operator age (years). These are the Fall 2026 prediction extra-practice tables.
+
+- **5.1.** The training proportion of defective parts is about 0.327. The baseline decision is 1 when that proportion is above 0.5. State the decision on every part, the training recall, and why the training precision is not a number.
+  - The decision is 0 on every part. Recall is 0. Precision is 0/0, which is undefined. The baseline never flags a defective part, and it is not overfitting.
+- **5a.** `prop_1` is the mean of `Y` on `parts_train`. Both sets get `p_hat` and `Y_hat = ifelse(p_hat > 0.5, 1, 0)`. `train_cls` and `test_cls` hold TP, FP, TN, FN, MCR, Precision, and Recall.
+- **5.2.** The logistic fit of `Y` on `X_1 + X_2 + X_3 + X_4`, with a 0.5 cutoff, has training MCR about 0.327 and training recall 0. The test MCR is about 0.286, the test precision is 1, and the test recall is about 0.014. State whether that gap is overfitting.
+  - The test MCR is not worse than the training MCR, so this is not overfitting yet. Overfitting shows up when `X_4` is replaced by `poly(X_4, degree)` and the degree is raised until the training MCR falls and the test MCR gets worse.
+- **5b.** `model_all` is `glm(Y ~ X_1 + X_2 + X_3 + X_4, family = "binomial")` on `parts_train`. Probabilities use `type = "response"`. The decision is 1 when the probability is above 0.5. `train_logit` and `test_logit` hold MCR, Precision, and Recall.

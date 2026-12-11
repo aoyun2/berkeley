@@ -64,7 +64,7 @@ def evaluate_mutants(test_fn, mutants):
 
 
 def apply_transactions(balances, txs):
-    """Independent transfer: apply (op, account, amount) transactions to a copy of balances.
+    """Apply (op, account, amount) transactions to a copy of balances.
     - op must be 'deposit' or 'withdraw'; amount must be > 0; account must exist.
     - Withdrawals may reduce a balance to 0, but never below 0.
     - Raise ValueError on any invalid op, unknown account, non-positive amount, or overdraft.
@@ -74,7 +74,7 @@ def apply_transactions(balances, txs):
 
 
 def test_apply_transactions_suite(fn):
-    """Independent transfer: unit test suite for apply_transactions(balances, txs).
+    """Unit test suite for apply_transactions(balances, txs).
     Raise AssertionError if fn violates any part of the apply_transactions specification.
     """
     raise NotImplementedError("TODO: implement test_apply_transactions_suite")

@@ -97,24 +97,27 @@ odds_ratios
 # --- c5b ---
 # Classify at threshold 0.5 and assign named vector cls_metrics
 p_hat <- predict(m_log, type = "response")
-y_hat <- as.integer(p_hat >= 0.5)
-y <- resumes$callback
-tp <- sum(y == 1 & y_hat == 1)
-fp <- sum(y == 0 & y_hat == 1)
-fn <- sum(y == 1 & y_hat == 0)
-cls_metrics <- c(mcr = ___, precision = ___, recall = ___)
+scored <- resumes |>
+  mutate(y_hat = ifelse(test = p_hat >= 0.5, yes = 1, no = 0),
+         misclassified = callback != y_hat) |>
+  summarize(tp = sum(callback == 1 & y_hat == 1),
+            fp = sum(callback == 0 & y_hat == 1),
+            fn = sum(callback == 1 & y_hat == 0),
+            mcr = mean(misclassified))
+cls_metrics <- c(mcr = scored$mcr, precision = scored$tp / ___, recall = scored$tp / ___)
 cls_metrics
 
 # --- c6 ---
-# Independent transfer: recruiting team wants recall >= 0.85 among cutoffs {0.3, 0.5, 0.7}
-# while keeping precision as high as possible. Choose th_c6 and compute c6_metrics.
+# Among cutoffs {0.3, 0.5, 0.7}, keep recall >= 0.85 and precision as high as possible.
 th_c6 <- ___
 p_hat <- predict(m_log, type = "response")
-y_hat <- as.integer(p_hat >= th_c6)
-y <- resumes$callback
-tp <- sum(y == 1 & y_hat == 1)
-fp <- sum(y == 0 & y_hat == 1)
-fn <- sum(y == 1 & y_hat == 0)
-c6_metrics <- c(mcr = ___, precision = ___, recall = ___)
+scored <- resumes |>
+  mutate(y_hat = ifelse(test = p_hat >= th_c6, yes = 1, no = 0),
+         misclassified = callback != y_hat) |>
+  summarize(tp = sum(callback == 1 & y_hat == 1),
+            fp = sum(callback == 0 & y_hat == 1),
+            fn = sum(callback == 1 & y_hat == 0),
+            mcr = mean(misclassified))
+c6_metrics <- c(mcr = scored$mcr, precision = scored$tp / ___, recall = scored$tp / ___)
 c6_metrics
 

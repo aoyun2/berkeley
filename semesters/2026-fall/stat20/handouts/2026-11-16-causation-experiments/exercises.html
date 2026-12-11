@@ -34,52 +34,17 @@
 <h1>Week 13 Case Studies: Causation, Experiments &amp; DID</h1>
 
 <nav class="toc-bar" aria-label="Case studies">
-  <a href="#code-guide">R Code Breakdown</a>
-  <a href="#case-1">1. Salary Audit (Simpson&rsquo;s Paradox)</a>
+  <a href="#case-1">1. Salary by department</a>
   <a href="#case-2">2. Note-Taking Experiment (Permutation)</a>
   <a href="#case-3">3. Campus Gym Policy (DID)</a>
-  <a href="#case-4">4. Independent Transfer</a>
+  <a href="#case-4">4. Clinic outreach</a>
 </nav>
 
-<section class="code-guide first-case" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: R Pipelines for Causal Inference &amp; Permutation Tests</h2>
-  <p>Every experiment workflow combines three tools: <code>group_by()</code> + <code>summarize()</code> for group means and covariate balance, <code>lm()</code> for confounding adjustment, and <code>infer</code> (or shuffled vectors) for randomization tests.</p>
-  <pre><code class="language-r"># 1. Group summary + observed difference in means (ATE / balance check)
-obs_diff &lt;- study_df |&gt;
-  group_by(group) |&gt;
-  summarize(n = n(), mean_score = mean(score)) |&gt;
-  summarize(ate_hat = diff(mean_score))
 
-# 2. Permutation null distribution &amp; two-sided p-value (infer workflow)
-obs_stat  &lt;- study_df |&gt; specify(score ~ group) |&gt; calculate(stat = "diff in means", order = c("pdf", "website"))
-null_dist &lt;- study_df |&gt; specify(score ~ group) |&gt; hypothesize(null = "independence") |&gt;
-  generate(reps = 500, type = "permute") |&gt; calculate(stat = "diff in means", order = c("pdf", "website"))
-null_dist |&gt; get_p_value(obs_stat = obs_stat, direction = "both")</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>R expression / argument</th><th>Input &rarr; Output shape</th><th>Exact role and key rule</th></tr></thead>
-    <tbody>
-      <tr><td><code>group_by(dept, group)</code></td><td>Raw data frame &rarr; grouped tibble</td><td>Splits rows by every distinct combination of stratification variables (essential for uncovering Simpson&rsquo;s paradox).</td></tr>
-      <tr><td><code>summarize(n = n(), mean_score = mean(score))</code></td><td>Grouped tibble &rarr; 1 row per group</td><td>Computes counts and group averages inside each bucket; removes one grouping level on output.</td></tr>
-      <tr><td><code>diff(mean_score)</code></td><td>Length-2 vector &rarr; scalar difference</td><td>Computes <code>x[2] - x[1]</code> in row order; check group order or filter/sort before calling <code>diff()</code> so the sign is known.</td></tr>
-      <tr><td><code>lm(salary_k ~ group + dept)</code></td><td>Formula + data &rarr; linear model</td><td>Adding pre-treatment <code>dept</code> holds department fixed, separating within-department pay gaps from composition confounding.</td></tr>
-      <tr><td><code>specify(score ~ group)</code></td><td>Outcome left, treatment right</td><td>Declares response and explanatory variables; drops rows with <code>NA</code> in either column before resampling.</td></tr>
-      <tr><td><code>hypothesize(null = "independence")</code></td><td>Null model specification</td><td>Fixes the sharp chance hypothesis that each unit&rsquo;s outcome would stay identical regardless of treatment label.</td></tr>
-      <tr><td><code>generate(reps = 500, type = "permute")</code></td><td>$n$ rows &rarr; $500 \times n$ rows</td><td>Shuffles the treatment column $500$ times without replacement across rows, preserving group sizes $m$ and $n-m$.</td></tr>
-      <tr><td><code>calculate(..., order = c("pdf", "website"))</code></td><td>$500 \times n$ &rarr; $500$ statistics</td><td>Evaluates $\bar y_{\text{pdf}} - \bar y_{\text{website}}$ per replicate; omitting <code>order</code> defaults to alphabetical order and can flip the sign.</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section class="case-study" id="case-1">
-  <h2>Case Study 1: Tech Company Salary Audit (Confounding &amp; Simpson&rsquo;s Paradox)</h2>
+<section class="case-study first-case" id="case-1">
+  <h2>Salary by department</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>salaries</code> (40 employees across Engineering &amp; Operations)</div>
-    <p>An audit checks salary (<code>salary_k</code>, in &#36;1000s) for <code>Group_A</code> vs. <code>Group_B</code> across two departments (<code>dept</code>). Comparing pooled averages directly can mislead when group sizes across high-paying and lower-paying departments differ sharply.</p>
     <div class="tablewrap"><table><thead><tr><th>dept</th><th>group</th><th>salary_k</th></tr></thead><tbody><tr><td>Engineering</td><td>Group_A</td><td>144.4</td></tr><tr><td>Operations</td><td>Group_B</td><td>87.5</td></tr><tr><td>Operations</td><td>Group_B</td><td>100.6</td></tr><tr><td>Operations</td><td>Group_B</td><td>93.5</td></tr><tr><td>Engineering</td><td>Group_A</td><td>142.7</td></tr><tr><td>Engineering</td><td>Group_B</td><td>156.3</td></tr></tbody></table></div>
-    <pre class="console-output">Pooled:      Group_A mean = 137.98k (n=22), Group_B mean = 106.67k (n=18)  -> Group_B -31.31k
-Engineering: Group_A mean = 149.16k (n=18), Group_B mean = 151.72k (n=4)   -> Group_B +2.57k
-Operations:  Group_A mean = 87.67k (n=4), Group_B mean = 93.79k (n=14)   -> Group_B +6.12k
-lm(salary_k ~ group + dept) coefficient on groupGroup_B: +4.30k</pre>
     
     <div class="q-block">
       <div class="q-label">Question 1.1</div>
@@ -100,7 +65,7 @@ lm(salary_k ~ group + dept) coefficient on groupGroup_B: +4.30k</pre>
     </div>
     
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1a. Reveal Simpson&rsquo;s paradox with tidy verbs</h3>
+      <h3>1a. Mean salary by group and by department</h3>
       <p>Compute overall mean salary by <code>group</code>, then stratify by <code>dept</code> and <code>group</code> using <code>group_by()</code> and <code>summarize()</code>.</p>
       <textarea class="code-editor" id="code-w1a" rows="6" spellcheck="false"></textarea>
       <div class="exercise-actions">
@@ -144,13 +109,10 @@ coef(m_sal_adj)</code></pre>
   </div>
 </section>
 <section class="case-study" id="case-2">
-  <h2>Case Study 2: Laptop vs. Longhand Note-Taking (Experiments &amp; Randomization Inference)</h2>
+  <h2>Laptop vs. Longhand Note-Taking (Experiments &amp; Randomization Inference)</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>notes_study</code> (30 randomized students)</div>
     <p>30 students are randomly assigned to take notes by <code>method = "Longhand"</code> ($n=15$) or <code>"Laptop"</code> ($n=15$) during a recorded lecture, then take a conceptual quiz (<code>quiz_score</code>). Pre-experiment GPA (<code>prior_gpa</code>) was measured before assignment.</p>
     <div class="tablewrap"><table><thead><tr><th>method</th><th>prior_gpa</th><th>quiz_score</th></tr></thead><tbody><tr><td>Laptop</td><td>3.21</td><td>70.8</td></tr><tr><td>Laptop</td><td>3.63</td><td>60.6</td></tr><tr><td>Laptop</td><td>3.25</td><td>68.2</td></tr><tr><td>Laptop</td><td>3.42</td><td>65.2</td></tr><tr><td>Laptop</td><td>2.66</td><td>69.6</td></tr><tr><td>Longhand</td><td>2.82</td><td>79.3</td></tr></tbody></table></div>
-    <pre class="console-output">Balance check: Longhand mean GPA = 3.158 | Laptop mean GPA = 3.353
-Observed ATE (Longhand - Laptop): +5.45 quiz points</pre>
     
     <div class="q-block">
       <div class="q-label">Question 2.1</div>
@@ -188,14 +150,14 @@ Observed ATE (Longhand - Laptop): +5.45 quiz points</pre>
   summarize(n = n(), mean_gpa = mean(prior_gpa), mean_score = mean(quiz_score))
 notes_bal
 
-obs_ate &lt;- with(notes_study, mean(quiz_score[method == &quot;Longhand&quot;]) - mean(quiz_score[method == &quot;Laptop&quot;]))
+obs_ate &lt;- mean(notes_study$quiz_score[notes_study$method == &quot;Longhand&quot;]) - mean(notes_study$quiz_score[notes_study$method == &quot;Laptop&quot;])
 obs_ate</code></pre>
       </details>
     </div>
     
     <div class="exercise-block" style="margin-top: 14px;">
       <h3>2b. Run a 1,000-replicate permutation test (Monte Carlo vs. exact null)</h3>
-      <p>Set <code>set.seed(20)</code> and permute <code>method</code> 1,000 times. Compute both the raw Monte Carlo proportion <code>p_mc = exceed / 1000</code> and the add-one estimate <code>p_add1 = (exceed + 1) / (1000 + 1)</code>; note that seeing <code>0</code> exceedances reflects finite $B = 1000$ sampling resolution (~0.001), whereas exact dynamic-programming enumeration across all $\binom{30}{15} = 155{,}117{,}520$ splits yields $79{,}434$ extreme assignments ($p_{\text{exact}} \approx 0.000512$).</p>
+      <p>Set <code>set.seed(20)</code> and permute <code>method</code> 1,000 times. Compute the raw Monte Carlo proportion <code>p_mc = exceed / 1000</code> and the add-one estimate <code>p_add1 = (exceed + 1) / (1000 + 1)</code>. If <code>exceed</code> is 0, what probabilities can this run of 1,000 permutations actually resolve?</p>
       <textarea class="code-editor" id="code-w2b" rows="7" spellcheck="false"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w2b" disabled>Run</button>
@@ -220,19 +182,16 @@ c(exceed = exceed, p_mc = p_mc, p_add1 = p_add1)</code></pre>
   </div>
 </section>
 <section class="case-study" id="case-3">
-  <h2>Case Study 3: Campus Gym Policy Change (Difference-in-Differences)</h2>
+  <h2>Campus Gym Policy Change (Difference-in-Differences)</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>gym_warmup</code> (80 observations across North/South Campus, Pre/Post)</div>
-    <p><code>North_Campus</code> (<code>treated = 1</code>) opens an hour earlier starting in the post period (<code>post = 1</code>), while <code>South_Campus</code> (<code>treated = 0</code>) keeps existing hours. Mid-semester exam workload causes overall attendance to dip in the post period.</p>
+    <p>North Campus opens an hour earlier in the post period. South Campus keeps its old hours.</p>
     <div class="tablewrap"><table><thead><tr><th>campus</th><th>treated</th><th>post</th><th>visits_wk</th></tr></thead><tbody><tr><td>South_Campus</td><td>0</td><td>0</td><td>3.45</td></tr><tr><td>North_Campus</td><td>1</td><td>1</td><td>4.31</td></tr><tr><td>South_Campus</td><td>0</td><td>0</td><td>2.68</td></tr><tr><td>South_Campus</td><td>0</td><td>1</td><td>2.42</td></tr><tr><td>South_Campus</td><td>0</td><td>1</td><td>1.95</td></tr><tr><td>North_Campus</td><td>1</td><td>0</td><td>3.89</td></tr></tbody></table></div>
-    <pre class="console-output">Cell means (visits_wk):
-  South_Campus (treated=0): Pre = 3.173, Post = 2.389  (Post - Pre = -0.783)
-  North_Campus (treated=1): Pre = 4.560, Post = 4.354  (Post - Pre = -0.206)
-DID = (4.354 - 4.560) - (2.389 - 3.173) = +0.577 visits/wk</pre>
     
     <div class="q-block">
       <div class="q-label">Question 3.1</div>
-      <p>North Campus visits fell slightly from Pre to Post (4.56 to 4.35). Why does a naive before-and-after comparison give the wrong sign?</p>
+      <p><strong>(a)</strong> What is the change in mean weekly visits at North Campus from Pre to Post?</p>
+      <p><strong>(b)</strong> What is the change at South Campus over the same weeks?</p>
+      <p><strong>(c)</strong> Relative to South Campus, did North Campus rise or fall?</p>
       <details>
         <summary>Show answer</summary>
         <div class="ans-box">Before-and-after ignores the campus-wide seasonal dip (-0.78 visits/wk at South Campus). Relative to South Campus&rsquo;s downward trend, North Campus attendance stayed higher by +0.58 visits/wk.</div>
@@ -272,7 +231,7 @@ did_est</code></pre>
     
     <div class="exercise-block" style="margin-top: 14px;">
       <h3>3b. Verify with <code>lm(visits_wk ~ treated * post)</code></h3>
-      <p>Fit the interaction regression and confirm <code>treated:post</code> matches your manual DID estimate identically.</p>
+      <p>Fit the interaction regression. The coefficient on <code>treated:post</code> equals the 2&times;2 difference in differences.</p>
       <textarea class="code-editor" id="code-w3b" rows="4" spellcheck="false"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w3b" disabled>Run</button>
@@ -292,13 +251,12 @@ coef(m_did)[&quot;treated:post&quot;]</code></pre>
 </section>
 
 <section class="case-study" id="case-4">
-  <h2>Case Study 4: Independent Transfer &mdash; Clinic Outreach Dataset</h2>
+  <h2>Clinic Outreach Dataset</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>outreach_sim</code> (40 clinic-month observations across Clinic_A and Clinic_B, pre and post)</div>
-    <p><code>Clinic_A</code> (<code>treated = 1</code>) begins extended weekend outreach starting at <code>post = 1</code>, while <code>Clinic_B</code> (<code>treated = 0</code>) keeps baseline hours. Both clinics also experience a seasonal winter drop in <code>checkups</code> from pre to post, and started at different baseline volumes (<code>Clinic_B</code> pre = 40.65, post = 34.81; <code>Clinic_A</code> pre = 29.80, post = 26.95).</p>
+    <p>Clinic A starts extended weekend hours in the post period. Clinic B does not.</p>
     <div class="exercise-block" style="margin-top: 14px;">
       <h3>4. Choose an estimator and interpret the result</h3>
-      <p>Choose an appropriate estimator for the effect of extended hours on weekly checkups and assign your scalar result to <code>outreach_est</code>. Explain in your own words why comparing post-period clinics directly or taking only Clinic_A's before-and-after change gives the wrong sign.</p>
+      <p>Three comparisons are available: the two clinics in the post period, Clinic A's change from before to after, and the difference of those two changes. Compute each one. Which comparison is the effect of the extended hours? Assign that number to <code>outreach_est</code>.</p>
       <textarea class="code-editor" id="code-w4" rows="6" spellcheck="false"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w4" disabled>Run &amp; Check</button>
@@ -308,7 +266,7 @@ coef(m_did)[&quot;treated:post&quot;]</code></pre>
       </div>
       <div class="test-output" id="output-w4" style="display: none;"></div>
       <details>
-        <summary>Show solution &amp; self-review criteria</summary>
+        <summary>Show solution</summary>
         <pre><code class="language-r">outreach_cells &lt;- outreach_sim |&gt;
   group_by(treated, post) |&gt;
   summarize(n = n(), mean_chk = mean(checkups))
@@ -334,8 +292,8 @@ const EDITORS = {
     "solution": "m_sal_raw <- lm(salary_k ~ group, data = salaries)\nm_sal_adj <- lm(salary_k ~ group + dept, data = salaries)\ncoef(m_sal_raw)\ncoef(m_sal_adj)"
   },
   "w2a": {
-    "starter": "# Balance diagnostic on prior_gpa and observed ATE on quiz_score\nnotes_bal <- notes_study |>\n  group_by(method) |>\n  summarize(n = n(), mean_gpa = ___, mean_score = ___)\nnotes_bal\n\nobs_ate <- with(notes_study, mean(quiz_score[method == \"Longhand\"]) - mean(quiz_score[method == \"Laptop\"]))\nobs_ate\n",
-    "solution": "notes_bal <- notes_study |>\n  group_by(method) |>\n  summarize(n = n(), mean_gpa = mean(prior_gpa), mean_score = mean(quiz_score))\nnotes_bal\n\nobs_ate <- with(notes_study, mean(quiz_score[method == \"Longhand\"]) - mean(quiz_score[method == \"Laptop\"]))\nobs_ate"
+    "starter": "# Balance diagnostic on prior_gpa and observed ATE on quiz_score\nnotes_bal <- notes_study |>\n  group_by(method) |>\n  summarize(n = n(), mean_gpa = ___, mean_score = ___)\nnotes_bal\n\nobs_ate <- mean(notes_study$quiz_score[notes_study$method == \"Longhand\"]) - mean(notes_study$quiz_score[notes_study$method == \"Laptop\"])\nobs_ate\n",
+    "solution": "notes_bal <- notes_study |>\n  group_by(method) |>\n  summarize(n = n(), mean_gpa = mean(prior_gpa), mean_score = mean(quiz_score))\nnotes_bal\n\nobs_ate <- mean(notes_study$quiz_score[notes_study$method == \"Longhand\"]) - mean(notes_study$quiz_score[notes_study$method == \"Laptop\"])\nobs_ate"
   },
   "w2b": {
     "starter": "# 1000-rep permutation test under sharp null (set.seed(20))\n# Compute exceed count, Monte Carlo proportion p_mc, and add-one p_add1\nset.seed(20)\nperm_ates <- replicate(1000, {\n  shuffled <- sample(notes_study$method)\n  mean(notes_study$quiz_score[shuffled == \"Longhand\"]) - ___\n})\nexceed <- sum(abs(perm_ates) >= abs(obs_ate))\np_mc <- exceed / 1000\np_add1 <- (exceed + 1) / (1000 + 1)\nc(exceed = exceed, p_mc = p_mc, p_add1 = p_add1)\n",
@@ -350,7 +308,7 @@ const EDITORS = {
     "solution": "m_did <- lm(visits_wk ~ treated * post, data = gym_warmup)\ncoef(m_did)\ncoef(m_did)[\"treated:post\"]"
   },
   "w4": {
-    "starter": "# Independent transfer (outreach_sim: 40 simulated clinic records)\n# Estimate the outreach program effect outreach_est accounting for clinic differences and time trend.\noutreach_est <- ___\noutreach_est\n",
+    "starter": "# Estimate the outreach program effect outreach_est, accounting for clinic differences and the time trend.\noutreach_est <- ___\noutreach_est\n",
     "solution": "outreach_cells <- outreach_sim |>\n  group_by(treated, post) |>\n  summarize(n = n(), mean_chk = mean(checkups))\noutreach_est <- (outreach_cells$mean_chk[4] - outreach_cells$mean_chk[3]) -\n  (outreach_cells$mean_chk[2] - outreach_cells$mean_chk[1])\noutreach_est"
   }
 };

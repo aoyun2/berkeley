@@ -6,33 +6,53 @@
 \usepackage{tabularx}
 \usepackage{array}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
+\DeclareRobustCommand{\exlab}{%
+  \ifnum\value{enumi}=8 E8%
+  \else\href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-11-16-tables-sql-aggregation/exercises.html\#e\arabic{enumi}}{E\arabic{enumi}}%
+  \fi}
 \title{CS 61A --- Week 13}
-\subtitle{Tables, SQL, and aggregation (Lectures 34--36, Composing Programs 4.3)}
+\subtitle{Tables, SQL, and aggregation}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\section{Facts used from earlier weeks}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
   \ii \target{W1}\textbf{Comparing strings.} Compare characters left to right by character code (\cd{A}--\cd{Z} are $65$--$90$; \cd{a}--\cd{z} are $97$--$122$); if one string ends first, it is smaller.
   In SQLite, \cd{'Berkeley' < 'Chicago'}, \cd{'Zebra' < 'apple'}, and \cd{'ab' < 'abc'} all evaluate to \cd{1}.
   \ii \target{W2}\textbf{Counting pairs.} If \cd{s} has $m$ rows and \cd{t} has $n$ rows, there are $mn$ pairs \cd{(a, b)} (and $mnp$ triples across three tables of sizes $m, n, p$).
-  \ii \target{W3}\textbf{Floor division in Python.} Python's \cd{//} rounds down toward $-\infty$, so \cd{7 // 2} is \cd{3} and \cd{-7 // 2} is \cd{-4} (\xweek{cs61a}{2026-08-24-functions}{Week~1}).
+  \ii \target{W3}\textbf{Floor division in Python.} Python's \cd{//} rounds down toward $-\infty$, so \cd{7 // 2} is \cd{3} and \cd{-7 // 2} is \cd{-4} (\xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \textbf{List}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \textbf{Mutable, mutation}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it sees the change; an immutable object (a number, a string, a tuple) cannot.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+    \ii \textbf{Tuple}: an ordered, immutable sequence \cd{(a, b)}.
+  \end{itemize}
 \end{enumerate}
 
-\section{This week}
+\Needspace{22\baselineskip}
+\section{Tables, SQL, and aggregation}
 
-\subsection{Tables (Lecture 34)}
+\subsection{Tables}
 
-\begin{qbox}
-  In Python, searching or filtering a list of city records means writing loops and \cd{if} checks to walk through items one by one. When data is stored in rows and columns instead, what kind of commands let you describe \emph{which} table you want rather than writing the loop yourself?
-\end{qbox}
+To search through some data in Python, we usually have to use a \cd{for} loop under some condition.
+\begin{py}
+titles = []
+for book in books:
+    if book['pages'] > 260:
+        titles.append(book['title'])
+\end{py}
+The loop takes one book at a time and keeps the title when \cd{pages} is greater than 260.
 
-Python is procedural: you write the loops and \cd{if} checks that inspect each record. SQL (Structured Query Language) is \vocab{declarative}, answering \qlink{our question above} by letting you specify the target table while SQLite's query engine chooses how to scan and combine rows.
+SQL (Structured Query Language) asks for those same rows without the loop. We name the table, the column, and the condition:
+\begin{sql}
+SELECT title FROM books WHERE pages > 260;
+\end{sql}
+SQLite is the program that stores the tables and runs this statement.
 
-A relational database stores \vocab{tables} (also called \vocab{relations}). Each table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. In SQLite, every statement ends with a semicolon (\cd{;}) and keywords like \cd{SELECT} and \cd{FROM} are case-insensitive.
+\target{def-tables}A relational database stores \vocab{tables} (also called \vocab{relations}). Each table has a fixed sequence of named \vocab{columns}, and each \vocab{row} (record) holds one value per column. In SQLite, every statement ends with a semicolon (\cd{;}) and keywords like \cd{SELECT} and \cd{FROM} are case-insensitive.
 \begin{caution}
 SQLite keeps reading the next line as part of the same statement until it sees \cd{;}. Two queries written one after another, with no semicolon between them, become one invalid statement.
 \end{caution}
@@ -40,7 +60,7 @@ SQLite keeps reading the next line as part of the same statement until it sees \
 \medskip\noindent\textbf{Building a table inline.} A \cd{SELECT} clause with constant expressions creates a single-row table, with \cd{AS} naming each column.
 \begin{itemize}
   \ii Joining compatible \cd{SELECT} statements with \cd{UNION} stacks their rows vertically under the column names of the first \cd{SELECT}.
-  \ii Wrapping the query in \cd{CREATE TABLE name AS ...} saves the table under \cd{name}, and \cd{SELECT * FROM name;} prints all columns.
+  \ii Wrapping the query in \cd{CREATE TABLE name AS ...} saves the table under \cd{name}. \cd{SELECT * FROM} that table prints all columns.
 \end{itemize}
 
 \begin{howto}{How to build a small table by hand}
@@ -53,14 +73,18 @@ SQLite keeps reading the next line as part of the same statement until it sees \
 \end{steps}
 \end{howto}
 \begin{caution}
-\cd{SELECT 1 AS a UNION SELECT 2 AS b;} has one column, named \cd{a}. An \cd{AS} on a later \cd{UNION} branch does not rename that column.
-\end{caution}
-\begin{caution}
-\cd{SELECT 1, 2 UNION SELECT 3;} is a syntax error. Every branch of a \cd{UNION} has to have the same number of columns.
+An \cd{AS} on a later branch of a \cd{UNION} does not rename the column. This statement has one column, named \cd{a}.
+\begin{sql}
+SELECT 1 AS a UNION SELECT 2 AS b;
+\end{sql}
+Every branch of a \cd{UNION} has to have the same number of columns. This statement is a syntax error.
+\begin{sql}
+SELECT 1, 2 UNION SELECT 3;
+\end{sql}
 \end{caution}
 
 \Needspace{12\baselineskip}
-\begin{example*}[The \cd{cities} table (from lecture)]
+\begin{example*}[The \cd{cities} table]
 Three rows, three columns:
 \begin{sql}
 CREATE TABLE cities AS
@@ -77,11 +101,15 @@ SQLite prints one row per line using vertical bars (\cd{|}) between column value
 \end{plain}
 \end{example*}
 \begin{caution}
-In SQLite, \cd{SELECT "name" FROM cities;} reads the column \cd{name} and prints \cd{Berkeley}, \cd{Cambridge}, and \cd{Minneapolis}. A text literal uses single quotes, \cd{'name'}.
+In SQLite, double quotes around a name read a column. This statement prints \cd{Berkeley}, \cd{Cambridge}, and \cd{Minneapolis}.
+\begin{sql}
+SELECT "name" FROM cities;
+\end{sql}
+A text literal uses single quotes, as in \cd{'name'}.
 \end{caution}
 
 \Needspace{14\baselineskip}
-\medskip\noindent\textbf{Piece-by-piece breakdown of table creation.} Every clause in the query above performs one specific structural operation:
+\medskip\noindent\textbf{Piece-by-piece breakdown of table creation.} Every clause in the query above performs one specific structural operation.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -99,11 +127,18 @@ In SQLite, \cd{SELECT "name" FROM cities;} reads the column \cd{name} and prints
 \bottomrule
 \end{tabular}}
 \begin{caution}
-\cd{SELECT 1 AS a UNION SELECT 1;} has one row, because \cd{UNION} removes duplicate rows. The same two branches joined by \cd{UNION ALL} have two rows.
+\cd{UNION} removes duplicate rows, so this statement has one row.
+\begin{sql}
+SELECT 1 AS a UNION SELECT 1;
+\end{sql}
+\cd{UNION ALL} keeps both copies.
+\begin{sql}
+SELECT 1 AS a UNION ALL SELECT 1;
+\end{sql}
 \end{caution}
 
 \Needspace{6\baselineskip}
-\medskip\noindent\textbf{Mutating an existing table.} When a schema is known in advance, you can declare an empty table with \cd{CREATE TABLE name(col1, col2)}, append rows with \cd{INSERT INTO}, modify matching rows with \cd{UPDATE ... SET ... WHERE}, remove matching rows with \cd{DELETE FROM ... WHERE}, or discard the entire table with \cd{DROP TABLE}.
+\medskip\noindent\textbf{Mutating an existing table.} The statement \cd{CREATE TABLE name(col1, col2)} declares an empty table whose column names are fixed before any row exists. \cd{INSERT INTO} appends rows, \cd{UPDATE ... SET ... WHERE} modifies matching rows, \cd{DELETE FROM ... WHERE} removes matching rows, and \cd{DROP TABLE} discards the table.
 
 \Needspace{12\baselineskip}
 \begin{example*}[Inserting, updating and deleting rows]
@@ -122,11 +157,9 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
   \ii \textbf{Counting columns in output:} The number of columns is one plus the number of \cd{|} separators on a line, because \cd{|} appears only between adjacent fields. Example: \cd{38|122|Berkeley} has two bars, so it has three columns.
 \end{shortcuts}
 
-\subsection{Select, where, order by, and joins (Lecture 35)}
+\subsection{Select, where, order by, and joins}
 
-\begin{qbox}
-  Suppose city coordinates sit in \cd{cities} while readings sit in a separate table \cd{temps(city, temp)} with rows \cd{('Berkeley', 68)}, \cd{('Chicago', 59)}, and \cd{('Minneapolis', 55)}. A basic query on one table cannot read both tables at once or compare two rows of \cd{temps} side by side. What lets us pair matching rows across two tables, or pair \cd{temps} with itself without listing every pair of cities twice?
-\end{qbox}
+A \cd{JOIN} pairs rows from two tables on a match. Two names for one table pair that table with itself.
 
 \Needspace{10\baselineskip}
 The general single-block \cd{SELECT} syntax combines table sources, filtering, computed output expressions, sorting, and row limits:
@@ -158,7 +191,7 @@ SELECT name, 60 * ABS(latitude - 38) AS distance FROM cities;
 SELECT 'Hi, ' || name FROM cities WHERE SUBSTR(name, 1, 3) = 'Ber';  -- prints Hi, Berkeley
 \end{sql}
 
-\medskip\noindent\textbf{Joining two tables and breaking down every piece.} Listing \cd{FROM cities, temps} (or equivalently \cd{FROM cities JOIN temps ON ...}) forms the Cartesian product of the two tables (\ilink{W2}{W2}): every row of \cd{cities} pairs with every row of \cd{temps}, creating $3 \times 3 = 9$ combined rows before \cd{WHERE} filters out mismatched pairs.
+\medskip\noindent\textbf{Joining two tables.} To combine two tables, list both in \cd{FROM}. \cd{cities} has 3 rows and \cd{temps} has 3 rows, so there are 9 pairs (\ilink{W2}{W2}) before \cd{WHERE} keeps the pairs with \cd{name = city}.
 \begin{howto}{How to join two tables}
 \begin{steps}
   \ii List both tables in \cd{FROM} (\cd{FROM a, b} or \cd{FROM a JOIN b}); give a table an alias with \cd{AS} when a column name occurs in both or the same table is used twice.
@@ -169,7 +202,10 @@ SELECT 'Hi, ' || name FROM cities WHERE SUBSTR(name, 1, 3) = 'Ber';  -- prints H
 \end{steps}
 \end{howto}
 \begin{caution}
-\cd{SELECT city FROM temps AS a, temps AS b WHERE a.temp > b.temp;} raises an ambiguous-column error, because both aliases have \cd{city}. The qualified names are \cd{a.city} and \cd{b.city}.
+Both aliases have a column \cd{city}, so this statement raises an ambiguous-column error. The qualified names are \cd{a.city} and \cd{b.city}.
+\begin{sql}
+SELECT city FROM temps AS a, temps AS b WHERE a.temp > b.temp;
+\end{sql}
 \end{caution}
 \begin{example*}[An inner join: each city with its latitude and temperature]
 \begin{sql}
@@ -259,7 +295,7 @@ FROM   cities JOIN temps ON name = city;
   \node[tcell,anchor=east,text=black] at (14.77,0.59) {\InkLabel{45}};
   \node[tcell,anchor=east,text=black] at (15.70,0.59) {\InkLabel{55}};
 \end{tikzpicture}
-\figcap{\cd{FROM} forms all $3\times 3=9$ row pairs; the two blue arrows are the pairs with \cd{name = city}, which the join keeps, and the seven dotted lines are removed. The red rows have no partner.}
+\figcap{Three cities and three temperatures make nine pairs. The join on \cd{name = city} keeps Berkeley and Minneapolis; Chicago and Cambridge have no match.}
 \end{fig}
 
 \medskip\noindent\textbf{Self-joins and table aliases.} To compare two rows within the same table, join the table to itself using distinct aliases (\cd{AS a} and \cd{AS b}). Whenever joined tables share a column name, qualify every reference as \cd{alias.column}.
@@ -273,9 +309,10 @@ FROM   temps AS a, temps AS b
 WHERE  a.city < b.city;
 -- Output: Berkeley|Chicago|9,  Berkeley|Minneapolis|13,  Chicago|Minneapolis|4
 \end{sql}
-Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six come in three reversed couples, so $3$ pairs remain. Together with the inner join above, this resolves \qlink{both city-and-temperature queries}: \cd{cities JOIN temps} recombines matching rows across two tables on \cd{name = city}, while \cd{temps AS a, temps AS b} with \cd{a.city < b.city} lists each unordered pair of distinct cities once.
+Of the $3\cdot3=9$ ordered pairs, three are a city with itself and the other six come in three reversed couples, so $3$ pairs remain. \cd{cities JOIN temps} recombines matching rows across two tables on \cd{name = city}, and \cd{temps AS a, temps AS b} with \cd{a.city < b.city} lists each unordered pair of distinct cities once.
 \end{example*}
 
+\Needspace{12\baselineskip}
 \medskip\noindent\textbf{Piece-by-piece breakdown of the self-join query.} Each clause narrows or transforms the working table:
 
 \medskip
@@ -307,8 +344,12 @@ The result of \cd{SELECT cols FROM tables WHERE cond ORDER BY key LIMIT n} match
 \end{enumerate}
 \end{proposition*}
 
+\noindent The clause order on the page is not the order of the work. \cd{FROM} builds the rows, \cd{WHERE} discards some of them, and only then does \cd{SELECT} compute output columns, because each stage reads the table produced by the previous stage. A condition in \cd{WHERE} or \cd{ORDER BY} can therefore use a column that \cd{SELECT} never prints: that column is still on the row coming out of \cd{FROM}.
+
 \begin{example*}[Tracing the five stages on \cd{cities}]
-Run \cd{SELECT name FROM cities WHERE latitude > 40 ORDER BY longitude LIMIT 1;} stage by stage.
+\begin{sql}
+SELECT name FROM cities WHERE latitude > 40 ORDER BY longitude LIMIT 1;
+\end{sql}
 \begin{steps}
   \ii \cd{FROM cities}: the three rows \cd{(38, 122, Berkeley)}, \cd{(42, 71, Cambridge)}, \cd{(45, 93, Minneapolis)}.
   \ii \cd{WHERE latitude > 40}: Berkeley fails ($38 > 40$ is false); Cambridge and Minneapolis remain.
@@ -321,11 +362,11 @@ Run \cd{SELECT name FROM cities WHERE latitude > 40 ORDER BY longitude LIMIT 1;}
 \begin{itemize}
   \ii \cd{WHERE} may test columns that never appear in \cd{SELECT} (\cd{latitude} above).
   \ii \cd{ORDER BY} may sort by an unprinted table column (\cd{longitude} above) or by an \cd{AS} alias defined in \cd{SELECT}.
-  \ii SQLite also permits \cd{WHERE} to use a \cd{SELECT} alias by substituting its expression:
+  \Needspace{6\baselineskip}\ii SQLite also permits \cd{WHERE} to use a \cd{SELECT} alias by substituting its expression:
 \begin{sql}
 SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \end{sql}
-  returns \cd{Cambridge|240} and \cd{Minneapolis|420}. Standard SQL forbids this, so write the expression out on paper exams.
+  returns \cd{Cambridge|240} and \cd{Minneapolis|420}. Standard SQL forbids a \cd{WHERE} test of a \cd{SELECT} alias, so the condition repeats the expression \cd{60 * ABS(latitude - 38)}.
 \end{itemize}
 
 \begin{howto}{How to write a \cd{SELECT} query from a description}
@@ -344,17 +385,16 @@ When two rows share the \cd{ORDER BY} key, \cd{LIMIT 1} may return either row. A
 \begin{shortcuts}
   \ii \textbf{Size of an unfiltered join:} Joining $m$ rows with $n$ rows produces $mn$ pairs before \cd{WHERE} runs (\ilink{W2}{W2}). Example: \cd{cities, temps} forms $3 \times 3 = 9$ rows.
   \ii \textbf{Unordered vs.\ ordered pairs in a self-join:} Write \cd{a.x < b.x} when each pair must appear once, or \cd{a.x != b.x} when both orders are wanted. Because one of two distinct values is smaller, \cd{a.x < b.x} halves the row count.
-  \ii \textbf{Top-$k$ rows:} Write \cd{ORDER BY expr DESC LIMIT k}, or \cd{ORDER BY -expr LIMIT k} for numeric columns. Example: \cd{SELECT name FROM cities ORDER BY latitude DESC LIMIT 1;} returns \cd{Minneapolis}.
+  \ii \textbf{Top-$k$ rows:} Write \cd{ORDER BY expr DESC LIMIT k}, or \cd{ORDER BY -expr LIMIT k} for a numeric column. This statement returns \cd{Minneapolis}.
+\begin{sql}
+SELECT name FROM cities ORDER BY latitude DESC LIMIT 1;
+\end{sql}
   \ii \textbf{Substring filter:} Write \cd{WHERE col LIKE '\%sub\%'} to match any row containing \cd{sub} case-insensitively.
 \end{shortcuts}
 
-\subsection{Aggregation and grouping (Lecture 36)}
+\subsection{Aggregation and grouping}
 
-\begin{qbox}
-  Because \cd{WHERE} checks one row at a time, it cannot find the heaviest animal for each leg count in \cd{animals(name, legs, weight)} or drop weights shared by fewer than two animals. What lets SQL group rows into buckets by leg count, summarize each bucket, and drop buckets that fail a summary rule?
-\end{qbox}
-
-\cd{WHERE} evaluates its condition one row at a time, which works for filtering individual animals (like \cd{name <> 't-rex'}) but cannot compare weights across rows or count rows in a bucket. To answer whole-group questions, SQL adds \cd{GROUP BY} to partition surviving rows into buckets by key, aggregate functions (\cd{MAX}, \cd{COUNT}) to collapse each bucket to one summary row, and \cd{HAVING} to filter those bucket summaries.
+\cd{WHERE} evaluates its condition one row at a time, which works for filtering individual animals (like \cd{name <> 't-rex'}) but cannot compare weights across rows or count rows in a bucket. \cd{GROUP BY} puts the remaining rows into one bucket per key, an aggregate (\cd{MAX}, \cd{COUNT}) collapses each bucket to one row, and \cd{HAVING} drops buckets.
 
 \Needspace{15\baselineskip}
 \begin{fig}
@@ -386,8 +426,8 @@ When two rows share the \cd{ORDER BY} key, \cd{LIMIT 1} may return either row. A
     \InkLabel{2 |\ 12000 |\ 3}\\
     \InkLabel{4 |\ 20 \quad\ |\ 3}}};
 
-  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(raw.east) -- node[midway,above left=1pt and -2pt,font=\ttfamily\scriptsize]{\InkLabel{GROUP BY}} (b2.west)}
-  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(raw.east) -- node[midway,below left=1pt and -2pt,font=\ttfamily\scriptsize]{\InkLabel{legs}} (b4.west)}
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(raw.east) -- node[pos=0.5,sloped,above=1.5pt,font=\ttfamily\scriptsize]{\InkLabel{GROUP BY}} (b2.west)}
+  \InkStroke[->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(raw.east) -- node[pos=0.72,below left=2pt and 0pt,font=\ttfamily\scriptsize]{\InkLabel{legs}} (b4.west)}
   \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(b2.east) -- node[midway,above right=1pt and -3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{\cd{3 >= 2} keep}} (out.west)}
   \InkStroke[->,inkblue,line width=0.68pt,shorten <=3pt,shorten >=3pt]{(b4.east) -- node[midway,below right=1pt and -3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{\cd{3 >= 2} keep}} (out.west)}
   \node[above=10pt,font=\ttfamily\scriptsize] at (out.north) {\InkLabel[inkblue]{HAVING COUNT(*) >= 2}};
@@ -405,19 +445,23 @@ CREATE TABLE animals AS
   SELECT 'penguin',     2,         10           UNION
   SELECT 'bird',        2,         6;
 \end{sql}
-An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
+\target{def-aggregate}An \vocab{aggregate function} combines values from multiple rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
 \begin{sql}
 SELECT MAX(legs), SUM(weight), COUNT(*), COUNT(DISTINCT legs) FROM animals;  -- 4|12056|6|2
 SELECT MIN(legs), MAX(weight) FROM animals WHERE name <> 't-rex';            -- 2|20
 \end{sql}
 \cd{COUNT(*)} counts all surviving rows (\cd{6}), whereas \cd{COUNT(DISTINCT legs)} counts unique non-null leg counts (\cd{2}).
 
-For an empty filtered input, \cd{SELECT COUNT(*), MAX(weight), SUM(weight) FROM animals WHERE legs = 3;} returns one row, \cd{0||}, because \cd{COUNT} of no rows is \cd{0} while \cd{MAX} and \cd{SUM} of no rows are \cd{NULL}. Adding \cd{GROUP BY legs} to that empty query returns no rows at all because no groups exist.
+For an empty filtered input, \cd{COUNT} of no rows is \cd{0}, while \cd{MAX} and \cd{SUM} of no rows are \cd{NULL}. This statement returns one row, \cd{0||}.
+\begin{sql}
+SELECT COUNT(*), MAX(weight), SUM(weight) FROM animals WHERE legs = 3;
+\end{sql}
+Adding \cd{GROUP BY legs} to that empty query returns no rows, because no groups exist.
 
 \medskip\noindent\textbf{Splitting into groups and filtering groups.} Adding \cd{GROUP BY expr} partitions the rows that passed \cd{WHERE} into separate buckets, one per distinct value of \cd{expr}. Aggregate functions then run independently inside each bucket, outputting one row per group. Adding \cd{HAVING condition} discards entire groups whose aggregate summary fails the test.
 \begin{howto}{How to write a grouped query}
 \begin{steps}
-  \ii Decide what one output row stands for (one leg count, one author, one member). Its identifying column is the \cd{GROUP BY} key; group by a unique id rather than a name if names can repeat.
+  \ii Decide what one output row stands for (one leg count, one author, one member). Its identifying column is the \cd{GROUP BY} key; group by a unique id instead of a name if names can repeat.
   \ii Put every condition on individual rows in \cd{WHERE}; it runs before the groups are formed.
   \ii Put every condition on a whole group (\cd{COUNT(*)}, \cd{SUM}, \cd{MAX}, \dots) in \cd{HAVING}.
   \ii In \cd{SELECT}, list only the group key and aggregate expressions.
@@ -426,7 +470,7 @@ For an empty filtered input, \cd{SELECT COUNT(*), MAX(weight), SUM(weight) FROM 
 \end{steps}
 \end{howto}
 \begin{example*}[One group per leg count, and a condition on group size]
-Separating row filtering from grouping and \cd{HAVING} directly resolves \qlink{both \cd{animals} aggregation queries}:
+\cd{GROUP BY legs} returns the heaviest weight in each bucket, and \cd{HAVING COUNT(*) > 1} keeps only a weight that occurs more than once:
 \begin{sql}
 SELECT legs, MAX(weight) FROM animals GROUP BY legs;
 -- Output: 2|12000  and  4|20
@@ -521,7 +565,10 @@ In the second query the groups are the weights \cd{6} (bird), \cd{10} (cat, ferr
 
 \medskip\noindent\textbf{Multi-key and computed grouping.} Writing \cd{GROUP BY legs, weight} creates one group for every distinct \cd{(legs, weight)} pair present in the data, and computed keys such as \cd{GROUP BY weight / legs} group rows by integer quotient: bird $6/2=3$, penguin $10/2=5$, t-rex $12000/2=6000$, dog $20/4=5$, cat and ferret $10/4=2$, so the groups are \cd{2} (2 rows), \cd{3} (1), \cd{5} (2), \cd{6000} (1).
 
-\noindent An aggregate in \cd{WHERE} is an error: \cd{SELECT legs FROM animals WHERE COUNT(*) > 1 GROUP BY legs;} fails with ``misuse of aggregate''. The next figure shows why.
+\noindent An aggregate in \cd{WHERE} is an error. This statement fails with ``misuse of aggregate''. The next figure shows why.
+\begin{sql}
+SELECT legs FROM animals WHERE COUNT(*) > 1 GROUP BY legs;
+\end{sql}
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -607,21 +654,25 @@ ORDER BY total_w DESC;
 \sqlcd@7. LIMIT n@ & Non-negative row count \sqlcd@n@ & Retains at most the first \sqlcd@n@ rows after sorting. \\
 \end{longtable}}
 \begin{caution}
-\cd{MAX(COUNT(*))} is illegal in SQLite, because one aggregate cannot wrap another. The largest group is \cd{GROUP BY} the key, then \cd{ORDER BY COUNT(*) DESC LIMIT 1}.
-\end{caution}
-\begin{caution}
-\cd{COUNT(legs)} counts non-null rows, so on \cd{animals} it is \cd{6}. The number of distinct leg values is \cd{COUNT(DISTINCT legs)}, which is \cd{2}.
+\cd{MAX(COUNT(*))} is illegal in SQLite, because one aggregate cannot wrap another. The largest group is \cd{GROUP BY} the key, then \cd{ORDER BY COUNT(*) DESC LIMIT 1}. \cd{COUNT(legs)} counts non-null rows, so on \cd{animals} it is \cd{6}, while \cd{COUNT(DISTINCT legs)} is \cd{2}.
 \end{caution}
 
-\medskip\noindent\textbf{Bare columns alongside aggregates.} In SQLite, selecting a column that is neither grouped nor wrapped in an aggregate function follows two distinct rules:
+\Needspace{8\baselineskip}
+\medskip\noindent\textbf{Bare columns alongside aggregates.} In SQLite, selecting a column that is neither grouped nor wrapped in an aggregate function follows two distinct rules.
 \begin{itemize}
-  \ii If the \cd{SELECT} list contains \emph{exactly one} \cd{MAX} or \cd{MIN} (and no other aggregate), SQLite picks the bare column from the row that attained that extreme value: \cd{SELECT name, MAX(weight) FROM animals;} returns \cd{t-rex|12000}.
-  \ii If the query calls two extreme aggregates (\cd{MAX(weight), MIN(weight)}) or uses \cd{SUM}, \cd{AVG}, or \cd{COUNT}, SQLite picks an arbitrary row from the group for the bare column (with no guarantee of which row it chooses). Include only grouped keys and aggregate expressions unless you intend the single-\cd{MAX}/\cd{MIN} rule.
+  \ii If the \cd{SELECT} list contains exactly one \cd{MAX} or \cd{MIN} (and no other aggregate), SQLite picks the bare column from the row that attained that extreme value. This statement returns \cd{t-rex|12000}.
+\begin{sql}
+SELECT name, MAX(weight) FROM animals;
+\end{sql}
+  \ii If the query calls two extreme aggregates (\cd{MAX(weight), MIN(weight)}) or uses \cd{SUM}, \cd{AVG}, or \cd{COUNT}, SQLite picks an arbitrary row from the group for the bare column (with no guarantee of which row it chooses). A bare column belongs in the \cd{SELECT} list only under that single-\cd{MAX}/\cd{MIN} rule.
   \ii If several rows tie for the single \cd{MAX}, SQLite takes the bare column from one of them, again without a guarantee of which.
 \end{itemize}
 
 \begin{shortcuts}
-  \ii \textbf{Most frequent value:} Run \cd{SELECT x, COUNT(*) FROM t GROUP BY x ORDER BY COUNT(*) DESC LIMIT 1;}. Sorting groups by size descending places the mode first.
+  \ii \textbf{Most frequent value:} Sort the groups by size, then keep the first row.
+\begin{sql}
+SELECT x, COUNT(*) FROM t GROUP BY x ORDER BY COUNT(*) DESC LIMIT 1;
+\end{sql}
   \ii \textbf{\cd{WHERE} vs.\ \cd{HAVING}:} Any condition on a single row goes in \cd{WHERE}; any condition on a group summary (\cd{COUNT(*)}, \cd{SUM}, \cd{AVG}, \cd{MAX}) goes in \cd{HAVING}.
   \ii \textbf{Counting partners per row after a self-join:} Join on the condition that pairs a row with its partners, then \cd{GROUP BY a.id}. Each joined row represents one matching partner, so \cd{COUNT(*)} counts partners per group.
   \ii \textbf{Grouping by unique ID, not by name:} Two students or customers may share a name, so grouping by \cd{id} prevents merging distinct individuals into one bucket.
@@ -629,11 +680,7 @@ ORDER BY total_w DESC;
 
 \subsection{Rows with no match: \cd{NULL} and anti-joins}
 
-\begin{qbox}
-  An inner join drops any city in \cd{cities} that has no match in \cd{temps}, and adding a missing (\cd{NULL}) city to \cd{temps} makes a simple \cd{NOT IN} query return nothing at all. Why do missing values break ordinary true/false checks, and what keeps unmatched cities from being dropped?
-\end{qbox}
-
-\vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
+An inner join drops a city with no row in \cd{temps}. \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
 
 \begin{howto}{How to find the rows of one table that have no match in another (an anti-join)}
 \begin{steps}
@@ -674,20 +721,17 @@ Trace of the left join: Berkeley pairs with \cd{(Berkeley, 68)}, Minneapolis wit
 \end{fig}
 
 \begin{example*}[Why \cd{NOT IN} fails when the list contains \cd{NULL}]
-Insert a row \cd{(NULL, 70)} into \cd{temps}. Then \cd{SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);} returns \emph{no rows}: for \cd{Cambridge}, \cd{'Cambridge' NOT IN ('Berkeley', 'Chicago', 'Minneapolis', NULL)} expands to \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}, whose last term is \cd{NULL}, making the whole condition \cd{NULL} instead of true.
+Insert a row \cd{(NULL, 70)} into \cd{temps}. The next statement returns no rows. For \cd{Cambridge}, the condition expands to \cd{'Cambridge' <> 'Berkeley' AND \dots\ AND 'Cambridge' <> NULL}. The last term is \cd{NULL}, so the whole condition is \cd{NULL} instead of true.
+\begin{sql}
+SELECT name FROM cities WHERE name NOT IN (SELECT city FROM temps);
+\end{sql}
 
-SQL's three-valued logic (\cd{True}, \cd{False}, or \cd{NULL}/Unknown, with \cd{WHERE} keeping only \cd{True}) settles \qlink{which cities have no row in \cd{temps}}: both \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} above still return \cd{Cambridge} even when \cd{temps} contains a \cd{NULL} city.
+Both \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} above still return \cd{Cambridge} when \cd{temps} contains a \cd{NULL} city.
 \end{example*}
 
-\subsection{Local and recursive tables (Composing Programs 4.3.5)}
+\subsection{Local and recursive tables}
 
-\begin{qbox}
-  When a query needs the same intermediate table twice, pasting subqueries inside \cd{FROM} or \cd{WHERE} quickly turns unreadable, and a plain subquery cannot refer to itself to build Fibonacci numbers. What lets us name a temporary table inside a query and build new rows from its own earlier rows?
-\end{qbox}
-
-Naming a \vocab{common table expression} (CTE) with \cd{WITH name(cols) AS (select)} solves \qlink{both repeated-subquery nesting and self-referential sequences} by defining a local table visible only inside that statement.
-
-A recursive CTE unions a base \cd{SELECT} (starting rows) with a recursive \cd{SELECT} that generates new rows until no row satisfies its \cd{WHERE} bound. (Final Exam SQL problems use single-block queries and subqueries rather than \cd{WITH} CTEs.)
+\cd{WITH name(cols) AS (select)} names a \vocab{common table expression}: a temporary table visible only inside that statement. A recursive \cd{WITH} unions a base \cd{SELECT} (the starting rows) with a \cd{SELECT} that builds new rows from the rows already produced, and stops when no new row satisfies its \cd{WHERE}.
 
 \Needspace{14\baselineskip}
 \begin{sql}
@@ -722,10 +766,11 @@ Because each step only reads rows already stored in the recursive table, every r
 Start with \cd{5}. The row \cd{5} satisfies \cd{n < 15}, so \cd{6} is added; and so on until the row \cd{14} adds \cd{15}. The row \cd{15} fails \cd{n < 15}, so nothing more is added: the table holds $5,6,\dots,15$, and the outer query keeps the odd values with their squares. In \cd{fib}, the row \cd{(89, 144)} fails \cd{current <= 100}, so it is the last row, and \cd{SELECT previous} prints the Fibonacci numbers up to \cd{89}.
 \end{example*}
 
-\section{Exam practice: real final exam questions}
+\section{Further problems}
 
 \begin{prob}
-\target{prob-R1}\textbf{R1 (Sp26 Final Q3, music festival).} Consider the tables \cd{artists(aconst, name, genres, rec\_labels)} and \cd{performances(pconst, aconst, stage, start\_time, duration)}:
+\target{prob-R1}\textbf{R1 (music festival).} Consider the tables
+\begin{center}\cd{artists(aconst, name, genres, rec\_labels)}\\ \cd{performances(pconst, aconst, stage, start\_time, duration)}\end{center}
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.12}
@@ -769,22 +814,32 @@ FROM   performances AS first JOIN performances AS second
 ON     first.pconst != second.pconst
 WHERE  first.start_time = second.start_time;
 \end{sql}
-  \ii Fill in \cd{\_\_\_(a)\_\_\_} and \cd{\_\_\_(b)\_\_\_} so \cd{SELECT stage, \_\_\_(a)\_\_\_ FROM performances \_\_\_(b)\_\_\_;} returns total minutes per stage as \cd{total\_mins}, counting only performances of at least 60 minutes, highest total first.
+  \ii Fill in \cd{(a)} and \cd{(b)} so the query returns total minutes per stage as \cd{total\_mins}, counting only performances of at least 60 minutes, highest total first.
+\begin{sql}
+SELECT stage, ___(a)___ FROM performances ___(b)___;
+\end{sql}
 \end{enumerate}
 \end{prob}
 
 \begin{prob}
-\target{prob-R2}\textbf{R2 (Fa25 Final Q8, students in SQL).} Table \cd{students(name, discussion\_id, keyword)} has one row per student, and \cd{discussions(id, ta, room)} has one row per discussion section.
+\target{prob-R2}\textbf{R2 (students in SQL).} Table \cd{students(name, discussion\_id, keyword)} has one row per student, and \cd{discussions(id, ta, room)} has one row per discussion section.
 \begin{enumerate}[(a)]
-  \ii Choose the expressions for \cd{(a)} and \cd{(b)} so \cd{SELECT keyword, \_\_\_(a)\_\_\_ AS total FROM students \_\_\_(b)\_\_\_;} returns the single most frequent keyword and its student count (no ties):
+  \ii Choose the expressions for \cd{(a)} and \cd{(b)} so the query returns the single most frequent keyword and its student count (no ties):
+\begin{sql}
+SELECT keyword, ___(a)___ AS total FROM students ___(b)___;
+\end{sql}
   Options for \cd{(a)}: \cd{1}, \cd{name}, \cd{COUNT(*)}, \cd{MAX(keyword)}, \cd{MAX(COUNT(*))}.
-  Options for \cd{(b)}: \cd{GROUP BY keyword}, \cd{GROUP BY keyword HAVING COUNT(*) = MAX(COUNT(*))}, \cd{GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1}, \cd{ORDER BY COUNT(*) DESC}.
-  \ii Complete \cd{CREATE TABLE big AS SELECT ta, id FROM students JOIN discussions \_\_\_(c)\_\_\_;} to list the TA and id of every discussion with more than 20 students.
+  Options for \cd{(b)}: \cd{GROUP BY keyword}, \cd{GROUP BY keyword HAVING COUNT(*)} = \cd{MAX(COUNT(*))}, \cd{GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1}, \cd{ORDER BY COUNT(*) DESC}.
+  \ii Complete the statement so it lists the TA and id of every discussion with more than 20 students.
+\begin{sql}
+CREATE TABLE big AS
+  SELECT ta, id FROM students JOIN discussions ___(c)___;
+\end{sql}
 \end{enumerate}
 \end{prob}
 
 \begin{prob}
-\target{prob-R3}\textbf{R3 (Su26 Final Q9, Formula 1).} Table \cd{drivers(id, nationality, team, points)} has two drivers per team (\cd{ANT/RUS} Mercedes \cd{204/154}; \cd{HAM/LEC} Ferrari \cd{159/126}; \cd{NOR/PIA} McLaren \cd{103/92}; \cd{VER/HAD} Red Bull Racing \cd{91/60}; \cd{LAW/LIN} Racing Bulls \cd{39/22}; \cd{GAS/COL} Alpine \cd{42/19}; \cd{BEA/OCO} Haas \cd{18/3}; \cd{BOR/HUL} Audi \cd{10/0}; \cd{SAI/ALB} Williams \cd{6/5}; \cd{ALO/STR} Aston Martin \cd{1/0}; \cd{BOT/PER} Cadillac \cd{0/0}), and \cd{races(date, winner, laps)} lists ten race winners (\cd{RUS, ANT, ANT, ANT, ANT, ANT, HAM, RUS, LEC, ANT}).
+\target{prob-R3}\textbf{R3 (Formula 1).} Table \cd{drivers(id, nationality, team, points)} has two drivers per team (\cd{ANT/RUS} Mercedes \cd{204/154}; \cd{HAM/LEC} Ferrari \cd{159/126}; \cd{NOR/PIA} McLaren \cd{103/92}; \cd{VER/HAD} Red Bull Racing \cd{91/60}; \cd{LAW/LIN} Racing Bulls \cd{39/22}; \cd{GAS/COL} Alpine \cd{42/19}; \cd{BEA/OCO} Haas \cd{18/3}; \cd{BOR/HUL} Audi \cd{10/0}; \cd{SAI/ALB} Williams \cd{6/5}; \cd{ALO/STR} Aston Martin \cd{1/0}; \cd{BOT/PER} Cadillac \cd{0/0}), and \cd{races(date, winner, laps)} lists ten race winners (\cd{RUS, ANT, ANT, ANT, ANT, ANT, HAM, RUS, LEC, ANT}).
 \begin{enumerate}[(a)]
   \ii Predict the exact output of:
 \begin{sql}
@@ -801,21 +856,30 @@ FROM     ___(c)___ AS a JOIN ___(d)___ AS b
 ON       ___(e)___ AND (a.points > b.points OR (___(f)___))
 ORDER BY ___(g)___;
 \end{sql}
-  \ii Complete \cd{SELECT team, \_\_\_(a)\_\_\_ AS total\_points FROM drivers \_\_\_(b)\_\_\_ ORDER BY total\_points DESC;} to list teams with strictly more than 100 total points.
+  \ii Complete the query so it lists teams with strictly more than 100 total points.
+\begin{sql}
+SELECT team, ___(a)___ AS total_points
+FROM   drivers ___(b)___
+ORDER BY total_points DESC;
+\end{sql}
 \end{enumerate}
 \end{prob}
 
 \begin{prob}
 \target{prob-R4}\textbf{R4 (Fa19 Final Q10, Big Game).} Table \cd{scoring(player, points, quarter)} holds \cd{(Donald Stewart, 7, 1)}, \cd{(Christopher Brown Jr., 7, 1)}, \cd{(Ryan Sanborn, 3, 2)}, \cd{(Greg Thomas, 3, 2)}, \cd{(Cameron Scarlett, 7, 3)}, \cd{(Nikko Remigio, 7, 4)}, \cd{(Ryan Sanborn, 3, 4)}, \cd{(Chase Garbers, 7, 4)}. Table \cd{players(name, team)} assigns Stewart, Sanborn, and Scarlett to \cd{Stanford} and Brown, Thomas, Remigio, and Garbers to \cd{Cal}.
 \begin{enumerate}[(a)]
-  \ii Complete \cd{SELECT quarter FROM scoring \_\_\_\_\_\_\_\_;} to return all quarters with more than 10 total points scored.
-  \ii Complete \cd{SELECT team, SUM(points) FROM scoring, players \_\_\_\_\_\_\_\_;} to compute total points scored by each team.
+  \ii Complete the query so it returns every quarter with more than 10 total points.
+\begin{sql}
+SELECT quarter FROM scoring ________;
+\end{sql}
+  \ii Complete the query so it returns the total points scored by each team.
+\begin{sql}
+SELECT team, SUM(points) FROM scoring, players ________;
+\end{sql}
 \end{enumerate}
 \end{prob}
 
-\section{Original exercises (\cd{books} and \cd{loans})}
-
-The folder \cd{exercises/} (and the interactive web page) provides \cd{data.sql} with tables \cd{books(title, author, year, pages)} and \cd{loans(title, member, days)}, starter blanks in \cd{week13.sql}, and tests in \cd{tests.py}. Tasks \cd{e1}--\cd{e7} in \cd{week13.sql} are E1--E7 below, and its task \cd{e8} is E9.
+\section{Exercises}
 
 \begin{center}\small\renewcommand{\arraystretch}{1.12}
 \begin{tabular}[t]{@{}llcr@{}}
@@ -849,7 +913,7 @@ Dawn & Ana & 5 \\
 \end{tabular}
 \end{center}
 
-\begin{enumerate}[label=\textbf{E\arabic*.},leftmargin=2.4em,itemsep=4pt]
+\begin{enumerate}[label=\textbf{\exlab.},leftmargin=2.4em,itemsep=4pt]
   \ii \target{prob-E1}Titles of books with more than 260 pages, longest first; break ties in page count by title.
   \ii \target{prob-E2}Each author with their number of books and total pages (only authors with at least two books), ordered by author.
   \ii \target{prob-E3}For each loan: \cd{member}, \cd{title}, and the book's \cd{author}.
@@ -857,12 +921,16 @@ Dawn & Ana & 5 \\
   \ii \target{prob-E5}The member with the most total loan days, and that total; on a tie, the alphabetically first member; no row if \cd{loans} is empty.
   \ii \target{prob-E6}Authors whose books were borrowed by at least two distinct members.
   \ii \target{prob-E7}Each decade present in \cd{books} (e.g.\ 1965 maps to 1960) with its book count, oldest decade first.
-  \ii \target{prob-E8}\textbf{Predict the output without running SQL:}
-  \begin{enumerate}[(a)]
-    \ii \cd{SELECT COUNT(*) FROM books, loans;}
-    \ii \cd{SELECT author, MAX(pages) FROM books GROUP BY author HAVING COUNT(*) > 1;}
-    \ii \cd{SELECT title, SUM(days) FROM loans GROUP BY title HAVING SUM(days) > 20;}
-  \end{enumerate}
+  \ii \target{prob-E8}Predict the output.
+\begin{sql}
+SELECT COUNT(*) FROM books, loans;
+
+SELECT author, MAX(pages) FROM books
+GROUP BY author HAVING COUNT(*) > 1;
+
+SELECT title, SUM(days) FROM loans
+GROUP BY title HAVING SUM(days) > 20;
+\end{sql}
   \ii \target{prob-E9}Titles of books never borrowed, alphabetically, with a query that still works if a row of \cd{loans} has a \cd{NULL} title.
 \end{enumerate}
 

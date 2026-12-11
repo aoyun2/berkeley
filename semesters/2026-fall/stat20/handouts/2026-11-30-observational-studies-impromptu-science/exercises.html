@@ -34,50 +34,17 @@
 <h1>Week 15 Case Studies: Observational Studies, Matching &amp; Impromptu Science</h1>
 
 <nav class="toc-bar" aria-label="Case studies">
-  <a href="#code-guide">R Code Breakdown</a>
-  <a href="#case-1">1. Clinic Follow-Up (Stratification &amp; Overlap)</a>
+  <a href="#case-1">1. Clinic follow-up</a>
   <a href="#case-2">2. Peer Mentorship (Matching &amp; Balance)</a>
   <a href="#case-3">3. Mediator Traps &amp; Sensitivity</a>
-  <a href="#case-4">4. Independent Transfer</a>
+  <a href="#case-4">4. Drop-in lab</a>
 </nav>
 
-<section class="code-guide first-case" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: Observational Balance, Matching &amp; Sensitivity in R</h2>
-  <p>Observational analysis combines <code>filter()</code> to enforce common support, pooled sample-variance SMDs to verify covariate balance, <code>which.min()</code> for $1$-to-$1$ matching without replacement, and <code>lm()</code> restricted strictly to pre-treatment covariates.</p>
-  <pre><code class="language-r"># 1. Standardized mean difference (pooled sample variance denominator)
-calc_smd &lt;- function(x_t, x_c) &#123;
-  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
-&#125;
 
-# 2. Restrict to common support and fit pre-treatment covariate model
-overlap_df &lt;- study_df |&gt; filter(age &lt;= 65)
-lm(outcome ~ treatment + age + severity, data = overlap_df)</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>R expression / argument</th><th>Input &rarr; Output shape</th><th>Exact role and key rule</th></tr></thead>
-    <tbody>
-      <tr><td><code>filter(age &lt;= 65)</code></td><td>Full table &rarr; common-support rows</td><td>Drops treated units with zero control peers so comparisons avoid linear extrapolation outside overlap.</td></tr>
-      <tr><td><code>var(x_t)</code></td><td>Numeric vector &rarr; scalar</td><td>Computes sample variance $\hat\sigma^2$ with $n-1$ in the denominator for pooled SMD balance checks.</td></tr>
-      <tr><td><code>!(student_id %in% used_ids)</code></td><td>Control candidate mask</td><td>Excludes already paired controls so $1$-to-$1$ nearest-neighbor matching runs without replacement.</td></tr>
-      <tr><td><code>which.min(abs(...))</code></td><td>Distance vector &rarr; integer index</td><td>Returns the single closest control peer inside the exact stratum on the continuous covariate.</td></tr>
-      <tr><td><code>match(matched_c_ids, ...)</code></td><td>ID vector &rarr; aligned data frame</td><td>Reorders matched control rows into exact pair correspondence with treated rows before subtracting outcomes.</td></tr>
-      <tr><td><code>lm(y ~ x + pre_z)</code></td><td>Formula + data &rarr; linear model</td><td>Includes pre-treatment confounders only; adding post-treatment mediators or colliders biases the causal slope.</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section class="case-study" id="case-1">
-  <h2>Case Study 1: Clinic Follow-Up Visit (Stratification &amp; Common Support)</h2>
+<section class="case-study first-case" id="case-1">
+  <h2>Clinic follow-up</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>clinic_obs</code> (72 simulated patients across Mild, Moderate, and Severe illness)</div>
-    <p>Patients decide whether to attend an optional intensive follow-up clinic visit (<code>clinic_visit = 1</code> vs. <code>0</code>). Sicker and older patients choose the visit more often, and six treated patients aged $73$--$81$ have zero control peers.</p>
     <div class="tablewrap"><table><thead><tr><th>patient_id</th><th>age</th><th>severity</th><th>clinic_visit</th><th>recovery_score</th></tr></thead><tbody><tr><td>P01</td><td>80</td><td>Severe</td><td>1</td><td>45.5</td></tr><tr><td>P02</td><td>41</td><td>Moderate</td><td>1</td><td>77.4</td></tr><tr><td>P03</td><td>73</td><td>Severe</td><td>1</td><td>54.9</td></tr><tr><td>P04</td><td>63</td><td>Severe</td><td>0</td><td>55.5</td></tr><tr><td>P05</td><td>48</td><td>Moderate</td><td>0</td><td>65.4</td></tr><tr><td>P06</td><td>76</td><td>Severe</td><td>1</td><td>51.6</td></tr></tbody></table></div>
-    <pre class="console-output">Naive difference (treated - control): -3.114 points
-Control age range: [25, 63] | Treated age range: [27, 81] (6 treated aged 73--81 outside overlap)
-Common support (age &lt;= 65, n=66):
-  Mild:     diff = +6.313 (n_t=8, n_c=16)
-  Moderate: diff = +6.993 (n_t=14, n_c=10)
-  Severe:   diff = +5.192 (n_t=12, n_c=6)
-Common-support stratified ATT: +6.197 points</pre>
 
     <div class="q-block">
       <div class="q-label">Question 1.1</div>
@@ -98,7 +65,7 @@ Common-support stratified ATT: +6.197 points</pre>
     </div>
 
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1a. Reveal Simpson&rsquo;s reversal and compute common-support ATT</h3>
+      <h3>1a. Mean recovery by severity and by visit</h3>
       <p>Compute <code>clinic_naive</code>, stratify by <code>severity</code> and <code>clinic_visit</code> into <code>clinic_strata</code>, filter to common support <code>age &lt;= 65</code> (<code>clinic_cs</code>), and compute the treated-weighted stratified ATT <code>clinic_cs_att</code>.</p>
       <textarea class="code-editor" id="code-w1a" rows="12" spellcheck="false"></textarea>
       <div class="exercise-actions">
@@ -110,8 +77,8 @@ Common-support stratified ATT: +6.197 points</pre>
       <div class="test-output" id="output-w1a" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">clinic_naive &lt;- with(clinic_obs,
-  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))
+        <pre><code class="language-r">clinic_naive &lt;- mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 1]) -
+  mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 0])
 clinic_naive
 
 clinic_strata &lt;- clinic_obs |&gt;
@@ -152,8 +119,10 @@ clinic_cs_att</code></pre>
 
 smd_age &lt;- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],
                     clinic_obs$age[clinic_obs$clinic_visit == 0])
-smd_severe &lt;- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == &quot;Severe&quot;),
-                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == &quot;Severe&quot;))
+severe_flag &lt;- clinic_obs |&gt;
+  mutate(severe = ifelse(test = severity == &quot;Severe&quot;, yes = 1, no = 0))
+smd_severe &lt;- calc_smd(severe_flag$severe[severe_flag$clinic_visit == 1],
+                       severe_flag$severe[severe_flag$clinic_visit == 0])
 c(smd_age = smd_age, smd_severe = smd_severe)
 
 m_clinic_cs &lt;- lm(recovery_score ~ clinic_visit + severity + age, data = clinic_cs)
@@ -164,14 +133,10 @@ coef(m_clinic_cs)</code></pre>
 </section>
 
 <section class="case-study" id="case-2">
-  <h2>Case Study 2: Peer Mentorship Program (1-to-1 Matching &amp; Balance)</h2>
+  <h2>Peer Mentorship Program (1-to-1 Matching &amp; Balance)</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>mentorship</code> (32 simulated students: 12 mentored, 20 non-mentored)</div>
-    <p>Twelve students opted into peer mentorship (<code>mentorship = 1</code>) and twenty did not (<code>mentorship = 0</code>). Mentored students entered with lower <code>prior_gpa</code>, fewer <code>units_enrolled</code>, and a higher <code>first_gen</code> share. Office hours (<code>office_hours</code>) were recorded <em>after</em> enrollment.</p>
+    <p>Twelve students opted into peer mentorship and twenty did not. Office hours were recorded after enrollment.</p>
     <div class="tablewrap"><table><thead><tr><th>student_id</th><th>prior_gpa</th><th>first_gen</th><th>units_enrolled</th><th>mentorship</th><th>office_hours</th><th>term_gpa</th></tr></thead><tbody><tr><td>S01</td><td>2.6</td><td>0</td><td>14</td><td>0</td><td>2.4</td><td>2.48</td></tr><tr><td>S02</td><td>3.16</td><td>1</td><td>12</td><td>1</td><td>6.5</td><td>3.26</td></tr><tr><td>S03</td><td>2.52</td><td>1</td><td>12</td><td>0</td><td>2.1</td><td>2.22</td></tr><tr><td>S04</td><td>3.04</td><td>1</td><td>13</td><td>1</td><td>6.4</td><td>3.19</td></tr><tr><td>S05</td><td>2.86</td><td>0</td><td>15</td><td>1</td><td>6.8</td><td>3.12</td></tr><tr><td>S06</td><td>3.19</td><td>1</td><td>12</td><td>0</td><td>2.6</td><td>2.93</td></tr></tbody></table></div>
-    <pre class="console-output">Pre-matching SMDs:  prior_gpa = -0.854 | first_gen = +0.332 | units_enrolled = -0.696
-Post-matching SMDs: prior_gpa = -0.003 | first_gen =  0.000 | units_enrolled = -0.057
-Naive diff: -0.047 GPA  -&gt;  1-to-1 Matched ATT: +0.328 GPA</pre>
 
     <div class="q-block">
       <div class="q-label">Question 2.1</div>
@@ -204,8 +169,8 @@ Naive diff: -0.047 GPA  -&gt;  1-to-1 Matched ATT: +0.328 GPA</pre>
       <div class="test-output" id="output-w2a" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">ment_naive &lt;- with(mentorship,
-  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))
+        <pre><code class="language-r">ment_naive &lt;- mean(mentorship$term_gpa[mentorship$mentorship == 1]) -
+  mean(mentorship$term_gpa[mentorship$mentorship == 0])
 ment_naive
 
 smd_gpa_pre &lt;- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],
@@ -220,7 +185,7 @@ c(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)</code></pre>
 
     <div class="exercise-block" style="margin-top: 14px;">
       <h3>2b. 1-to-1 stratified nearest-neighbor matching and balance check</h3>
-      <p>Pair each treated student without replacement to the closest control in the same <code>first_gen</code> stratum on <code>prior_gpa</code>, verify all three post-matching SMDs lie below $0.1$, and compute <code>matched_att</code>.</p>
+      <p><code>pair</code> is the 1-to-1 match within <code>first_gen</code> on <code>prior_gpa</code>. A missing <code>pair</code> is unmatched. Arrange both sides by <code>pair</code>, verify all three post-matching SMDs lie below $0.1$, and compute <code>matched_att</code>.</p>
       <textarea class="code-editor" id="code-w2b" rows="16" spellcheck="false"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w2b" disabled>Run</button>
@@ -231,18 +196,8 @@ c(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)</code></pre>
       <div class="test-output" id="output-w2b" style="display: none;"></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">treated_df &lt;- mentorship |&gt; filter(mentorship == 1)
-control_df &lt;- mentorship |&gt; filter(mentorship == 0)
-used_ids &lt;- character(0)
-matched_c_ids &lt;- character(nrow(treated_df))
-for (i in seq_len(nrow(treated_df))) {
-  cands &lt;- control_df[control_df$first_gen == treated_df$first_gen[i] &amp;
-                        !(control_df$student_id %in% used_ids), ]
-  best_idx &lt;- which.min(abs(cands$prior_gpa - treated_df$prior_gpa[i]))
-  matched_c_ids[i] &lt;- cands$student_id[best_idx]
-  used_ids &lt;- c(used_ids, matched_c_ids[i])
-}
-matched_c &lt;- control_df[match(matched_c_ids, control_df$student_id), ]
+        <pre><code class="language-r">treated_df &lt;- mentorship |&gt; filter(mentorship == 1) |&gt; arrange(pair)
+matched_c &lt;- mentorship |&gt; filter(mentorship == 0, !is.na(pair)) |&gt; arrange(pair)
 
 smd_gpa_post &lt;- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)
 smd_fg_post &lt;- calc_smd(treated_df$first_gen, matched_c$first_gen)
@@ -257,14 +212,14 @@ matched_att</code></pre>
 </section>
 
 <section class="case-study" id="case-3">
-  <h2>Case Study 3: Post-Treatment Conditioning &amp; Sensitivity Analysis</h2>
+  <h2>Post-Treatment Conditioning &amp; Sensitivity Analysis</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>mentorship</code> (mediator trap via <code>office_hours</code> &amp; omitted binary confounder bound)</div>
     <p>Even after matching on observed pre-treatment covariates, two pitfalls remain: accidentally adjusting for a post-treatment variable and ignoring potential unmeasured confounding.</p>
 
     <div class="q-block">
       <div class="q-label">Question 3.1</div>
-      <p>Why does adding <code>office_hours</code> (attended after mentorship begins) to the regression shrink the mentorship slope from $+0.326$ to $+0.197$?</p>
+      <p><strong>(a)</strong> Fit the mentorship model with the pre-treatment covariates, then fit it again with <code>office_hours</code> added. What happens to the mentorship coefficient?</p>
+      <p><strong>(b)</strong> <code>office_hours</code> is attended after mentorship begins. Which path from mentorship to term GPA does the second fit hold fixed?</p>
       <details>
         <summary>Show answer</summary>
         <div class="ans-box"><code>office_hours</code> is a <strong>post-treatment mediator</strong> on the causal pathway $\text{mentorship} \to \text{office\_hours} \to \text{term\_gpa}$. Holding <code>office_hours</code> fixed strips out the benefit mentorship generates by encouraging students to attend office hours.</div>
@@ -295,8 +250,8 @@ matched_att</code></pre>
         <summary>Show solution</summary>
         <pre><code class="language-r">m_ment_pre &lt;- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)
 m_ment_post &lt;- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)
-c(pre_only = unname(coef(m_ment_pre)[&quot;mentorship&quot;]),
-  with_post = unname(coef(m_ment_post)[&quot;mentorship&quot;]))</code></pre>
+c(pre_only = coef(m_ment_pre)[&quot;mentorship&quot;],
+  with_post = coef(m_ment_post)[&quot;mentorship&quot;])</code></pre>
       </details>
     </div>
 
@@ -324,13 +279,12 @@ list(att_adj = att_adj, gamma_star = gamma_star)</code></pre>
 </section>
 
 <section class="case-study" id="case-4">
-  <h2>Case Study 4: Independent Transfer &mdash; Drop-In Lab Study</h2>
+  <h2>Drop-In Lab Study</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>study_obs</code> (50 simulated students: <code>student_id</code>, <code>prior_score</code>, <code>job_hours</code>, <code>dropin_lab</code>, <code>final_score</code>)</div>
-    <p>In an observational study of optional weekly drop-in lab sessions (<code>dropin_lab = 1</code> vs. <code>0</code>), students with lower midterm scores (<code>prior_score</code>) and heavier work schedules (<code>job_hours</code>) attend drop-in labs more often, producing a negative naive difference in <code>final_score</code> ($-2.01$ points). Moreover, eight top-scoring non-attenders sit at <code>prior_score</code> $90$--$97.5$ outside the treated range ($50.1$--$81.9$).</p>
+    <p><code>dropin_lab = 1</code> is a student who attended the optional lab.</p>
     <div class="exercise-block" style="margin-top: 14px;">
-      <h3>4. Choose an observational estimator and run an Impromptu Science check</h3>
-      <p>Inspect baseline balance and common support on <code>study_obs</code>, choose an appropriate causal adjustment or matching method on overlapping units to estimate the effect of <code>dropin_lab</code> on <code>final_score</code>, and assign your scalar result to <code>lab_est</code>. In your own words, apply the four-question Impromptu Science check: name the causal estimand, explain why the naive $-2.01$ fails and which units lie outside overlap, and name one unmeasured confounder that could still bias <code>lab_est</code>.</p>
+      <h3>4. Effect of the drop-in lab</h3>
+      <p>On <code>study_obs</code>, estimate the effect of <code>dropin_lab</code> on <code>final_score</code> for students who have a peer in the other group, and assign that number to <code>lab_est</code>. The naive difference is $-2.01$. Name the students the estimate describes, which students lie outside the overlap, and one unmeasured factor that could still bias <code>lab_est</code>.</p>
       <textarea class="code-editor" id="code-w4" rows="6" spellcheck="false"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w4" disabled>Run &amp; Check</button>
@@ -340,11 +294,12 @@ list(att_adj = att_adj, gamma_star = gamma_star)</code></pre>
       </div>
       <div class="test-output" id="output-w4" style="display: none;"></div>
       <details>
-        <summary>Show solution &amp; self-review criteria</summary>
-        <pre><code class="language-r">t_range &lt;- range(study_obs$prior_score[study_obs$dropin_lab == 1])
-study_cs &lt;- study_obs |&gt; filter(prior_score &gt;= t_range[1], prior_score &lt;= t_range[2])
+        <summary>Show solution</summary>
+        <pre><code class="language-r">t_min &lt;- min(study_obs$prior_score[study_obs$dropin_lab == 1])
+t_max &lt;- max(study_obs$prior_score[study_obs$dropin_lab == 1])
+study_cs &lt;- study_obs |&gt; filter(prior_score &gt;= t_min, prior_score &lt;= t_max)
 m_study_cs &lt;- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)
-lab_est &lt;- unname(coef(m_study_cs)[&quot;dropin_lab&quot;])
+lab_est &lt;- coef(m_study_cs)[&quot;dropin_lab&quot;]
 lab_est</code></pre>
         <div class="ans-box" style="margin-top:8px;"><strong>Self-review criteria:</strong> (1) <em>Estimand:</em> causal effect of <code>dropin_lab</code> on <code>final_score</code> inside the common-support region (<code>prior_score</code> in $[50.1, 81.9]$). (2) <em>Why naive fails:</em> struggling students with more work hours self-select into drop-in lab while $8$ high-scoring students ($90$--$97.5$) never attend, pulling the unadjusted difference to $-2.01$. (3) <em>Common-support adjustment:</em> restricting to overlap ($n=42$) and adjusting for <code>prior_score + job_hours</code> (or $1$-to-$1$ matching within overlap) recovers $+4.2$ to $+5.0$ points. (4) <em>Remaining threat:</em> unmeasured motivation or study time outside class could still bias <code>lab_est</code> upward (conditional exchangeability cannot be proved from observational data alone).</div>
       </details>
@@ -357,32 +312,32 @@ import { WebR, ChannelType } from 'https://webr.r-wasm.org/latest/webr.mjs';
 
 const EDITORS = {
   "w1a": {
-    "starter": "# Compute naive difference clinic_naive (treated minus control), stratified summary clinic_strata,\n# common-support subset clinic_cs (age <= 65), and common-support stratified ATT clinic_cs_att.\nclinic_naive <- with(clinic_obs,\n  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))\nclinic_naive\n\nclinic_strata <- clinic_obs |>\n  group_by(___, ___) |>\n  summarize(n = n(), mean_rec = ___)\nclinic_strata\n\nclinic_cs <- clinic_obs |> filter(___)\ncs_tab <- clinic_cs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\n\n# Treated-weighted average of within-stratum differences on common support:\n# (Mild diff * nt_mild + Moderate diff * nt_mod + Severe diff * nt_sev) / sum(nt)\nclinic_cs_att <- ___\nclinic_cs_att\n",
-    "solution": "clinic_naive <- with(clinic_obs,\n  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))\nclinic_naive\n\nclinic_strata <- clinic_obs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\nclinic_strata\n\nclinic_cs <- clinic_obs |> filter(age <= 65)\ncs_tab <- clinic_cs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\n\nd_mild <- cs_tab$mean_rec[2] - cs_tab$mean_rec[1]\nd_mod  <- cs_tab$mean_rec[4] - cs_tab$mean_rec[3]\nd_sev  <- cs_tab$mean_rec[6] - cs_tab$mean_rec[5]\nnt_vec <- c(cs_tab$n[2], cs_tab$n[4], cs_tab$n[6])\nclinic_cs_att <- sum(nt_vec * c(d_mild, d_mod, d_sev)) / sum(nt_vec)\nclinic_cs_att"
+    "starter": "# Compute naive difference clinic_naive (treated minus control), stratified summary clinic_strata,\n# common-support subset clinic_cs (age <= 65), and common-support stratified ATT clinic_cs_att.\nclinic_naive <- mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 1]) -\n  mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 0])\nclinic_naive\n\nclinic_strata <- clinic_obs |>\n  group_by(___, ___) |>\n  summarize(n = n(), mean_rec = ___)\nclinic_strata\n\nclinic_cs <- clinic_obs |> filter(___)\ncs_tab <- clinic_cs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\n\n# Treated-weighted average of within-stratum differences on common support:\n# (Mild diff * nt_mild + Moderate diff * nt_mod + Severe diff * nt_sev) / sum(nt)\nclinic_cs_att <- ___\nclinic_cs_att\n",
+    "solution": "clinic_naive <- mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 1]) -\n  mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 0])\nclinic_naive\n\nclinic_strata <- clinic_obs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\nclinic_strata\n\nclinic_cs <- clinic_obs |> filter(age <= 65)\ncs_tab <- clinic_cs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\n\nd_mild <- cs_tab$mean_rec[2] - cs_tab$mean_rec[1]\nd_mod  <- cs_tab$mean_rec[4] - cs_tab$mean_rec[3]\nd_sev  <- cs_tab$mean_rec[6] - cs_tab$mean_rec[5]\nnt_vec <- c(cs_tab$n[2], cs_tab$n[4], cs_tab$n[6])\nclinic_cs_att <- sum(nt_vec * c(d_mild, d_mod, d_sev)) / sum(nt_vec)\nclinic_cs_att"
   },
   "w1b": {
-    "starter": "# Write calc_smd(x_t, x_c) using pooled sample variance, compute pre-adjustment SMDs\n# smd_age and smd_severe, and fit m_clinic_cs on clinic_cs (recovery_score ~ clinic_visit + severity + age).\ncalc_smd <- function(x_t, x_c) {\n  ___\n}\n\nsmd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],\n                    clinic_obs$age[clinic_obs$clinic_visit == 0])\nsmd_severe <- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == \"Severe\"),\n                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == \"Severe\"))\nc(smd_age = smd_age, smd_severe = smd_severe)\n\nm_clinic_cs <- lm(___, data = clinic_cs)\ncoef(m_clinic_cs)\n",
-    "solution": "calc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\n\nsmd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],\n                    clinic_obs$age[clinic_obs$clinic_visit == 0])\nsmd_severe <- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == \"Severe\"),\n                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == \"Severe\"))\nc(smd_age = smd_age, smd_severe = smd_severe)\n\nm_clinic_cs <- lm(recovery_score ~ clinic_visit + severity + age, data = clinic_cs)\ncoef(m_clinic_cs)"
+    "starter": "# Write calc_smd(x_t, x_c) using pooled sample variance, compute pre-adjustment SMDs\n# smd_age and smd_severe, and fit m_clinic_cs on clinic_cs (recovery_score ~ clinic_visit + severity + age).\ncalc_smd <- function(x_t, x_c) {\n  ___\n}\n\nsmd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],\n                    clinic_obs$age[clinic_obs$clinic_visit == 0])\nsevere_flag <- clinic_obs |>\n  mutate(severe = ifelse(test = severity == \"Severe\", yes = 1, no = 0))\nsmd_severe <- calc_smd(severe_flag$severe[severe_flag$clinic_visit == 1],\n                       severe_flag$severe[severe_flag$clinic_visit == 0])\nc(smd_age = smd_age, smd_severe = smd_severe)\n\nm_clinic_cs <- lm(___, data = clinic_cs)\ncoef(m_clinic_cs)\n",
+    "solution": "calc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\n\nsmd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],\n                    clinic_obs$age[clinic_obs$clinic_visit == 0])\nsevere_flag <- clinic_obs |>\n  mutate(severe = ifelse(test = severity == \"Severe\", yes = 1, no = 0))\nsmd_severe <- calc_smd(severe_flag$severe[severe_flag$clinic_visit == 1],\n                       severe_flag$severe[severe_flag$clinic_visit == 0])\nc(smd_age = smd_age, smd_severe = smd_severe)\n\nm_clinic_cs <- lm(recovery_score ~ clinic_visit + severity + age, data = clinic_cs)\ncoef(m_clinic_cs)"
   },
   "w2a": {
-    "starter": "# On mentorship, compute naive difference ment_naive and pre-matching SMDs:\n# smd_gpa_pre, smd_fg_pre, smd_units_pre.\nment_naive <- with(mentorship,\n  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))\nment_naive\n\nsmd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],\n                        mentorship$prior_gpa[mentorship$mentorship == 0])\nsmd_fg_pre <- ___\nsmd_units_pre <- ___\nc(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)\n",
-    "solution": "ment_naive <- with(mentorship,\n  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))\nment_naive\n\nsmd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],\n                        mentorship$prior_gpa[mentorship$mentorship == 0])\nsmd_fg_pre <- calc_smd(mentorship$first_gen[mentorship$mentorship == 1],\n                       mentorship$first_gen[mentorship$mentorship == 0])\nsmd_units_pre <- calc_smd(mentorship$units_enrolled[mentorship$mentorship == 1],\n                          mentorship$units_enrolled[mentorship$mentorship == 0])\nc(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)"
+    "starter": "# On mentorship, compute naive difference ment_naive and pre-matching SMDs:\n# smd_gpa_pre, smd_fg_pre, smd_units_pre.\nment_naive <- mean(mentorship$term_gpa[mentorship$mentorship == 1]) -\n  mean(mentorship$term_gpa[mentorship$mentorship == 0])\nment_naive\n\nsmd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],\n                        mentorship$prior_gpa[mentorship$mentorship == 0])\nsmd_fg_pre <- ___\nsmd_units_pre <- ___\nc(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)\n",
+    "solution": "ment_naive <- mean(mentorship$term_gpa[mentorship$mentorship == 1]) -\n  mean(mentorship$term_gpa[mentorship$mentorship == 0])\nment_naive\n\nsmd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],\n                        mentorship$prior_gpa[mentorship$mentorship == 0])\nsmd_fg_pre <- calc_smd(mentorship$first_gen[mentorship$mentorship == 1],\n                       mentorship$first_gen[mentorship$mentorship == 0])\nsmd_units_pre <- calc_smd(mentorship$units_enrolled[mentorship$mentorship == 1],\n                          mentorship$units_enrolled[mentorship$mentorship == 0])\nc(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)"
   },
   "w2b": {
-    "starter": "# Perform 1-to-1 nearest-neighbor matching without replacement on prior_gpa within first_gen.\n# Save aligned control rows as matched_c, post-matching SMDs (smd_gpa_post, smd_fg_post, smd_units_post),\n# and matched_att.\ntreated_df <- mentorship |> filter(mentorship == 1)\ncontrol_df <- mentorship |> filter(mentorship == 0)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[control_df$first_gen == treated_df$first_gen[i] &\n                        !(control_df$student_id %in% used_ids), ]\n  best_idx <- which.min(___)\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\n\nsmd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)\nsmd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)\nsmd_units_post <- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)\nc(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)\n\nmatched_att <- ___\nmatched_att\n",
-    "solution": "treated_df <- mentorship |> filter(mentorship == 1)\ncontrol_df <- mentorship |> filter(mentorship == 0)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[control_df$first_gen == treated_df$first_gen[i] &\n                        !(control_df$student_id %in% used_ids), ]\n  best_idx <- which.min(abs(cands$prior_gpa - treated_df$prior_gpa[i]))\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\n\nsmd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)\nsmd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)\nsmd_units_post <- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)\nc(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)\n\nmatched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)\nmatched_att"
+    "starter": "# pair is the 1-to-1 match within first_gen on prior_gpa. A missing pair is unmatched.\n# Arrange both sides by pair, then compute the post-matching SMDs and matched_att.\ntreated_df <- mentorship |> filter(mentorship == 1) |> arrange(pair)\nmatched_c <- mentorship |> filter(mentorship == 0, !is.na(pair)) |> arrange(pair)\n\nsmd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)\nsmd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)\nsmd_units_post <- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)\nc(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)\n\nmatched_att <- ___\nmatched_att\n",
+    "solution": "treated_df <- mentorship |> filter(mentorship == 1) |> arrange(pair)\nmatched_c <- mentorship |> filter(mentorship == 0, !is.na(pair)) |> arrange(pair)\n\nsmd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)\nsmd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)\nsmd_units_post <- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)\nc(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)\n\nmatched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)\nmatched_att"
   },
   "w3a": {
-    "starter": "# Post-treatment mediator trap: fit m_ment_pre (excluding office_hours) and\n# m_ment_post (wrongly including post-treatment office_hours).\nm_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_ment_post <- lm(___, data = mentorship)\nc(pre_only = unname(coef(m_ment_pre)[\"mentorship\"]),\n  with_post = unname(coef(m_ment_post)[\"mentorship\"]))\n",
-    "solution": "m_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_ment_post <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)\nc(pre_only = unname(coef(m_ment_pre)[\"mentorship\"]),\n  with_post = unname(coef(m_ment_post)[\"mentorship\"]))"
+    "starter": "# Post-treatment mediator trap: fit m_ment_pre (excluding office_hours) and\n# m_ment_post (wrongly including post-treatment office_hours).\nm_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_ment_post <- lm(___, data = mentorship)\nc(pre_only = coef(m_ment_pre)[\"mentorship\"],\n  with_post = coef(m_ment_post)[\"mentorship\"])\n",
+    "solution": "m_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_ment_post <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)\nc(pre_only = coef(m_ment_pre)[\"mentorship\"],\n  with_post = coef(m_ment_post)[\"mentorship\"])"
   },
   "w3b": {
     "starter": "# Omitted binary confounder sensitivity check with delta_p = 0.25 and gammas = c(0, 0.4, 0.8, 1.2, 1.6).\n# Compute att_adj = matched_att - gammas * delta_p and tipping-point gamma_star.\ndelta_p <- 0.25\ngammas <- c(0, 0.4, 0.8, 1.2, 1.6)\natt_adj <- ___\ngamma_star <- ___\nlist(att_adj = att_adj, gamma_star = gamma_star)\n",
     "solution": "delta_p <- 0.25\ngammas <- c(0, 0.4, 0.8, 1.2, 1.6)\natt_adj <- matched_att - gammas * delta_p\ngamma_star <- matched_att / delta_p\nlist(att_adj = att_adj, gamma_star = gamma_star)"
   },
   "w4": {
-    "starter": "# Independent transfer (study_obs: 50 simulated student records).\n# Estimate the causal effect of dropin_lab on final_score accounting for pre-treatment confounding\n# and common support, and assign your scalar result to lab_est.\nlab_est <- ___\nlab_est\n",
-    "solution": "t_range <- range(study_obs$prior_score[study_obs$dropin_lab == 1])\nstudy_cs <- study_obs |> filter(prior_score >= t_range[1], prior_score <= t_range[2])\nm_study_cs <- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)\nlab_est <- unname(coef(m_study_cs)[\"dropin_lab\"])\nlab_est"
+    "starter": "# Estimate the effect of dropin_lab on final_score for students inside the overlap.\nlab_est <- ___\nlab_est\n",
+    "solution": "t_min <- min(study_obs$prior_score[study_obs$dropin_lab == 1])\nt_max <- max(study_obs$prior_score[study_obs$dropin_lab == 1])\nstudy_cs <- study_obs |> filter(prior_score >= t_min, prior_score <= t_max)\nm_study_cs <- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)\nlab_est <- coef(m_study_cs)[\"dropin_lab\"]\nlab_est"
   }
 };
 const PRELUDE = "`%>%` <- function(lhs, rhs) {\n  call <- substitute(rhs)\n  if (is.name(call)) call <- as.call(list(call))\n  if (is.call(call)) {\n    call <- as.call(c(list(call[[1]], lhs), as.list(call[-1])))\n  }\n  eval(call, parent.frame())\n}\n\n.tidy_state <- new.env(parent = emptyenv())\n.tidy_state$n <- 0L\nn <- function() .tidy_state$n\n\nas_tibble <- function(x) {\n  df <- as.data.frame(x, stringsAsFactors = FALSE)\n  class(df) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  attr(df, \"row.names\") <- .set_row_names(nrow(df))\n  df\n}\n\ntibble <- function(...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  env <- new.env(parent = parent.frame())\n  cols <- list()\n  for (i in seq_along(dots)) {\n    nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n    val <- eval(dots[[i]], envir = env)\n    assign(nm, val, envir = env)\n    cols[[nm]] <- val\n  }\n  df <- as.data.frame(cols, stringsAsFactors = FALSE)\n  class(df) <- c(\"tbl_df\", \"tbl\", \"data.frame\")\n  df\n}\n\ngroup_by <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- vapply(dots, function(d) as.character(d)[1L], character(1))\n  attr(.data, \"groups\") <- gcols\n  .data\n}\n\nungroup <- function(.data) {\n  attr(.data, \"groups\") <- NULL\n  .data\n}\n\ndesc <- function(x) {\n  structure(-xtfrm(x), desc_order = TRUE)\n}\n\narrange <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) == 0) return(.data)\n  keys <- lapply(dots, function(expr) eval(expr, envir = .data, enclos = parent.frame()))\n  ord <- do.call(order, unname(keys))\n  out <- .data[ord, , drop = FALSE]\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- attr(.data, \"groups\")\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nselect <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  cols <- names(.data)\n  keep <- character(0)\n  drop <- character(0)\n  for (d in dots) {\n    if (is.call(d) && identical(d[[1L]], as.name(\"-\"))) {\n      drop <- c(drop, as.character(d[[2L]]))\n    } else if (is.call(d) && identical(d[[1L]], as.name(\":\"))) {\n      a <- match(as.character(d[[2L]]), cols)\n      b <- match(as.character(d[[3L]]), cols)\n      keep <- c(keep, cols[a:b])\n    } else {\n      keep <- c(keep, as.character(d))\n    }\n  }\n  if (length(keep) == 0 && length(drop) > 0) {\n    keep <- setdiff(cols, drop)\n  } else if (length(drop) > 0) {\n    keep <- setdiff(keep, drop)\n  }\n  out <- .data[, keep, drop = FALSE]\n  attr(out, \"groups\") <- intersect(attr(.data, \"groups\"), keep)\n  if (length(attr(out, \"groups\")) == 0) attr(out, \"groups\") <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\npull <- function(.data, var = -1) {\n  v <- substitute(var)\n  if (is.name(v)) {\n    .data[[as.character(v)]]\n  } else {\n    idx <- eval(v, parent.frame())\n    if (idx < 0) idx <- ncol(.data) + idx + 1L\n    .data[[idx]]\n  }\n}\n\nfilter <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- as.environment(as.list(sub_df))\n    parent.env(env) <- pf\n    mask <- rep(TRUE, nrow(sub_df))\n    for (expr in dots) {\n      res <- eval(expr, envir = env)\n      res[is.na(res)] <- FALSE\n      mask <- mask & res\n    }\n    sub_df[mask, , drop = FALSE]\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    sp <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    parts <- lapply(sp, function(idx) eval_sub(.data[idx, , drop = FALSE]))\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nmutate <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    for (i in seq_along(dots)) {\n      nm <- nms[i]\n      val <- eval(dots[[i]], envir = env)\n      if (is.null(val)) {\n        sub_df[[nm]] <- NULL\n        if (exists(nm, envir = env, inherits = FALSE)) rm(list = nm, envir = env)\n      } else {\n        if (length(val) == 1L && nrow(sub_df) > 1L) val <- rep(val, nrow(sub_df))\n        assign(nm, val, envir = env)\n        sub_df[[nm]] <- val\n      }\n    }\n    sub_df\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    idx_groups <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    out <- .data\n    for (idx in idx_groups) {\n      sub_out <- eval_sub(.data[idx, , drop = FALSE])\n      for (cn in names(sub_out)) out[[cn]][idx] <- sub_out[[cn]]\n    }\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nsummarize <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_grp <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    res <- list()\n    for (i in seq_along(dots)) {\n      nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n      val <- eval(dots[[i]], envir = env)\n      assign(nm, val, envir = env)\n      res[[nm]] <- val\n    }\n    as.data.frame(res, stringsAsFactors = FALSE)\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_grp(.data)\n  } else {\n    key_df <- unique(.data[, gcols, drop = FALSE])\n    ord <- do.call(order, unname(as.list(key_df)))\n    key_df <- key_df[ord, , drop = FALSE]\n    parts <- vector(\"list\", nrow(key_df))\n    for (r in seq_len(nrow(key_df))) {\n      mask <- rep(TRUE, nrow(.data))\n      for (gc in gcols) mask <- mask & (.data[[gc]] == key_df[[gc]][r])\n      sub_df <- .data[mask, , drop = FALSE]\n      s_df <- eval_grp(sub_df)\n      parts[[r]] <- cbind(key_df[rep(r, nrow(s_df)), , drop = FALSE], s_df)\n    }\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  if (!is.null(gcols) && length(gcols) > 1L) {\n    attr(out, \"groups\") <- gcols[-length(gcols)]\n  } else {\n    attr(out, \"groups\") <- NULL\n  }\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\nsummarise <- summarize\n\ncount <- function(.data, ..., sort = FALSE) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) > 0L) {\n    g <- do.call(group_by, c(list(.data), dots))\n  } else {\n    g <- .data\n  }\n  out <- summarize(g, n = n())\n  out <- ungroup(out)\n  if (sort) out <- arrange(out, desc(n))\n  out\n}\n\nslice_head <- function(.data, n = 6L) {\n  k <- min(n, nrow(.data))\n  out <- .data[seq_len(k), , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nslice_sample <- function(.data, n = 1L, replace = FALSE) {\n  idx <- sample.int(nrow(.data), size = n, replace = replace)\n  out <- .data[idx, , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nprint.tbl_df <- function(x, ...) {\n  print.data.frame(x, row.names = FALSE, ...)\n  invisible(x)\n}\n\nclinic_obs <- tibble(\n  patient_id = c(\"P01\", \"P02\", \"P03\", \"P04\", \"P05\", \"P06\", \"P07\", \"P08\", \"P09\", \"P10\", \"P11\", \"P12\", \"P13\", \"P14\", \"P15\", \"P16\", \"P17\", \"P18\", \"P19\", \"P20\", \"P21\", \"P22\", \"P23\", \"P24\", \"P25\", \"P26\", \"P27\", \"P28\", \"P29\", \"P30\", \"P31\", \"P32\", \"P33\", \"P34\", \"P35\", \"P36\", \"P37\", \"P38\", \"P39\", \"P40\", \"P41\", \"P42\", \"P43\", \"P44\", \"P45\", \"P46\", \"P47\", \"P48\", \"P49\", \"P50\", \"P51\", \"P52\", \"P53\", \"P54\", \"P55\", \"P56\", \"P57\", \"P58\", \"P59\", \"P60\", \"P61\", \"P62\", \"P63\", \"P64\", \"P65\", \"P66\", \"P67\", \"P68\", \"P69\", \"P70\", \"P71\", \"P72\"),\n  age = c(80, 41, 73, 63, 48, 76, 57, 60, 45, 42, 52, 29, 60, 31, 60, 75, 43, 46, 41, 33, 61, 38, 49, 61, 27, 53, 35, 56, 62, 54, 41, 37, 44, 32, 53, 40, 58, 33, 25, 63, 29, 57, 55, 48, 40, 57, 44, 39, 53, 56, 35, 45, 78, 27, 34, 51, 59, 81, 54, 56, 65, 39, 58, 44, 44, 40, 59, 55, 50, 45, 53, 28),\n  severity = c(\"Severe\", \"Moderate\", \"Severe\", \"Severe\", \"Moderate\", \"Severe\", \"Severe\", \"Moderate\", \"Mild\", \"Mild\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\", \"Severe\", \"Severe\", \"Moderate\", \"Moderate\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Mild\", \"Severe\", \"Severe\", \"Moderate\", \"Mild\", \"Mild\", \"Mild\", \"Mild\", \"Severe\", \"Moderate\", \"Severe\", \"Mild\", \"Mild\", \"Severe\", \"Mild\", \"Moderate\", \"Moderate\", \"Moderate\", \"Mild\", \"Severe\", \"Moderate\", \"Moderate\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Severe\", \"Mild\", \"Mild\", \"Moderate\", \"Severe\", \"Severe\", \"Severe\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Mild\", \"Moderate\", \"Mild\", \"Moderate\", \"Severe\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\"),\n  clinic_visit = c(1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0),\n  recovery_score = c(45.5, 77.4, 54.9, 55.5, 65.4, 51.6, 52.6, 77.3, 80.6, 81.7, 66.8, 84.5, 59.7, 83.1, 54.0, 50.2, 70.7, 68.9, 79.1, 84.8, 61.9, 86.7, 75.4, 54.3, 91.9, 74.3, 78.2, 61.9, 60.1, 75.9, 79.8, 77.6, 82.0, 81.5, 53.4, 70.8, 58.6, 88.4, 83.3, 56.7, 86.9, 72.8, 71.9, 79.4, 85.6, 63.9, 78.7, 69.9, 69.5, 57.8, 83.7, 69.7, 47.0, 83.1, 89.3, 75.0, 58.0, 47.8, 59.4, 67.4, 57.8, 79.2, 74.1, 85.8, 78.6, 79.8, 72.1, 57.4, 75.2, 90.1, 60.9, 85.5)\n)\n\nmentorship <- tibble(\n  student_id = c(\"S01\", \"S02\", \"S03\", \"S04\", \"S05\", \"S06\", \"S07\", \"S08\", \"S09\", \"S10\", \"S11\", \"S12\", \"S13\", \"S14\", \"S15\", \"S16\", \"S17\", \"S18\", \"S19\", \"S20\", \"S21\", \"S22\", \"S23\", \"S24\", \"S25\", \"S26\", \"S27\", \"S28\", \"S29\", \"S30\", \"S31\", \"S32\"),\n  prior_gpa = c(2.6, 3.16, 2.52, 3.04, 2.86, 3.19, 2.55, 3.68, 2.44, 2.91, 3.08, 2.79, 3.34, 3.58, 2.94, 2.68, 2.42, 3.88, 2.62, 3.05, 3.37, 3.84, 2.77, 3.25, 3.01, 3.66, 2.89, 3.74, 3.81, 2.71, 3.94, 3.28),\n  first_gen = c(0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1),\n  units_enrolled = c(14, 12, 12, 13, 15, 12, 12, 16, 14, 14, 16, 14, 12, 17, 14, 16, 14, 16, 13, 16, 12, 17, 14, 15, 13, 16, 15, 17, 16, 16, 17, 15),\n  mentorship = c(0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1),\n  office_hours = c(2.4, 6.5, 2.1, 6.4, 6.8, 2.6, 5.5, 3.4, 1.6, 6.3, 6.3, 6.6, 6.7, 3.0, 2.4, 6.0, 5.8, 3.2, 5.8, 2.6, 2.5, 4.0, 3.0, 2.8, 2.5, 3.1, 1.7, 2.7, 3.9, 1.5, 3.0, 7.6),\n  term_gpa = c(2.48, 3.26, 2.22, 3.19, 3.12, 2.93, 2.57, 3.46, 2.2, 3.0, 3.23, 2.92, 3.58, 3.44, 2.69, 2.73, 2.5, 3.81, 2.79, 2.86, 3.23, 3.65, 2.58, 3.04, 2.8, 3.65, 2.75, 3.56, 3.69, 2.49, 3.74, 3.31)\n)\n\nstudy_obs <- tibble(\n  student_id = c(\"ST01\", \"ST02\", \"ST03\", \"ST04\", \"ST05\", \"ST06\", \"ST07\", \"ST08\", \"ST09\", \"ST10\", \"ST11\", \"ST12\", \"ST13\", \"ST14\", \"ST15\", \"ST16\", \"ST17\", \"ST18\", \"ST19\", \"ST20\", \"ST21\", \"ST22\", \"ST23\", \"ST24\", \"ST25\", \"ST26\", \"ST27\", \"ST28\", \"ST29\", \"ST30\", \"ST31\", \"ST32\", \"ST33\", \"ST34\", \"ST35\", \"ST36\", \"ST37\", \"ST38\", \"ST39\", \"ST40\", \"ST41\", \"ST42\", \"ST43\", \"ST44\", \"ST45\", \"ST46\", \"ST47\", \"ST48\", \"ST49\", \"ST50\"),\n  prior_score = c(56.2, 61.1, 81.9, 68.2, 64.4, 77.4, 52.5, 72.2, 51.3, 53.2, 54.5, 73.9, 66.8, 50.1, 57.9, 70.7, 80.5, 96.4, 68.7, 71.4, 79.7, 95.2, 56.8, 72.8, 91.5, 63.7, 65.0, 57.7, 70.7, 58.6, 78.6, 74.8, 75.3, 51.8, 93.7, 54.2, 94.2, 73.9, 64.1, 67.7, 78.2, 90.6, 60.1, 60.4, 92.4, 61.6, 63.2, 81.9, 76.6, 97.5),\n  job_hours = c(15.3, 15.7, 14.6, 8.9, 11.4, 9.5, 13.7, 13.2, 11.5, 12.0, 12.7, 12.2, 11.0, 16.3, 12.2, 8.5, 13.1, 0.2, 9.6, 16.2, 12.3, 3.1, 18.3, 6.3, 2.8, 13.4, 12.7, 15.1, 7.4, 15.4, 9.5, 11.4, 10.2, 14.4, 3.3, 12.6, 1.1, 9.0, 14.5, 9.4, 13.1, 0.6, 14.1, 14.4, 1.8, 14.0, 14.5, 8.3, 12.0, 1.9),\n  dropin_lab = c(1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0),\n  final_score = c(68.2, 67.0, 88.7, 80.3, 73.5, 79.7, 63.6, 78.9, 59.5, 60.4, 64.6, 82.0, 77.0, 62.2, 66.4, 76.0, 81.5, 98.9, 74.6, 73.9, 82.6, 100.0, 60.9, 79.3, 93.4, 67.6, 69.3, 69.5, 77.5, 62.9, 88.9, 78.6, 86.6, 56.1, 96.3, 61.7, 98.0, 79.6, 68.4, 72.4, 84.2, 93.7, 70.4, 67.1, 97.3, 72.0, 73.3, 83.6, 79.5, 98.3)\n)";

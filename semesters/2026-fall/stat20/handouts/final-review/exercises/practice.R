@@ -1,242 +1,174 @@
-# STAT 20 Final Exam Review — Hands-On Practice (12 Tasks across 5 Case Studies)
+# Final review.
 library(tidyverse)
+library(infer)
 
 course_surveys  <- read_csv("datasets/course_surveys.csv", show_col_types = FALSE)
 warranty_pmf    <- read_csv("datasets/warranty_pmf.csv", show_col_types = FALSE)
 battery_pairs   <- read_csv("datasets/battery_pairs.csv", show_col_types = FALSE)
 battery_lot     <- read_csv("datasets/battery_lot.csv", show_col_types = FALSE)
-housing_predict <- read_csv("datasets/housing_predict.csv", show_col_types = FALSE)
-tutoring_obs    <- read_csv("datasets/tutoring_obs.csv", show_col_types = FALSE)
+fuel_train <- read_csv("datasets/fuel_train.csv", show_col_types = FALSE)
+fuel_test  <- read_csv("datasets/fuel_test.csv", show_col_types = FALSE)
+parts_train <- read_csv("datasets/parts_train.csv", show_col_types = FALSE)
+parts_test  <- read_csv("datasets/parts_test.csv", show_col_types = FALSE)
 
 # --- f1a ---
-# Filter course_surveys to study_hours >= 6, group by major, summarize n and mean_final,
-# and sort descending by mean_final into major_summary.
-# Also compute section_oh grouped by section with n and oh_rate = mean(attended_oh), sorted descending.
-major_summary <- course_surveys |>
-  filter(___) |>
-  group_by(___) |>
-  summarize(n = n(), mean_final = ___) |>
-  arrange(___)
-major_summary
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# major_summary <- course_surveys |>
+#   (1)
+# 
+# section_oh <- course_surveys |>
+#   (2)
 
-section_oh <- course_surveys |>
-  group_by(___) |>
-  summarize(n = n(), oh_rate = ___) |>
-  arrange(desc(___))
-section_oh
+# (1) Among students with study_hours >= 6, one row per major, with n and mean_final = mean(final_score), highest mean first.
+
+# (2) One row per section, with n and oh_rate = mean(attended_oh), highest rate first.
+
 
 # --- f1b ---
-# Compute joint, conditional, and marginal proportions from course_surveys:
-# p_joint_morn_oh = P(Morning and OH), p_oh_given_morn = P(OH | Morning),
-# p_morn_given_oh = P(Morning | OH), p_marg_oh = P(OH).
-# Also compute major_oh_rates across major strata sorted descending by oh_rate.
-n_tot     <- nrow(course_surveys)
-n_morn_oh <- sum(course_surveys$section == "Morning" & course_surveys$attended_oh == 1)
-n_morn    <- sum(course_surveys$section == "Morning")
-n_oh      <- sum(course_surveys$attended_oh == 1)
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# (1)
+# 
+# (2)
+# 
+# list(
+#   props = c(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,
+#             morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh),
+#   major_oh_rates = major_oh_rates
+# )
 
-p_joint_morn_oh <- ___
-p_oh_given_morn <- ___
-p_morn_given_oh <- ___
-p_marg_oh       <- ___
+# (1) p_joint_morn_oh is morning and office hours among all students. p_oh_given_morn is office hours among morning students. p_morn_given_oh is morning among office-hour students. p_marg_oh is office hours among all students.
 
-major_oh_rates <- course_surveys |>
-  group_by(___) |>
-  summarize(n = n(), oh_rate = ___) |>
-  arrange(desc(oh_rate))
+# (2) major_oh_rates has columns major, n, and oh_rate, highest office-hour rate first.
 
-list(
-  props = c(joint = p_joint_morn_oh, oh_given_morn = p_oh_given_morn,
-            morn_given_oh = p_morn_given_oh, marg_oh = p_marg_oh),
-  major_oh_rates = major_oh_rates
-)
 
 # --- f1c ---
-# Fix the buggy unpiped snippet below so it filters study_hours >= 5, groups by major,
-# computes n = n() and avg_mid = mean(midterm_score), and arranges descending by avg_mid:
-fixed_mid_summary <- arrange(
-  summarize(
-    filter(course_surveys, study_hours >= 5),
-    n = n(),
-    avg_mid = mean("midterm_score")
-  ),
-  avg_mid
-)
-fixed_mid_summary
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# fixed_mid_summary <- course_surveys |>
+#   (1)
+
+# (1) Students with study_hours >= 5, one row per major, with n and avg_mid = mean(midterm_score), highest mean first.
+
 
 # --- f2a ---
-# Exact Binomial (with replacement) vs Hypergeometric (without replacement) for k = 6
-# passing sensors out of n = 10 drawn from N = 30 (18 passing, 12 failing), plus P(X >= 8) under Binomial.
-# Then simulate 3000 rolls of 3 fair 6-sided dice using sample(..., replace = TRUE).
-p_binom_6   <- dbinom(___, size = 10, prob = 18 / 30)
-p_hyper_6   <- dhyper(___, m = 18, n = 12, k = 10)
-p_binom_ge8 <- 1 - pbinom(___, size = 10, prob = 18 / 30)
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# (1)
+# 
+# set.seed(2026)
+# (2)
+# c(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, p_binom_ge8 = p_binom_ge8,
+#   sim_mean = sim_mean_dice, sim_var = sim_var_dice)
 
-set.seed(2026)
-sim_dice_3    <- replicate(3000, sum(sample(1:6, size = 3, replace = ___)))
-sim_mean_dice <- mean(sim_dice_3)
-sim_var_dice  <- var(sim_dice_3)
-c(p_binom_6 = p_binom_6, p_hyper_6 = p_hyper_6, p_binom_ge8 = p_binom_ge8,
-  sim_mean = sim_mean_dice, sim_var = sim_var_dice)
+# (1) p_binom_6 is exactly 6 passing sensors in 10 draws with replacement. p_hyper_6 is the same count without replacement. p_binom_ge8 is the with-replacement probability of at least 8.
+
+# (2) sim_dice_3 holds 3,000 sums of three fair dice. Each face is drawn with replacement.
+
 
 # --- f2b ---
-# Use warranty_pmf (columns: payout, prob, cdf) to compute:
-# p_exact_10 = P(X = 10), cdf_at_15 = P(X <= 15), ev_x = E(X), var_x = Var(X), sd_x = SD(X),
-# and for Y = -3 * X + 25: ev_y = E(Y) and sd_y = SD(Y).
-x <- warranty_pmf$payout
-p <- warranty_pmf$prob
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# (1)
+# 
+# (2)
+# c(p10 = p_exact_10, F15 = cdf_at_15, ev_x = ev_x, var_x = var_x, sd_x = sd_x,
+#   ev_y = ev_y, sd_y = sd_y)
 
-p_exact_10 <- sum(p[x == 10])
-cdf_at_15  <- ___
-ev_x       <- sum(___)
-var_x      <- sum((x - ev_x)^2 * p)
-sd_x       <- sqrt(var_x)
+# (1) From warranty_pmf, P(X = 10), P(X <= 15), E(X), Var(X), and SD(X).
 
-ev_y <- ___
-sd_y <- ___
-c(p10 = p_exact_10, F15 = cdf_at_15, ev_x = ev_x, var_x = var_x, sd_x = sd_x,
-  ev_y = ev_y, sd_y = sd_y)
+# (2) For Y = -3X + 25, E(Y) and SD(Y).
+
 
 # --- f3a ---
-# Paired 95% bootstrap percentile CI (0.025, 0.975) for mean(hrs_cool - hrs_warm)
-# in battery_pairs, keeping each cell's (hrs_cool, hrs_warm) pair intact.
-obs_paired_diff <- mean(battery_pairs$hrs_cool - battery_pairs$hrs_warm)
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# set.seed(2026)
+# (1)
+# 
+# (2)
+# 
+# (3)
 
-set.seed(2026)
-n_cells <- nrow(battery_pairs)
-boot_paired_diffs <- replicate(1000, {
-  idx <- sample(seq_len(n_cells), size = ___, replace = ___)
-  mean(battery_pairs$hrs_cool[idx] - battery_pairs$hrs_warm[idx])
-})
-boot_ci_95 <- quantile(boot_paired_diffs, probs = ___)
-list(obs_paired_diff = obs_paired_diff, boot_ci_95 = boot_ci_95)
+# (1) diff is hrs_cool - hrs_warm on each cell.
+
+# (2) obs_stat is the mean of diff. boot holds 1,000 bootstrap means of diff.
+
+# (3) ci is the 95% percentile interval.
+
 
 # --- f3b ---
-# 1000-replicate permutation test comparing type "B" minus type "A" in battery_lot:
-# compute one-sided (perm_p_one) and two-sided (perm_p_two) p-values.
-obs_diff <- mean(battery_lot$hours[battery_lot$type == "B"]) -
-            mean(battery_lot$hours[battery_lot$type == "A"])
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# set.seed(2026)
+# (1)
+# 
+# (2)
+# 
+# (3)
 
-set.seed(2026)
-perm_diffs <- replicate(1000, {
-  shuf <- sample(battery_lot$type, size = nrow(battery_lot), replace = ___)
-  mean(battery_lot$hours[shuf == "B"]) - mean(battery_lot$hours[shuf == "A"])
-})
-perm_p_one <- mean(perm_diffs >= ___)
-perm_p_two <- min(1, 2 * ___)
-c(obs_diff = obs_diff, perm_p_one = perm_p_one, perm_p_two = perm_p_two)
+# (1) obs_stat is the difference in mean hours, type "B" minus type "A".
+
+# (2) null_dist holds 1,000 permutations under independence, using that same difference.
+
+# (3) p_greater uses direction "greater". p_both uses direction "both".
+
 
 # --- f4a ---
-# Split housing_predict 70% train (n = 56) / 30% test (n = 24) using slice_sample(replace = FALSE).
-# Compare linear m_lin vs overfitted polynomial m_poly MSEs and compute obs - pred on row 1 of test_df.
-set.seed(2026)
-train_df <- housing_predict |> slice_sample(n = ___, replace = ___)
-test_df  <- housing_predict |> filter(!(house_id %in% train_df$house_id))
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# train <- fuel_train
+# test <- fuel_test
+# (1)
+# 
+# (2)
 
-m_lin  <- lm(price_k ~ sqft + bedrooms + transit_km, data = train_df)
-m_poly <- lm(price_k ~ poly(I((sqft - 1600) / 500), 12, raw = TRUE) +
-                       poly(I(transit_km - 3), 8, raw = TRUE) + bedrooms, data = train_df)
+# (1) Y_bar is the training mean of Y and Y_tilde is the training median. Both sets get Y_hat_mean and Y_hat_median from those two training numbers.
 
-mse <- function(y, yhat) mean((y - yhat)^2)
-train_mse_lin  <- mse(train_df$price_k, predict(m_lin))
-test_mse_lin   <- mse(test_df$price_k, predict(m_lin, newdata = ___))
-train_mse_poly <- mse(train_df$price_k, predict(m_poly))
-test_mse_poly  <- mse(test_df$price_k, predict(m_poly, newdata = ___))
-first_test_resid <- ___
-c(train_lin = train_mse_lin, test_lin = test_mse_lin,
-  train_poly = train_mse_poly, test_poly = test_mse_poly, resid1 = first_test_resid)
+# (2) train_err and test_err hold the MSE and RMSE of each baseline.
+
 
 # --- f4b ---
-# Prerequisite: run task 4a first to define train_df and test_df.
-# Fit logistic model m_hv, predict probabilities on test_df, classify at threshold 0.5,
-# and compute accuracy, misclass, precision, and recall.
-m_hv   <- glm(high_value ~ sqft + transit_km, data = train_df, family = ___)
-p_test <- predict(m_hv, newdata = test_df, type = ___)
-y_hat  <- as.integer(p_test >= 0.5)
-y_true <- test_df$high_value
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# train <- fuel_train
+# test <- fuel_test
+# (1)
+# 
+# (2)
 
-tp <- sum(y_true == 1 & y_hat == 1)
-fp <- sum(y_true == 0 & y_hat == 1)
-fn <- sum(y_true == 1 & y_hat == 0)
-tn <- sum(y_true == 0 & y_hat == 0)
-cls_metrics <- c(
-  accuracy  = ___,
-  misclass  = ___,
-  precision = ___,
-  recall    = ___
-)
-cls_metrics
+# (1) Add X_1_t = (X_1 - 70)^2 to both sets. Y_bar is the training mean. model_1_t is lm(Y ~ X_1_t) on the training set.
+
+# (2) train_metrics and test_metrics hold MSE, RMSE, and R2. R2 = 1 - MSE / mean((Y - Y_bar)^2), and Y_bar is the training mean on both sets.
+
 
 # --- f4c ---
-# Prerequisite: run tasks 4a and 4b first.
-# Compute test_mse_base, test_r2_lin, EUR-converted test_mse_eur and test_r2_eur (1 USD = 0.92 EUR),
-# and logistic precision_07 / recall_07 at threshold 0.7.
-pred_lin      <- unname(predict(m_lin, newdata = test_df))
-test_mse_base <- mean((test_df$price_k - mean(test_df$price_k))^2)
-test_r2_lin   <- 1 - ___
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# train <- fuel_train
+# test <- fuel_test
+# (1)
+# 
+# (2)
 
-eur_rate      <- 0.92
-test_mse_eur  <- mean((eur_rate * test_df$price_k - eur_rate * pred_lin)^2)
-test_base_eur <- mean((eur_rate * test_df$price_k - mean(eur_rate * test_df$price_k))^2)
-test_r2_eur   <- 1 - ___
+# (1) Keep X_1_t = (X_1 - 70)^2. Fit poly(X_4, 1) and poly(X_4, 20) beside X_1, X_2, X_3, and X_1_t.
 
-y_hat_07 <- as.integer(p_test >= ___)
-tp07 <- sum(test_df$high_value == 1 & y_hat_07 == 1)
-fp07 <- sum(test_df$high_value == 0 & y_hat_07 == 1)
-fn07 <- sum(test_df$high_value == 1 & y_hat_07 == 0)
-precision_07 <- ___
-recall_07    <- ___
-c(r2_usd = test_r2_lin, r2_eur = test_r2_eur, mse_eur = test_mse_eur,
-  prec_07 = precision_07, rec_07 = recall_07)
+# (2) The training and test RMSE of each fit.
+
 
 # --- f5a ---
-# Compute naive difference tut_naive, pre-matching SMDs, filter to treated pre_score common support
-# (tut_cs), run 1-to-1 nearest-neighbor matching without replacement on standardized (pre_score, work_hours),
-# check post-matching SMDs (< 0.1), and compute matched_att.
-calc_smd <- function(x_t, x_c) {
-  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
-}
-tut_naive <- with(tutoring_obs,
-  mean(post_score[program == 1]) - mean(post_score[program == 0]))
-smd_pre_score_pre <- calc_smd(tutoring_obs$pre_score[tutoring_obs$program == 1],
-                              tutoring_obs$pre_score[tutoring_obs$program == 0])
-smd_work_pre      <- calc_smd(tutoring_obs$work_hours[tutoring_obs$program == 1],
-                              tutoring_obs$work_hours[tutoring_obs$program == 0])
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# train <- parts_train
+# test <- parts_test
+# (1)
+# 
+# (2)
 
-t_range <- range(tutoring_obs$pre_score[tutoring_obs$program == 1])
-tut_cs  <- tutoring_obs |> filter(pre_score >= ___, pre_score <= ___)
+# (1) prop_1 is the mean of Y on parts_train. Both sets get p_hat and Y_hat = ifelse(p_hat > 0.5, 1, 0), using that training proportion.
 
-treated_df <- tut_cs |> filter(program == 1)
-control_df <- tut_cs |> filter(program == 0)
-sd_pre  <- sd(tut_cs$pre_score)
-sd_work <- sd(tut_cs$work_hours)
-used_ids <- character(0)
-matched_c_ids <- character(nrow(treated_df))
-for (i in seq_len(nrow(treated_df))) {
-  cands <- control_df[!(control_df$student_id %in% used_ids), ]
-  dists <- ((cands$pre_score - treated_df$pre_score[i]) / sd_pre)^2 +
-           ((cands$work_hours - treated_df$work_hours[i]) / sd_work)^2
-  best_idx <- which.min(___)
-  matched_c_ids[i] <- cands$student_id[best_idx]
-  used_ids <- c(used_ids, matched_c_ids[i])
-}
-matched_c <- control_df[match(matched_c_ids, control_df$student_id), ]
-smd_pre_score_post <- calc_smd(treated_df$pre_score, matched_c$pre_score)
-smd_work_post      <- calc_smd(treated_df$work_hours, matched_c$work_hours)
-matched_att        <- ___
-c(naive = tut_naive, cs_rows = nrow(tut_cs), smd_pre_post = smd_pre_score_post,
-  smd_work_post = smd_work_post, matched_att = matched_att)
+# (2) train_cls and test_cls hold TP, FP, TN, FN, MCR, Precision, and Recall.
+
 
 # --- f5b ---
-# Prerequisite: run task 5a first to define tut_cs and matched_att.
-# Independently estimate tut_cs_est (pre-treatment covariates only) vs tut_med_trap (with mediator).
-# Then run omitted-confounder sensitivity for delta_p = 0.30 and gammas = c(0, 2, 4, 6, 8).
-tut_cs_est   <- ___
-tut_med_trap <- ___
+# The lines below are the pipe. Write each numbered piece in the matching block.
+# train <- parts_train
+# test <- parts_test
+# (1)
+# 
+# (2)
 
-delta_p    <- 0.30
-gammas     <- c(0, 2, 4, 6, 8)
-att_sens   <- ___
-gamma_star <- ___
-list(cs_pre_only = tut_cs_est, with_mediator = tut_med_trap,
-     att_sens = att_sens, gamma_star = gamma_star)
+# (1) model_all is glm(Y ~ X_1 + X_2 + X_3 + X_4, family = "binomial") on parts_train. Predicted probabilities use type = "response". The decision is 1 when the probability is above 0.5.
+
+# (2) train_logit and test_logit hold MCR, Precision, and Recall on each set.
+

@@ -20,4 +20,42 @@
 - **Figure Addition (2026-12-06):**
   - Added 2-panel hand-inked **Half-range extensions & partial sums on $[-T,T]=[-\pi,\pi]$** figure in §2.2 (p. 7) for $f(x)=x$ on $(0,\pi)$, contrasting (a) even extension $f_e(x)=|x|$ with uniformly converging cosine partial sum $C_3(x)$ and (b) odd extension $f_o(x)=x$ with jump discontinuities at $\pm\pi$ and sine partial sum $S_3(x)$. Recompiled two-pass `pdflatex` (`0` Overfull boxes, 10 pp.), inspected at 96 & 240 DPI, `check_handout.py`: `0 findings`.
 
+- **Definition, justification, and motivation (2026-12-08):** The pointwise, uniform, and termwise theorems now say, immediately after the statement, what forces the conclusion. Partial sums are averages that concentrate at the point; a jump gives the two sides equal weight, including the glue point of the periodic extension. Uniform convergence is the $O(1/n^2)$ decay from integration by parts once the boundary terms cancel, so the tail is bounded by a comparison sum that does not depend on $x$. Termwise differentiation is the Fourier series of $f'$ when that cancellation holds, and the square wave shows the differentiated terms failing to tend to $0$. The opening says what the series is for. Repeated differentiation isolates \(k!\,c_k\). The square wave is the function the series has to follow on $(-\pi,\pi)$. It jumps at \(0\), and a Taylor series only makes sense for a continuous function. The series has to have period \(2\pi\) because \(f\) does; a shift by \(2T\) adds \(2n\pi\) to the angle of \(\cos(n\pi x/T)\) and \(\sin(n\pi x/T)\). The coefficient is the orthogonal-projection formula (W1). The packet uses \(T\) and does not mention Nagle's \(L\). `python -B scripts/verify_all.py` on this handout: 0 findings.
+
 - **Caution placement (2026-12-08):** Collected Traps lists are now a `caution` environment immediately after the step that is easy to mix up. Each caution states that fact in one or two sentences, with a concrete case, and does not open with a prohibition. Cold-read for this revision: rubric items 3 and 4 PASS (no thesis header, no method-leap question, no prohibition opener). Item 6 PASS (`python -B scripts/verify_all.py semesters/2026-fall`: 0 findings). Items 1, 2, and 5: the section arc and figures are unchanged; pages were rebuilt with `python -B scripts/ink_figures.py`, and the PDF gate reported no layout finding.
+
+- **Opening and heat-equation rewrite (2026-12-09):** Section 2.1 now opens with what the series is for (sums of simple functions that equal \(f\) on a whole interval, used for the heat equation), then the Taylor attempt in connected sentences: \(k\) derivatives leave \(k!\,c_k\) at \(t=0\), so \(c_k=f^{(k)}(x_0)/k!\) and every coefficient comes from the single point \(x_0\). The square wave is the obstacle in one sentence (Taylor series only make sense for continuous functions; a power series is continuous where it converges). The building blocks \(1,\cos(n\pi x/T),\sin(n\pi x/T)\) are chosen because they have period \(2T\) and follow \(f\) on the whole interval; the inner product of (W1) is the isolating operation, orthogonality is proved next, and the coefficients are the projection weights; \(S_N\) is the best mean-square approximation by the Best Approximation Theorem. (W1)–(W3) have `\target` on the prerequisite items and every use is `\ilink`; cross-week links name the result. The square-wave and Taylor-table captions state the fact (no colour tour). The heat-flow subsection now derives \(u_t=\beta u_{xx}\) from Fourier's law and conservation of heat on \([x,x+h]\); the separation-of-variables time factor is \(G(t)\) so it no longer collides with the half-period \(T\). Half-range subsection opens with why it is needed (rod data on \([0,T]\)). Exercise section titled Exercises; exercise cross-references are links. Commands: `python -B scripts/ink_figures.py .../handout.tex` (8 inked figures synced), `python -B scripts/check_handout.py .../handout.tex`: 0 findings; pages 2–4 inspected at 100 DPI. `verify_all.py` across the semester not rerun for this entry.
+
+
+## Prose and link pass (2026-12-09)
+
+- Cross-packet links now name the result or topic they point to (no "Week N" link text).
+- Removed "rather than", "note/notice that", "simply", "clearly".
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice for packets without inked figures); `python -B scripts/check_handout.py` reported 0 findings on the rebuilt sources. Semester-wide `verify_all.py` result is recorded in the final-review audits.
+
+
+## Content-only pass (2026-12-09)
+
+- Section heading names the topics; three coefficient displays in the solutions split over two lines so they stay inside the margin.
+- Rebuilt with `python -B scripts/ink_figures.py` (or `pdflatex` twice); `python -B scripts/check_handout.py` and the cutoff scan (text, drawings and images inside the margins and above the footer) report 0 findings for this packet.
+
+- Solutions: problems are no longer wrapped in unbreakable minipages (each starts with `\Needspace{10\baselineskip}`), so the longer two-line displays no longer leave a half-empty page 2; the P5 integration is an `align*` over two lines.
+
+- Semester check after these fixes: `python -B scripts/verify_all.py semesters/2026-fall` reports `132 packets checked, 0 findings`; the margin, footer and frame-overflow scans over every handout and final PDF report nothing.
+
+
+## Definitions and cautions pass (2026-12-09)
+
+- Every term this packet uses from an earlier week (or from course notes with no handout) is restated with its definition, linked to the defining packet: the Prerequisites item `Terms from earlier weeks' (`Definitions' in STAT 20 and CS 61A), or `Definitions' in a final review. The list is generated by `python -B scripts/terms.py` from `scripts/terms_data/<course>.py`; `verify_all.py` now reports `terms-block-stale` if it drifts.
+- Rebuilt; `python -B scripts/verify_all.py semesters/2026-fall` and the margin, footer and frame-overflow scans are rerun before the write-back.
+
+## evan.sty page, unbroken inline math, idea in the result box (2026-12-09)
+
+- Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
+- Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
+- Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.

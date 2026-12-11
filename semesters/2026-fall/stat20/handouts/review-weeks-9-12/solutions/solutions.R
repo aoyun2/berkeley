@@ -33,7 +33,7 @@ ice_test_rmse
 
 # --- c2a ---
 m_lin <- lm(dist_ft ~ speed_mph + wet_road, data = driving)
-m_quad <- lm(dist_ft ~ speed_mph + I(speed_mph^2) + wet_road, data = driving)
+m_quad <- lm(dist_ft ~ poly(speed_mph, 2) + wet_road, data = driving)
 c(lin_r2 = summary(m_lin)$r.squared, quad_r2 = summary(m_quad)$r.squared)
 coef(m_quad)
 
@@ -87,22 +87,30 @@ odds_ratios
 
 # --- c5b ---
 p_hat <- predict(m_log, type = "response")
-y_hat <- as.integer(p_hat >= 0.5)
-y <- resumes$callback
-tp <- sum(y == 1 & y_hat == 1)
-fp <- sum(y == 0 & y_hat == 1)
-fn <- sum(y == 1 & y_hat == 0)
-cls_metrics <- c(mcr = mean(y != y_hat), precision = tp / (tp + fp), recall = tp / (tp + fn))
+scored <- resumes |>
+  mutate(y_hat = ifelse(test = p_hat >= 0.5, yes = 1, no = 0),
+         misclassified = callback != y_hat) |>
+  summarize(tp = sum(callback == 1 & y_hat == 1),
+            fp = sum(callback == 0 & y_hat == 1),
+            fn = sum(callback == 1 & y_hat == 0),
+            mcr = mean(misclassified))
+cls_metrics <- c(mcr = scored$mcr,
+                 precision = scored$tp / (scored$tp + scored$fp),
+                 recall = scored$tp / (scored$tp + scored$fn))
 cls_metrics
 
 # --- c6 ---
 th_c6 <- 0.3
 p_hat <- predict(m_log, type = "response")
-y_hat <- as.integer(p_hat >= th_c6)
-y <- resumes$callback
-tp <- sum(y == 1 & y_hat == 1)
-fp <- sum(y == 0 & y_hat == 1)
-fn <- sum(y == 1 & y_hat == 0)
-c6_metrics <- c(mcr = mean(y != y_hat), precision = tp / (tp + fp), recall = tp / (tp + fn))
+scored <- resumes |>
+  mutate(y_hat = ifelse(test = p_hat >= th_c6, yes = 1, no = 0),
+         misclassified = callback != y_hat) |>
+  summarize(tp = sum(callback == 1 & y_hat == 1),
+            fp = sum(callback == 0 & y_hat == 1),
+            fn = sum(callback == 1 & y_hat == 0),
+            mcr = mean(misclassified))
+c6_metrics <- c(mcr = scored$mcr,
+                precision = scored$tp / (scored$tp + scored$fp),
+                recall = scored$tp / (scored$tp + scored$fn))
 c6_metrics
 

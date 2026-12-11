@@ -5,8 +5,8 @@ mentorship <- read_csv("data/mentorship_match.csv", show_col_types = FALSE)
 study_obs <- read_csv("data/study_habits_obs.csv", show_col_types = FALSE)
 
 # --- w1a ---
-clinic_naive <- with(clinic_obs,
-  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))
+clinic_naive <- mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 1]) -
+  mean(clinic_obs$recovery_score[clinic_obs$clinic_visit == 0])
 clinic_naive
 
 clinic_strata <- clinic_obs |>
@@ -33,16 +33,18 @@ calc_smd <- function(x_t, x_c) {
 
 smd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],
                     clinic_obs$age[clinic_obs$clinic_visit == 0])
-smd_severe <- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == "Severe"),
-                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == "Severe"))
+severe_flag <- clinic_obs |>
+  mutate(severe = ifelse(test = severity == "Severe", yes = 1, no = 0))
+smd_severe <- calc_smd(severe_flag$severe[severe_flag$clinic_visit == 1],
+                       severe_flag$severe[severe_flag$clinic_visit == 0])
 c(smd_age = smd_age, smd_severe = smd_severe)
 
 m_clinic_cs <- lm(recovery_score ~ clinic_visit + severity + age, data = clinic_cs)
 coef(m_clinic_cs)
 
 # --- w2a ---
-ment_naive <- with(mentorship,
-  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))
+ment_naive <- mean(mentorship$term_gpa[mentorship$mentorship == 1]) -
+  mean(mentorship$term_gpa[mentorship$mentorship == 0])
 ment_naive
 
 smd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],
@@ -54,18 +56,8 @@ smd_units_pre <- calc_smd(mentorship$units_enrolled[mentorship$mentorship == 1],
 c(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)
 
 # --- w2b ---
-treated_df <- mentorship |> filter(mentorship == 1)
-control_df <- mentorship |> filter(mentorship == 0)
-used_ids <- character(0)
-matched_c_ids <- character(nrow(treated_df))
-for (i in seq_len(nrow(treated_df))) {
-  cands <- control_df[control_df$first_gen == treated_df$first_gen[i] &
-                        !(control_df$student_id %in% used_ids), ]
-  best_idx <- which.min(abs(cands$prior_gpa - treated_df$prior_gpa[i]))
-  matched_c_ids[i] <- cands$student_id[best_idx]
-  used_ids <- c(used_ids, matched_c_ids[i])
-}
-matched_c <- control_df[match(matched_c_ids, control_df$student_id), ]
+treated_df <- mentorship |> filter(mentorship == 1) |> arrange(pair)
+matched_c <- mentorship |> filter(mentorship == 0, !is.na(pair)) |> arrange(pair)
 
 smd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)
 smd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)
@@ -78,8 +70,8 @@ matched_att
 # --- w3a ---
 m_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)
 m_ment_post <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)
-c(pre_only = unname(coef(m_ment_pre)["mentorship"]),
-  with_post = unname(coef(m_ment_post)["mentorship"]))
+c(pre_only = coef(m_ment_pre)["mentorship"],
+  with_post = coef(m_ment_post)["mentorship"])
 
 # --- w3b ---
 delta_p <- 0.25
@@ -89,8 +81,9 @@ gamma_star <- matched_att / delta_p
 list(att_adj = att_adj, gamma_star = gamma_star)
 
 # --- w4 ---
-t_range <- range(study_obs$prior_score[study_obs$dropin_lab == 1])
-study_cs <- study_obs |> filter(prior_score >= t_range[1], prior_score <= t_range[2])
+t_min <- min(study_obs$prior_score[study_obs$dropin_lab == 1])
+t_max <- max(study_obs$prior_score[study_obs$dropin_lab == 1])
+study_cs <- study_obs |> filter(prior_score >= t_min, prior_score <= t_max)
 m_study_cs <- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)
-lab_est <- unname(coef(m_study_cs)["dropin_lab"])
+lab_est <- coef(m_study_cs)["dropin_lab"]
 lab_est

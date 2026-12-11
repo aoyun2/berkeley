@@ -160,7 +160,7 @@ pub fn tree_count(tree: Tree(a), pred: fn(a) -> Bool) -> Int {
   })
 }
 
-// G5: Animator-style lexically scoped closure evaluator
+// Evaluate an expression that defines functions. Lam stores its environment.
 pub fn eval_closure(expr: Expr2, env: Dict(String, Val)) -> Result(Val, String) {
   case expr {
     EInt(n) -> Ok(VInt(n))

@@ -18,7 +18,6 @@
 <p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
 
 <h1>Week 15 exercises: software tracing, ethics, conclusion</h1>
-<p class="sub">Fall 2026</p>
 
 <p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/2026-11-30-software-tracing-ethics/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/2026-11-30-software-tracing-ethics/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
 
@@ -36,40 +35,8 @@
 </div>
 
 <nav class="toc-bar" aria-label="Sections">
-  <a href="#code-guide">Decorator &amp; Audit Breakdown</a>
   <a href="#exercises-start">E1&ndash;E6 Exercises</a>
 </nav>
-
-<section class="code-guide" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: Tracing Decorators and Ethical Audits</h2>
-  <p>A tracing decorator wraps a function without altering its return value, using <code>try ... finally</code> so call depth stays balanced even when an inner call raises an exception.</p>
-  <pre><code class="language-python">def make_tracer():
-    log, depth = [], 0
-    def trace(fn):
-        def wrapped(*args):
-            nonlocal depth
-            my_depth = depth
-            log.append(("enter", my_depth, fn.__name__, args))
-            depth += 1
-            try:
-                result = fn(*args)
-            finally:
-                depth -= 1
-            log.append(("exit", my_depth, fn.__name__, result))
-            return result
-        return wrapped
-    return trace, log</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>Python piece</th><th>State / Value</th><th>Exact role and rule</th></tr></thead>
-    <tbody>
-      <tr><td><code>nonlocal depth</code></td><td>Shared call-depth counter</td><td>Rebinds the enclosing <code>depth</code> frame variable across recursive and cross-function calls.</td></tr>
-      <tr><td><code>try: ... finally: depth -= 1</code></td><td>Exception-safe cleanup</td><td>Restores <code>depth</code> even when <code>fn(*args)</code> raises, preventing shifted depths on later calls.</td></tr>
-      <tr><td><code>stats["calls"]</code> vs <code>stats["misses"]</code></td><td>Invocation vs body runs</td><td>Increments <code>calls</code> on every wrapper entry and <code>misses</code> only when <code>args</code> is absent from <code>cache</code>.</td></tr>
-      <tr><td><code>tuple(row[c] for c in quasi_cols)</code></td><td>Joint equivalence class</td><td>Groups rows on the combined quasi-identifier tuple; checking columns separately misses unique combinations.</td></tr>
-      <tr><td><code>fp / (fp + tn)</code> (or <code>None</code>)</td><td>Group false-positive rate</td><td>Guards against zero denominators by returning <code>None</code> when a group has no negative examples.</td></tr>
-    </tbody>
-  </table>
-</section>
 
 <!-- E1 -->
 <div class="exercise-block" id="exercises-start">
@@ -140,7 +107,7 @@
 <!-- E3 -->
 <div class="exercise-block">
   <h2>E3 &mdash; <code>find_first_fault(log, expected_fn)</code></h2>
-  <p>Scan a structured trace <code>log</code> of <code>("enter", depth, name, args)</code> and <code>("exit", depth, name, result)</code> events. Return <code>(name, args, result, expected)</code> for the first <code>"exit"</code> event (in chronological log order) where <code>result != expected_fn(*args)</code>, isolating the root-cause failing call rather than outer propagating callers. Return <code>None</code> if every exit matches.</p>
+  <p>Scan a structured trace <code>log</code> of <code>("enter", depth, name, args)</code> and <code>("exit", depth, name, result)</code> events. Return <code>(name, args, result, expected)</code> for the first <code>"exit"</code> event (in chronological log order) where <code>result != expected_fn(*args)</code>, Later exits that only repeat that failure stay in the log. Return <code>None</code> if every exit matches.</p>
   <textarea class="code-editor" id="code-e3" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e3" disabled>Run</button>
@@ -243,7 +210,7 @@ def disparate_impact_ratio(audit):
 
 <!-- E6 -->
 <div class="exercise-block">
-  <h2>E6 &mdash; Independent transfer: <code>anonymize_records(rows, k)</code></h2>
+  <h2>E6 &mdash; <code>anonymize_records(rows, k)</code></h2>
   <p>Without mutating <code>rows</code> or its dictionaries, find the smallest generalization level in <code>{0, 1, 2}</code> whose equivalence classes on <code>("zip", "age")</code> all have size <code>&gt;= k</code>, returning <code>(level, new_rows)</code> while preserving <code>"grade"</code>. Level 0 keeps exact <code>zip</code> and <code>age</code>; Level 1 maps to <code>zip[:3] + "**"</code> and 10-year age band <code>"20-29"</code>; Level 2 maps to <code>zip[:2] + "***"</code> and 20-year age band <code>"20-39"</code>. Raise <code>ValueError</code> if <code>k &lt; 1</code> (or <code>bool</code>) or if Level 2 still fails <code>k</code>-anonymity.</p>
   <textarea class="code-editor" id="code-e6" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
@@ -253,7 +220,7 @@ def disparate_impact_ratio(audit):
   </div>
   <div class="test-output" id="output-e6" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-python">def anonymize_records(rows, k):
     if not isinstance(k, int) or isinstance(k, bool) or k &lt; 1:
         raise ValueError("k must be a positive integer")
@@ -307,7 +274,7 @@ def disparate_impact_ratio(audit):
     """Return min(ppr) / max(ppr) across groups, or None when undefined."""
     raise NotImplementedError("TODO: implement disparate_impact_ratio")`,
   e6: `def anonymize_records(rows, k):
-    """Independent transfer: return (level, new_rows) for smallest level in {0, 1, 2}."""
+    """Return (level, new_rows) for the smallest level in {0, 1, 2}."""
     raise NotImplementedError("TODO: implement anonymize_records")`
 };
 

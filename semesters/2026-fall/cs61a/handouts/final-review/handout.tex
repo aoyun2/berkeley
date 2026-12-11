@@ -2,26 +2,41 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{figure-ink}
-\mdfdefinestyle{howtostyle}{nobreak=true,linewidth=0.7pt,linecolor=NavyBlue!70,backgroundcolor=NavyBlue!3,roundcorner=4pt,innertopmargin=5pt,innerbottommargin=6pt,skipabove=8pt,skipbelow=6pt}
-\newenvironment{howto}[1]{\begin{mdframed}[style=howtostyle]{\color{NavyBlue}\textbf{#1}}\par\vspace{2pt}}{\end{mdframed}}
 \title{CS 61A --- Final Review}
-\subtitle{Cumulative Python, Efficiency, Gleam \& Animator Phase 1, Browsers/MVU, and SQL (Fall 2026)}
+\subtitle{Python, Gleam and the Animator, browsers, and SQL}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\begin{howto}{Fall 2026 Final Exam Logistics \& Verified Scope (Ed \#1901)}
-\begin{itemize}[itemsep=2pt,topsep=2pt]
-  \ii \textbf{Format \& Cutoff:} Friday, December 18, 11:30\,am--2:30\,pm (170 minutes, on paper). Covers \textbf{Lectures 1--36} (through SQL Aggregation) plus \textbf{Project 4 (Animator) Phase 1}.
-  \ii \textbf{Allowed Aids:} \textbf{3 double-sided 8.5$\times$11 self-created note sheets} (printed tablet notes allowed), plus the provided MT1, MT2, MT3, and Final Study Guides.
-  \ii \textbf{Excluded from Fall 2026 Final:} \cd{nonlocal}, mutating \cd{Link}/\cd{Tree}, \cd{\_\_repr\_\_}, Big-O / $\Theta$ / orders of growth, \cd{try}/\cd{except}, SQL \cd{WITH} CTEs, \cd{WaitList} streams / Scheme, Databases (L37), Search/HTML parsing (L38), Ethics (L39), and Software Testing/Tracing.
+\section{Definitions}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \ii \xlink{cs61a}{2026-11-16-tables-sql-aggregation}{def-aggregate}{\textbf{Aggregate function}}: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG} or \cd{COUNT}, which combine the values of many rows (of each group, under \cd{GROUP BY}) into one.
+  \ii \xlink{cs61a}{2026-08-24-functions}{def-call-expression}{\textbf{Call expression}}: in \cd{f(a, b)}, Python evaluates the operator \cd{f} and the operands \cd{a}, \cd{b} (left to right), then applies the function to the resulting argument values.
+  \ii \textbf{Class, instance, attribute, method}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
+  \ii \textbf{Dictionary}: a mutable mapping \cd{\{key: value\}} from distinct keys to values; \cd{d[k]} looks up the value for key \cd{k}.
+  \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+  \ii \textbf{Inheritance}: \cd{class B(A)} makes \cd{B} a subclass of \cd{A}, so attribute lookup on a \cd{B} instance checks the instance, then \cd{B}, then \cd{A}.
+  \ii \textbf{Iterator, generator}: an iterator produces values one at a time with \cd{next}; a generator function contains \cd{yield} and returns an iterator that runs the body up to each \cd{yield}.
+  \ii \xlink{cs61a}{2026-09-07-lambda-midterm1-review}{def-lambda}{\textbf{Lambda expression}}: \cd{lambda x: expr} evaluates to an unnamed function of \cd{x} whose body is the single expression \cd{expr}.
+  \ii \textbf{Linked list}: a \cd{Link} has a \cd{first} element and a \cd{rest}, which is another \cd{Link} or \cd{Link.empty}.
+  \ii \textbf{List}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+  \ii \textbf{Memoization}: storing the result of each call in a dictionary keyed by its arguments, so repeated calls return the stored value instead of recomputing it.
+  \ii \textbf{Mutable, mutation}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it sees the change; an immutable object (a number, a string, a tuple) cannot.
+  \ii \textbf{nonlocal}: the statement \cd{nonlocal x} makes assignments to \cd{x} inside a function rebind \cd{x} in the nearest enclosing function frame that binds it, instead of creating a local name.
+  \ii \textbf{Order of growth}: $\Theta(f(n))$ describes how the time or space a process uses grows with input size $n$, ignoring constant factors.
+  \ii \xlink{cs61a}{2026-08-24-functions}{def-pure-function}{\textbf{Pure function, side effect}}: a pure function only returns a value; a non-pure function also has a side effect, a change visible outside the call such as printing or mutating an object.
+  \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+  \ii \xlink{cs61a}{2026-11-16-tables-sql-aggregation}{def-tables}{\textbf{Table, row, column}}: a table has named columns, and each row holds one value per column.
+  \ii \textbf{Tree}: a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.
+  \ii \xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{\textbf{Tree and mutual recursion}}: a call that makes more than one recursive call is tree recursive; two functions that call each other are mutually recursive.
+  \ii \textbf{True and false values}: in a condition, \cd{False}, \cd{0}, \cd{None}, empty strings and empty containers count as false values; every other value is a true value.
+  \ii \textbf{Tuple}: an ordered, immutable sequence \cd{(a, b)}.
 \end{itemize}
-\end{howto}
 
-\section{Python Core Synthesis (Lectures 1--25)}
+\section{Python}
 
 \subsection{From an expression to a return value}
-To evaluate a call expression, Python first evaluates the operator, then evaluates the operands from left to right, and finally binds the resulting argument values to the formal parameters in a fresh frame before running the body. Any function that reaches the end of its body without hitting a \pycd@return@ statement implicitly returns \pycd@None@. Notice in the trace below how the two printed lines come from different calls:
+To evaluate a call expression, Python first evaluates the operator, then evaluates the operands from left to right, and finally binds the resulting argument values to the formal parameters in a fresh frame before running the body. Any function that reaches the end of its body without hitting a \pycd@return@ statement implicitly returns \pycd@None@. The two printed lines come from different calls:
 \begin{py}
 def add_one(x):
     print(x)
@@ -32,7 +47,7 @@ print(add_one(3) * 2)
 Evaluating \cd{add\_one(3)} prints \cd{3} as a side effect and returns $4$, after which the outer \cd{print} displays \cd{8}. In a conditional expression, Python evaluates only the chosen branch; similarly, in short-circuit operators \pycd@a and b@ and \pycd@a or b@, evaluating the first operand can determine the result before Python ever touches the second.
 
 \subsection{Build a recursive answer from a smaller input}
-When writing or tracing a recursive function, state clearly what the recursive call returns on a strictly smaller subproblem, and then decide how the current call combines that answer with its own local work. For example, to build a fresh list of the even elements in order, an empty list gives the base case \cd{[]}, the recursive call produces the filtered tail, and the current element \cd{s[0]} is either prepended or skipped:
+A recursive call returns an answer on a strictly smaller input, and the current call combines that answer with its own work. To build a fresh list of the even elements in order, an empty list gives the base case \cd{[]}, the recursive call produces the filtered tail, and the current element \cd{s[0]} is either prepended or skipped:
 \begin{py}
 def evens(s):
     if not s:
@@ -48,20 +63,6 @@ On \pycd@evens([4, 3, 2])@, the calls unwind with \cd{[]}, \cd{[2]}, \cd{[2]}, a
 
 Every function value remembers the frame in which its \cd{def} or \cd{lambda} expression was evaluated as its \vocab{parent frame}. When a call executes, Python opens a new local frame whose parent pointer copies the called function's parent, binds formal parameters to arguments, and resolves any free name along \emph{local frame $\to$ parent $\to$ \dots\ $\to$ global $\to$ built-ins}. Calling a function from somewhere else never changes its parent pointer (the caller is also the lexical parent only when the definition actually ran in the caller's frame).
 
-\begin{howto}{How to trace an environment diagram}
-\begin{steps}
-  \ii Draw each function object with \cd{[parent=fN]} equal to the frame active when its \cd{def} or \cd{lambda} ran.
-  \ii On each call, open a new frame whose parent matches the called function's \cd{[parent=...]}, bind parameters, and run the body.
-  \ii Assignment \cd{x = expr} always binds \cd{x} in the \emph{local} frame. To share mutable state across calls without \cd{nonlocal}, mutate an existing \cd{list} or \cd{dict} bound in the parent frame (for example, \pycd@state[0] -= 1@ or \pycd@accepted[:] = [...]@).
-  \ii When a closure later executes, evaluate free names using the \emph{current} bindings and object contents in its parent chain at call time, not at definition time.
-\end{steps}
-\end{howto}
-\begin{caution}
-Inside an inner function, \pycd@x = x + 1@ makes \pycd@x@ local throughout the body, and the right-hand \pycd@x@ raises \pycd@UnboundLocalError@ before any outer \pycd@x@ is read. A captured list updated by \pycd@state[0] -= 1@ changes the outer object and does not assign the name \pycd@x@.
-\end{caution}
-\begin{caution}
-\pycd@[lambda: i for i in range(3)]@ creates three functions that share one \pycd@i@, so after the loop each call returns \cd{2}; a default \pycd@lambda i=i: i@ stores that iteration's integer. \pycd@def f(x, log=[]):@ builds \pycd@[]@ once, and every call that omits \pycd@log@ shares that list; with \pycd@log=None@, the line \pycd@if log is None: log = []@ builds a new list on each such call.
-\end{caution}
 
 \begin{py}
 state = [99]
@@ -97,6 +98,22 @@ run_later(gate)
 \figcap{Lexical parent chain (blue) versus dynamic caller (amber) for \cd{run\_later(gate)}. Inside \cd{f3: gate}, \cd{state[0] -= 1} mutates \cd{state} in \cd{f1} from \cd{[2]} to \cd{[1]}, ignoring \cd{state = [99]} in Global and \cd{state = [500]} in caller \cd{f2}.}
 \end{fig}
 
+\begin{howto}{How to trace an environment diagram}
+\begin{steps}
+  \ii Draw each function object with \cd{[parent=fN]} equal to the frame active when its \cd{def} or \cd{lambda} ran.
+  \ii On each call, open a new frame whose parent matches the called function's \cd{[parent=...]}, bind parameters, and run the body.
+  \ii Assignment \cd{x = expr} always binds \cd{x} in the \emph{local} frame. To share mutable state across calls without \cd{nonlocal}, mutate an existing \cd{list} or \cd{dict} bound in the parent frame (for example, \pycd@state[0] -= 1@ or \pycd@accepted[:] = [...]@).
+  \ii When a closure later executes, evaluate free names using the \emph{current} bindings and object contents in its parent chain at call time, not at definition time.
+\end{steps}
+\end{howto}
+\begin{caution}
+Inside an inner function, \pycd@x = x + 1@ makes \pycd@x@ local throughout the body, and the right-hand \pycd@x@ raises \pycd@UnboundLocalError@ before any outer \pycd@x@ is read. A captured list updated by \pycd@state[0] -= 1@ changes the outer object and does not assign the name \pycd@x@.
+
+
+
+\pycd@[lambda: i for i in range(3)]@ creates three functions that share one \pycd@i@, so after the loop each call returns \cd{2}; a default \pycd@lambda i=i: i@ stores that iteration's integer. \pycd@def f(x, log=[]):@ builds \pycd@[]@ once, and every call that omits \pycd@log@ shares that list; with \pycd@log=None@, the line \pycd@if log is None: log = []@ builds a new list on each such call.
+\end{caution}
+
 \begin{example*}[Sliding-window rate limiter using in-place slice assignment]
 Each call to \cd{make\_rate\_limiter(limit, window)} opens a fresh frame holding \cd{accepted = []}. Inside \cd{allow(timestamp)}, slice assignment \pycd@accepted[:] = [...]@ mutates the captured list object in place without rebinding the local name \cd{accepted} (so no \cd{nonlocal} is needed):
 \begin{py}
@@ -117,12 +134,13 @@ def make_rate_limiter(limit, window):
 Draw one box per \cd{list} or \cd{dict} object and separate arrows for variables:
 \begin{itemize}[itemsep=2pt,topsep=2pt]
   \ii \textbf{Mutation} (\pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s[i] = v@, \pycd@s[:] = t@, \pycd@d[k] = v@) edits the existing object box so every alias sees the change.
-  \ii \textbf{Rebinding} (\pycd@s = s + [v]@, \pycd@s = s[:]@) creates a new list object and moves only the local variable's arrow. Note that slicing \pycd@s[:]@ or \pycd@list(s)@ is a \emph{shallow} copy: nested lists inside \cd{s} remain shared!
+  \ii \textbf{Rebinding} (\pycd@s = s + [v]@, \pycd@s = s[:]@) creates a new list object and moves only the local variable's arrow. Slicing \pycd@s[:]@ or \pycd@list(s)@ is a \emph{shallow} copy: nested lists inside \cd{s} remain shared!
 \end{itemize}
 
+\clearpage
 \subsection{Efficiency (exact call counting), memoization, and non-mutating \cd{Link}/\cd{Tree}}
 
-On the Fall 2026 Final, efficiency is measured by \textbf{counting exact function calls, loop iterations, \cd{Link} passes, and memo cache hits vs.\ misses}---not asymptotic Big-O bounds.
+An exact count is the number of function calls, loop iterations, \cd{Link} passes, and cache hits and misses.
 
 \begin{howto}{How to count exact calls and memo hits/misses}
 \begin{steps}
@@ -144,12 +162,12 @@ On the Fall 2026 Final, efficiency is measured by \textbf{counting exact functio
   hit/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkgreen!90!black,line width=0.70pt,inner sep=4.5pt,align=center},
   base/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.62pt,inner sep=4.5pt,align=center}]
   \node[miss] (f4) {\InkLabel{f(4) [miss]}};
-  \node[miss, below left=8mm and 10mm of f4] (f3) {\InkLabel{f(3) [miss]}};
-  \node[hit, below right=8mm and 10mm of f4] (f2h) {\InkLabel{f(2) [hit]}};
-  \node[miss, below left=8mm and 4mm of f3] (f2m) {\InkLabel{f(2) [miss]}};
-  \node[hit, below right=8mm and 4mm of f3] (f1h) {\InkLabel{f(1) [hit]}};
-  \node[base, below left=8mm and 2mm of f2m] (f1m) {\InkLabel{f(1) [miss]}};
-  \node[base, below right=8mm and 2mm of f2m] (f0m) {\InkLabel{f(0) [miss]}};
+  \node[miss, below left=4.5mm and 10mm of f4] (f3) {\InkLabel{f(3) [miss]}};
+  \node[hit, below right=4.5mm and 10mm of f4] (f2h) {\InkLabel{f(2) [hit]}};
+  \node[miss, below left=4.5mm and 4mm of f3] (f2m) {\InkLabel{f(2) [miss]}};
+  \node[hit, below right=4.5mm and 4mm of f3] (f1h) {\InkLabel{f(1) [hit]}};
+  \node[base, below left=4.5mm and 2mm of f2m] (f1m) {\InkLabel{f(1) [miss]}};
+  \node[base, below right=4.5mm and 2mm of f2m] (f0m) {\InkLabel{f(0) [miss]}};
 
   \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f4.south west) -- (f3.north);
   \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f4.south east) -- (f2h.north);
@@ -158,11 +176,11 @@ On the Fall 2026 Final, efficiency is measured by \textbf{counting exact functio
   \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (f2m.south west) -- (f1m.north);
   \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (f2m.south east) -- (f0m.north);
 \end{tikzpicture}
-\figcap{Memoized call tree for \cd{f(4)}: evaluating left-to-right gives $5$ cache misses (blue/gray) and $2$ cache hits (green) for $7$ total calls instead of $9$.}
+\figcap{Memoized call tree for \cd{f(4)}: $5$ cache misses (blue, gray) and $2$ hits (green), so $7$ calls instead of $9$.}
 \end{fig}
 
 \begin{example*}[Constrained step counting and DAG path caching]
-Count ordered sequences from \cd{steps = (1, 2)} summing to \cd{n = 4} with no equal adjacent steps via \pycd@(rem, last_step)@ in \cd{memo = \{\}}. Likewise, \cd{make\_dag\_counter(adj)} shares \cd{memo = \{\}} across \cd{count\_paths(start, target)} calls using \pycd@(node, target)@ inside \cd{if key not in memo:}:
+Counting step sequences from \cd{(1, 2)} that sum to \cd{n = 4} with no equal adjacent steps memoizes on \pycd@(rem, last_step)@. The DAG counter shares one \cd{memo} across all \cd{count\_paths} calls, keyed by \pycd@(node, target)@:
 \begin{py}
 def make_dag_counter(adj):
     memo = {}
@@ -178,14 +196,14 @@ def make_dag_counter(adj):
         return helper(start)
     return count_paths
 \end{py}
-On a $25$-layer diamond DAG ($2^{25} = 33{,}554{,}432$ paths), each distinct vertex is evaluated at most once per target.
 \end{example*}
+On a $25$-layer diamond DAG ($2^{25} = 33{,}554{,}432$ paths), this counter evaluates each distinct vertex at most once per target.
 \begin{caution}
 A memo key that stores only \pycd@node@ is shared by every target, so \pycd@count_paths("A", "C")@ can reuse the cached count for \pycd@("A", "B")@. The pair \pycd@(node, target)@ keeps those counts separate.
 \end{caution}
 
 \medskip\noindent\textbf{Non-mutating \cd{Link} and \cd{Tree} recursion/construction.}
-On Fall 2026 exams, \cd{Link(first, rest)} and \cd{Tree(label, branches)} are treated as \textbf{immutable structures}: never reassign \cd{s.rest}, \cd{s.first}, \cd{t.label}, or \cd{t.branches} (note that Fall 2026 study guides also represent an empty \cd{LinkedList} as \pycd@()@, testing non-empty nodes with \pycd@isinstance(s, Link)@ or \pycd@s is not Link.empty@, and provide \pycd@is_leaf(t)@ for leaves). Instead, construct and return new \cd{Link} or \cd{Tree} nodes recursively:
+\cd{Link(first, rest)} and \cd{Tree(label, branches)} are treated as \textbf{immutable structures}: never reassign \cd{s.rest}, \cd{s.first}, \cd{t.label}, or \cd{t.branches}. An empty \cd{LinkedList} may also be written \pycd@()@, with non-empty nodes tested by \pycd@isinstance(s, Link)@ or \pycd@s is not Link.empty@, and \pycd@is_leaf(t)@ tests for leaves. Instead, construct and return new \cd{Link} or \cd{Tree} nodes recursively:
 \begin{itemize}[itemsep=2pt,topsep=2pt]
   \ii \textbf{\cd{Link} construction:} Base case \cd{s is Link.empty -> return Link.empty}. For \cd{filter\_link(s, pred)}, recurse on \cd{rest = filter\_link(s.rest, pred)}; if \cd{pred(s.first)}, return \pycd@Link(s.first, rest)@, else return \cd{rest}.
   \ii \textbf{\cd{Tree} pruning without mutation:} To prune root-to-leaf paths with sum $< \cd{min\_sum}$, return a \emph{new} \cd{Tree} or \cd{None}. At a leaf (\cd{t.is\_leaf()}), return \pycd@Tree(t.label)@ if \cd{t.label >= min\_sum} else \pycd@None@. At an internal node, recursively prune each branch, keep only non-\cd{None} results in \cd{kept}, and return \pycd@Tree(t.label, kept)@ if \cd{kept} is non-empty else \pycd@None@.
@@ -197,7 +215,7 @@ When every branch prunes to \pycd@None@, \pycd@Tree(t.label, [])@ has no branche
 
 \subsection{OOP inheritance, class vs.\ instance attributes, MRO, and generators}
 
-Attribute lookup on \cd{obj.attr} checks \cd{obj.\_\_dict\_\_} (instance attributes) first, then walks \cd{type(obj).\_\_mro\_\_} left-to-right (Python's C3 linearization keeps every subclass before its bases and preserves left-to-right base order), binding any class function to \cd{obj} as a bound method. Calling \cd{super().method(...)} continues lookup in \cd{mro()} \emph{after the class whose method is currently running}, ensuring every ancestor in a diamond runs once.
+Attribute lookup on \cd{obj.attr} checks \cd{obj.\_\_dict\_\_} (instance attributes) first, then walks \cd{type(obj).\_\_mro\_\_} left-to-right (C3 linearization means every subclass comes before its bases, with bases kept left to right), binding any class function to \cd{obj} as a bound method. Calling \cd{super().method(...)} continues lookup in \cd{mro()} \emph{after the class whose method is currently running}, ensuring every ancestor in a diamond runs once.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -249,20 +267,21 @@ Two names bound to the same iterator share one cursor and advance together, wher
   \ii \textbf{Class vs.\ instance mutation:} Assigning \pycd@self.step = 5@ creates an instance attribute shadowing \cd{Class.step} on that instance alone; mutating a class-level list \pycd@Class.log.append(x)@ affects every instance sharing that class attribute.
 \end{shortcuts}
 
-\section{Gleam Subset \& Project 4 Animator Phase 1 (Lectures 27--31)}
+\section{Gleam Subset \& the Animator}
 
-\subsection{Official Fall 2026 Gleam subset (Week 12 Reference)}
+\subsection{The Gleam subset}
 
 Every Gleam binding is immutable, and repetition is expressed via recursion (often \textbf{tail recursion} using an accumulator parameter so the recursive call is the very last operation in its branch). Use \gleamcd@pub fn@ for exported functions, generic type variables like \gleamcd@List(a)@, anonymous functions \gleamcd@fn(x) { ... }@, and operators \gleamcd@+ - * / % == != < <= > >= && || ! <>@.
 \begin{caution}
 Gleam's integer division \gleamcd@10 / 0@ evaluates to \cd{0}. A division builtin that should fail on a zero divisor tests \gleamcd@divisor == 0@ and returns \gleamcd@Error(...)@.
 \end{caution}
 
-\begin{howto}{Fall 2026 Gleam Syntax \& Stdlib Essentials}
+\begin{howto}{Gleam syntax and the standard library}
 \begin{steps}
   \ii \textbf{Custom types, records, and immutable updates:} Define variants and labeled fields with \gleamcd@pub type Box { Box(label: String, item: Int) }@. Read fields via \gleamcd@b.item@ and construct a modified copy via \gleamcd@Box(..b, item: 8)@, leaving \cd{b} unchanged.
   \ii \textbf{Multi-subject \cd{case}, guards, \cd{\_}, and \cd{..}:} Match two values at once with \gleamcd@case xs, ys { ... }@. Destructure lists with \gleamcd@[]@, \gleamcd@[first, ..rest]@, or \gleamcd@[a, b, ..tail]@, tuples with \gleamcd@#(x, y)@, and filter branches with \gleamcd@if@ guards.
-  \ii \textbf{Pipelines \cd{|>} and \cd{use}:} \gleamcd@x |> f(a)@ passes \gleamcd@x@ as the \emph{first} argument \gleamcd@f(x, a)@ (use \gleamcd@f(a, _)@ for another slot). \gleamcd@use v <- and_then(res)@ turns the remainder of the block into the callback \gleamcd@fn(v) { ... }@.
+  \ii \textbf{Pipelines \cd{|>} and \cd{use}:} \gleamcd@x |> f(a)@ passes \gleamcd@x@ as the \emph{first} argument \gleamcd@f(x, a)@ (use \gleamcd@f(a, _)@ for another slot). \gleamcd@use v <- result.try(res)@ turns the remainder of the block into the callback \gleamcd@fn(v) { ... }@ and stops at the first \gleamcd@Error@.
+  \ii \textbf{\gleamcd@echo x@:} Displays \cd{x}, and the value of the expression is \cd{x}. Python \pycd@print(x)@ displays \cd{x} and returns \pycd@None@.
 \end{steps}
 \end{howto}
 
@@ -277,9 +296,9 @@ Gleam's integer division \gleamcd@10 / 0@ evaluates to \cd{0}. A division builti
 \textbf{Module / Type} & \textbf{Signature / Constructors} & \textbf{Behavior \& Key Rule} \\
 \midrule
 \endhead
-\gleamcd@gleam/list@ & \gleamcd@append, map, filter, length@ & Preserves immutability; \gleamcd@list.append(xs, ys)@ concatenates two lists. \\
+\gleamcd@gleam/list@ & \gleamcd@append, map, filter, length, zip, fold, flatten, reverse@ & \gleamcd@list.fold@ takes the accumulator first. \gleamcd@list.zip@ stops at the shorter list. \\
 \coderowsep
-\gleamcd@gleam/int@ & \gleamcd@absolute_value, to_string@ & \gleamcd@int.absolute_value(-5) == 5@; \gleamcd@int.to_string(42) == "42"@. \\
+\gleamcd@gleam/int@ & \gleamcd@sum, absolute_value, to_string@ & \gleamcd@int.sum@ adds a \gleamcd@List(Int)@. A product is a recursive \gleamcd@case@. \\
 \coderowsep
 \gleamcd@Option(a)@ & \gleamcd@Some(a) | None@ & Represents optional presence without sentinel integers like \cd{-1}. \\
 \coderowsep
@@ -341,9 +360,9 @@ pub fn replace_free(term: Term, key: String, n: Int) -> Term {
 }
 \end{gleam}
 
-\subsection{Project 4 Animator Phase 1 Interpreter (\cd{30-Interpreters.pdf})}
+\subsection{The Animator interpreter}
 
-Animator parses source programs into syntax trees and evaluates them explicitly against a linked chain of environment frames. The reduced Gleam types below name the AST nodes and runtime values used throughout the review traces:
+Animator parses source programs into syntax trees and evaluates them explicitly against a linked chain of environment frames. The reduced Gleam types name the AST nodes and the runtime values:
 
 \begin{gleam}
 pub type Expr {
@@ -388,6 +407,25 @@ pub type Env {
 An \cd{Env} is an explicit linked chain of frames: \cd{Local(bindings, parent)} points back to its parent frame down to \cd{Global(bindings)}. Evaluating \cd{Lambda(params, body)} captures the \emph{definition-time} \cd{env} inside \cd{VFunc(UserFn("", params, body, env))}. When \cd{Call} invokes \cd{apply(f, args)}, a \cd{UserFn} opens a new \cd{Local} frame whose \cd{parent} is \cd{closure\_env} (NOT the caller's \cd{env}), preserving lexical scoping.
 \end{ideabox}
 
+
+\begin{howto}{Evaluation and Application Rules: \cd{eval(expr, env)} \& \cd{apply(f, args)}}
+\begin{steps}
+  \ii \textbf{\cd{Var(name)}:} Search \cd{bindings} in \cd{env}; if missing in \cd{Local(b, parent)}, recurse on \cd{parent}; if missing in \cd{Global(b)}, return \gleamcd@Error(UnboundVar(name))@.
+  \ii \textbf{\cd{LiteralBool(b)} / \cd{LiteralInt(n)}:} Return \gleamcd@Ok(VBool(b))@ / \gleamcd@Ok(VInt(n))@.
+  \ii \textbf{\cd{LiteralList(elems, rest)}:} Evaluate each element in \cd{elems} left-to-right; if \cd{rest} is \cd{None}, return \cd{Ok(VList(eval\_elems))}; if \cd{Some(r)}, evaluate \cd{r} to \cd{VList(tail)} and return\\
+  \cd{Ok(VList(list.append(eval\_elems, tail)))}.
+  \ii \textbf{\cd{Let(name, value, body)}:} Evaluate \cd{value} in \cd{env} to \cd{v}, then evaluate \cd{body} in frame\\
+  \cd{Local(dict.insert(dict.new(), name, v), env)}.
+  \ii \textbf{\cd{Lambda(params, body)}:} Do \emph{not} evaluate \cd{body}; return \gleamcd@Ok(VFunc(UserFn("", params, body, env)))@.
+  \ii \textbf{\cd{Call(fn\_expr, operands)}:} Evaluate \cd{fn\_expr} in \cd{env} (must be \cd{VFunc(f)}), evaluate \cd{operands} left-to-right in \cd{env} to \cd{args}, and return \gleamcd@apply(f, args)@.
+  \ii \textbf{\cd{apply(f, args)}:} For \cd{Builtin(\_, n, run)}, check \cd{list.length(args) == n} and call \cd{run(args)}. For \cd{UserFn(name, params, body, fn\_env)}, check arity, bind \cd{params} to \cd{args} (and \cd{name -> VFunc(f)} if \cd{name != ""}) in a new \cd{Local(..., fn\_env)}, and evaluate \cd{body}.
+  \ii \textbf{\cd{FieldAccess(record, field)} / \cd{Case(subject, arms)}:} Evaluate \cd{record} to \cd{VData(tag, fields)} and look up \cd{field} by position; for \cd{Case}, evaluate \cd{subject} and pick the first matching \cd{Arm} whose guard (if any) evaluates to \cd{VBool(True)}.
+\end{steps}
+\end{howto}
+\begin{caution}
+In \gleamcd@Call(fn_expr, operands)@, \cd{eval} runs \cd{fn\_expr} and then the operands from left to right, and it returns the first \gleamcd@Error@ without calling \cd{apply}. For \gleamcd@square(3 + does_not_exist(5))@, \cd{does\_not\_exist} fails before \cd{5} is evaluated, and neither \cd{square} nor \cd{+} is passed to \cd{apply}.
+\end{caution}
+
 \Needspace{18\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[font=\ttfamily\footnotesize,
@@ -410,25 +448,8 @@ An \cd{Env} is an explicit linked chain of frames: \cd{Local(bindings, parent)} 
 \figcap{Animator lexical scoping for \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5)}: \cd{apply} opens \cd{call\_env} with \cd{parent = e1} (not \cd{e3}), so \cd{Var("x")} reads \cd{10} and yields \cd{Ok(VInt(15))}.}
 \end{fig}
 
-\begin{howto}{Evaluation and Application Rules: \cd{eval(expr, env)} \& \cd{apply(f, args)}}
-\begin{steps}
-  \ii \textbf{\cd{Var(name)}:} Search \cd{bindings} in \cd{env}; if missing in \cd{Local(b, parent)}, recurse on \cd{parent}; if missing in \cd{Global(b)}, return \gleamcd@Error(UnboundVar(name))@.
-  \ii \textbf{\cd{LiteralBool(b)} / \cd{LiteralInt(n)}:} Return \gleamcd@Ok(VBool(b))@ / \gleamcd@Ok(VInt(n))@.
-  \ii \textbf{\cd{LiteralList(elems, rest)}:} Evaluate each element in \cd{elems} left-to-right; if \cd{rest} is \cd{None}, return \cd{Ok(VList(eval\_elems))}; if \cd{Some(r)}, evaluate \cd{r} to \cd{VList(tail)} and return\\
-  \cd{Ok(VList(list.append(eval\_elems, tail)))}.
-  \ii \textbf{\cd{Let(name, value, body)}:} Evaluate \cd{value} in \cd{env} to \cd{v}, then evaluate \cd{body} in frame\\
-  \cd{Local(dict.insert(dict.new(), name, v), env)}.
-  \ii \textbf{\cd{Lambda(params, body)}:} Do \emph{not} evaluate \cd{body}; return \gleamcd@Ok(VFunc(UserFn("", params, body, env)))@.
-  \ii \textbf{\cd{Call(fn\_expr, operands)}:} Evaluate \cd{fn\_expr} in \cd{env} (must be \cd{VFunc(f)}), evaluate \cd{operands} left-to-right in \cd{env} to \cd{args}, and return \gleamcd@apply(f, args)@.
-  \ii \textbf{\cd{apply(f, args)}:} For \cd{Builtin(\_, n, run)}, check \cd{list.length(args) == n} and call \cd{run(args)}. For \cd{UserFn(name, params, body, fn\_env)}, check arity, bind \cd{params} to \cd{args} (and \cd{name -> VFunc(f)} if \cd{name != ""}) in a new \cd{Local(..., fn\_env)}, and evaluate \cd{body}.
-  \ii \textbf{\cd{FieldAccess(record, field)} / \cd{Case(subject, arms)}:} Evaluate \cd{record} to \cd{VData(tag, fields)} and look up \cd{field} by position; for \cd{Case}, evaluate \cd{subject} and pick the first matching \cd{Arm} whose guard (if any) evaluates to \cd{VBool(True)}.
-\end{steps}
-\end{howto}
-\begin{caution}
-In \gleamcd@Call(fn_expr, operands)@, \cd{eval} runs \cd{fn\_expr} and then the operands from left to right, and it returns the first \gleamcd@Error@ without calling \cd{apply}. For \gleamcd@square(3 + does_not_exist(5))@, \cd{does\_not\_exist} fails before \cd{5} is evaluated, and neither \cd{square} nor \cd{+} is passed to \cd{apply}.
-\end{caution}
-
-\section{Browsers \& Applications (Lectures 32--33)}
+\Needspace{30\baselineskip}
+\section{Browsers \& Applications}
 
 \subsection{The web browser as interpreter, event-driven MVU, and client/server split}
 
@@ -457,17 +478,19 @@ A web browser is an \textbf{interpreter}: it parses HTML text into a tree of DOM
 \begin{steps}
   \ii \textbf{Model--View--Update (Elm / Lustre):} Keep all state in an immutable \cd{Model} type. Write \cd{view(model)} as a pure projection from \cd{Model} to UI elements, and write \cd{update(model, msg)} using immutable record updates like \gleamcd@Model(..model, score: model.score + pts)@ to transition state without mutation.
   \ii \textbf{Client / Server split (Hog GUI):} The \textbf{client} (browser) renders the UI and sends player actions/requests; the \textbf{server} owns the authoritative game rules, RNG/dice rolls, and persistent state, returning updated state snapshots so clients cannot cheat or desynchronize.
-  \ii \textbf{Single Source of Truth (SSOT):} Store each independent fact in \emph{exactly one place} in your data model. Derive secondary values (such as \cd{total\_score}, \cd{is\_game\_over}, or \cd{remaining}) by computing from the canonical source rather than storing redundant copies that can drift out of sync.
+  \ii \textbf{Single Source of Truth (SSOT):} Store each independent fact in \emph{exactly one place} in the data model. Derive secondary values (such as \cd{total\_score}, \cd{is\_game\_over}, or \cd{remaining}) by computing from the canonical source instead of storing redundant copies that can drift out of sync.
 \end{steps}
 \end{howto}
 \begin{caution}
 A model that stores both \gleamcd@items: List(Item)@ and \gleamcd@item_count: Int@ can change the list and leave \cd{item\_count} stale. \gleamcd@list.length(model.items)@ in \cd{view} is the length of the one stored list.
 \end{caution}
 
-\section{SQL Queries, Multi-Joins, \cd{LIKE}, Aggregation, and Subqueries (Lectures 34--36)}
+\Needspace{30\baselineskip}
+\section{SQL Queries, Multi-Joins, \cd{LIKE}, Aggregation, and Subqueries}
 
 \subsection{Logical execution order, \cd{LIKE}, multi-joins, and \cd{GROUP BY} / \cd{HAVING}}
 
+\Needspace{18\baselineskip}
 SQLite executes a \cd{SELECT} query in six logical stages. Earlier stages cannot refer to column aliases bound later in \cd{SELECT}:
 
 \Needspace{14\baselineskip}
@@ -551,11 +574,11 @@ ORDER BY t1.team ASC, t1.total_pts DESC, t1.pid ASC;
 \end{sql}
 
 \Needspace{24\baselineskip}
-\section{Fill-in-the-Blank and Trace Strategy Guides}
+\section{Traces}
 
-\subsection{WWPD: aliasing, mutable defaults, closures, and generators}
+\subsection{Aliasing, defaults, and generators}
 
-\begin{howto}{Four-step WWPD discipline}
+\begin{howto}{Names, objects, defaults, and generators}
 \begin{steps}
   \ii \textbf{Separate object boxes from names:} \pycd@x.append(v)@ and \pycd@x[:] = ...@ mutate the existing list box; \pycd@x = x + [v]@ creates a brand-new box and moves only \cd{x}.
   \ii \textbf{Evaluate defaults at \cd{def} time:} Default expressions like \pycd@log=[]@ run once when \cd{def} executes and persist on the function object across calls omitting that parameter.
@@ -564,7 +587,7 @@ ORDER BY t1.team ASC, t1.total_pts DESC, t1.pid ASC;
 \end{steps}
 \end{howto}
 
-\begin{example*}[Annotated WWPD trace: mutable default + lazy generator cursor]
+\begin{example*}[A default list and a generator that runs out]
 \begin{py}
 def tricky(x, log=[]):
     log.append(x)
@@ -584,9 +607,28 @@ print(next(g), list(g), list(g))  # 2 [4, 6] []
 \end{py}
 \end{example*}
 
+\begin{example*}[A returned function, pulled one value at a time]
+\begin{py}
+def echo(prefix):
+    def mark(x):
+        print(prefix, x)
+        return x
+    return mark
+
+def odds(it):
+    for x in it:
+        if x % 2 == 1:
+            yield x
+
+nums = [1, 2, 3]
+g = map(echo("out"), odds(map(echo("in"), nums)))
+\end{py}
+\pycd@echo("out")@ is a one-argument function: the call fixes \cd{prefix} and returns \cd{mark}, the same shape as fixing the first argument of a two-argument function. \pycd@map@ and \cd{odds} do no work until \pycd@next(g)@. That pull prints \cd{in 1}, then \cd{out 1}, and returns \cd{1}. The next pull prints \cd{in 2}, drops the even value, prints \cd{in 3}, then \cd{out 3}, and returns \cd{3}. \cd{mark} returns \cd{x}, so the number continues through \cd{map}. \pycd@print@ would have returned \pycd@None@.
+\end{example*}
+
 \subsection{Tree recursion, exact call counting, and constrained memoization}
 
-\begin{howto}{Blank-filling template for constrained tree recursion \& memoization}
+\begin{howto}{The state a cache has to remember}
 \begin{steps}
   \ii \textbf{Identify the minimal constraint tuple:} Every state variable restricting future choices (such as index \cd{i} and remaining budget \cd{rem}, or \cd{rem} and \cd{last\_step}) forms the helper parameters and memo key \pycd@(i, rem)@.
   \ii \textbf{Order base cases from safest to strictest:} Check out-of-bounds or negative budget (\cd{rem < 0 -> 0}, \cd{i >= len(nums) -> 0}) before indexing \cd{nums[i]} or checking \cd{memo}.
@@ -595,7 +637,7 @@ print(next(g), list(g), list(g))  # 2 [4, 6] []
 \end{howto}
 
 \Needspace{18\baselineskip}
-\begin{example*}[Annotated fill-in-the-blank: maximum non-adjacent sum of at most \cd{k} elements]
+\begin{example*}[Maximum non-adjacent sum of at most \cd{k} elements]
 \begin{py}
 def max_non_adj(nums, k):
     memo = {}
@@ -610,283 +652,32 @@ def max_non_adj(nums, k):
         return memo[key]
     return f(0, k)
 \end{py}
-For instance, on \cd{nums = [5, 1, 9, 4]} with \cd{k = 2}, \cd{f(0, 2)} compares skipping \cd{5} (\cd{f(1, 2) = 9}) against taking \cd{5} (\cd{5 + f(2, 1) = 14}) and caches \cd{(0, 2) -> 14}. Checking \cd{i >= len(nums)} rather than \cd{==} is essential because \cd{f(i + 2, rem - 1)} from the final index steps past \cd{len(nums)}.
+For instance, on \cd{nums = [5, 1, 9, 4]} with \cd{k = 2}, \cd{f(0, 2)} compares skipping \cd{5} (\cd{f(1, 2) = 9}) against taking \cd{5} (\cd{5 + f(2, 1) = 14}) and caches \cd{(0, 2) -> 14}. Checking \cd{i >= len(nums)} instead of \cd{==} is essential because \cd{f(i + 2, rem - 1)} from the final index steps past \cd{len(nums)}.
 \end{example*}
 
-\subsection{Blank-filling slot cues across Python, Gleam, and SQL}
+\subsection{What the surrounding expression already fixes}
 
-When filling in exam skeletons across topics, determine the required return type or SQL clause role of each blank from its surrounding syntax before writing any logic:
+The second argument of \pycd@Link(v, rest)@ is a \pycd@Link@ or \pycd@Link.empty@. The second argument of \pycd@Tree(v, branches)@ is a list of trees. A prune that keeps no branch returns \pycd@None@. Inside \pycd@class D(L, R)@, \pycd@super().m()@ continues at the next class in \pycd@D.\_\_mro\_\_@, and \pycd@self.attr@ is looked up from \pycd@D@ again. Every arm of a \gleamcd@case@ has the same type, and a lowercase pattern name matches any value unless a guard compares it. \sqlcd@WHERE@ filters rows and holds no aggregate, \sqlcd@GROUP BY@ names the groups, and \sqlcd@HAVING@ tests an aggregate. A null in \sqlcd@NOT IN@ makes the test unknown. \sqlcd@NOT EXISTS@ tests whether a matching row is present.
 
-\medskip
-{\small\renewcommand{\arraystretch}{1.22}%
-\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.34\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.38\linewidth-7pt\relax}@{}}
-\toprule
-\textbf{Blank context} & \textbf{Expected value / shape} & \textbf{10-second verification check} \\
-\midrule
-\pycd@Link(v, ___)@ vs.\ \pycd@Tree(v, ___)@ & Second arg is a \pycd@Link@/\pycd@Link.empty@ vs.\ a Python \pycd@list@ of \pycd@Tree@s & Verify base cases: \pycd@Link.empty@ for lists, \pycd@Tree(v)@ or \pycd@None@ for pruned trees (never \pycd@Tree(v, [])@ on failure). \\
-\coderowsep
-\pycd@super().m(...)@ inside \pycd@class D(L, R)@ & Continues in \pycd@D.__mro__@ right after the enclosing class & Trace left-to-right across siblings before reaching the shared base; check \pycd@self.attr@ from \pycd@D@ anew. \\
-\coderowsep
-\gleamcd@case expr { Pat -> ___ }@ & Type-checked expression matching every arm's return type & Confirm lowercase pattern names are guarded (\gleamcd@if name == target@) and \gleamcd@apply@ extends \gleamcd@fn.env@. \\
-\coderowsep
-\sqlcd@SELECT ... WHERE ___ GROUP BY ___ HAVING ___@ & Row filter in \sqlcd@WHERE@, group keys in \sqlcd@GROUP BY@, aggregate test in \sqlcd@HAVING@ & Confirm \sqlcd@WHERE@ has zero aggregates, \sqlcd@NOT EXISTS@ replaces \sqlcd@NOT IN@, and derived tables replace \sqlcd@WITH@. \\
-\bottomrule
-\end{tabular}}
-
-\section{Mixed Final Practice Set (129-minute timed set)}
-
-Work through all sixteen problems (\textbf{P1--P16}, totaling $129$~minutes) on paper before consulting the keyed hints (\ilink{H1}{H1}--\ilink{H16}{H16}) in Section~\ref{sec:hints} or the full walkthroughs in \cd{solutions.pdf}.
-
-\begin{prob}\textbf{P1 (Environment diagram and mutable-container closure, 6 min).}
-Trace the code below.
-\begin{py}
-def make_acc(x):
-    box = [x]
-    def step(y):
-        box[0] = box[0] + y
-        return lambda z: box[0] * z
-    return step
-
-a = make_acc(2)
-f = a(3)
-g = a(4)
-print(f(2), g(2))
-\end{py}
-State what the final line prints, which frame owns \cd{box}, and why \cd{f(2)} does not use \cd{5}.
-\end{prob}
-
-\begin{prob}\textbf{P2 (Non-mutating \cd{Tree} and \cd{Link} recursion, 8 min).}
-\textbf{(a)} Write \cd{prune\_below(t, min\_sum)} without mutating \cd{t} or any existing \cd{Tree}. It returns a \emph{new} \cd{Tree} containing only root-to-leaf paths whose sum is $\ge \cd{min\_sum}$, or \cd{None} if no such path exists. Explain why checking \cd{t.is\_leaf()} before building \cd{kept} is essential on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}.\\
-\textbf{(b)} Write non-mutating \cd{merge\_links(a, b)} that takes two sorted \cd{Link} chains \cd{a} and \cd{b} and returns a \emph{new} sorted \cd{Link} chain containing all elements of both without modifying \cd{a} or \cd{b}.
-\end{prob}
-
-\begin{prob}\textbf{P3 (OOP inheritance, \cd{super()}, and lazy generators, 7 min).}
-Trace the exact output of the snippet below, and explain why the second \cd{list(evens)} is empty.
-\begin{py}
-class Counter:
-    step = 1
-    def __init__(self, start):
-        self.val = start
-    def bump(self):
-        self.val += self.step
-        return self.val
-
-class FastCounter(Counter):
-    step = 2
-    def bump(self):
-        return super().bump() * 10
-
-c = FastCounter(3)
-evens = (x for x in [c.bump(), c.bump()] if x % 25 == 0)
-print(list(evens))
-print(list(evens))
-\end{py}
-\end{prob}
-
-\begin{prob}\textbf{P4 (Efficiency: exact call counting, loop iterations, and memo hits/misses, 8 min).}
-\textbf{(a)} How many total calls to \cd{ways} occur for \cd{ways(4)} below (including the initial call)?
-\begin{py}
-def ways(n):
-    if n <= 1:
-        return 1
-    return ways(n - 1) + ways(n - 2)
-\end{py}
-\textbf{(b)} Now execute \pycd@ways = memo(ways)@ with an empty cache. Every recursive call goes through the wrapper. For \pycd@ways(4)@, how many \textbf{cache misses}, how many \textbf{cache hits}, and how many \textbf{total calls} occur?\\
-\textbf{(c)} Consider \cd{has\_dup\_pair(s)} below on a \cd{Link} of length $5$ with all distinct values:
-\begin{py}
-def has_dup_pair(s):
-    while s is not Link.empty:
-        t = s.rest
-        while t is not Link.empty:
-            if s.first == t.first:
-                return True
-            t = t.rest
-        s = s.rest
-    return False
-\end{py}
-How many times does the condition \cd{s.first == t.first} execute?
-\end{prob}
-
-\begin{prob}\textbf{P5 (WWPD: \cd{list}/\cd{dict} aliasing, mutable defaults, and \cd{yield from}, 7 min).}
-Write the exact output displayed by executing each Python snippet below.\\
-\begin{minipage}[t]{0.49\linewidth}
-\begin{py}
-def outer(items, acc=[]):
-    acc = acc + [len(items)]
-    items.append(99)
-    return lambda k: acc + [k, items[0]]
-
-p = [10]
-f1 = outer(p)
-f2 = outer(p, [5])
-p[0] = 77
-print(f1(1), f2(2), p)
-\end{py}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.48\linewidth}
-\begin{py}
-def stream(xs):
-    for x in xs:
-        if x % 2 == 1:
-            print(x)
-            yield x * 10
-
-def wrap():
-    yield from stream([1, 2, 3])
-
-g = wrap()
-print("next:", next(g))
-print("rest:", list(g))
-\end{py}
-\end{minipage}
-\end{prob}
-
-\begin{prob}\textbf{P6 (Fill-in-the-blank constrained memoized tree recursion, 8 min).}
-Fill in the four blanks in \cd{count\_non\_adj\_ways(n, steps)} so it returns the number of ordered sequences of step sizes from \cd{steps} summing to \cd{n} where no two consecutive steps are equal and no two consecutive steps sum to \cd{4}. Assume \cd{steps} contains distinct positive integers and \cd{n >= 0}.
-\begin{py}
-def count_non_adj_ways(n, steps):
-    memo = {}
-    def helper(rem, prev):
-        if rem == 0:
-            return 1
-        if __________:                               # (a)
-            return 0
-        key = __________                             # (b)
-        if key not in memo:
-            total = 0
-            for s in steps:
-                if prev is None or (__________):     # (c)
-                    total += helper(__________)      # (d)
-            memo[key] = total
-        return memo[key]
-    return helper(n, None)
-\end{py}
-\end{prob}
-
-\begin{prob}\textbf{P7 (OOP diamond MRO and cooperative \cd{super()}, 8 min).}
-Consider the diamond hierarchy below:\\
-\begin{minipage}[t]{0.49\linewidth}
-\begin{py}
-class Base:
-    tag = "B"
-    def __init__(self, x):
-        self.val = x
-    def compute(self):
-        return self.val
-
-class Left(Base):
-    tag = "L"
-    def compute(self):
-        return super().compute() + 10
-\end{py}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.48\linewidth}
-\begin{py}
-class Right(Base):
-    tag = "R"
-    def compute(self):
-        return super().compute() * 2
-
-class Diamond(Left, Right):
-    def compute(self):
-        return f"{self.tag}:{super().compute()}"
-\end{py}
-\end{minipage}
-\textbf{(a)} List \cd{Diamond.\_\_mro\_\_} and determine what \cd{Diamond(4).compute()} returns.\\
-\textbf{(b)} What would change if the class header were \cd{class Diamond(Right, Left):} instead, and why?
-\end{prob}
-
-\begin{prob}\textbf{P8 (Gleam: tail recursion, record updates, and multi-subject \cd{case}, 8 min).}
-\textbf{(a)} Given a \cd{Box} record with fields \cd{label: String}, \cd{item: Int}, and \cd{locked: Bool}, write \cd{bump\_unlocked(boxes, delta)} using \cd{list.map} and record update syntax \gleamcd@Box(..b, ...)@ so unlocked boxes add \cd{delta} to \cd{item} while locked boxes stay unchanged.\\
-\textbf{(b)} Write a tail-recursive function \cd{sum\_paired\_diffs(xs, ys, limit)} for two integer lists and an integer limit using a helper with an accumulator, multi-subject \gleamcd@case xs, ys@, an \cd{if} guard, and \gleamcd@int.absolute_value@ to sum \cd{abs(x - y)} for aligned pairs whose absolute difference is $\le \cd{limit}$ (stopping when either list ends).
-\end{prob}
-
-\begin{prob}\textbf{P9 (Gleam: free variables and pattern guards, 8 min).}
-A student wrote \cd{subst\_buggy} to replace every free \cd{Var(target)} with \cd{LiteralInt(val)} inside a simplified \cd{Expr} (\cd{Var}, \cd{LiteralInt}, \cd{Call}, \cd{Let}):
-\begin{gleam}
-pub fn subst_buggy(expr: Expr, target: String, val: Int) -> Expr {
-  case expr {
-    LiteralInt(_) -> expr
-    Var(target) -> LiteralInt(val)
-    Call(f, args) -> Call(subst_buggy(f, target, val), list.map(args, fn(a) { subst_buggy(a, target, val) }))
-    Let(bound, v, body) -> Let(bound, subst_buggy(v, target, val), subst_buggy(body, target, val))
-  }
-}
-\end{gleam}
-Identify the two semantic bugs on \cd{Let("x", Var("x"), Call(Var("+"), [Var("x"), Var("y")]))} with \cd{target = "x", val = 5}, and write the corrected \cd{subst}.
-\end{prob}
-
-\begin{prob}\textbf{P10 (Animator Phase 1: \cd{Env} lookup, \cd{Let}, \cd{Lambda}, and \cd{LiteralList}, 9 min).}
-A global frame binds \cd{x} to 7 and \cd{ys} to the list $[4,6]$. A child frame binds \cd{x} to 2.
-\textbf{(a)} Trace lookup of \cd{x}, \cd{ys}, and an unbound name \cd{z} from the child. List the frames visited in each case.
-\textbf{(b)} From the child, evaluate a list literal whose head is \cd{x} and whose tail expression is \cd{ys}. What changes if the tail expression is \cd{x}? Explain when the interpreter can detect that error.
-\end{prob}
-
-\begin{prob}\textbf{P11 (Animator Phase 1: closures and function calls, 9 min).}
-\textbf{(a)} Trace the expression:
-\begin{plain}
-let a = 3 in let f = fn(x) { x + a } in let a = 100 in f(5)
-\end{plain}
-\noindent Name the parent of the call frame and give the result under both lexical and dynamic scope.
-\textbf{(b)} Suppose the last call is \cd{f(a)}. In which frame does the interpreter look up the argument? What value does the body return? Explain what would happen if the call supplied two arguments.
-\end{prob}
-
-\begin{prob}\textbf{P12 (Browsers \& Applications: MVU and Single Source of Truth, 7 min).}
-Consider a quiz web app written in Elm/Lustre style with \cd{Model}:
-\begin{gleam}
-pub type Model {
-  Model(answers: Dict(String, Int), correct: Dict(String, Int), score: Int)
-}
-\end{gleam}
-\textbf{(a)} Why does storing \cd{score: Int} alongside \cd{answers} and \cd{correct} violate \textbf{Single Source of Truth}? Show how to fix \cd{Model} and compute the score in \cd{view(model)}.\\
-\textbf{(b)} Write \cd{update(model: Model, msg: Msg) -> Model} for \cd{SubmitAnswer(qid: String, choice: Int)} using an immutable record update \gleamcd@Model(..model, ...)@ and \cd{dict.insert}.\\
-\textbf{(c)} In a two-player browser game like Hog GUI, why should turn progression and dice rolls live on the \textbf{server} rather than inside client JavaScript?
-\end{prob}
-
-\begin{prob}\textbf{P13 (SQL: \cd{LIKE}, multi-join, \cd{GROUP BY}/\cd{HAVING}, and \cd{NOT EXISTS}, 8 min).}
-Using tables \cd{students(sid, name, track, mentor\_sid)}, \cd{assignments(aid, title, category, max\_pts)}, and \cd{submissions(sub\_id, sid, aid, score)}:
-\textbf{(a)} Why does \sqlcd@SELECT name FROM students WHERE sid NOT IN (SELECT mentor_sid FROM students);@ return zero rows when at least one student has \cd{mentor\_sid IS NULL}? Write the corrected query using \cd{NOT EXISTS}.\\
-\textbf{(b)} Write a query returning \cd{name, graded\_count, total\_score} for every student with at least $2$ non-null submissions whose assignment \cd{title} matches \sqlcd@LIKE 'Lab__'@ (five characters starting with \cd{'Lab'}), ordered by \cd{total\_score DESC, name ASC}.
-\end{prob}
-
-\begin{prob}\textbf{P14 (SQL: top-$k$ per group without \cd{WITH} CTEs, 8 min).}
-Using \cd{students(sid, name, track, mentor\_sid)} and \cd{submissions(sub\_id, sid, aid, score)}:\\
-\textbf{(a)} Without using any \cd{WITH} CTE, write a SQL query returning \cd{track, sid, name, total\_graded} for the top $2$ students per \cd{track} ranked by \cd{total\_graded DESC, sid ASC}. Here \cd{total\_graded} is the sum of scores. Return tracks in ascending order and exclude students with zero graded submissions (\cd{score IS NOT NULL}).\\
-\textbf{(b)} Suppose a student writes \cd{LEFT JOIN submissions} without \sqlcd@WHERE sub.score IS NOT NULL@ or \sqlcd@HAVING COUNT(sub.score) > 0@. Explain what happens to a student whose only scores are \cd{NULL} during correlated rank comparison.
-\end{prob}
-
-\begin{prob}\textbf{P15 (Python challenge: Non-mutating \cd{Tree}-to-\cd{Link}, \cd{yield from}, and DAG counter, 10 min).}
-\textbf{(a)} Write \cd{tree\_to\_path\_links(t)} returning a Python list of new \cd{Link} chains for all root-to-leaf paths of \cd{Tree} \cd{t} in left-to-right pre-order without mutating \cd{t}.\\
-\textbf{(b)} Write a generator \cd{iter\_leaves(t)} using \pycd@yield@ and \pycd@yield from@ that lazily yields leaf labels of \cd{Tree} \cd{t} from left to right.\\
-\textbf{(c)} Suppose \cd{make\_dag\_counter(adj)} omits \cd{target} from its cache key (\cd{key = node} instead of \cd{key = (node, target)}). Construct a $3$-node DAG showing when consecutive calls \cd{count\_paths("A", "B")} and \cd{count\_paths("A", "C")} give a wrong answer, and state the exact \cd{calls}, \cd{misses}, and \cd{hits} on the correct implementation with an initially empty cache, including base cases, for a $1$-node DAG \cd{("A", "A")}.
-\end{prob}
-
-\begin{prob}\textbf{P16 (Gleam challenge: Animator \cd{FieldAccess} on \cd{VData} and curried \cd{Lambda}/\cd{Call}, 10 min).}
-\textbf{(a)} A record value has tag \cd{Book} and ordered values \cd{["Ada", 12]}. The schema for \cd{Book} lists \cd{["author", "pages"]}. Trace field access for \cd{pages} and for \cd{price}. Explain why using the same field position for every tag can give a wrong result.
-\textbf{(b)} Let \cd{mk} be \cd{fn(a) \{ fn(b) \{ a + b \} \}}. Trace the two calls in \cd{mk(7)(8)}. Show when the inner function is created, which frame it captures, and when the addition runs.
-\end{prob}
-
-\section{Keyed Hints}
-\label{sec:hints}
+\section{Exercises}
 
 \begin{itemize}[leftmargin=2.4em,itemsep=3pt]
-  \ii[\target{H1}\textbf{H1}] \cd{a(3)} and \cd{a(4)} both mutate \cd{box[0]} inside \cd{make\_acc}'s frame; \cd{f(2)} reads \cd{box[0]} at call time.
-  \ii[\target{H2}\textbf{H2}] For \textbf{(a)}, test \cd{t.is\_leaf()} before constructing \cd{kept}. For \textbf{(b)}, compare \cd{a.first <= b.first} and return \cd{Link(a.first, merge\_links(a.rest, b))} without changing \cd{a} or \cd{b}.
-  \ii[\target{H3}\textbf{H3}] \cd{FastCounter.step} shadows \cd{Counter.step} when \cd{self.step} runs inside \cd{Counter.bump}.
-  \ii[\target{H4}\textbf{H4}] Draw the 9-node call tree for \cd{ways(4)}; with memoization, trace left-to-right so \cd{ways(1)} and \cd{ways(2)} become hits on the right branches.
-  \ii[\target{H5}\textbf{H5}] \cd{acc = acc + [...]} rebinds local \cd{acc} without mutating the default \cd{[]}, while \cd{items.append(99)} mutates \cd{p}; \cd{yield from} delegates lazily to \cd{stream}.
-  \ii[\target{H6}\textbf{H6}] Both \cd{s != prev} and \cd{s + prev != 4} must hold when \cd{prev is not None}.
-  \ii[\target{H7}\textbf{H7}] Write \cd{Diamond.\_\_mro\_\_} left-to-right and follow \cd{super()} one step to the right from each class.
-  \ii[\target{H8}\textbf{H8}] Use \cd{Box(..b, item: b.item + delta)} inside \cd{list.map}; for \cd{sum\_paired\_diffs}, pass an accumulator \cd{acc: Int} in a tail-recursive helper.
-  \ii[\target{H9}\textbf{H9}] Bind \cd{Var(name) if name == target}, and stop renaming inside \cd{body} when \cd{bound == target}.
-  \ii[\target{H10}\textbf{H10}] Start in the child. For the list tail, check the type of the value after lookup.
-  \ii[\target{H11}\textbf{H11}] Separate the frame used to evaluate the argument from the parent of the new call frame.
-  \ii[\target{H12}\textbf{H12}] Remove \cd{score} from \cd{Model} so \cd{answers} + \cd{correct} are the single source of truth; update \cd{answers} via\\
-  \cd{Model(..model, answers: dict.insert(...))}.
-  \ii[\target{H13}\textbf{H13}] For \textbf{(a)}, test \cd{m.mentor\_sid = s.sid} inside \cd{NOT EXISTS}. For \textbf{(b)}, filter \cd{a.title LIKE 'Lab\_\_' AND sub.score IS NOT NULL} and group by \cd{st.sid, st.name}.
-  \ii[\target{H14}\textbf{H14}] Replace the \cd{WITH} CTE with derived subqueries \cd{FROM (SELECT ... GROUP BY ...) AS t1} and \cd{AS t2}, and count strictly ahead peers with tie-breaker \cd{t2.sid < t1.sid}.
-  \ii[\target{H15}\textbf{H15}] For \textbf{(b)}, \cd{if t.is\_leaf(): yield t.label}, else loop over \cd{t.branches} with \cd{yield from iter\_leaves(b)}. For \textbf{(c)}, reuse a single cached \cd{memo["A"]} across two targets.
-  \ii[\target{H16}\textbf{H16}] Match each field name with the value at the same position. For the curried call, draw one frame per application.
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p1}{P1. A shared box}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p2}{P2. Paths that add up, and two sorted lists}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p3}{P3. One generator, two lists}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p4}{P4. Calls, hits, and comparisons}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p5}{P5. What is printed}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p6}{P6. Sequences with two restrictions}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p7}{P7. Two parents}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p8}{P8. Unlocked boxes and paired differences}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p9}{P9. A free name}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p10}{P10. Lookup from a child frame}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p11}{P11. The frame a function keeps}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p12}{P12. A score computed from the answers}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p13}{P13. Null mentors and lab totals}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p14}{P14. Two highest totals in a track}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p15}{P15. Paths, leaves, and a stored count}
+  \ii \href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/final-review/exercises.html#p16}{P16. A field name, and a function that returns a function}
 \end{itemize}
 
 \end{document}

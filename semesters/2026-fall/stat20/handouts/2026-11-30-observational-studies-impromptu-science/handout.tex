@@ -6,29 +6,49 @@
 \usepackage{tabularx}
 \usepackage{array}
 \title{STAT 20 --- Week 15}
-\subtitle{Causal effects in observational studies and impromptu science (Notes: Observational Studies, Impromptu Science)}
+\subtitle{Causal effects in observational studies and impromptu science}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\section{Facts used from Weeks 1--14}
-\begin{enumerate}[label=(W\arabic*),leftmargin=2.8em,itemsep=6pt]
-  \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}, Weeks 1 and 4).} A \vocab{causal claim} tests whether intervening on $X$ shifts the distribution of $Y$ (unlike descriptive generalizations or predictions). In observational data, a \vocab{confounder} driving both $X$ and $Y$ creates association without causation.
-  \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Week~13}).} Each unit $i$ has potential outcomes $(Y_i(0), Y_i(1))$. Uniform random assignment forces $(Y(0), Y(1)) \perp X$, so $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$.
-  \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Week~13}).} Compare covariate imbalance across scales via
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \textbf{Types of claims and confounding (\xweek{stat20}{2026-11-16-causation-experiments}{Defining causation and randomized experiments}).} A \vocab{causal claim} tests whether intervening on $X$ shifts the distribution of $Y$ (unlike descriptive generalizations or predictions). In observational data, a \vocab{confounder} driving both $X$ and $Y$ creates association without causation.
+  \ii \textbf{Potential outcomes, ATE, and randomized trials (\xlink{stat20}{2026-11-16-causation-experiments}{thm-unbiased-rct}{Random assignment gives an unbiased estimate of the ATE}).} Each unit $i$ has potential outcomes $(Y_i(0), Y_i(1))$. Random variables $U$ and $V$ are independent, written $U \perp V$, when knowing one does not change the distribution of the other. Uniform random assignment forces $(Y(0), Y(1)) \perp X$, so $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ is unbiased for $\mathrm{ATE} = E(Y(1) - Y(0))$.
+  \ii \textbf{Standardized mean difference (\xweek{stat20}{2026-11-16-causation-experiments}{Defining causation and randomized experiments}).} Compare covariate imbalance across scales via
   \[
     \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{\tfrac{1}{2}\hat\sigma_t^2 + \tfrac{1}{2}\hat\sigma_c^2}}, \qquad \hat\sigma^2 = \frac{1}{n-1}\sum_{i=1}^n (z_i - \bar z)^2.
   \]
-  \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Review~9--12}).} Fitting \cd{lm(y \textasciitilde{} x + z, data = df)} holds $z$ linearly fixed when estimating the partial slope on $x$.
+  \ii \textbf{Linear models in R (\xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}).} The fit \cd{lm(y \textasciitilde{} x + z, data = df)} holds $z$ linearly fixed when estimating the partial slope on $x$.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \textbf{$p$-value, significance level}: the $p$-value is the probability, computed assuming the null hypothesis is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
+    \ii \textbf{Association, correlation}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
+    \ii \textbf{Categorical, numerical variables}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \xlink{stat20}{2026-11-16-causation-experiments}{def-covariate}{\textbf{Covariate}}: a variable measured or fixed before treatment is assigned, so treatment cannot affect it.
+    \ii \xlink{stat20}{review-weeks-9-12}{def-features}{\textbf{Features, target}}: a prediction model maps known features $X_1,\dots,X_q$ to an unknown target $Y$ (regression when $Y$ is numerical, classification when it is categorical).
+    \ii \textbf{Independence}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
+    \ii \textbf{Linear model}: $\hat y=b_0+b_1x_1+\dots+b_px_p$; $b_0$ is the intercept, and the coefficient (slope) $b_j$ is the predicted change in $y$ per unit increase in $x_j$ with the other predictors held fixed.
+    \ii \textbf{Mean}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \textbf{Population, parameter}: the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.
+    \ii \xlink{stat20}{2026-11-16-causation-experiments}{def-potential-outcomes}{\textbf{Potential outcomes}}: each unit $i$ has an outcome $Y_{t,i}$ if treated and $Y_{c,i}$ if not; only one of them is ever observed.
+    \ii \textbf{Random sample}: a sample drawn by chance so that every unit of the population has a known, nonzero chance of selection (in a simple random sample, every subset of size $n$ is equally likely).
+    \ii \textbf{Sample, statistic}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+    \ii \textbf{Variance, standard deviation}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
 \end{enumerate}
 
-\section{This week}
+\section{Causal effects in observational studies and impromptu science}
 
-\subsection{Observational studies and confounding (Notes: Observational Studies)}
+\subsection{Observational studies and confounding}
 
 \begin{qbox}
-  In \cd{clinic\_observational.csv} ($72$ discharged patients), the $40$ patients who chose an intensive follow-up visit ($X=1$) averaged a $69.59$ thirty-day recovery score, compared with $72.71$ for the $32$ who declined ($X=0$). Because sicker patients chose follow-up more often, the raw $-3.11$-point gap makes the visit look harmful, yet adjusting for every recorded column (including measurements taken after the visit) can add new bias. When does an observational comparison actually measure a causal effect, and which baseline or post-visit variables should we adjust for or leave out?
+  Patients who chose an intensive follow-up visit recovered less well, on average, than patients who declined. We want to know when that comparison measures a causal effect, and which recorded variables it is valid to adjust for.
 \end{qbox}
+
+\begin{example*}[A follow-up visit that looks harmful]
+  Of $72$ discharged patients, the $40$ who chose an intensive follow-up visit averaged a thirty-day recovery score of $69.59$, and the $32$ who declined averaged $72.71$. Sicker patients chose the visit more often, so the raw $-3.11$ gap makes the visit look harmful. Adjusting for every recorded column does not fix this, because some columns were measured after the visit.
+\end{example*}
 
 \noindent To tell when an observational comparison like \qlink{the $-3.11$ clinic-visit gap} reflects a true causal effect, we need two assumptions about how treatment was assigned and a clear rule for which variables to adjust for.
 
@@ -64,11 +84,10 @@ Under \vocab{causal consistency}, each unit's observed outcome equals the potent
   \[
     \mathrm{ATT} = E_Z\Big[\, E(Y \mid X = 1, Z) - E(Y \mid X = 0, Z) \;\Big|\; X = 1 \,\Big].
   \]
-\end{theorem*}
-
-\begin{ideabox}
+  \begin{thmidea}
   For treated units ($X=1$), $Y(1)$ is already observed. What is missing is their counterfactual control mean $E(Y(0) \mid X = 1, Z = z)$. Conditional exchangeability lets us borrow that missing control mean from observed control units ($X=0$) in the same stratum $Z=z$, and positivity guarantees such control peers exist.
-\end{ideabox}
+  \end{thmidea}
+\end{theorem*}
 
 \Needspace{8\baselineskip}
 \begin{proof}
@@ -215,7 +234,7 @@ For clinic patients aged $73$--$81$, there are no controls of the same age. In t
 \subsection{Matching, covariate balance, and sensitivity analysis}
 
 \begin{qbox}
-  Grouping by three severity levels works well, yet once records include continuous scores like \cd{prior\_gpa} alongside \cd{units} and \cd{first\_gen} status, exact matches rarely exist and cells end up empty. Even after pairing similar students, what lets us compare treated and control units without exact matches and check whether an unmeasured trait like motivation could still explain the score gap?
+  Grouping by three severity levels works, but once the records include continuous scores like \cd{prior\_gpa} together with \cd{units} and \cd{first\_gen}, exact matches are rare and most cells are empty. We want a way to compare treated and control units without exact matches, and a way to ask whether an unmeasured trait like motivation could still explain the gap.
 \end{qbox}
 
 \noindent To overcome \qlink{empty cells on continuous covariates and hidden confounding}, \vocab{matching} pairs each treated unit with one or more control units lying closest in covariate space, trimming unmatched controls outside common support.
@@ -227,13 +246,15 @@ For clinic patients aged $73$--$81$, there are no controls of the same age. In t
 \begin{enumerate}
   \ii \textbf{Exact stratification plus nearest neighbor:} Require exact agreement on key categorical indicators (such as \cd{first\_gen}) and minimize $|z_{t,\text{gpa}} - z_{c,\text{gpa}}|$ on the continuous covariate, either \emph{without replacement} (each control used at most once) or with a maximum distance \vocab{caliper}.
   \ii \textbf{Mahalanobis distance:} Measure multivariate distance $\sqrt{(z_t - z_c)^\top \hat\Sigma^{-1} (z_t - z_c)}$, where $\hat\Sigma$ is the sample covariance matrix of the covariates. Multiplying by $\hat\Sigma^{-1}$ rescales each covariate by its variance (so larger-scale variables such as units do not drown out GPA) and adjusts for correlations between covariates.
-  \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Review~9--12}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
+  \ii \textbf{Propensity-score matching:} Estimate the conditional treatment probability $\hat e(z) = \widehat{\mathbb P}(X = 1 \mid Z = z)$ (for instance via logistic regression, \xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}) and match on the scalar score $\hat e(z)$. By the Rosenbaum--Rubin balancing property, units with equal propensity scores share the same distribution of $Z$ on average, reducing many covariates to one dimension.
 \end{enumerate}
 
 \medskip\noindent\textbf{Matching vs.\ regression adjustment.} A linear regression \cd{lm(Y \textasciitilde{} X + Z)} fits a global hyperplane across every observation, creating two risks that matching avoids:
 \begin{itemize}
   \ii \textbf{Extrapolation outside support:} If controls span GPAs up to $3.94$ while treated students reach only $3.34$, OLS extrapolates the linear slope across non-overlapping controls.
-  \ii \textbf{Variance weighting vs.\ ATT:} OLS weights each stratum $z$ proportionally to $\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)$ (highest near $50/50$ treatment) instead of the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region without assuming a linear response.
+  \ii \textbf{Variance weighting vs.\ ATT:} OLS weights each stratum $z$ proportionally to
+  \[\mathbb P(X=1 \mid Z=z)\bigl(1 - \mathbb P(X=1 \mid Z=z)\bigr)\]
+  (highest near $50/50$ treatment) instead of the treated shares $\mathbb P(Z=z \mid X=1)$ needed for $\mathrm{ATT}$. Matching restricts comparison to paired peers in the overlap region without assuming a linear response.
 \end{itemize}
 
 \medskip\noindent\textbf{Checking balance with $|\mathrm{SMD}| < 0.1$ and Love plots.} After matching, verify that treated and matched control groups actually look alike using the standardized mean difference (W3):
@@ -340,19 +361,9 @@ calc_smd <- function(x_t, x_c) {
   (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
 }
 
-# 2. 1-to-1 nearest-neighbor matching without replacement within first_gen
-treated_df <- mentorship |> filter(mentorship == 1)
-control_df <- mentorship |> filter(mentorship == 0)
-used_ids <- character(0)
-matched_c_ids <- character(nrow(treated_df))
-for (i in seq_len(nrow(treated_df))) {
-  cands <- control_df[control_df$first_gen == treated_df$first_gen[i] &
-                        !(control_df$student_id %in% used_ids), ]
-  best_idx <- which.min(abs(cands$prior_gpa - treated_df$prior_gpa[i]))
-  matched_c_ids[i] <- cands$student_id[best_idx]
-  used_ids <- c(used_ids, matched_c_ids[i])
-}
-matched_c <- control_df[match(matched_c_ids, control_df$student_id), ]
+# 2. pair is the 1-to-1 match within first_gen. A missing pair is unmatched.
+treated_df <- mentorship |> filter(mentorship == 1) |> arrange(pair)
+matched_c <- mentorship |> filter(mentorship == 0, !is.na(pair)) |> arrange(pair)
 matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \end{rcode}
 
@@ -372,31 +383,32 @@ matched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)
 \coderowsep
 \rcd@var(x, na.rm = FALSE)@\newline\rcd@sd(x, na.rm = FALSE)@ & Numeric vector \rcd@x@; \rcd@na.rm = TRUE@ drops missing entries & Divides by $n-1$ (sample variance and SD); returns \rcd@NA@ if any value is \rcd@NA@ unless \rcd@na.rm = TRUE@. \\
 \coderowsep
-\rcd@x %in% set@,\quad \rcd@!mask@ & Vector \rcd@x@, lookup vector \rcd@set@, boolean \rcd@mask@ & Returns a \rcd@TRUE@/\rcd@FALSE@ mask checking membership cleanly (\rcd@x == NA@ yields \rcd@NA@, whereas \rcd@x %in% NA@ returns logical); \rcd@!@ negates to enforce exclusion without replacement. \\
+\rcd@arrange(pair)@ & A column; \rcd@desc()@ reverses the order & Puts the treated row and its matched row in the same order before subtracting. \\
 \coderowsep
-\rcd@which.min(v)@\newline\rcd@which.max(v)@ & Numeric or logical vector \rcd@v@ & Returns the $1$-based index of the \emph{first} minimum or maximum (ignoring \rcd@NA@); use inside \rcd@[]@ to select a matched neighbor. \\
+\rcd@is.na(pair)@ & A column & \rcd@TRUE@ when \rcd@pair@ is missing. \rcd@filter(!is.na(pair))@ keeps the matched rows. \\
 \coderowsep
-\rcd@match(x, table, nomatch)@ & Lookup keys \rcd@x@, reference vector \rcd@table@; \rcd@nomatch = NA@ & Returns positions of \rcd@x@'s first match in \rcd@table@, aligning control rows $1$-to-$1$ in exact treated order (preserves repeated IDs if matched with replacement). \\
+\rcd@ifelse(test, yes, no)@ & A condition and the two values & \rcd@ifelse(test = p\_hat >= 0.5, yes = 1, no = 0)@ turns a probability into a class label. \\
 \coderowsep
-\rcd@df[rows, cols]@ & Row mask/indices and column names/indices & Subsets base data frames; keep comma even when selecting all columns (\rcd@df[rows, ]@). \\
+\rcd@coef(model)["name"]@ & A fitted \rcd@lm@ or \rcd@glm@ & One named coefficient. \rcd@coef(model)@ prints every coefficient. \\
 \coderowsep
 \rcd@lm(y ~ treat + x1 + x2, data)@ & Response LHS, additive RHS (\rcd@+@) or interaction (\rcd@*@), \rcd@data@ frame & Adjusts linearly for pre-treatment confounders; never include post-treatment mediators or colliders on the RHS. \\
 \end{longtable}}
 
-\medskip\noindent\textbf{Mentorship matching results and sensitivity.} Matching each of the $12$ mentored students in \cd{mentorship\_match.csv} $1$-to-$1$ within \cd{first\_gen} to the closest control on \cd{prior\_gpa} shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and gives $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points:
+\Needspace{9\baselineskip}
+\medskip\noindent\textbf{Mentorship matching results and sensitivity.} The column \cd{pair} in \cd{mentorship\_match.csv} records the $1$-to-$1$ match of each of the $12$ mentored students to the closest control on \cd{prior\_gpa} within \cd{first\_gen}. That match shrinks all three SMDs below $0.1$ ($-0.003$, $-0.057$, $0.000$) and gives $\hat\tau_{\text{matched}} = +0.3275$ (rounded to $+0.328$) term-GPA points:
 \begin{itemize}
   \ii \textbf{Robustness to an omitted confounder:} If an unmeasured binary confounder had prevalence gap $\Delta_p = 0.25$, wiping out $+0.3275$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points on the $4.0$ scale.
-  \ii \textbf{Mediator bias check:} Adding the post-enrollment mediator \cd{office\_hours} to \cd{lm(term\_gpa \textasciitilde{} mentorship + ...)} shrinks the estimated slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
+  \ii \textbf{Mediator bias check:} Adding the post-enrollment mediator \cd{office\_hours} to the model \[\cd{lm(term\_gpa \textasciitilde{} mentorship + ...)}\] shrinks the estimated slope from $+0.326$ to $+0.197$ because it blocks part of the program's mechanism.
 \end{itemize}
 
 \begin{caution}
 Even with every pre-treatment confounder already in the mentorship regression, adding \cd{office\_hours} moves the slope from $+0.326$ to $+0.197$. Adding a collider such as program completion or admission changes that estimate as well.
 \end{caution}
 
-\subsection{Impromptu Science: rapid critique of empirical claims (Notes: Impromptu Science)}
+\subsection{Impromptu Science: rapid critique of empirical claims}
 
 \begin{qbox}
-  Headlines like ``students who sleep $\ge 7$ hours earn a $0.35$ higher GPA'' or an alumni survey ($18\%$ response rate) claiming $94\%$ employment often blur descriptions, forecasts, and causal claims while hiding who responded or self-selected. What quick questions expose the weakest link in an unfamiliar statistical headline and point to one concrete check on the data?
+  Headlines like ``students who sleep $\ge 7$ hours earn a $0.35$ higher GPA'' or an alumni survey with an $18\%$ response rate reporting $94\%$ employment mix descriptions, predictions and causal claims, and hide who responded. We want a short list of questions that finds the weakest link in such a claim.
 \end{qbox}
 
 \noindent When reading an unfamiliar claim like \qlink{the sleep or alumni headlines}, ask four quick questions:
@@ -433,7 +445,7 @@ Even with every pre-treatment confounder already in the mentorship regression, a
   \ii \textbf{Four-step Impromptu Science order:} Claim type $\to$ Sampling/assignment mechanism $\to$ Principal threat $\to$ Concrete check or bound.
 \end{shortcuts}
 
-\section{Problem set}
+\section{Exercises}
 
 \begin{prob}
 \textbf{P1.} An observational study records recovery scores across two risk strata:
@@ -502,7 +514,7 @@ Even with every pre-treatment confounder already in the mentorship regression, a
 \end{prob}
 
 \subsection*{Hints}
-\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=2.4em,itemsep=3pt]
+\begin{enumerate}[label=\textbf{P\arabic*.},leftmargin=*,widest=00,itemsep=3pt]
   \ii Weight within-stratum differences by treated counts $n_{t,s}/n_t$ for ATT and by $(n_{t,s}+n_{c,s})/80$ for ATE.
   \ii Compute sample variances with $n-1$ in each group's denominator (W3), and separate sample size $n$ from standardized mean difference.
   \ii Check temporal order: whether the variable sits before $X$, on the causal arrow $X \to \cdot \to Y$, or receives arrows from both $X$ and $Y$.
