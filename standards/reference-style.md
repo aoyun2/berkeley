@@ -617,7 +617,7 @@ When a course's reference is silent on something (CP has no review handouts; 3B1
 
 **R-T3. One name per idea.** Once a term is named, use it; do not coin a second label ("the shared box", "the gate program") for the same thing.
 
-### 7.7 Voice targets (checkable per 1000 prose words)
+### 7.7 Voice rates of the references (per 1000 prose words; descriptive, not targets: Aaron, 2026-12-11)
 
 | | CS 61A | Stat 20 | Math 54 / 110 |
 |---|---|---|---|
@@ -676,6 +676,6 @@ Analogies: CS 61A uses only programming-internal ones (message passing, bank acc
 3. Every term: italic at its defining use, glossed in plain words within two sentences; no second name for it.
 4. Every code block: lead-in saying what it does; output shown; a sentence after it reading the output.
 5. Every question: answered within two sentences, or a marked pause with the answer in hints/solutions.
-6. Rates within 7.7 for the course (run `scripts/check_prose.py` and count pronouns and questions per 1000 words).
+6. (Removed 2026-12-11: the 7.7 rates are not targets.)
 7. Every section's last sentence: a fact, an output reading, or a pointer to the next section.
 8. Solutions: answer or idea first; reasons beside steps; check on a small input.

@@ -49,7 +49,7 @@ def flatten(src: str) -> list[str]:
 
 
 def rates(text: str) -> str:
-    """Rates per 1000 prose words, for comparison with reference-style.md 7.7."""
+    """Rates per 1000 prose words, for information (reference-style.md 7.7 records the references' rates; they are not targets)."""
     body = "\n".join(l for l in text.split("\n") if not l.startswith("## "))
     words = re.findall(r"[A-Za-z']+", body)
     n = max(len(words), 1)
