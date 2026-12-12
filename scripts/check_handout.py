@@ -657,8 +657,8 @@ def check_tex(path):
         line = masked.count("\n", 0, m.start()) + 1
         if inline_matrix(t):
             found.append((line, "inline-matrix", t[:70]))
-        elif computation(t):
-            found.append((line, "inline-computation", t[:70]))
+        # inline-computation retired with the old prose rules (writing-core.md; Aaron approved 2026-12-12).
+        # Tall or line-breaking inline math is still caught by the tall-inline and broken-inline checks.
         if "\\dfrac" in t:
             found.append((line, "inline-dfrac", t[:70]))
     return found
