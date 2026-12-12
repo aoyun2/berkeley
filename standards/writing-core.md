@@ -6,11 +6,11 @@ The models for the voice are the reference books of the Putnam course (Evan Chen
 
 ## A handout tells a story
 
-Each handout starts from the problem that made the idea necessary and reaches the general result as the answer to it. Use only as much history as the reader needs to see that problem, and check every historical claim against a reliable source.
+Each handout starts from what the idea does, shown on the simplest concrete case, and reaches the general result as the answer to a question that case raises. BetterExplained's guide to the Fourier transform is the model: it says first what the transform does (finds how much of each frequency is in a signal), works through the smallest examples by hand, and writes the general formula last, once every term in it has been seen.
 
-Formulas are derived from the problem, never stated first. The Fourier handout asks which sum of sines and cosines is closest to $f$; measures closeness by $\int_{-T}^T(f-g)^2\,dx$; recognizes this as a distance to a subspace, so the answer is the orthogonal projection; and only then obtains $a_n$ and $b_n$ as projection weights. Applications that need the result (heat flow) come after it.
+Formulas are derived from the problem, never stated first. The Fourier handout takes $f(x)=1+2\cos x-\sin 3x$ and asks how to recover the amounts $1,2,-1$ from $f$; multiplying by $\cos x$ and integrating gives $2$, because different waves are orthogonal; that gives the coefficient formulas for finite sums. The square wave, which is not a finite sum, raises the next question, which sum is closest to $f$; the answer is the orthogonal projection, whose weights are the same integrals. Applications that need the result (heat flow) come after it.
 
-Motivation lives in the running text; there are no Motivation boxes.
+History goes in only when it states the problem more clearly than a direct example does, and every historical claim is checked against a reliable source. Motivation lives in the running text; there are no Motivation boxes.
 
 ## Each step: picture, idea, proof
 
