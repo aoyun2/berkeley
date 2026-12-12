@@ -6,9 +6,9 @@ The models for the voice are the reference books of the Putnam course (Evan Chen
 
 ## A handout tells a story
 
-Each handout starts from what the idea does, shown on the simplest concrete case, and reaches the general result as the answer to a question that case raises. BetterExplained's guide to the Fourier transform is the model: it says first what the transform does (finds how much of each frequency is in a signal), works through the smallest examples by hand, and writes the general formula last, once every term in it has been seen.
+Each section is organized around the real question its idea answers, stated in its general form, and the general result arrives as the answer, with its formula shown to be forced. For Fourier series the question is "how can we build any periodic function out of sines and cosines, and why does the Fourier formula come out?": a sum of waves is periodic; the question is the converse; assuming $f=\frac{a_0}{2}+\sum(a_n\cos+b_n\sin)$, multiplying by $\cos\frac{m\pi x}{T}$ and integrating is the inner product with that basis vector, which kills every term but one exactly as for coordinates in an orthogonal basis of $\mathbb R^n$ (an earlier week's theorem, linked), and forces $a_m=\frac1T\int f\cos\frac{m\pi x}{T}$; and the projection argument then shows the same numbers give the closest sum even when $f$ is not such a sum. When an idea repeats one from an earlier week, the section says so and links it, and the derivation is the earlier one carried over. A concrete case (the square wave, $1+2\cos x-\sin 3x$) serves the question, by showing the goal or the mechanism; it is never the question itself.
 
-Formulas are derived from the problem, never stated first. The Fourier handout takes $f(x)=1+2\cos x-\sin 3x$ and asks how to recover the amounts $1,2,-1$ from $f$; multiplying by $\cos x$ and integrating gives $2$, because different waves are orthogonal; that gives the coefficient formulas for finite sums. The square wave, which is not a finite sum, raises the next question, which sum is closest to $f$; the answer is the orthogonal projection, whose weights are the same integrals. Applications that need the result (heat flow) come after it.
+BetterExplained and 3Blue1Brown are the models for this order: the goal first, the mechanism made visible on a small case, the formula last, once every part of it has been seen to be necessary. Formulas are never stated first.
 
 History goes in only when it states the problem more clearly than a direct example does, and every historical claim is checked against a reliable source. Motivation lives in the running text; there are no Motivation boxes.
 
@@ -20,7 +20,7 @@ History goes in only when it states the problem more clearly than a direct examp
 
 ## Language
 
-Write as the reference books do: "Let …", "Then …", "Hence …", claims as equations or inequalities, a short reason beside each step. Specifically:
+The full catalog of AI writing patterns is in `standards/prose/humanizer.md` and the declauding register (`standards/prose/declauding-register.md`, with `declauding-exceptions.md` for the cases a shape is earned); every handout must be free of them. Write as the reference books do: "Let …", "Then …", "Hence …", claims as equations or inequalities, a short reason beside each step. Specifically:
 
 - **No English paraphrase of mathematics.** Do not follow an equation with what it "says" or "means" in words; state the consequence in notation ($u_t<0$ where $u_{xx}<0$). Write $cf$, not "a constant times $f$"; "the decay rate $\beta(n\pi/T)^2$ is proportional to $n^2$", not "fades $n^2$ times as fast as one with a single hump".
 - **No personification.** Mathematical objects do not fade, keep, carry, choose, decide, see, ask, collect or evolve on their own. Write the quantity and what it equals or how it changes.
@@ -34,4 +34,6 @@ Keep every result, proof, example, edge case, trick and exercise the course need
 
 ## Process
 
-Before writing or rewriting a handout, write its story line: one line per section giving the problem of that step and its main idea in notation. Aaron approves the story line; the prose follows it. After drafting, reread every sentence against the Language section above.
+Aaron designs each handout with Claude, and the design questions are also how he studies for the course, so they are chosen by yield: the few questions whose answers change the handout most and that make him work through the mathematics. Typical ones are the general question a section answers, which earlier week's result it reuses, the derivation that forces the formula, the concrete case that shows the mechanism, and the trap a past exam tests. Each is asked as a multiple-choice question with a short preview of each option, before any prose is written. Choices with an obvious answer (layout, coverage, exercise placement) are decided and listed in one line for him to veto.
+
+The answers become the handout's story line: for each section, the general question, the derivation that forces the answer, and the concrete case and what it shows. Nothing is written for a section whose story line is not settled. After drafting, the prose gets a humanizer pass in a separate context (a subagent that did not write the draft, since a writer misses its own patterns): it reads `humanizer.md`, the declauding register and this page, runs `scripts/prose/declaude_lint.py` on the extracted prose, edits the LaTeX prose in file mode without changing any mathematics, code or claim, and lists what it changed. The drafter then checks the diff for lost facts. This process applies to every course, in every semester, and to the Putnam course.
