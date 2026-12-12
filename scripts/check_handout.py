@@ -739,7 +739,8 @@ def check_figures(path):
 BANNED = [(re.compile(p, re.I), kind) for p, kind in (
     (r"question answered", "question-answered: use \\qlink in natural prose"),
     (r"Let us revisit the question above|\\revisit(?![{])", "formulaic-revisit: use \\qlink{<topic phrase>} in natural prose instead of parroting 'Let us revisit the question above'"),
-    (r"\(cited[^)]*\)|\bcited (?:here|without proof|from)\b|\bproves? this in (?:Ch|chapter)|\bproved for \$?2\s*\\times\s*2\$?\)|\bwe omit\b|\bnot covered here\b|\bthis handout\b|\bbeyond (?:the scope of|this course)\b", "meta-commentary"),
+    # Aaron approved 2026-12-12: an out-of-scope step is said in one plain sentence ("... beyond the scope of this course"), so that phrase is allowed.
+    (r"\(cited[^)]*\)|\bcited (?:here|without proof|from)\b|\bproves? this in (?:Ch|chapter)|\bproved for \$?2\s*\\times\s*2\$?\)|\bwe omit\b|\bnot covered here\b|\bthis handout\b", "meta-commentary"),
     (r"\[\s*Worked examples?\s+\d+\s*(?:--|-|–)\s*\d+", "bundled-examples: one example box per example"),
     (r"\b(?:where it is proved|proved next|proved below|proved in (?:Section|Week)|Notice how|It is worth noting|Crucially,|Importantly,|Remarkably,|Notably,|At its core,|The key insight is|Here is why:|The takeaway:|serves as a|reference blueprint|calibrated to|physical faces|active-recall|transcribe the|how to use this)\b", "ai-writing-tic"),
     (r"\b(?:kills|dies|survives|machinery|socks and shoes)\b|\bbridges\s+(?:the\s+gap|complex|algebra|geometry|two)\b", "banned-metaphor"),
