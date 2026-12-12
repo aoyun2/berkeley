@@ -88,3 +88,10 @@ Textbook section tags were removed from titles and section headings. A named res
 - Verified with sympy/numpy: $\proj_{P_2}x^3=\tfrac35x$ on $[-1,1]$; the Q4 residual's dot products; $\operatorname{rank}(A(0)-2I)=1$ for D6.
 - Checks: `check_handout.py` on the folder 0 findings; `check_finals.py` passes (D1--D20, 35 true-or-false items); all three PDFs rebuilt with /tmp/wt/build.sh and viewed at 70 dpi.
 - Not done: contractions remain well below the 8--20 per 1000 in 7.7 (the checker does not report them); edge cases still sit in caution boxes rather than separately named subsections (R-E4).
+
+## 2026-12-11: drill solutions rewritten to the no-fixed-template rule
+
+- `drills-solutions.tex`: each drill written in the form it needs; `\idea` lines and the uniform steps-then-check shape removed; `\solhead` takes two arguments; T21 reworded (no arrow used as a verb). D2 check: the row-operation order corrected.
+- Verified every answer with sympy; none was wrong.
+- `python -B scripts/check_handout.py`: 0 findings; `python -B scripts/check_finals.py`: D1 to D20 and the 35 T items pass.
+- `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.

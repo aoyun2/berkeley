@@ -81,3 +81,10 @@ All four Motivation boxes rewritten (computing determinants by row reduction; Cr
 Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
 
 Rates (handout, check_prose): we 3.9, you 0.2, questions 1.4 → we 3.5, you 0.4, questions 1.4. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+- `solutions.tex`: each problem written in the form it needs (paragraph, display chain, case list or numbered steps); `\idea` lines and the closing check on every problem removed; every intermediate matrix and value kept. No answer changed.
+- Verified every stated number with sympy against the handout problem statements.
+- `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
+- `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.

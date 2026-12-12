@@ -93,3 +93,10 @@ Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solu
 Rates (handout, check_prose): we 2.3, you 0.4, questions 0.2 → we 2.2, you 0.6, questions 0.2. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
 
 Layout: `\\Needspace` before the two 2x2/row-equivalence proofs and the invertibility method list (fixes split-list findings). PDF check: 0 findings.
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+- `solutions.tex`: each problem written in the form it needs (paragraph, display chain, case list or numbered steps); `\idea` lines and the closing check on every problem removed; every intermediate matrix and value kept. No answer changed.
+- Verified every stated number with sympy against the handout problem statements.
+- `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
+- `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
