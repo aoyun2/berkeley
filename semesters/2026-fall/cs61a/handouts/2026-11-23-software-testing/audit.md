@@ -50,3 +50,32 @@
 
 - Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+## Refinement pass (2026-12-11)
+
+- **Merge conflicts resolved.** `handout.tex` W3 links to the higher-order-function definition (`def-higher-order`). `exercises.html`: kept Aaron's removal of the code catalog; other hunks rewritten below.
+- **Handout.** Motivation boxes for 2.1, 2.3 and 2.4 rewritten in plain terms (no premature "specification-based", no "lock in"/"blind spots"; SlidingLimiter's contract stated). The boundary checklist is now a method box "How to choose test inputs from a specification". New example: `binary_search_left` with `<=` in place of `<`, showing it agrees on absent targets and fails on `([2,6,9],9)` (3 vs 2) and `([2,4,4,4,9],4)` (4 vs 1). Figure caption no longer tours colors. The meta sentence about the exercises page is replaced by a linked "Coding exercises" list E1–E7.
+- **Solutions corrected.** P3: `count_peaks` raises `IndexError` only when the last element exceeds the one before it (`[2, 1]` returns 0 without error), checked in Python. P4: `[1, 2, 2]` does not catch mutant M4 (it returns the correct `[1, 2]`); `[1, 2]` does.
+- **Exercise page.** One-sentence prompts; the contract moved into each starter docstring (same text as `exercises/week14.py`). E6 (two functions in one editor) split into E6 `apply_transactions` and E7 `test_apply_transactions_suite`, each with its own checker; score is out of 7; storage prefix bumped to `cs61a_w14_v2_`. `exercises/tests.py` split the same way; `exercises.zip` rebuilt.
+- **Verification.** Playwright: all 7 solutions pass; untouched starters report incomplete 7/7; starters with `raise` replaced by `return None` fail 7/7; edit after pass clears the result. Offline: starter fails, `tests.py ../solutions` passes 7/7, also from a fresh ZIP extraction. `ink_figures.py` build (8 pages), solutions pdflatex twice, `check_handout.py` 0 findings, pages viewed.
+
+## Exercise descriptions (2026-12-11, lead)
+
+- Aaron asked for the exercises to read like the course's homework, lab and discussion questions instead of the one-sentence "Write a function/query ..." template. Each exercise now has a description in that format: the context and the terms it uses defined first, then the task, an example where the course would give one, the constraints, and a collapsible hint where one helps. Starter code, checkers and solutions are unchanged; download comments (and, for the SQL week, the handout's E1--E9 list) carry the same wording, and `exercises.zip` is rebuilt with the same members.
+
+## Reference-aligned rewrite (2026-12-11)
+
+- Every Motivation box rewritten to Aaron's ruling of 2026-12-11: one to three sentences naming what we want to do and why, with no code, worked numbers or puzzle. The concrete case each old box held now opens the body right after the box, and each `\qlink` points from the place where the new idea meets the need. Headings renamed to topic nouns in Composing Programs' wording (standards/reference-style.md R-H1, R-H2). Bold-label list items turned into sentences or `\vocab` terms (prose-tells 16).
+- Checks: `python -B scripts/check_handout.py` on handout.tex and solutions.tex: 0 findings. `python -B scripts/check_prose.py handout.tex` rates line recorded below; candidates are mostly the linter reading inline code as repeated words, and the questions are in the Exercises section. `python -B scripts/terms.py`: no change. Rebuilt with `bash /tmp/wt/build.sh` (figure-ink handouts through `scripts/ink_figures.py`).
+- The independent reader pass required by the brief was not run: this rewrite was done by a worker that could not start another agent. A reader who has not seen the text still needs to check headings, openings, Motivation boxes and paragraph endings.
+- Subsections renamed Black-box and white-box testing, Mutation testing. Rates before 0.0/5.0/2.1, after 3.4/1.3/0.4.
+
+## Brief follow-up pass (2026-12-12)
+
+- Equivalence partitioning box shortened; metaphors removed ("later tests see", "lets through", "looks at"). Hint for P1 (routine) deleted; P4 and P6 hints kept. Rates before 3.4/1.3/0.4, 21.1; after 3.0/1.3/0.4, 21.1.
+- Checks: `python -B scripts/check_handout.py` on the folder; `python -B scripts/check_prose.py` on each .tex; `python -B scripts/terms.py`; rebuilt with `bash /tmp/wt/build.sh`. The we-rate stays below the dossier's 8 per 1000 for CS 61A (the finished final-review handout is at 4.0): most prose here is rule lists and traces stated about Python, where Composing Programs would also not use "we". Short-sentence share is inflated by the linter counting code fragments. No independent reader pass (skipped per the brief's Economy section); the author re-read headings, boxes and openings against dossier Section 7.
+- Layout: P5 solution split so its code can move to the next page (removed a 275pt gap); hint list margin fixed. P5 outputs re-run in Python: 1 and 4. Rebuilt; check_handout 0 findings.
+
+## Solutions rewrite (2026-12-11)
+
+2026-12-11: solutions rewritten to the no-fixed-template rule. P1 split by part; P2 is now a partition table with a worked off-by-one example; P4 is a table of mutant outputs and catching tests, checked by running implementations of M1-M4 in python3; P6 participle tail split. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.

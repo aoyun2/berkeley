@@ -46,3 +46,37 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Prerequisites: W2 now links its sources (week 3 independence of columns, week 2 nontrivial solutions); W3 links row-operation invariance (it linked uniqueness of RREF, which is a different result); W4 no longer claims the parametric-form vectors are independent (that was first proved this week) and links the null-space theorem.
+- New proposition `prop-free-vectors` (the free-variable vectors are independent, so they are a basis of $\Nul A$), placed before the method that uses it; the Rank Theorem proof now cites it.
+- Spanning Set Theorem (b): proof now says why the removal process ends at a basis.
+- Coordinate figure caption no longer uses "$\mathcal B$-coordinates" (coordinates are defined the following week); it speaks of weights.
+- Vague citations "method~1 above" and "(example \emph{...})" replaced by links (`meth-bases`, `ex-indep-poly`).
+- Rank Theorem: idea box moved into `thmidea`, caution moved after the proof with the $3\times5$ trap; new corollary `cor-rank-transpose` ($\operatorname{rank}A^{\mathsf T}=\operatorname{rank}A$, $\dim\Nul A^{\mathsf T}=m-\operatorname{rank}A$).
+- New: infinite-dimensional example $\mathbb P$ with proof; example `ex-subspaces-r3` (subspaces of $\RR^3$ by dimension) with a figure of a line and a plane through $\vv 0$.
+- IMT continued proof links the week-4 IMT for (e), (h). P7 parts set as a list.
+
+Validation (2026-12-11):
+- Every numeric example and solution (products, inverses, determinants, RREFs, null spaces, Cramer, adjugate, areas) recomputed with `sympy`; the only discrepancies were the week-4 `P` example and the week-4 P5 solution reasoning, both fixed above.
+- Built with `python3 -B scripts/ink_figures.py <packet>/handout.tex` (one build at a time); solutions with `pdflatex` twice, 0 overfull boxes; scratch files removed.
+- `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings.
+- Every page viewed at 70-80 dpi; new or changed figures viewed at 240 dpi (cofactor-expansion panels, subspaces of R^3, volume panels). Fixed: cofactor panel terms touching the matrices; Rank Theorem proof head stranded at a page bottom.
+- Cold read against `standards/review-rubric.md`: items 1-5 PASS for the changed sections. Item 6: `verify_all.py` not run here (the lead regenerates term blocks; `terms-block-stale` is expected).
+
+
+## Motivation boxes and openings (2026-12-12)
+
+Both Motivation boxes rewritten (bases as the shortest description and the start of coordinates; invariance of basis size and what the three dimensions count). The dimension section opens with two bases of $\RR^2$ and a dependent triple, linked to the theorem that follows.
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 1.6, you 0.2, questions 0.9 → we 1.8, you 0.2, questions 0.9. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
+
+Layout: `\\Needspace` before the basis definition (fixes trailing colon on p.2). Not fixed: solutions.pdf p.2 has 245pt blank before P6 (unbreakable problem box; solutions.tex unchanged).

@@ -1,93 +1,119 @@
-# Offline behavioral checks for STAT 20 exercises.
-# Run locally with Rscript (with tidyverse installed) after sourcing exercises or solutions.
-suppressPackageStartupMessages(library(tidyverse))
-salaries <- read_csv("data/salaries.csv", show_col_types = FALSE)
-notes_study <- read_csv("data/notes_study.csv", show_col_types = FALSE)
-gym_warmup <- read_csv("data/gym_warmup.csv", show_col_types = FALSE)
-outreach_sim <- read_csv("data/outreach_sim.csv", show_col_types = FALSE)
-
-assert_true <- function(cond, msg) {
-  if (!isTRUE(cond)) stop(msg, call. = FALSE)
-}
+# Checks for the exercises. Run from this folder:
+#   Rscript tests.R exercises.R
+#   Rscript tests.R ../solutions/solutions.R
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(infer)
+})
+salaries <- read.csv("data/salaries.csv")
+notes_study <- read.csv("data/notes_study.csv")
+gym_warmup <- read.csv("data/gym_warmup.csv")
+outreach_sim <- read.csv("data/outreach_sim.csv")
 
 target_file <- commandArgs(trailingOnly = TRUE)
-src <- if (length(target_file) >= 1) target_file[1] else 'exercises.R'
+src <- if (length(target_file) >= 1) target_file[1] else "exercises.R"
 blocks <- list()
 cur <- NULL
 for (ln in readLines(src, warn = FALSE)) {
-  m <- regmatches(ln, regexec('^# --- ([a-z0-9_]+) ---$', ln))[[1]]
+  m <- regmatches(ln, regexec("^# --- ([a-z0-9_]+) ---$", ln))[[1]]
   if (length(m) == 2) { cur <- m[2]; blocks[[cur]] <- character(0) }
-  else if (!is.null(cur)) { blocks[[cur]] <- c(blocks[[cur]], ln) }
+  else if (!is.null(cur)) blocks[[cur]] <- c(blocks[[cur]], ln)
 }
 
 checks <- list(
   w1a = function(env) {
-    assert_true(exists('sal_by_group', envir = env), 'Assign sal_by_group')
-    assert_true(exists('sal_by_dept', envir = env), 'Assign sal_by_dept')
-    sg <- get('sal_by_group', envir = env)
-    sd_df <- get('sal_by_dept', envir = env)
-    assert_true(nrow(sg) == 2 && 'mean_sal' %in% names(sg), 'sal_by_group must have 2 rows and mean_sal column')
-    gb <- sg$mean_sal[sg$group == 'Group_B']
-    assert_true(length(gb) == 1 && abs(gb - 106.66667) < 0.05, 'Group_B pooled mean mismatch')
-    assert_true(nrow(sd_df) == 4 && all(c('dept','group','mean_sal') %in% names(sd_df)), 'sal_by_dept must stratify by dept and group (4 rows)')
-    op_b <- sd_df$mean_sal[sd_df$dept == 'Operations' & sd_df$group == 'Group_B']
-    assert_true(length(op_b) == 1 && abs(op_b - 93.78571) < 0.05, 'Operations Group_B mean mismatch')
+    if (!exists('sal_by_group', envir = env, inherits = FALSE)) return('Assign sal_by_group first; the fixed lines do this once every blank is filled.')
+    x <- get('sal_by_group', envir = env)
+    if (!all(c('group', 'mean_sal', 'n') %in% names(x))) return('The result needs the columns group, mean_sal and n.')
+    if (nrow(x) != 2) return('There should be one row per group (2 rows). Group by group only.')
+    b <- x$mean_sal[x$group == 'Group_B']
+    if (abs(b - 106.6667) > 0.01) return('The mean salary of Group_B should be about 106.67; check the column you average.')
+    ''
   },
   w1b = function(env) {
-    assert_true(exists('m_sal_raw', envir = env) && exists('m_sal_adj', envir = env), 'Fit m_sal_raw and m_sal_adj')
-    r <- get('m_sal_raw', envir = env); a <- get('m_sal_adj', envir = env)
-    assert_true(abs(unname(coef(r)['groupGroup_B']) - (-31.31061)) < 0.05, 'm_sal_raw Group_B slope wrong')
-    assert_true(abs(unname(coef(a)['groupGroup_B']) - 4.298734) < 0.05, 'm_sal_adj Group_B slope wrong')
+    if (!exists('sal_by_dept', envir = env, inherits = FALSE)) return('Assign sal_by_dept first; the fixed lines do this once every blank is filled.')
+    x <- get('sal_by_dept', envir = env)
+    if (nrow(x) != 4) return('There should be 4 rows, one per department and group. Group by both dept and group.')
+    ob <- x$mean_sal[x$dept == 'Operations' & x$group == 'Group_B']
+    if (length(ob) != 1 || abs(ob - 93.7929) > 0.01) return('The mean salary of Group_B in Operations should be about 93.79.')
+    ''
+  },
+  w1c = function(env) {
+    if (!exists('m_sal', envir = env, inherits = FALSE)) return('Assign m_sal first; the fixed lines do this once every blank is filled.')
+    x <- get('m_sal', envir = env)
+    cf <- coef(x)
+    if (!('groupGroup_B' %in% names(cf)) || !('deptOperations' %in% names(cf))) return('The model needs both group and dept on the right of ~.')
+    if (abs(cf[['groupGroup_B']] - 4.2987) > 0.01) return('The groupGroup_B coefficient should be about 4.30.')
+    ''
   },
   w2a = function(env) {
-    assert_true(exists('notes_bal', envir = env) && exists('obs_ate', envir = env), 'Assign notes_bal and obs_ate')
-    nb <- get('notes_bal', envir = env)
-    assert_true(nrow(nb) == 2 && all(c('mean_gpa','mean_score') %in% names(nb)), 'notes_bal missing columns')
-    assert_true(abs(nb$mean_gpa[nb$method == 'Longhand'] - 3.158) < 0.01, 'Longhand mean_gpa mismatch')
-    oa <- get('obs_ate', envir = env)
-    assert_true(is.numeric(oa) && length(oa) == 1 && abs(oa - 5.453333) < 0.02, 'obs_ate must equal Longhand - Laptop mean score (~5.453)')
+    if (!exists('gpa_bal', envir = env, inherits = FALSE)) return('Assign gpa_bal first; the fixed lines do this once every blank is filled.')
+    x <- get('gpa_bal', envir = env)
+    if (!all(c('mean_gpa', 'var_gpa') %in% names(x))) return('The result needs the columns mean_gpa and var_gpa.')
+    l <- x[x$method == 'Longhand', ]
+    if (abs(l$mean_gpa - 3.158) > 0.001) return('The Longhand mean prior GPA should be 3.158.')
+    if (abs(l$var_gpa - 0.11842) > 0.0005) return('The Longhand variance should be about 0.1184. Use var(), which divides by n - 1.')
+    ''
   },
   w2b = function(env) {
-    assert_true(exists('obs_ate', envir = env) && abs(get('obs_ate', envir = env) - 5.453333) < 0.02, 'Run or fix w2a so obs_ate ~ 5.453 first')
-    assert_true(exists('perm_ates', envir = env) && exists('p_add1', envir = env), 'Assign perm_ates, exceed, p_mc, p_add1')
-    pa <- get('perm_ates', envir = env)
-    assert_true(length(pa) == 1000 && sd(pa) > 1.0, 'perm_ates must have 1000 non-degenerate shuffles')
-    ex <- get('exceed', envir = env); pmc <- get('p_mc', envir = env); padd <- get('p_add1', envir = env)
-    assert_true(ex == sum(abs(pa) >= abs(get('obs_ate', envir = env))), 'exceed count mismatch')
-    assert_true(ex == 0 && pmc == 0 && abs(padd - 1/1001) < 1e-6, 'With seed 20, expect exceed=0, p_mc=0, p_add1=1/1001')
+    if (!exists('obs_stat', envir = env, inherits = FALSE)) return('Assign obs_stat first; the fixed lines do this once every blank is filled.')
+    x <- get('obs_stat', envir = env)
+    s <- x$stat
+    if (length(s) != 1) return('obs_stat should hold one number.')
+    if (abs(s + 5.4533) < 0.01) return('The sign is reversed: order = c("Longhand", "Laptop") subtracts Laptop from Longhand.')
+    if (abs(s - 5.4533) > 0.01) return('The difference should be about 5.45 quiz points.')
+    ''
+  },
+  w2c = function(env) {
+    if (!exists('null_dist', envir = env, inherits = FALSE)) return('Assign null_dist first; the fixed lines do this once every blank is filled.')
+    x <- get('null_dist', envir = env)
+    if (nrow(x) != 1000) return('The null distribution should have 1000 statistics: generate(reps = 1000, type = "permute").')
+    if (abs(mean(x$stat)) > 0.6 || sd(x$stat) < 1) return('The shuffled differences should center near 0 with spread above 1; shuffle method with type = "permute" and compute diff in means.')
+    pv <- get('p_val', envir = env)$p_value
+    if (pv > 0.02) return('The two-sided p-value should be below 0.02; use direction = "both".')
+    ''
   },
   w3a = function(env) {
-    assert_true(exists('cells', envir = env) && exists('did_est', envir = env), 'Assign cells and did_est')
-    cl <- get('cells', envir = env); de <- get('did_est', envir = env)
-    assert_true(nrow(cl) == 4 && 'mean_visits' %in% names(cl), 'cells must have 4 rows')
-    assert_true(is.numeric(de) && length(de) == 1 && abs(de - 0.5775) < 0.02, 'did_est should be ~0.5775')
+    if (!exists('cells', envir = env, inherits = FALSE)) return('Assign cells first; the fixed lines do this once every blank is filled.')
+    x <- get('cells', envir = env)
+    if (nrow(x) != 4) return('There should be 4 rows: group by both treated and post.')
+    v <- x$mean_visits[x$treated == 1 & x$post == 1]
+    if (length(v) != 1 || abs(v - 4.3545) > 0.001) return('North in the later period should have mean 4.3545.')
+    ''
   },
   w3b = function(env) {
-    assert_true(exists('m_did', envir = env), 'Assign m_did')
-    md <- get('m_did', envir = env)
-    assert_true('treated:post' %in% names(coef(md)), 'Model must include treated:post interaction')
-    assert_true(abs(unname(coef(md)['treated:post']) - 0.5775) < 0.02, 'Interaction coefficient should equal ~0.5775')
+    if (!exists('m_did', envir = env, inherits = FALSE)) return('Assign m_did first; the fixed lines do this once every blank is filled.')
+    x <- get('m_did', envir = env)
+    cf <- coef(x)
+    if (!('treated:post' %in% names(cf))) return('The model needs the interaction: treated * post.')
+    if (abs(cf[['treated:post']] - 0.5775) > 0.001) return('The interaction coefficient should be 0.5775.')
+    ''
   },
   w4 = function(env) {
-    assert_true(exists('outreach_est', envir = env), 'Assign numeric scalar outreach_est')
-    oe <- unname(get('outreach_est', envir = env))
-    assert_true(is.numeric(oe) && length(oe) == 1 && abs(oe - 2.99) < 0.05, 'outreach_est does not match valid two-group pre/post estimate (~ +2.99)')
+    if (!exists('outreach_est', envir = env, inherits = FALSE)) return('Assign outreach_est first; the fixed lines do this once every blank is filled.')
+    x <- get('outreach_est', envir = env)
+    e <- as.vector(x)[1]
+    if (abs(e - (-7.86)) < 0.02) return('This compares the two clinics in the later period only; Clinic A had fewer checkups to begin with.')
+    if (abs(e - (-2.85)) < 0.02) return('This is Clinic A\'s own change; checkups fell at Clinic B over the same weeks too.')
+    if (abs(e - 2.99) > 0.02) return('The estimate should account both for the difference between the clinics and for the change over time.')
+    env2 <- new.env(parent = globalenv())
+    env2$outreach_sim <- transform(outreach_sim, checkups = checkups + treated * post)
+    eval(parse(text = .code), envir = env2)
+    if (abs(as.vector(env2$outreach_est)[1] - 3.99) > 0.02) return('Compute outreach_est from outreach_sim instead of typing the number: on data where the effect is one checkup larger, the code should give 3.99.')
+    ''
   }
 )
 
-env <- new.env(parent = globalenv())
-failed <- 0L
+n_pass <- 0
 for (k in names(checks)) {
-  ok <- tryCatch({
-    exprs <- parse(text = paste(blocks[[k]], collapse = '\n'))
-    for (ex in exprs) eval(ex, envir = env)
+  code <- paste(blocks[[k]], collapse = "\n")
+  env <- new.env(parent = globalenv())
+  .env <- env
+  .code <- code
+  res <- tryCatch({
+    invisible(capture.output(eval(parse(text = code), envir = env)))
     checks[[k]](env)
-    TRUE
-  }, error = function(e) {
-    cat(sprintf('%s: FAIL (%s)\n', k, conditionMessage(e)))
-    FALSE
-  })
-  if (ok) cat(sprintf('%s: ok\n', k)) else failed <- failed + 1L
+  }, error = function(e) paste("R error or blank left:", conditionMessage(e)))
+  if (identical(res, "")) { n_pass <- n_pass + 1; cat(k, ": PASS\n") } else cat(k, ": FAIL -", res, "\n")
 }
-if (failed > 0L) { cat(sprintf('%d failed\n', failed)); quit(status = 1L) }
-cat('all passed\n')
+cat(n_pass, "/", length(checks), "passed\n")

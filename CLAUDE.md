@@ -1,6 +1,6 @@
 # Repository instructions
 
-Read [the course standard](standards/course-standard.md) before creating or revising course material. For handouts and figures, also follow [the handout standard](standards/handout-standard.md). For code exercises, follow [the programming-exercise standard](standards/programming-exercise-standard.md). These documents are the authoritative requirements; do not duplicate their detailed rules here.
+Read [the course standard](standards/course-standard.md) before creating or revising course material. For handouts and figures, also follow [the handout standard](standards/handout-standard.md). For code exercises, follow [the programming-exercise standard](standards/programming-exercise-standard.md). Write the prose by [the reference style dossier](standards/reference-style.md) (Composing Programs for CS 61A, the Stat 20 notes for Stat 20, 3Blue1Brown and BetterExplained for the math courses), [the writing guide](standards/writing-guide.md) and [prose tells](standards/prose-tells.md) (humanizer and declauding, in `standards/prose/`); run `python -B scripts/check_prose.py` on every changed packet and have a reader that did not write the text review headings, paragraph openings and closers, and Motivation boxes. These documents are the authoritative requirements; do not duplicate their detailed rules here.
 
 ## Required workflow
 

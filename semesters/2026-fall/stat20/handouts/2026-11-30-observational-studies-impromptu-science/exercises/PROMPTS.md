@@ -1,19 +1,41 @@
-# Week 15 Prompts, Data Notes, and Self-Review Criteria
+# STAT 20 Week 15 exercises: observational studies and matching: prompts
 
-1. **Case Study 1 (`clinic_observational.csv`, simulated, n = 72):**
-   - `Q1.1`: Why does the naive difference (`-3.11`) reverse inside every `severity` stratum (`Mild` `+6.31`, `Moderate` `+6.99`, `Severe` `+1.78` overall / `+5.19` on common support)?
-   - `Q1.2`: Control ages span `25` to `63`, while six `Severe` treated patients span `73` to `81`. Which identification assumption fails above age `65`, and why must we trim or restrict claims to common support?
-   - Code `w1a`, `w1b`: assign `clinic_naive`, `clinic_strata`, `clinic_cs`, `clinic_cs_att` (`+6.20`), `calc_smd`, `smd_age` (`+0.877`), `smd_severe` (`+0.579`), and `m_clinic_cs` (`clinic_visit` slope `+6.576`).
+The questions and code tasks of `exercises.html`, in the same order. Answers are on the page.
 
-2. **Case Study 2 (`mentorship_match.csv`, simulated, n = 32: 12 treated, 20 control):**
-   - `Q2.1`: Why does matching evaluate balance using `|SMD| < 0.1` and Love plots instead of two-sample $p$-values?
-   - `Q2.2`: Before matching, `prior_gpa` (`SMD = -0.854`), `units_enrolled` (`SMD = -0.696`), and `first_gen` (`SMD = +0.332`) differ sharply across groups; after 1-to-1 matching without replacement inside `first_gen`, all three SMDs drop below `0.1` (`-0.003`, `-0.057`, `0.000`). Why does the matched ATT target the treated group instead of all 32 students?
-   - Code `w2a`, `w2b`: compute `ment_naive` (`-0.047`), pre-matching SMDs, `matched_c` (12 unique matched controls), post-matching SMDs, and `matched_att` (`+0.3275`).
+## Clinic follow-up visits
+- Code `w1a` (1a. Mean recovery with and without a visit): Compute the mean recovery score and the number of patients for each value of clinic_visit. Name the columns mean_rec and n.
+- Question 1.1: How much higher is the mean recovery score of the patients who declined the visit?
+- Code `w1b` (1b. Mean recovery within each severity): Compute the mean recovery score and the number of patients for each combination of severity and clinic_visit.
+- Question 1.2: Within each severity level, which group has the higher mean recovery?
+- Question 1.3: Compare the share of Severe patients among those with a visit and among those without.
+- Question 1.4: Weighting each within-severity difference by the number of treated patients at that level, what is the stratified estimate of the ATT?
+- Question 1.5: The six treated patients aged \(73\) to \(81\) have no control patient of similar age. Which assumption fails for them?
+- Code `w1c` (1c. The same table inside the overlap): Repeat 1b using only the patients aged \(65\) or younger.
+- Question 1.6: Inside the overlap, what is the treated-weighted estimate of the ATT?
 
-3. **Case Study 3 (`mentorship_match.csv`, Post-Treatment Traps & Sensitivity Analysis):**
-   - `Q3.1`: Explain why adding `office_hours` (measured after enrollment) drops the estimated mentorship coefficient from `+0.326` to `+0.197`, and why post-treatment mediators and colliders must be excluded.
-   - `Q3.2`: Interpret the sensitivity tipping point `gamma_star = 1.31` GPA points at prevalence gap `delta_p = 0.25`.
-   - Code `w3a`, `w3b`: fit `m_ment_pre`, `m_ment_post`, and compute `att_adj` across `gammas` and `gamma_star`.
+## Peer mentorship
+- Code `w2a` (2a. Prior GPA in each group): Compute the mean and the variance of prior_gpa for the mentored and the other students. Name the columns mean_prior and var_prior.
+- Question 2.1: From the output of 2a, what is \(\mathrm{SMD}(\text{prior\_gpa})\), mentored minus not mentored?
+- Code `w2b` (2b. Mean term GPA in the matched sample): Keep only the students with a pair, and compute the mean term_gpa of the mentored students and of their matched controls.
+- Question 2.2: What is the matched estimate of the effect of mentorship?
+- Question 2.3: Does the matched estimate target the ATE or the ATT?
+- Code `w2c` (2c. Regression with and without office hours): Fit the model of term_gpa on mentorship and the three pre-term covariates, then the same model with office_hours added, and print both coefficients of mentorship.
+- Question 2.4: Why does the coefficient of mentorship shrink from \(+0.326\) to \(+0.197\) when office_hours is added?
+- Question 2.5: An unmeasured binary trait is \(25\) percentage points more common among mentored students. How much would it have to raise term GPA to explain away the matched estimate \(+0.3275\)?
 
-4. **Independent practice with the drop-in lab data**
-   Use `study_habits_obs.csv`. Who chose to attend the lab? Identify a pretreatment difference. Decide which students have peers in the other group. State which students your estimate describes. Compute `lab_est` and name an unmeasured factor that could still affect the comparison.
+## Nearest-neighbor matching with Match()
+- Code `w3a` (3a. Matched estimate of the ATE): Estimate the ATE of cal_grad on getting a good job by one-nearest-neighbor matching on the scaled covariates, with matches reused.
+- Question 3.1: From summary(out) (estimate \(0.4\), standard error \(0.1897\)), what is a \(95\%\) confidence interval for the ATE?
+- Question 3.2: Why does the code turn rec into columns with model.matrix before matching?
+- Question 3.3: Can the matched estimate be trusted as the causal effect of going to Cal?
+
+## Drop-in lab
+- Code `w4` (4. Effect of the drop-in lab): Estimate the effect of attending the lab on final_score for students who have comparable students in the other group, and store the estimate in lab_est.
+- Question 4.1: Which students does your estimate describe?
+- Question 4.2: Name one unmeasured factor that could still bias the estimate.
+
+## Reading a headline
+- Question 5.1: What kind of claim does the report state explicitly?
+- Question 5.2: What kind of claim does the proposal imply?
+- Question 5.3: What is the main threat to the implied claim?
+- Question 5.4: What study would test the implied claim directly?

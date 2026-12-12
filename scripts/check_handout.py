@@ -743,6 +743,8 @@ BANNED = [(re.compile(p, re.I), kind) for p, kind in (
     (r"\[\s*Worked examples?\s+\d+\s*(?:--|-|–)\s*\d+", "bundled-examples: one example box per example"),
     (r"\b(?:where it is proved|proved next|proved below|proved in (?:Section|Week)|Notice how|It is worth noting|Crucially,|Importantly,|Remarkably,|Notably,|At its core,|The key insight is|Here is why:|The takeaway:|serves as a|reference blueprint|calibrated to|physical faces|active-recall|transcribe the|how to use this)\b", "ai-writing-tic"),
     (r"\b(?:kills|dies|survives|machinery|socks and shoes)\b|\bbridges\s+(?:the\s+gap|complex|algebra|geometry|two)\b", "banned-metaphor"),
+    # No metaphors or metonyms (Aaron, 2026-12-11: "get rid of all stupid metaphors and metonyms ... NO METONYMS")
+    (r"\b(?:by hand|under the hood|out of step|in lockstep|heart of|toolkit|toolbox|recipe|blueprint|magic(?:al)?|journey|roadmap|lens|unlock(?:s|ing)? (?:the|a|new)|the key to|knocked off|trapped|lives? (?:in|on|inside)|where [^.]{0,30} lives?|sees? the change|walks? (?:the|through|down|along|over)|reaches? (?:the base case|\\cd\{)|weapon|arsenal|ingredient|building blocks?|engine|backbone|glue)\b", "banned-metaphor: say the literal thing (no metaphors or metonyms, prose-tells 14a)"),
     (r"\b(?:Optional after the exam|After the final cutoff|after the exam cutoff|Not on Midterm|Not on the Final)\b", "calendar-leakage"),
     (r"\\(?:sub)?section\*?\{[^}]*(?:DeNero|Hammond|Ohm|Massari)[^}]*\}", "instructor-hype-heading: name the technique directly"),
     (r"\bLectures?\s+\d+", "meta-commentary: name the subject, not a lecture"),
@@ -751,7 +753,6 @@ BANNED = [(re.compile(p, re.I), kind) for p, kind in (
     (r"\bOriginal exercises\b", "meta-commentary: title the section Exercises"),
     (r"\b(?:Prof\.|Professor)\s", "meta-commentary: do not name an instructor"),
     (r"\b(?:Hammond|DeNero|Hilfinger|Massari)\b", "meta-commentary: do not name an instructor"),
-    (r"\b[Yy]ou(?:'re|r|rs)?\b", "meta-commentary: state the subject; do not address the reader"),
     (r"\b(?:archetypes?|bookwork|compendium)\b", "ai-writing-tic: name the mathematics, not a genre"),
     (r"\b(?:hard\s+synthesis|drill\s+bank|synthesis\s+drill)\b", "ai-writing-tic: name the mathematics, not a genre"),
     (r"\bPractice order\b", "meta-commentary: do not tell the reader which problem to attempt first"),
@@ -761,6 +762,13 @@ BANNED = [(re.compile(p, re.I), kind) for p, kind in (
     (r"\b(?:Nagle|Lay|Axler|Spivak)\s+(?:writes|uses)\b", "meta-commentary: use the course's letter; do not mention the textbook's letter"),
     (r"\b(?:use|using|by|from|apply|applying)\s+(?:Theorem~?|Prop\.?~?|Proposition~?|Lemma~?|Corollary~?)?(?:LADR|Nagle|Lay|P\\&B|Engel)\s*[~ ]?\d+\.\d+", "bare-textbook-cite: name the result alongside the number"),
     (r"---and\s+(?:why|how)\b", "coy-thesis-header: state the fact; an em-dash 'and why' or 'and how' only stages a reveal"),
+    # standards/prose-tells.md (humanizer and declauding), Aaron 2026-12-11
+    (r"(?<![-!])---(?!-)", "prose-tell em-dash: use a period, comma, colon or parentheses (prose-tells 9)"),
+    (r"\b(?:additionally|bolster\w*|crucial(?:ly)?|delve\w*|enhanc\w*|foster\w*|garner\w*|interplay|intricat\w*|landscape|leverag\w*|meticulous\w*|pivotal|seamless\w*|showcas\w*|testament|underscor\w*|vibrant|quietly|plainly|simply|clearly|notably|importantly)\b", "prose-tell stock-word: say the plain thing (prose-tells 12)"),
+    (r"\b(?:serves|acts|stands|functions) as\b", "prose-tell copula-avoidance: write is or has (prose-tells 13)"),
+    (r"\bnot (?:just|only|merely|simply)\b[^.]{0,80}\bbut\b|\bit'?s not\b[^.]{0,60}[,;]\s*it'?s\b|\brather than\b", "prose-tell not-x-but-y: state the point directly (prose-tells 1)"),
+    (r"(?-i:\b(?:Here is|Here's|Here are|In this section)\b|\bBelow:|\b[Ll]et'?s (?:dive|explore|take a look|break (?:this|it) down|look at|unpack)\b)", "prose-tell announce: show the thing and say what it does (prose-tells 3, 19)"),
+    (r"\bthe (?:real|actual|key|crucial|essential) (?:question|problem|issue|point|step|idea|trick|insight|reason)\b", "prose-tell significance: name the step (prose-tells 5)"),
 )]
 
 def _published_exam(path):
@@ -775,7 +783,14 @@ def check_banned(path):
                   lambda m: re.sub(r"[^\n]", " ", m.group()), text, flags=re.S)
     found = []
     published = _published_exam(path)
+    text = re.sub(r"\\(?:sub)?title\{[^\n]*", lambda m: " " * len(m.group()), text)
+    if os.path.basename(path).endswith("solutions.tex") and not published:
+        for m in re.finditer(r"\\ii\s*\\textbf\{[^{}]{2,90}[:.]\}", text):
+            found.append((text.count("\n", 0, m.start()) + 1,
+                          "prose-tell bold-label step: start the step with an ordinary sentence (prose-tells 16, Solutions files)", m.group(0)[:70]))
     for rx, kind in BANNED:
+        if published and kind.startswith("prose-tell"):
+            continue
         if published and ("do not address the reader" in kind or "do not name an instructor" in kind):
             continue
         for m in rx.finditer(text):
@@ -1257,10 +1272,13 @@ def check_notation_and_captions(path):
     for qm in re.finditer(r"\\begin\{qbox\}.*?\\end\{qbox\}", no_comments, re.S):
         qln = no_comments.count("\n", 0, qm.start()) + 1
         qtxt = re.sub(r"\s+", " ", qm.group(0)).strip()
-        if re.search(r"\b[Hh]ow\s+(?:can|do|does|should|might)\b", qtxt) or qtxt.count("?") >= 2:
-            found.append((qln, "qbox-how-spam: state concrete snag concisely (no 'How can...' or multiple '?')", qtxt[:80]))
+        if qtxt.count("?") >= 2:
+            found.append((qln, "qbox-how-spam: one plain question at most", qtxt[:80]))
         if _QBOX_JARGON_RX.search(qtxt):
             found.append((qln, "qbox-jargon-wrapper: use plain concrete ideas instead of buzzword wrappers/jargon", qtxt[:80]))
+        body = re.sub(r"\\(?:begin|end)\{qbox\}|\\\[.*?\\\]|\$[^$]*\$|\\(?:pycd|gleamcd|sqlcd|rcd)@[^@]*@", " X ", qm.group(0), flags=re.S)
+        if len(re.findall(r"[.?!](?:\s|$)", body.replace("e.g.", "eg").replace("i.e.", "ie"))) >= 4:
+            found.append((qln, "qbox-example: a Motivation box is one to three sentences saying what we want to do and why (Aaron, 2026-12-11); the example goes after it", qtxt[:80]))
         if qtxt.count("---") >= 2 or _QBOX_AGENCY_RX.search(qtxt) or _QBOX_PART_RX.search(qtxt):
             found.append((qln, "qbox-ai-tic: avoid em-dash stuffing, abstraction agency, or participle tails in qbox", qtxt[:80]))
         else:
@@ -1273,6 +1291,14 @@ def check_notation_and_captions(path):
                     break
         if _QBOX_METHOD_LEAP_RX.search(qtxt):
             found.append((qln, "qbox-method-leap: the question names a construction as the fix before saying why that construction is forced", qtxt[:80]))
+        if re.match(r"\\begin\{qbox\}(?:\[Motivation\])?(?!\[)", qm.group(0)):
+            body = re.sub(r"\\(?:begin|end)\{qbox\}(?:\[[^\]]*\])?", " ", qm.group(0))
+            body = re.sub(r"\s+", " ", body).strip()
+            sents = [s for s in re.split(r"(?<=[.?!])\s+", body) if re.search(r"[A-Za-z]", s)]
+            if len(sents) >= 4:
+                found.append((qln, "qbox-too-long: a Motivation box is one to three sentences saying what we want to do and why; the worked case goes after it", qtxt[:80]))
+            if re.search(r"\\begin\{(?:py|sql|gleam|rcode|plain)\}|\\(?:pycd|sqlcd|gleamcd|rcd)@|\\vocab\{", qm.group(0)):
+                found.append((qln, "qbox-code: a Motivation box is the barebones idea; no code blocks and no new terms being defined", qtxt[:80]))
         tail = no_comments[qm.end():]
         nxt = re.search(r"\\(?:sub)?section\*?\{", tail)
         scope = tail[:nxt.start()] if nxt else tail
@@ -1385,6 +1411,172 @@ def check_local_styles(path):
     return found
 
 
+# Student-facing Stat 20 R may use only calls from the Fall 2026 notes.
+# Hidden graders (tests.R, browser CHECKS) and the browser prelude are exempt.
+_STAT20_BANNED_R = (
+    (re.compile(r"\bunname\s*\("), "unname"),
+    (re.compile(r"\bas\.integer\s*\("), "as.integer"),
+    (re.compile(r"\bas\.numeric\s*\("), "as.numeric"),
+    (re.compile(r"\bwhich\.min\s*\("), "which.min"),
+    (re.compile(r"\bwhich\.max\s*\("), "which.max"),
+    (re.compile(r"\bseq_len\s*\("), "seq_len"),
+    (re.compile(r"\bseq_along\s*\("), "seq_along"),
+    (re.compile(r"\banti_join\s*\("), "anti_join"),
+    (re.compile(r"\brow_number\s*\("), "row_number"),
+    (re.compile(r"\bmatch\s*\("), "match"),
+    (re.compile(r"(?<![\w.])I\s*\("), "I"),
+    (re.compile(r"\bfor\s*\("), "for"),
+)
+
+
+def _stat20_hits(code):
+    hits = []
+    for rx, name in _STAT20_BANNED_R:
+        for m in rx.finditer(code):
+            hits.append((code.count("\n", 0, m.start()) + 1, name, m.group(0)))
+    return hits
+
+
+def _js_string_at(text, key, start_at):
+    needle = f'"{key}": "'
+    j = text.find(needle, start_at)
+    if j < 0:
+        return None
+    start = j + len(needle)
+    k = start
+    while k < len(text):
+        if text[k] == "\\":
+            k += 2
+            continue
+        if text[k] == '"':
+            break
+        k += 1
+    return j, start, k
+
+
+def check_stat20_course_r(root):
+    """Flag student-facing Stat 20 R that the Fall 2026 notes do not use."""
+    import html as html_lib
+    import json
+    from pathlib import Path
+
+    root = Path(root)
+    stat = root / "semesters" / "2026-fall" / "stat20"
+    if not stat.is_dir():
+        return []
+    found = []
+
+    def add(path, line, name):
+        rel = path.relative_to(root).as_posix()
+        found.append((rel, line, "stat20-course-r",
+                      f"{name} is not a Fall 2026 Stat 20 call; use the notes' pipeline"))
+
+    for path in stat.rglob("*.R"):
+        if path.name == "tests.R" or "__pycache__" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for line, name, _ in _stat20_hits(text):
+            add(path, line, name)
+
+    for path in stat.rglob("*.html"):
+        raw = path.read_text(encoding="utf-8")
+        for m in re.finditer(r'<code class="language-r">(.*?)</code>', raw, re.S):
+            code = html_lib.unescape(m.group(1))
+            base = raw.count("\n", 0, m.start())
+            for line, name, _ in _stat20_hits(code):
+                add(path, base + line, name)
+        for key in ("starter", "solution"):
+            pos = 0
+            while True:
+                hit = _js_string_at(raw, key, pos)
+                if hit is None:
+                    break
+                _j, start, end = hit
+                code = json.loads('"' + raw[start:end] + '"')
+                base = raw.count("\n", 0, start)
+                for line, name, _ in _stat20_hits(code):
+                    add(path, base + line, name)
+                pos = end + 1
+
+    for path in stat.rglob("*.tex"):
+        raw = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"\\begin\{rcode\}(.*?)\\end\{rcode\}", raw, re.S):
+            base = raw.count("\n", 0, m.start())
+            for line, name, _ in _stat20_hits(m.group(1)):
+                add(path, base + line, name)
+        for m in re.finditer(r"\\(?:rcd@((?:[^@]|@@)*)@|cd\{([^{}]*)\})", raw):
+            body = m.group(1) if m.group(1) is not None else m.group(2)
+            body = body.replace("@@", "@")
+            line = raw.count("\n", 0, m.start()) + 1
+            for _ln, name, _ in _stat20_hits(body):
+                add(path, line, name)
+
+    return found
+
+
+_DEST_CACHE = {}
+
+
+def _destinations(tex_path):
+    """Named destinations a packet defines (\\target, \\hypertarget, \\label), or None if the file is missing."""
+    if tex_path not in _DEST_CACHE:
+        try:
+            s = open(tex_path, encoding="utf-8").read()
+        except FileNotFoundError:
+            _DEST_CACHE[tex_path] = None
+        else:
+            _DEST_CACHE[tex_path] = {
+                a or b for a, b in re.findall(r"\\(?:hyper)?target\{([^}]*)\}|\\label\{([^}]*)\}", s)
+            }
+    return _DEST_CACHE[tex_path]
+
+
+def check_links(path):
+    """Flag links that cannot land on what they cite (handout standard, Section 2: name and link every cited result).
+
+    broken-link: an \\xlink destination missing from the linked week's handout, or an \\ilink/\\hyperref/\\hyperlink
+    destination missing from this file. prereq-week-link: a Prerequisites item that links only to the first page of a
+    week (\\xweek) instead of to the result it restates."""
+    raw = open(path, encoding="utf-8").read()
+    if not re.search(r"\\usepackage(\[[^]]*\])?\{handout\}", raw):
+        return []
+    text = re.sub(r"(?<!\\)%.*", "", raw)
+    line = lambda pos: text.count("\n", 0, pos) + 1
+    found = []
+    norm = path.replace("\\", "/")
+    k = norm.find("semesters/")
+    sem_root = None
+    if k >= 0:
+        parts = norm[k:].split("/")
+        if len(parts) > 2:
+            sem_root = norm[: k] + "/".join(parts[:2])
+    if sem_root:
+        for m in re.finditer(r"\\xlink\{([^}#]*)\}\{([^}#]*)\}\{([^}#]*)\}", text):
+            course, week, dest = m.groups()
+            dests = None
+            for kind in ("handouts", "finals"):
+                d = _destinations(os.path.join(sem_root, course, kind, week, "handout.tex"))
+                if d is not None:
+                    dests = d
+                    break
+            if dests is None or dest not in dests:
+                found.append((line(m.start()), "broken-link: the linked handout has no destination with this name", f"{week}#{dest}"))
+    own = _destinations(path) or set()
+    for m in re.finditer(r"\\(?:ilink|hyperlink)\{([^}]*)\}|\\hyperref\[([^\]]*)\]", text):
+        dest = m.group(1) or m.group(2)
+        if "\\" in dest or "#" in dest:
+            continue
+        if dest not in own:
+            found.append((line(m.start()), "broken-link: no destination with this name in this file", dest))
+    sec = re.search(r"\\section\*?\{Prerequisites[^}]*\}", text)
+    if sec:
+        nxt = re.search(r"\n\\section", text[sec.end():])
+        end = sec.end() + (nxt.start() if nxt else len(text) - sec.end())
+        for m in re.finditer(r"\\xweek\{[^}]*\}\{([^}]*)\}\{", text[sec.end():end]):
+            found.append((line(sec.end() + m.start()), "prereq-week-link: link the restated result with \\xlink, not the week's first page", m.group(1)))
+    return found
+
+
 def main():
     files = []
     for p in sys.argv[1:]:
@@ -1408,12 +1600,17 @@ def main():
             + check_colon_tics(f)
             + check_notation_and_captions(f)
             + check_local_styles(f)
+            + check_links(f)
             if f.endswith(".tex")
             else []
         )
         for where, kind, text in res:
             print(f"{f}:{where}  {kind}  {text}")
         total += len(res)
+    if any("stat20" in f.replace("\\", "/") for f in files):
+        for rel, line, kind, text in check_stat20_course_r(os.path.join(os.path.dirname(__file__), "..")):
+            print(f"{rel}:{line}  {kind}  {text}")
+            total += 1
     print(f"{total} findings")
     sys.exit(1 if total else 0)
 

@@ -54,3 +54,24 @@ Moved the `$y=x^2$` label in the image/preimage figure off the vertical guide at
 - Removed the box definitions from the preamble; the packet uses the shared environments in `handout.sty`.
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+
+## Clarity pass for study (2026-12-11)
+
+- Removed the packet-describing sentence after the first Motivation box; replaced it with one sentence on what each proof template supplies.
+- Rewrote every Motivation resolution in plain words ("benchmarks", "shared-axioms question" wording replaced): the two opening claims are now named with the template that proves each; the plane-and-line example states what it checks (intersection, then spanning) instead of "both conditions of Prop. 7".
+- The resolution of the field Motivation used $\CC$ and Prop. 3 before complex numbers were defined (forward reference). It now proves existence and uniqueness of the solution of $ax=b$ as two bullets and explains the failure in $\ZZ$ and mod 2; the $(3+4i)z=5$ computation stays in the division example, which no longer calls it "the opening equation".
+- Replaced the textbook remark "LADR defines a direct sum differently" by the mathematical statement of the second definition.
+- Repaired the broken sentence at the end of the direct-sum method box (three edge cases, now a list, with a concrete example of a direct sum that is not all of $V$).
+- Removed the subspace-pitfall bullet that duplicated the caution right below it; dropped a preview sentence ("the basic example ... in the next subsection").
+- Solutions P4: replaced the undefined $\ZZ/6\ZZ$ "Check:" tag with a sentence about arithmetic modulo 6.
+- Built with `python3 -B scripts/ink_figures.py handout.tex` and `pdflatex` twice for solutions (TEXINPUTS=.:templates//:), one build at a time; all exit 0. `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings. Every changed page rendered at 80 dpi and inspected (no overflow, split lists or stranded headings). No figure geometry changed. New numbers checked with sympy (nullspace and rank of the 2x3 matrix, inverse of the dual-basis matrix) or by hand (three-lines count 1+1-0+1-1=2; 3x+y=5(x)+(y-2x)). Cold read: every Motivation box is resolved by a \qlink sentence naming its concrete example; no forward references remain in the edited passages.
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+`solutions.tex` rewritten so each solution takes the form its problem needs (paragraph, display chain, case list, numbered steps or table); `\idea{}` lines removed or merged into the prose; every intermediate value kept; answers unchanged. Numbers recomputed with sympy. Commands: `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-08-31-sets-fields-subspaces` (0 findings in solutions.tex/solutions.pdf), `python -B scripts/check_prose.py semesters/2026-fall/math110/handouts/2026-08-31-sets-fields-subspaces/solutions.tex` (remaining candidates are triad/cadence heuristics on math lists and the one-line problem labels), build with pdflatex twice, pages inspected at 70 dpi.

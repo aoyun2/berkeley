@@ -45,3 +45,31 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+What changed (no problem, example, figure, target or label removed):
+- Forward references removed. The elimination method and the common-point method no longer cite "Section 1.2" or call a variable "free" before free variables are defined; the common-point method now links to the elimination method (`method-elimination`, new target). The echelon-form figure and the paragraph on why RREF is needed used "pivot" and "REF/RREF" before the definitions: the paragraph now follows the echelon-form definition (in terms of leading entries) and the figure now sits after the uniqueness theorem, with a caption in terms of leading entries.
+- "Homogeneous system" is defined where the proof of Thm 1.1 first uses it.
+- Three planes that meet in pairs: added the explanation in the coordinates u = x1 + x3 and x2 (three lines forming a triangle; pairwise intersection lines parallel to (1,0,-1)) and a new inked figure of the three lines and the triangle.
+- Row reduction algorithm: method title names the task, undefined names (Gaussian elimination, Gauss-Jordan) dropped; forward/backward phase defined; the right-to-left reason is a sentence, not a colon tag.
+- Existence and Uniqueness proof, step 2: added why a pivot in the last column gives a row [0 ... 0 b].
+- Caution after the pivot definition replaced by a concrete case ([1 2 | 3; 0 0 | 1]); "Lay's schematic matrices" (source commentary) reworded; blank lines inside a caution removed.
+
+Verification: `python3 -I scratchpad/m54verify.py` (SymPy) checks every example and solution of Weeks 1-3: 55/55 pass, including the new (u,x2) intersection points (0,1), (-1,2), (2,0) and the common direction (1,0,-1) in the null space of the coefficient matrix.
+
+
+## Motivation boxes and openings (2026-12-12)
+
+Both Motivation boxes rewritten to the 2026-12-11 ruling (the need only, real uses named). Linear systems: where they come up (chemical equations, curve fitting, circuits), why substitution does not scale, and the *Nine Chapters* counting-board method (checked against MacTutor, "Matrices and determinants"). Row reduction: a fixed procedure a computer can follow, with an end form that does not depend on the steps. "by hand" (flagged metaphor) replaced by "When you eliminate variables yourself"; the box no longer repeats the fractions-into-fractions sentence that opens the section.
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 2.6, you 4.0, questions 1.4 per 1000 → we 2.6, you 3.8, questions 1.4. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
+
+Layout: `\\Needspace` before the row-operations definition (fixes trailing-colon-at-bottom on p.2).

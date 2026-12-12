@@ -51,3 +51,17 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+
+## Motivation boxes and openings (2026-12-12)
+
+All four Motivation boxes rewritten; the eigenvector box follows 3Blue1Brown's reason (coordinate-free description, rotation axis, powers). The earlier agent's draft opening kept, with "knocked off its own line" (flagged metaphor) replaced by the literal statement. New openings: Lay's $\mathcal B=\{(1,0),(1,2)\}$, $(1,6)=-2\vv b_1+3\vv b_2$; two bases of $\RR^2$ with $[\vv x]_{\mathcal B}=(3,1)$, $[\vv x]_{\mathcal C}=(2,2)$ for $\vv x=(4,2)$; $\det(A-4I)=0$ and $\det(A-5I)=3$ for $\begin{psmallmatrix}3&1\\1&3\end{psmallmatrix}$. qlink sentence in Coordinate systems rewritten to match the new box; "behaves identically to" → "can be identified with". Textbook exercises: per-exercise hints for routine exercises removed (brief, 2026-12-11); hints kept for 4.4 #36, 5.2 #18, #24, #25.
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 1.4, you 0.7, questions 2.1 → we 2.1, you 0.7, questions 2.1. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.

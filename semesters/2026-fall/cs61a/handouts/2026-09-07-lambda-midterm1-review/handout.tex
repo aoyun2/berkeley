@@ -4,35 +4,37 @@
 \usepackage{figure-ink}
 % Method box: "How to ..." with numbered steps (standard, Teach every procedure).
 \title{CS 61A --- Week 3}
-\subtitle{Lambda expressions, currying, functional abstraction; review of Chapter 1 (Composing Programs 1.6)}
+\subtitle{Lambda expressions, currying, functional abstraction; review of Chapter 1}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
 \section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=4pt]
-  \ii \target{W1}Call expression: evaluate operator, then operands left to right, then apply. \cd{print} returns \cd{None}. (Shown in \xweek{cs61a}{2026-08-24-functions}{Expressions, names, functions, environment diagrams, print and None (Composing Programs 1.1--1.3)}.)
-  \ii \target{W2}\cd{and}/\cd{or}: the value is the last operand evaluated; \cd{and} stops at the first false value, \cd{or} at the first true value. False values: \cd{False}, \cd{0}, \cd{None}, \cd{''}. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
-  \ii \target{W3}A function's parent is the frame in which it was defined. A new frame's parent is the parent of the function called. Lookup: local frame, then parent, \dots, then global. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
-  \ii \target{W4}A name in a function body is looked up when the body runs, not when the function is defined. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
-  \ii \target{W5}\cd{summation(n, term)} adds \cd{term(1)}, \dots, \cd{term(n)}. Digit loop: \cd{while n > 0}, \cd{n \% 10}, \cd{n // 10}. (Shown in \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}.)
+  \ii \target{W1}Call expression: evaluate operator, then operands left to right, then apply. \cd{print} returns \cd{None}. (Shown in \xlink{cs61a}{2026-08-24-functions}{how-call-expression}{How to evaluate a call expression} and \xlink{cs61a}{2026-08-24-functions}{sec-print-none}{print, return, and None}.)
+  \ii \target{W2}\cd{and}/\cd{or}: the value is the last operand evaluated; \cd{and} stops at the first false value, \cd{or} at the first true value. False values: \cd{False}, \cd{0}, \cd{None}, \cd{''}. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{how-and-or}{How to evaluate and and or}.)
+  \ii \target{W3}A function's parent is the frame in which it was defined. A new frame's parent is the parent of the function called. Lookup: local frame, then parent, \dots, then global. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}.)
+  \ii \target{W4}A name in a function body is looked up when the body runs, not when the function is defined. (Shown in \xlink{cs61a}{2026-08-24-functions}{def-lookup}{Lookup rule}.)
+  \ii \target{W5}\cd{summation(n, term)} adds \cd{term(1)}, \dots, \cd{term(n)}. Digit loop: \cd{while n > 0}, \cd{n \% 10}, \cd{n // 10}. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{ex-summation}{Example: summation} and \xlink{cs61a}{2026-08-31-control-higher-order}{ex-digit-loop}{The digit loop}.)
   \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
   \begin{itemize}[itemsep=1pt,topsep=2pt]
     \ii \xlink{cs61a}{2026-08-24-functions}{def-call-expression}{\textbf{Call expression}}: in \cd{f(a, b)}, Python evaluates the operator \cd{f} and the operands \cd{a}, \cd{b} (left to right), then applies the function to the resulting argument values.
     \ii \xlink{cs61a}{2026-08-24-functions}{def-doctest}{\textbf{Docstring, doctest}}: a docstring is the string describing a function at the start of its body; the~\cd{>{}>{}>}~examples in it are doctests, run by \cd{python3 -m doctest}.
     \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
     \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-08-31-control-higher-order}{def-higher-order}{\textbf{Higher-order function}}: a function that takes a function as an argument or returns a function.
     \ii \textbf{Tree}: a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.
     \ii \textbf{True and false values}: in a condition, \cd{False}, \cd{0}, \cd{None}, empty strings and empty containers count as false values; every other value is a true value.
   \end{itemize}
 \end{enumerate}
 
-\section{Lambda expressions, currying, functional abstraction}
+\section{Higher-order functions}
 
 \subsection{Lambda expressions}
 \begin{qbox}
-  To sum $\frac12+\frac14+\dots$ with \cd{summation} we need a function for the $k$-th term. Must we stop, write a \cd{def}, and invent a name for a function used once?
+So far, every function we defined had to be given a name. A small function that is used only once, such as the argument to a higher-order function, does not need a name any more than a number used once in an expression does.
 \end{qbox}
+To compute $\frac12+\frac14+\frac18+\cdots$ with \cd{summation(n, term)}, we could define a term function \cd{half\_pow} whose body returns \cd{pow(1/2, k)}, but it would be used only once. The call below writes the function where it is used:
 \begin{py}
 summation(5, lambda x: pow(1/2, x))
 \end{py}
@@ -44,14 +46,15 @@ summation(5, lambda x: pow(1/2, x))
   \ii The body is not evaluated when the lambda expression is evaluated; only when the resulting function is called. (Same as \cd{def}.)
   \ii Several parameters: \cd{lambda x, y: x + y}. None: \cd{lambda: 42}.
 \end{itemize}
+A lambda expression stands to a function the way the literal \cd{3} stands to a number. Evaluating \cd{3} produces a number without binding any name, and \cd{x = 3} is a separate step that binds \cd{x}. In the same way, evaluating \cd{lambda x: x * x} produces a function without binding any name, and \cd{square = lambda x: x * x} is a separate assignment that binds \cd{square}.
 \begin{caution}
 \cd{lambda x: return x} is a syntax error. The body is one expression, and \cd{lambda x: x} is the function that returns its argument.
 \end{caution}
 \Needspace{6\baselineskip}
-\textbf{Two differences from \cd{def}:}
+A \cd{def} statement and a lambda expression differ in two ways.
 \begin{enumerate}[(1)]
   \ii A \cd{def} binds a name; a lambda expression binds nothing by itself.
-  \ii A function made by \cd{def} knows its name; a lambda function is shown as \cd{func $\lambda$(x) <line N> [parent=...]} in diagrams, and its frames are labelled \cd{$\lambda$ <line N>}.
+  \ii \target{def-intrinsic-name}A function made by \cd{def} stores the name written in its header, its \vocab{intrinsic name}, which is the name shown when the function is displayed. A lambda function has no intrinsic name: the interpreter displays it as \cd{<function <lambda> at 0x...>}, an environment diagram shows it as \cd{func $\lambda$(x) <line N> [parent=...]}, and the frame of a call to it is labelled \cd{$\lambda$ <line N>}, where \cd{N} is the line on which the lambda expression is written.
 \end{enumerate}
 With an anonymous function, \qlink{summing $\frac12+\frac14+\dots$ without naming a helper} requires no \cd{def} statement at all: \cd{lambda x: pow(1/2, x)} creates the term function right inside the call to \cd{summation}, and evaluating \cd{summation(5, lambda x: pow(1/2, x))} yields $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
 
@@ -79,11 +82,14 @@ With an anonymous function, \qlink{summing $\frac12+\frac14+\dots$ without namin
 81
 \end{py}
 \begin{steps}
-  \ii It is a one-argument-at-a-time form of \xweek{cs61a}{2026-08-31-control-higher-order}{Control, boolean expressions, iteration, higher-order functions, environments (Composing Programs 1.4--1.6)}'s two-argument \cd{twice(f, x)}, written \cd{twice(square)(3)} without names: the outer lambda plays the role of \cd{twice}, and the second argument lambda is \cd{square}.
+  \ii It is a one-argument-at-a-time form of the two-argument \cd{twice(f, x)} from \xlink{cs61a}{2026-08-31-control-higher-order}{ex-twice}{Environments for higher-order functions}, written \cd{twice(square)(3)} without names: the outer lambda plays the role of \cd{twice}, and the second argument lambda is \cd{square}.
   \ii Calling the first lambda with \cd{square} returns the function \cd{lambda x: square(square(x))}.
   \ii Calling that with \cd{3} gives \cd{square(9)}, which is \cd{81}.
 \end{steps}
 \end{example*}
+\begin{caution}
+To call a lambda expression on the spot, the lambda itself goes in parentheses: \cd{(lambda x: x * 2)(4)} is \cd{8}. Without them, \cd{lambda x: x * 2 (4)} is the function whose body is \cd{x * 2(4)}. Evaluating it gives a function, and calling that function raises \cd{TypeError: 'int' object is not callable}, because \cd{2(4)} calls the integer \cd{2}.
+\end{caution}
 
 \begin{example*}[Rewriting a nested lambda with \cd{def}]
 \cd{make\_scaler = lambda k: lambda x: k * x} has two lambdas, so it becomes two \cd{def} statements:
@@ -115,7 +121,7 @@ Both versions give \cd{make\_scaler(3)(5) = 15}. The inner function finds \cd{k}
       \ttfamily\footnotesize func sq(x)\\[1pt]
       \rmfamily\footnotesize[parent=Global]}}};
     \InkStroke[->,black!85,line width=0.68pt,shorten >=3pt]{(2.08,0.72) -- (fdef.west)}
-    \node[below=3pt,font=\rmfamily\footnotesize] at (fdef.south) {\InkLabel{\cd{def}: intrinsic name}};
+    \node[below=3pt,font=\rmfamily\footnotesize] at (fdef.south) {\InkLabel{\cd{def}: intrinsic name \cd{sq}}};
 
     % sq2 = lambda x: ... binding
     \node[anchor=east] at (1.15,-0.82) {\InkLabel{sq2}};
@@ -177,13 +183,14 @@ Both versions give \cd{make\_scaler(3)(5) = 15}. The inner function finds \cd{k}
 \figcap{(a)~\cd{def} attaches an intrinsic name (\cd{sq}), whereas \cd{lambda} creates an anonymous \cd{$\lambda$} bound to \cd{sq2}. (b)~Evaluating \cd{make\_scaler(3)(5)} opens \cd{f1} (\cd{k=3}), then \cd{f2} (\cd{x=5}) looks up \cd{k} along \cd{f2} $\to$ \cd{f1} to return \cd{15}.}
 \end{fig}
 
-\subsection{Environments with lambda}
+\subsection{Environment diagrams with lambda}
 
 \begin{qbox}
-  Suppose \cd{get\_term(1/3)} returns \cd{lambda k: pow(common\_ratio, k)}, which is later called inside \cd{summation} where a local \cd{common\_ratio = 1/4} is active and global \cd{common\_ratio} has changed to \cd{1/5}. Three different bindings for \cd{common\_ratio} exist when \cd{term(k)} runs. Which frame resolves \cd{common\_ratio} inside that \cd{lambda} body?
+A lambda expression creates a function in the middle of another expression, often inside a call where the same names have other values. To trace such programs, we need to know where these functions appear in an environment diagram and in which frame their bodies look up names.
 \end{qbox}
+In the program below, \cd{get\_term(1/3)} returns \cd{lambda k: pow(common\_ratio, k)}. That lambda is called inside \cd{summation}, which has its own local \cd{common\_ratio = 1/4}, after the global \cd{common\_ratio} has been changed to \cd{1/5}.
 
-By the lexical parent rule (\ilink{W3}{W3}), \qlink{which binding of \cd{common\_ratio} the \cd{lambda} sees} is fixed by where the \cd{lambda} expression was \emph{evaluated}, never by the frame of the function that later calls it.
+A lambda function gets its parent the same way a \cd{def} function does: its parent is the frame that was current when the lambda expression was \emph{evaluated} (\ilink{W3}{W3}). So \qlink{which binding of \cd{common\_ratio} the \cd{lambda} body uses} depends only on where the lambda expression was evaluated, and the frame of the function that later calls it plays no part in the lookup.
 
 \begin{example*}[One name, \cd{common\_ratio}, bound five times across three frames]
 The demonstration below binds \cd{common\_ratio} five times across three frames: three times in the global frame, once as a parameter of \cd{get\_term}, and once as a local name of \cd{summation}.
@@ -207,11 +214,63 @@ print(summation(5, term))
   \ii \cd{get\_term(common\_ratio)} is called when global \cd{common\_ratio} is \cd{1/3}. Its frame \cd{f1} binds the parameter \cd{common\_ratio} to \cd{1/3}, and the returned \cd{lambda} has parent \cd{f1}.
   \ii Later the global value becomes \cd{1/5}, and the frame of \cd{summation} binds its own local \cd{common\_ratio = 1/4}.
   \ii When \cd{term(k)} runs, its \cd{$\lambda$} frame's parent is \cd{f1}. Looking up \cd{common\_ratio} checks the \cd{$\lambda$} frame (absent) and then \cd{f1}, finding \cd{1/3}; the frame of \cd{summation}, where the call happens, is not in this environment at all.
-  \ii The sum therefore evaluates to $\frac13+\frac19+\frac1{27}+\frac1{81}+\frac1{243}\approx0.4979$.
+  \ii The sum therefore evaluates to $\frac13+\frac19+\frac1{27}+\frac1{81}+\frac1{243}=\frac{121}{243}\approx0.4979$.
 \end{steps}
 \end{example*}
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
+  % Global frame
+  \InkRegion[inkslate]{(0.0,1.30) rectangle (5.60,1.78)}
+  \InkStroke[black!40,line width=0.50pt]{(0.0,1.30) -- (5.60,1.30)}
+  \InkStroke[black!85,line width=0.55pt]{(0.0,-1.75) rectangle (5.60,1.78)}
+  \node[anchor=west,font=\rmfamily\footnotesize] at (0.14,1.54) {\InkLabel{\textbf{Global frame}}};
+  \node[anchor=east] at (1.95,0.80) {\InkLabel{common\_ratio}};
+  \node[anchor=west] at (2.05,0.80) {\InkLabel{1/5}};
+  \node[anchor=east] at (1.95,0.15) {\InkLabel{get\_term}};
+  \node[anchor=west,font=\ttfamily\scriptsize] at (2.05,0.15) {\InkLabel{func get\_term(common\_ratio)}};
+  \node[anchor=east] at (1.95,-0.50) {\InkLabel{term}};
+  \node[anchor=west,font=\ttfamily\scriptsize] at (2.05,-0.50) {\InkLabel{func $\lambda$(k) [parent=f1]}};
+  \node[anchor=east] at (1.95,-1.15) {\InkLabel{summation}};
+  \node[anchor=west,font=\ttfamily\scriptsize] at (2.05,-1.15) {\InkLabel{func summation(n, term)}};
+
+  % f1: get_term frame
+  \InkRegion[inkslate]{(6.05,1.30) rectangle (10.95,1.78)}
+  \InkStroke[black!40,line width=0.50pt]{(6.05,1.30) -- (10.95,1.30)}
+  \InkStroke[inkblue,line width=0.65pt]{(6.05,0.30) rectangle (10.95,1.78)}
+  \node[anchor=west,font=\rmfamily\footnotesize] at (6.19,1.54) {\InkLabel{\textbf{\cd{f1}: get\_term} [parent=Global]}};
+  \node[anchor=east] at (8.45,0.80) {\InkLabel{common\_ratio}};
+  \node[anchor=west] at (8.55,0.80) {\InkLabel[inkblue]{1/3}};
+
+  % f2: summation frame
+  \InkRegion[inkslate]{(11.95,1.30) rectangle (16.95,1.78)}
+  \InkStroke[black!40,line width=0.50pt]{(11.95,1.30) -- (16.95,1.30)}
+  \InkStroke[black!85,line width=0.55pt]{(11.95,0.30) rectangle (16.95,1.78)}
+  \node[anchor=west,font=\rmfamily\footnotesize] at (12.09,1.54) {\InkLabel{\textbf{\cd{f2}: summation} [parent=Global]}};
+  \node[anchor=east] at (14.45,0.80) {\InkLabel{common\_ratio}};
+  \node[anchor=west] at (14.55,0.80) {\InkLabel{1/4}};
+
+  % lambda frame
+  \InkRegion[inkslate]{(6.05,-0.85) rectangle (10.95,-0.37)}
+  \InkStroke[black!40,line width=0.50pt]{(6.05,-0.85) -- (10.95,-0.85)}
+  \InkStroke[inkred,line width=0.65pt]{(6.05,-1.75) rectangle (10.95,-0.37)}
+  \node[anchor=west,font=\rmfamily\footnotesize] at (6.19,-0.61) {\InkLabel{\textbf{\cd{f3}: $\lambda$ <line 3>} [parent=\cd{f1}]}};
+  \node[anchor=east] at (8.45,-1.30) {\InkLabel{k}};
+  \node[anchor=west] at (8.55,-1.30) {\InkLabel{1}};
+
+  % lookup: lambda frame -> f1 (found)
+  \InkStroke[->,inkred,line width=0.80pt,shorten <=3pt,shorten >=3pt]{(10.95,-1.05) -- (11.45,-1.05) -- (11.45,0.80) -- (9.30,0.80)}
+  \node[anchor=west,font=\rmfamily\footnotesize] at (11.55,-0.30) {\InkLabel[inkred]{\shortstack[l]{lookup of \cd{common\_ratio} in \cd{f3}\\continues in its parent \cd{f1}}}};
+
+  % call made from f2
+  \InkStroke[->,black!70,line width=0.60pt,shorten <=3pt,shorten >=3pt]{(16.30,0.30) -- (16.30,-1.45) -- (10.95,-1.45)}
+  \node[anchor=north west,font=\rmfamily\footnotesize] at (11.55,-1.52) {\InkLabel{\cd{term(1)} is called from \cd{f2}}};
+\end{tikzpicture}
+\figcap{During the first call \cd{term(1)}, three frames bind \cd{common\_ratio}. The lookup from the $\lambda$ frame follows its parent link to \cd{f1} and finds \cd{1/3}; the calling frame \cd{f2} is not on that path.}
+\end{fig}
 \begin{ideabox}
-The caller's frame is never consulted. An environment is the chain \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram, always trace along parent links instead of jumping into the caller's frame.
+The caller's frame is never consulted. An environment is the sequence \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram, always trace along parent links instead of jumping into the caller's frame.
 \end{ideabox}
 \begin{caution}
 A lambda reads an outer name when it is called (\ilink{W4}{W4}), in the frame where the lambda was created. After \cd{n = 1} and \cd{f = lambda: n} in that frame, \cd{n = 2} makes \cd{f()} return \cd{2}.
@@ -219,9 +278,12 @@ A lambda reads an outer name when it is called (\ilink{W4}{W4}), in the frame wh
 
 \subsection{Currying}
 \begin{qbox}
-  \cd{summation} expects a one-argument \cd{term} function, yet \cd{pow(base, exp)} takes two arguments and raises a \cd{TypeError} if called with just \cd{k}. What lets us split \cd{pow(base, exp)} into two one-argument calls so supplying \cd{3} first hands back $k\mapsto 3^k$?
+The summation functions we wrote call their term function with one argument, but many useful functions, such as raising a number to a power, take two. Fixing one of the two arguments in advance gives a function of the other argument alone, which fits where a one-argument function is expected.
 \end{qbox}
-\target{def-curry}\vocab{Currying} converts a function of several arguments into a chain of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
+\cd{summation} calls \cd{term(k)} with one argument. The function \cd{pow} computes powers of \cd{3}, but it takes two arguments, \cd{pow(3, k)}, so passing \cd{pow} itself to \cd{summation} raises a \cd{TypeError}.
+Write $k\mapsto 3^k$ for the one-argument function that takes $k$ and returns $3^k$. The base \cd{3} has to be supplied before \cd{summation} runs and the exponent \cd{k} only later, inside \cd{summation}. A function body can use the names bound in the frame where the function was defined (\ilink{W3}{W3}), so a function of the base can return a function of the exponent whose parent frame binds the base.
+
+\target{def-curry}\vocab{Currying} converts a function of several arguments into a sequence of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
 \begin{py}
 def curry(f):
     def g(x):
@@ -240,14 +302,17 @@ How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} r
 \begin{howto}{How to fix one argument of a two-argument function}
 \begin{steps}
   \ii To fix the \emph{first} argument to \cd{a}: \cd{curry(f)(a)}, or \cd{lambda y: f(a, y)}.
-  \ii To fix the \emph{second} argument to \cd{b}: swap the argument order first, \cd{curry(reverse(f))(b)} with \cd{reverse} below, or write \cd{lambda x: f(x, b)}.
+  \ii To fix the \emph{second} argument to \cd{b}: write \cd{lambda x: f(x, b)}, or swap the order of the arguments first and write \cd{curry(reverse(f))(b)}, where
+\begin{py}
+reverse = lambda f: lambda x, y: f(y, x)
+\end{py}
   \ii After currying, supply the arguments one call at a time: \cd{curry(f)(a)(b)}, never \cd{curry(f)(a, b)}.
 \end{steps}
 \end{howto}
 Currying gives \qlink{the one-argument function $k\mapsto 3^k$ from \cd{pow}} in one expression: \cd{curry(pow)(3)} fixes \cd{pow}'s first argument to \cd{3}, so \cd{summation(5, curry(pow)(3))} evaluates to $3+9+27+81+243=363$.
 
 \begin{example*}[\cd{reverse}, and fixing the second argument]
-\cd{reverse = lambda f: lambda x, y: f(y, x)} swaps the argument order, so \cd{reverse(pow)(2, 3)} is \cd{pow(3, 2)}. Define \cd{square} and \cd{cube} in one line each without \cd{lambda} or \cd{**}.
+\cd{reverse = lambda f: lambda x, y: f(y, x)} swaps the argument order, so \cd{reverse(pow)(2, 3)} is \cd{pow(3, 2)}. Using only \cd{curry}, \cd{reverse} and \cd{pow}, define \cd{square} and \cd{cube} in one line each, with no new \cd{lambda} and no \cd{**}.
 \begin{steps}
   \ii We want a one-argument function $x\mapsto$ \cd{pow(x, 2)}. The argument we want to fix is the \emph{second} one of \cd{pow}.
   \ii \cd{curry} fixes the \emph{first} argument. So first swap the order: \cd{reverse(pow)} takes (exponent, base).
@@ -255,16 +320,30 @@ Currying gives \qlink{the one-argument function $k\mapsto 3^k$ from \cd{pow}} in
 \end{steps}
 \end{example*}
 
+\begin{example*}[Uncurrying: going back to two arguments]
+\cd{uncurry = lambda g: lambda x, y: g(x)(y)} turns a curried function \cd{g} back into a function of two arguments.
+\begin{steps}
+  \ii \cd{uncurry(g)} is a function of \cd{x} and \cd{y} whose body supplies the arguments to \cd{g} one call at a time.
+  \ii Take \cd{g = curry(pow)}. The body computes \cd{curry(pow)(x)(y)}, which equals \cd{pow(x, y)}. So the call \cd{uncurry(curry(pow))(2, 5)} returns \cd{32}.
+  \ii The two conversions undo each other. For every two-argument \cd{f} and every curried \cd{g}, both lines below are \cd{True}:
+\begin{py}
+uncurry(curry(f))(x, y) == f(x, y)
+curry(uncurry(g))(x)(y) == g(x)(y)
+\end{py}
+\end{steps}
+\end{example*}
+
 \subsection{Zero-argument functions}
 
 \begin{qbox}
-  Passing \cd{randint(1, 6)} directly into a helper like \cd{roll\_twice} evaluates the operand once \emph{before} the call begins, handing \cd{roll\_twice} a single frozen integer instead of a die it can roll twice. What function form delays evaluation so each call produces a fresh roll?
+A value passed to a function is a result that has already been computed. Sometimes the function itself should decide when to carry out a computation, and how many times, so we pass it a function that does the computation instead.
 \end{qbox}
+For example, \cd{roll\_twice(dice)} should roll a six-sided die twice and add the two rolls. The call \cd{roll\_twice(randint(1, 6))} rolls the die once, before \cd{roll\_twice} starts, and passes the number rolled.
 
-Wrapping an expression in a zero-argument function (\cd{def f(): ...} or \cd{lambda: ...}) solves \qlink{the frozen-operand problem in \cd{roll\_twice}} by delaying execution until \cd{f()} is called, running the body afresh on every invocation:
+An operand is evaluated before the call begins (\ilink{W1}{W1}), so \cd{randint(1, 6)} runs exactly once. The body of a function, on the other hand, runs each time the function is called and never before. So to evaluate \cd{randint(1, 6)} anew on each roll, put it in the body of a function with no parameters, \cd{lambda: randint(1, 6)}, and pass that function. This fixes \qlink{the single roll in \cd{roll\_twice}}: each call \cd{dice()} inside \cd{roll\_twice} runs \cd{randint(1, 6)} again.
 \begin{itemize}
   \ii Use: to \emph{delay} a computation, or to represent an action that can return a fresh result on each call (such as rolling a die).
-  \ii \cd{f} and \cd{f()} are distinct: passing \cd{dice} hands over the callable so the receiver can roll it repeatedly, whereas passing \cd{dice()} rolls once immediately and passes the resulting integer.
+  \ii \cd{f} and \cd{f()} are distinct: passing \cd{dice} passes the function, so the function that receives it can call it repeatedly, whereas passing \cd{dice()} rolls once immediately and passes the resulting integer.
 \end{itemize}
 \begin{example*}[A die as a zero-argument function]
 \begin{py}
@@ -279,8 +358,9 @@ def roll_twice(dice):
 
 \subsection{Conditional expressions and \cd{bool}}
 \begin{qbox}
-  A \cd{lambda} body must be a single expression, so writing an \cd{if} statement inside it raises a \cd{SyntaxError}. Which expression form chooses between \cd{x} for $x\ge0$ and \cd{-x} otherwise without leaving expression syntax?
+The body of a lambda expression is a single expression, so it cannot contain an if statement. Choosing between two cases there takes a form of choice that is itself an expression.
 \end{qbox}
+For example, \cd{lambda x: if x >= 0: x else: -x} is a \cd{SyntaxError}, although absolute value chooses between two cases.
 \begin{howto}{How to evaluate \cd{<a> if <condition> else <b>}}
 \begin{steps}
   \ii Evaluate \cd{<condition>} first (it is written in the middle).
@@ -292,8 +372,12 @@ def roll_twice(dice):
   \ii A conditional expression is an expression, so it can appear inside a lambda body or as an operand.
   \ii Only the chosen branch is evaluated: \cd{1 if True else 1 / 0} is \cd{1}, with no error.
   \ii \cd{and}/\cd{or} always give the value of the left or the right expression: \cd{(3 and 4) - 5} is \cd{4 - 5 = -1}.
+  \ii A conditional expression can be the \cd{<b>} part of another one: \cd{a if c1 else b if c2 else d} means \cd{a if c1 else (b if c2 else d)}. The conditions are tested left to right, and the first true one picks its value, as in an \cd{if}/\cd{elif}/\cd{else} statement.
   \ii \cd{bool(x)} is \cd{True} for a true value and \cd{False} for a false value: \cd{bool(0)}, \cd{bool(0.0)}, \cd{bool('')}, \cd{bool(False)} are \cd{False}; \cd{bool(-1)}, \cd{bool(' ')} (a space is a nonempty string) are \cd{True}; \cd{bool(print('fool'))} displays \cd{fool} and is \cd{False}.
 \end{itemize}
+\begin{caution}
+The expression \cd{<condition> and <a> or <b>} has the same value as the conditional expression \cd{<a> if <condition> else <b>} only when \cd{<a>} is a true value. With \cd{half = lambda n: n \% 2 == 0 and n // 2 or 'odd'}, the call \cd{half(4)} is \cd{2}, but \cd{half(0)} is \cd{'odd'}: \cd{0 \% 2 == 0} is \cd{True}, so \cd{and} gives \cd{0 // 2}, which is \cd{0}, a false value, and \cd{or} then moves on to \cd{'odd'}. The conditional expression \cd{n // 2 if n \% 2 == 0 else 'odd'} gives \cd{0}.
+\end{caution}
 
 \begin{example*}[Turning an \cd{if} statement into a conditional expression inside a lambda]
 \begin{py}
@@ -338,10 +422,8 @@ A conditional expression provides \qlink{the absolute-value lambda without an \c
 \figcap{Evaluation of \cd{<a> if <condition> else <b>} and \cd{bool(x)}. Python evaluates \cd{<condition>} first, then only the selected branch; false values (\cd{False}, \cd{0}, \cd{0.0}, \cd{''}, \cd{None}) give \cd{False} under \cd{bool}, while all other values give \cd{True}.}
 \end{fig}
 
-\subsection{Environment diagram review}
-Environment diagrams record which frame each assignment modifies and show why rebinding a built-in name alters later lookups across any frame whose parent chain reaches it.
-
-\textbf{There are exactly three ways a name gets bound:}
+\subsection{Environment diagrams}
+An environment diagram shows every frame, every binding in it, and every function's parent, so each lookup can be read off the picture: start in the current frame and follow parent links until a frame binds the name. In the code of this course, a name gets bound in one of three ways.
 \begin{itemize}
   \ii an assignment statement binds in the current frame;
   \ii a \cd{def} statement binds in the current frame (an \cd{import} also binds names in the current frame);
@@ -383,15 +465,66 @@ while y < 10:
 The built-in \cd{max} still exists, but the global binding is found first. The diagram keeps apart the two bindings of \cd{y} (global and \cd{f1}), shows that the lambda reads the global one, and records the rebinding of the built-in name.
 \end{example*}
 
-\subsection{Writing functions by hand}
+\Needspace{20\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\ttfamily\footnotesize]
+  % frame helper: header band, rule, outline
+  \newcommand{\EnvFrame}[6]{% x0,y0,x1,y1,color,title
+    \InkRegion[inkslate]{(#1,#4-0.46) rectangle (#3,#4)}
+    \InkStroke[black!40,line width=0.50pt]{(#1,#4-0.46) -- (#3,#4-0.46)}
+    \InkStroke[#5,line width=0.62pt]{(#1,#2) rectangle (#3,#4)}
+    \node[anchor=west,font=\rmfamily\footnotesize] at (#1+0.12,#4-0.23) {\InkLabel{#6}};}
+  % Global
+  \EnvFrame{0}{-1.45}{4.70}{2.60}{black!85}{\textbf{Global frame}}
+  \node[anchor=east] at (1.20,1.70) {\InkLabel{f}};
+  \node[anchor=west,font=\ttfamily\scriptsize] at (1.30,1.70) {\InkLabel{func f(x) [parent=Global]}};
+  \node[anchor=east] at (1.20,1.05) {\InkLabel{y}};
+  \node[anchor=west] at (1.30,1.05) {\InkLabel{2}};
+  \node[anchor=east] at (1.20,0.40) {\InkLabel{max}};
+  \node[anchor=west] at (1.30,0.40) {\InkLabel[inkred]{1}};
+  \node[anchor=west,font=\rmfamily\scriptsize] at (1.65,0.40) {\InkLabel[inkred]{bound by \cd{max = y}}};
+  % f1
+  \EnvFrame{5.30}{0.75}{11.00}{2.60}{black!85}{\textbf{\cd{f1}: f} [parent=Global]}
+  \node[anchor=east] at (6.60,1.75) {\InkLabel{x}};
+  \node[anchor=west] at (6.70,1.75) {\InkLabel{1}};
+  \node[anchor=east] at (8.10,1.75) {\InkLabel{y}};
+  \node[anchor=west] at (8.20,1.75) {\InkLabel{3}};
+  \node[anchor=east] at (6.60,1.15) {\InkLabel{zero}};
+  \node[anchor=west,font=\ttfamily\scriptsize] at (6.70,1.15) {\InkLabel{func zero(t) [parent=f1]}};
+  % f2
+  \EnvFrame{5.30}{-1.45}{11.00}{0.35}{black!85}{\textbf{\cd{f2}: zero} [parent=\cd{f1}]}
+  \node[anchor=east] at (7.45,-0.45) {\InkLabel{t}};
+  \node[anchor=west,font=\ttfamily\scriptsize,align=left] at (7.55,-0.45) {\InkLabel{\shortstack[l]{func $\lambda$(z) <line 11>\\{}[parent=Global]}}};
+  \node[anchor=east,font=\rmfamily\footnotesize] at (7.45,-1.12) {\InkLabel{Return value}};
+  \node[anchor=west] at (7.55,-1.12) {\InkLabel{3}};
+  % f3
+  \EnvFrame{11.45}{0.75}{17.00}{2.60}{black!85}{\textbf{\cd{f3}: $\lambda$ <line 11>} [parent=Global]}
+  \node[anchor=east] at (12.70,1.75) {\InkLabel{z}};
+  \node[anchor=west] at (12.80,1.75) {\InkLabel{1}};
+  \node[anchor=east,font=\rmfamily\footnotesize] at (13.50,1.15) {\InkLabel{Return value}};
+  \node[anchor=west] at (13.60,1.15) {\InkLabel{10}};
+  % f4
+  \EnvFrame{11.45}{-1.45}{17.00}{0.35}{inkred}{\textbf{\cd{f4}: f} [parent=Global]}
+  \node[anchor=east] at (12.70,-0.55) {\InkLabel{x}};
+  \node[anchor=west] at (12.80,-0.55) {\InkLabel{2}};
+  \node[anchor=west,font=\rmfamily\scriptsize] at (11.62,-1.12) {\InkLabel[inkred]{\cd{max(x * x, 3 * x)} calls \cd{1}: error}};
+  % lookup of max from f4 to Global
+  \InkStroke[->,inkred,line width=0.80pt,shorten <=3pt,shorten >=3pt]{(13.95,-1.45) -- (13.95,-1.95) -- (2.40,-1.95) -- (2.40,-1.45)}
+  \node[font=\rmfamily\footnotesize] at (8.10,-2.23) {\InkLabel[inkred]{lookup of \cd{max} from \cd{f4}}};
+\end{tikzpicture}
+\figcap{The program at the moment of the error, in the second pass. Frames \cd{f1} to \cd{f3} belong to the first pass; the lookup of \cd{max} from \cd{f4} reaches the global binding \cd{max = 1} before the built-in function.}
+\end{fig}
+
+\subsection{Fill-in-the-blank implementations}
 
 \begin{qbox}
-  Coding problems often give a half-written \cd{while} template with several blanks, such as \cd{nearest\_prime(n)}, and filling the blanks from top to bottom tends to put a condition or a \cd{return} in the wrong place. We want an order for filling the blanks that avoids this.
+In a fill-in-the-blank question the blanks depend on each other, so the order in which we fill them decides how much of the work is guessing.
 \end{qbox}
+The \cd{nearest\_prime(n)} template below is a \cd{while} loop with blanks. Filling the blanks from top to bottom means choosing the loop condition before knowing what the body does.
 
 \begin{howto}{How to answer a fill-in-the-blank implementation question}
 \begin{steps}
-  \ii Read the description. Verify the doctest examples by hand and pick one simple example to work with.
+  \ii Read the description. Check the doctest examples on paper and pick one simple example to work with.
   \ii Describe in plain English a process that computes the output from the input in simple steps.
   \ii Read the template. Annotate each name in it with its value for one example. Decide what any additional names mean.
   \ii Write the code, checking whether the loop can return early and what type of value must be returned.
@@ -472,7 +605,7 @@ If no nonzero prefix qualifies, \cd{process} returns \cd{0}.
 \end{shortcuts}
 
 \section{Exercises}
-\href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-09-07-lambda-midterm1-review/exercises.zip}{Programming versions of these exercises}, with tests, are available to download.
+\href{https://aoyun2.github.io/berkeley/semesters/2026-fall/cs61a/handouts/2026-09-07-lambda-midterm1-review/exercises.zip}{Programming exercises} on currying and returned functions, with tests, are available to download.
 
 \begin{prob}\textbf{P1 (lambda values).}\ What is displayed?
 \begin{py}
@@ -484,7 +617,7 @@ If no nonzero prefix qualifies, \cd{process} returns \cd{0}.
 >>> k(5) or 'done'
 \end{py}
 \end{prob}
-\begin{prob}\textbf{P2 (rewrite).}\ (a) Rewrite with \cd{def} statements and no lambda: \cd{make = lambda a: lambda b: lambda c: a * b + c}. (b) Rewrite as a single lambda expression:
+\begin{prob}\textbf{P2 (Def It Out).}\ (a) Rewrite with \cd{def} statements and no lambda: \cd{make = lambda a: lambda b: lambda c: a * b + c}. (b) Rewrite as a single lambda expression:
 \begin{py}
 def pick(test):
     def choose(x, y):
@@ -494,7 +627,7 @@ def pick(test):
     return choose
 \end{py}
 \end{prob}
-\begin{prob}\textbf{P3 (which frame).}\ What is displayed?
+\begin{prob}\textbf{P3 (Caller).}\ What is displayed?
 \begin{py}
 n = 1
 def outer(n):
@@ -507,9 +640,9 @@ n = 50
 print(caller(g), caller(lambda k: k + n))
 \end{py}
 \end{prob}
-\begin{prob}\textbf{P4 (currying).}\ With \cd{curry} and \cd{reverse} as in the text and \cd{from operator import sub}: give the values of \cd{curry(sub)(10)(3)}, \cd{curry(reverse(sub))(10)(3)}, and \cd{summation(3, curry(reverse(sub))(1))}.
+\begin{prob}\textbf{P4 (Curry Sub).}\ With \cd{curry} and \cd{reverse} as in the text and \cd{from operator import sub}: give the values of \cd{curry(sub)(10)(3)}, \cd{curry(reverse(sub))(10)(3)}, and \cd{summation(3, curry(reverse(sub))(1))}.
 \end{prob}
-\begin{prob}\textbf{P5 (write by hand).}\ Implement \cd{count\_where(n, cond)}, the number of digits \cd{d} of the positive integer \cd{n} with \cd{cond(d)} true. Then, using \cd{count\_where} and one lambda and no loop, implement \cd{has\_digit(n, d)}, which returns whether digit \cd{d} occurs in \cd{n}.
+\begin{prob}\textbf{P5 (Count Where).}\ Implement \cd{count\_where(n, cond)}, the number of digits \cd{d} of the positive integer \cd{n} with \cd{cond(d)} true. Then, using \cd{count\_where} and one lambda and no loop, implement \cd{has\_digit(n, d)}, which returns whether digit \cd{d} occurs in \cd{n}.
 \end{prob}
 \begin{prob}\textbf{E1.}\ What would Python display on the lines marked (a)--(d)?
 \begin{py}
@@ -537,5 +670,11 @@ def odd_gap(n, term):
     return gap((n + 1) // 2, ______)    # (c)
 \end{py}
 \end{prob}
+
+\subsection*{Hints}
+\begin{itemize}
+  \ii \textbf{E2}, hint 1. Count the pairs of consecutive terms among \cd{n} terms, and keep a running maximum with \cd{max}.
+  \ii \textbf{E2}, hint 2. The \cd{k}-th odd number is \cd{2 * k - 1}.
+\end{itemize}
 
 \end{document}

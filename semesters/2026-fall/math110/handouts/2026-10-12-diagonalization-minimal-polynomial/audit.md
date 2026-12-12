@@ -66,3 +66,22 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Prerequisites: the generated "Terms from earlier weeks" block had been inserted as item (d) of T3, because `terms.py` inserts before the first `\end{enumerate}` after Prerequisites. The nested (a)/(b)/(c) lists of T3, T6, T7 are now `itemize` with explicit labels, and the block sits at the end of the T-list, where `terms.py` will keep placing it.
+- Removed forward references: the diagonalization method box no longer uses $m_A$ (eigenvalues come from the diagonal, the $2\times2$ formula, or the roots of a known annihilating polynomial, with the reason); the eigenbasis method's non-diagonalizable edge case gives $\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}^k$ instead of pointing ahead; the triangular shortcut no longer mentions $m_T$; the $T=\operatorname{diag}(2,3)$ vs.\ $N$ figure (it prints $m_T$) moved from before Def.~35 to after Prop.~68.
+- Replaced jargon/spoiler prose ("off-diagonal coupling", the paragraph after the minimal-polynomial qbox that announced Props.~65--68) with plain statements; defined monic, lcm, gcd, similar and the dual map at first use; defined $\tr$ at its first use (rank-one item) since trace is Week 9.
+- New worked example `ex-gershgorin-invertible` (disks, distances $\sqrt{18},\sqrt{20},\sqrt{50}$, invertibility) and a Gershgorin caution ($\begin{psmallmatrix}0&1\\4&0\end{psmallmatrix}$: a disk with no eigenvalue).
+- Prop.~67 proof rewritten with named steps (why $q$ exists, why $1\le\dim U<n$, why $rp$ annihilates $T$). Ex.~58 is an example box. The split-polynomial eigenvalue fact after F7 now has its proof (T4). Method 6's justification uses F2, Prop.~67 and Prop.~65. Merged two cautions that had blank-line gaps; removed the study-advice line under Hints.
+- Verified with sympy: Gershgorin eigenvalues $-4.032+3.135i$, $2.613+3.458i$, $7.419-0.592i$; eigenvalues $\pm2$ of $\begin{psmallmatrix}0&1\\4&0\end{psmallmatrix}$. Existing numbers unchanged.
+- Built with `python3 -B scripts/ink_figures.py handout.tex` (solutions unchanged, PDF kept); `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings (one `chained-colons` in the new Gershgorin example and one `unintroduced-in-example-or-prob` on a shortcut label were fixed and rebuilt). Changed pages inspected at 80 dpi; no overfull lines, collisions or split boxes seen. No `\target` removed.
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+`solutions.tex` rewritten so each solution takes the form its problem needs (paragraph, display chain, case list, numbered steps or table); `\idea{}` lines removed or merged into the prose; every intermediate value kept; answers unchanged. Numbers recomputed with sympy. Commands: `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-10-12-diagonalization-minimal-polynomial` (0 findings in solutions.tex/solutions.pdf), `python -B scripts/check_prose.py semesters/2026-fall/math110/handouts/2026-10-12-diagonalization-minimal-polynomial/solutions.tex` (remaining candidates are triad/cadence heuristics on math lists and the one-line problem labels), build with pdflatex twice, pages inspected at 70 dpi.

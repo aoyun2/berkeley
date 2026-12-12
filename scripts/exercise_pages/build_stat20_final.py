@@ -1,0 +1,552 @@
+"""Build the Stat 20 Fall 2026 final-review exercise page from the official extras.
+
+python -B scripts/exercise_pages/build_stat20_final.py [--fetch]
+
+The Stat 20 extras (https://stat20.berkeley.edu/fall-2026/extras/) are licensed
+CC BY 4.0. This script copies their questions, answers and R exercises word for
+word, with attribution, into one page. With --fetch it downloads the extras
+again; otherwise it uses scripts/exercise_pages/stat20_extras/ (the last fetch).
+
+Each R exercise becomes an editor: the official starter's setup lines are
+locked and the answer goes in the blank. A run is checked against the official
+expected output when that output is text and not random.
+"""
+import base64
+import html
+import json
+import os
+import re
+import sys
+import urllib.request
+from urllib.parse import urljoin
+
+from bs4 import BeautifulSoup, NavigableString
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+CACHE = os.path.join(HERE, "stat20_extras")
+OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
+BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
+ASSET_VERSION = "20261211t"
+STORAGE_PREFIX = "stat20_fa26_final_v3_"
+
+# Course order (the order of the notes).
+EXTRAS = [
+    ("types-of-claims", "Types of claims"),
+    ("data-types-data-frames", "Data types and data frames"),
+    ("coding-basics", "Coding basics"),
+    ("summarization_code", "Summarization and coding"),
+    ("data-wrangling", "Data wrangling"),
+    ("intro-prob", "Intro to probability"),
+    ("box-models", "Box models"),
+    ("mutually-exclusive-vs-independent", "Mutually exclusive vs. independent"),
+    ("distributions-parameters-probabilities", "Distributions, parameters, probabilities"),
+    ("coding-probability", "Coding probability"),
+    ("reading-cdfs", "Reading CDFs"),
+    ("ev-var-sd", "Expected value, variance and SD"),
+    ("prediction-case-studies", "Prediction case studies"),
+    ("prediction-extra-practice", "Prediction extra practice"),
+    ("causation-extra-practice", "Causation extra practice"),
+]
+
+RANDOM_HINT = re.compile(r"will be different|will look a little different|close to|random|for example|usually", re.I)
+
+# Official answers that do not answer their own question (checked 2026-12-11).
+ANSWER_FIXES = {
+    # "Use rep() to make a box ... 20 tickets marked "X" and 20 tickets marked "O"."
+    "coding-probability-13": 'c(rep("X", 20), rep("O", 20))',
+}
+# Official setup code rewritten without calls the Fall 2026 notes do not teach
+# (same values and types, so the official expected outputs still match).
+SETUP_FIXES = {
+    'as.integer(format(date, "%Y"))': '1900L + as.POSIXlt(date)$year',
+}
+PLACEHOLDER = re.compile(r"YOUR CODE|_{3,}|\.\.\.")
+
+
+def fetch():
+    os.makedirs(CACHE, exist_ok=True)
+    for slug, _ in EXTRAS:
+        with urllib.request.urlopen(BASE + slug + ".html", timeout=60) as r:
+            data = r.read()
+        with open(os.path.join(CACHE, slug + ".html"), "wb") as f:
+            f.write(data)
+
+
+def decode_cell(script):
+    raw = "".join(script.get_text().split())
+    return json.loads(base64.b64decode(raw))
+
+
+def code_text(tag):
+    return tag.get_text().rstrip("\n")
+
+
+ALTERNATIVE = re.compile(r"also works|alternative|one line|\bor\b|instead|same (result|answer)|equivalent", re.I)
+
+
+def answer_code(details):
+    """The answer's code: every code block, except blocks offered as another way to write the same thing."""
+    box = details.find(class_="answer-box") or details
+    blocks, between = [], ""
+    for el in box.descendants:
+        if getattr(el, "name", None) == "pre" and el.find_parent(class_="cell-output") is None \
+                and "sourceCode" in " ".join(el.get("class") or []):
+            if blocks and ALTERNATIVE.search(between):
+                break
+            blocks.append(code_text(el))
+            between = ""
+        elif getattr(el, "name", None) == "p":
+            between += " " + el.get_text(" ", strip=True)
+    return "\n\n".join(blocks) if blocks else None
+
+
+def prompt_text(cell):
+    """The question an exercise cell answers: the paragraphs just before it."""
+    parts = []
+    node = cell
+    while node is not None and not parts:
+        for sib in node.find_previous_siblings():
+            cls = sib.get("class") or []
+            if sib.name in ("h1", "h2", "h3", "h4", "h5", "details") \
+                    or "exercise-block" in cls or "expected-output" in cls:
+                break
+            if sib.name in ("p", "ol", "ul") or "practice-task" in cls:
+                parts.append(sib.get_text(" ", strip=True))
+            if len(parts) >= 4:
+                break
+        if node.name == "details" and "answer" in (node.get("class") or []):
+            return "Code from the answer to the question above."
+        node = node.parent if node.parent is not None and node.parent.name not in ("main", "section") else None
+    return "\n".join(reversed(parts))
+
+
+def new_tag(soup, markup):
+    return BeautifulSoup(markup, "html.parser")
+
+
+class Builder:
+    def __init__(self):
+        self.exercises = {}   # key -> dict
+        self.setups = {}      # envir -> [setup code]
+        self.order = []
+        self.prompts = {}     # key -> (section title, page url, prompt text)
+        self.answer_cells = set()  # cells inside an answer: they hold the previous exercise's answer
+
+    def convert(self, slug, title):
+        path = os.path.join(CACHE, slug + ".html")
+        soup = BeautifulSoup(open(path, encoding="utf-8").read(), "html.parser")
+        main = soup.find("main")
+        page_url = BASE + slug + ".html"
+        for t in main.select("header#title-block-header, nav, style, .code-copy-button, .callout-icon-container, "
+                             ".screen-reader-only, .callout-btn-toggle, .quarto-title-meta, #quarto-margin-sidebar"):
+            t.decompose()
+        # Images and links: absolute URLs.
+        for img in main.find_all("img"):
+            if img.get("src"):
+                img["src"] = urljoin(page_url, img["src"])
+            img["loading"] = "lazy"
+        for a in main.find_all("a", href=True):
+            if a.get("aria-hidden") == "true":
+                a.decompose()
+                continue
+            a["href"] = urljoin(page_url, a["href"])
+            if not a["href"].startswith("#"):
+                a["target"] = "_blank"
+                a["rel"] = "noopener"
+
+        # Exercise cells first (they need the raw scripts).
+        n = 0
+        for cell in list(main.select("div.cell")):
+            ex = cell.find(class_="exercise-cell")
+            script = cell.find("script", type=re.compile(r"^webr-\d+-contents$"))
+            if script is None:
+                continue
+            data = decode_cell(script)
+            attr = data.get("attr", {})
+            envir = attr.get("envir", slug + ":global")
+            if not attr.get("edit", True):
+                code = data["code"]
+                for bad, good in SETUP_FIXES.items():
+                    code = code.replace(bad, good)
+                self.setups.setdefault(envir, []).append(code)
+                cell.decompose()
+                continue
+            n += 1
+            key = f"{slug.replace('_', '-')}-{n}"
+            starter = data["code"]
+            self.prompts[key] = (title, page_url, prompt_text(cell))
+            in_answer = cell.find_parent("details", class_="answer") is not None
+            prev = self.order[-1] if self.order else None
+            self.add_exercise(soup, cell, key, envir, starter, page_url)
+            if in_answer:
+                self.answer_cells.add(key)
+                if not self.exercises[key]["parts"][0].strip():
+                    self.exercises[key]["parts"] = [starter]
+                if prev and prev.startswith(slug.replace("_", "-")) and not self.exercises[prev]["parts"][0].strip():
+                    self.exercises[prev]["parts"] = [starter]
+
+        # Expected outputs: collapse them.
+        for exp in list(main.select("div.expected-output")):
+            self.collapse_expected(soup, exp)
+
+        # Code blocks.
+        for sc in list(main.select("div.sourceCode")):
+            pre = sc.find("pre")
+            if pre is None:
+                continue
+            text = code_text(pre)
+            sc.replace_with(new_tag(soup, f'<pre><code class="language-r">{html.escape(text)}</code></pre>'))
+        for div in list(main.select("div.code-copy-outer-scaffold")):
+            div.unwrap()
+        for pre in main.find_all("pre"):
+            if pre.find("code") is None:
+                pre.string = pre.get_text()
+
+        # Answers.
+        for det in main.select("details.answer"):
+            s = det.find("summary")
+            if s:
+                s.string = "Answer"
+
+        # Collapsible callouts become details.
+        for co in list(main.select("div.callout")):
+            ctitle = co.select_one(".callout-title-container")
+            body = co.select_one(".callout-body-container") or co
+            t = ctitle.get_text(" ", strip=True) if ctitle else ""
+            det = new_tag(soup, f'<details class="group"><summary>{html.escape(t)}</summary></details>').details
+            for child in list(body.children):
+                det.append(child.extract())
+            co.replace_with(det)
+
+        # Drop the page's own h1 and any "Click to expand" helper lines.
+        for h in main.find_all("h1"):
+            h.decompose()
+        for p in main.find_all(["p", "h2"]):
+            txt = p.get_text(" ", strip=True)
+            if re.match(r"^(Click (a group|to expand)|Collapse section)", txt):
+                p.decompose()
+        for h in main.find_all(["h2", "h3", "h4", "h5"]):
+            level = int(h.name[1])
+            h.name = "h%d" % min(6, level + 1)
+            for attr in ("id", "class", "data-anchor-id"):
+                if attr in h.attrs and attr != "id":
+                    del h[attr]
+            if "id" in h.attrs:
+                h["id"] = slug + "-" + h["id"]
+        # Strip attributes that only Quarto uses.
+        for t in main.find_all(True):
+            for attr in list(t.attrs):
+                if (attr.startswith("data-") and attr != "data-target") or attr in ("style", "tabindex", "aria-expanded", "aria-controls",
+                                                         "aria-label", "role"):
+                    del t[attr]
+            if t.name in ("div", "span") and not t.attrs and t.name == "div" and not t.contents:
+                t.decompose()
+        body = main.decode_contents()
+        body = re.sub(r"\n{3,}", "\n\n", body)
+        return (f'<section class="extra" id="{slug}">\n<h2>{html.escape(title)} '
+                f'<span class="src"><a href="{page_url}" target="_blank" rel="noopener">Stat 20 extras</a></span></h2>\n'
+                f'{body}\n</section>')
+
+    def collapse_expected(self, soup, exp):
+        label = exp.find("strong")
+        note = ""
+        for p in exp.find_all("p"):
+            t = p.get_text(" ", strip=True)
+            if t and not t.lower().startswith("expected output"):
+                note += t + " "
+        inner = []
+        for p in exp.find_all("p"):
+            if p.find("strong") and p.get_text(" ", strip=True).lower().startswith("expected output"):
+                p.decompose()
+        det = new_tag(soup, '<details class="expected"><summary>Expected output</summary></details>').details
+        for child in list(exp.children):
+            det.append(child.extract())
+        exp.replace_with(det)
+
+    def add_exercise(self, soup, cell, key, envir, starter, page_url):
+        # The expected output and the answer follow the cell.
+        expected, random, image = "", False, None
+        sib = cell.find_next_sibling()
+        if sib is not None and "expected-output" in (sib.get("class") or []):
+            texts = [code_text(c) for c in sib.select("pre code")]
+            note = " ".join(p.get_text(" ", strip=True) for p in sib.find_all("p"))
+            random = bool(RANDOM_HINT.search(note))
+            expected = "\n".join(texts)
+            img = sib.find("img")
+            if img is not None and img.get("src"):
+                image = urljoin(page_url, img["src"])
+        answer = None
+        nxt = cell.find_next("details", class_="answer")
+        if nxt is not None:
+            answer = answer_code(nxt)
+        if key in ANSWER_FIXES:
+            answer = ANSWER_FIXES[key]
+        lines = starter.rstrip("\n").split("\n")
+        fixed = [l for l in lines if not re.match(r"^\s*#\s*(Write|Fix|Your|Edit|Add)\b.*", l)]
+        while fixed and not fixed[-1].strip():
+            fixed.pop()
+        # Lines the answer repeats are not locked: the answer replaces them.
+        if answer is not None:
+            ans_lines = [l.strip() for l in answer.split("\n") if l.strip()]
+            if any(l.strip() and l.strip() in ans_lines for l in fixed):
+                fixed = []
+        skeleton = ""
+        if any(PLACEHOLDER.search(l) for l in fixed):
+            skeleton = "\n".join(fixed)
+            fixed = []
+        template = ("\n".join(fixed) + "\n\n" if fixed else "") + "{{1}}"
+        part = answer if answer is not None else ""
+        graded = bool(expected) and not random and image is None
+        self.exercises[key] = {"lang": "r", "template": template, "parts": [part], "envir": envir,
+                               "expected": expected if graded else "", "graded": graded,
+                               "starter": starter}
+        self.order.append(key)
+        shown = (f'<details class="starter"><summary>Starter code</summary><pre><code class="language-r">'
+                 f'{html.escape(skeleton)}</code></pre></details>') if skeleton else ""
+        block = (f'<div class="exercise-block r-exercise" id="{key}">{shown}'
+                 f'<textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>'
+                 f'<div class="exercise-actions">'
+                 f'<button class="btn-run" data-target="{key}" disabled>Run{" &amp; check" if graded else ""}</button>'
+                 f'<button class="btn-reset" data-target="{key}">Reset</button>'
+                 f'<button class="btn-load" data-target="{key}">Load solution</button>'
+                 f'<span class="exercise-status" id="status-{key}"></span></div>'
+                 f'<div class="test-output" id="output-{key}" hidden></div></div>')
+        cell.replace_with(new_tag(soup, block))
+
+
+def page(sections, builder):
+    engine = open(os.path.join(HERE, "exercise_page.js"), encoding="utf-8").read()
+    graded = sum(1 for k in builder.order if builder.exercises[k]["graded"])
+    config = {"storagePrefix": STORAGE_PREFIX, "exercises": builder.exercises,
+              "rSetup": builder.setups, "harness": ""}
+    cfg = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
+    toc = "\n".join(f'  <a href="#{slug}">{html.escape(t)}</a>' for slug, t in EXTRAS)
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final review exercises &mdash; STAT 20</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
+<link rel="stylesheet" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
+<link rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
+<link rel="stylesheet" href="../../../../../assets/exercises.css?v={ASSET_VERSION}">
+<script src="../../../../../assets/exercise-blanks.js?v={ASSET_VERSION}"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/r/r.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/r.min.js"></script>
+</head>
+<body>
+
+<p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">STAT 20</a></p>
+
+<h1>Final review</h1>
+
+<p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/stat20/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/stat20/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a>.
+Questions, answers and R exercises from the <a href="{BASE}../" target="_blank" rel="noopener">Stat 20 Fall 2026</a> extras, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+
+<div class="top-bar">
+  <div class="top-bar-left">
+    <button id="btn-run-all" disabled>Run all</button>
+    <button id="btn-reset-all">Reset all</button>
+  </div>
+  <div class="top-bar-right">
+    <span id="score" class="sub">0 / {graded} passed</span>
+    <span id="engine-status" class="sub">loading R&hellip;</span>
+  </div>
+</div>
+
+<nav class="toc-bar" aria-label="Sections">
+{toc}
+</nav>
+
+{sections}
+
+<script id="exercise-config" type="application/json">{cfg}</script>
+<script>
+{engine}
+</script>
+</body>
+</html>
+'''
+
+def comment(text, width=78):
+    """Text as R comment lines."""
+    out = []
+    for para in text.split("\n"):
+        line = "#"
+        for word in para.split():
+            if len(line) + 1 + len(word) > width and line != "#":
+                out.append(line)
+                line = "#"
+            line += " " + word
+        out.append(line)
+    return "\n".join(out)
+
+
+def fill(template, parts):
+    return re.sub(r"\{\{(\d+)\}\}", lambda m: parts[int(m.group(1)) - 1], template)
+
+
+def offline_script(b, answers):
+    """practice.R (answers=False) or solutions.R (answers=True), in blocks that tests.R reads."""
+    head = ["# STAT 20 Fall 2026 final review: R exercises.",
+            "# Questions, starter code and answers come from the Stat 20 Fall 2026 extras",
+            f"# ({BASE}), licensed CC BY 4.0.",
+            "# Each exercise is one block. Check every block with:  Rscript tests.R "
+            + ("../solutions/solutions.R" if answers else "practice.R"),
+            "# Blocks that share a setup run in the same environment, as on the course page.", ""]
+    out, seen, section = head, set(), None
+    for key in b.order:
+        if key in b.answer_cells:
+            continue
+        e = b.exercises[key]
+        title, url, prompt = b.prompts[key]
+        if title != section:
+            out += ["", "#" * 78, f"# {title}  ({url})", "#" * 78]
+            section = title
+        env = e["envir"]
+        if env not in seen and b.setups.get(env):
+            seen.add(env)
+            out += ["", f"# ---- setup {env} ----"]
+            out += [c.rstrip() for c in b.setups[env]]
+        out += ["", f"# ==== {key} [{env}] ===="]
+        if prompt:
+            out.append(comment(prompt))
+        if answers:
+            out.append(fill(e["template"], e["parts"]).rstrip())
+        else:
+            out.append(e["starter"].rstrip())
+    return "\n".join(out) + "\n"
+
+
+TESTS_R = r"""# Check the R exercises:  Rscript tests.R practice.R
+# Every block runs in its setup's environment. A block whose expected output is
+# fixed text is compared with the official output; the others only have to run.
+invisible(tryCatch(Sys.setlocale("LC_CTYPE", "C.UTF-8"), warning = function(w) NULL))
+suppressPackageStartupMessages({library(dplyr); library(ggplot2); library(broom); library(patchwork); library(tidyr)})
+options(width = 80)
+pdf(NULL)
+args <- commandArgs(trailingOnly = TRUE)
+path <- if (length(args)) args[[1]] else "practice.R"
+lines <- readLines(path, warn = FALSE)
+expected <- jsonlite::fromJSON(EXPECTED_JSON)
+starters <- jsonlite::fromJSON(STARTERS_JSON)
+norm <- function(s) {
+  s <- gsub("×", "x", gsub("\r", "", s))
+  s <- sub("[[:space:]]+$", "", strsplit(paste(s, collapse = "\n"), "\n")[[1]])
+  paste(s[nzchar(s)], collapse = "\n")
+}
+marks <- grep("^# (====|----) ", lines)
+envs <- list(global = globalenv())
+counts <- c(pass = 0, fail = 0, error = 0, ran = 0, todo = 0)
+for (i in seq_along(marks)) {
+  start <- marks[i]
+  stop_ <- if (i < length(marks)) marks[i + 1] - 1 else length(lines)
+  hdr <- lines[start]
+  body <- paste(lines[seq_len(stop_ - start) + start], collapse = "\n")
+  if (startsWith(hdr, "# ---- setup ")) {
+    name <- sub("^# ---- setup (.*) ----$", "\\1", hdr)
+    if (is.null(envs[[name]])) envs[[name]] <- new.env(parent = globalenv())
+    eval(parse(text = gsub("library\\(tidyverse\\)", "library(dplyr); library(ggplot2); library(tidyr)", body)), envir = envs[[name]])
+    next
+  }
+  key <- sub("^# ==== (.*) \\[(.*)\\] ====$", "\\1", hdr)
+  name <- sub("^# ==== (.*) \\[(.*)\\] ====$", "\\2", hdr)
+  env <- if (is.null(envs[[name]])) envs$global else envs[[name]]
+  code <- paste(grep("^#", strsplit(body, "\n")[[1]], value = TRUE, invert = TRUE), collapse = "\n")
+  starter <- starters[[key]]
+  unchanged <- !is.null(starter) && norm(code) == norm(paste(grep("^#", strsplit(starter, "\n")[[1]], value = TRUE, invert = TRUE), collapse = "\n"))
+  if (!nzchar(norm(code)) || unchanged || grepl("YOUR CODE|_{3,}|\\.\\.\\.", code)) {
+    counts["todo"] <- counts["todo"] + 1
+    next
+  }
+  got <- tryCatch(paste(capture.output(source(textConnection(code), local = env, print.eval = TRUE, echo = FALSE)), collapse = "\n"),
+                  error = function(e) structure(conditionMessage(e), class = "err"))
+  if (inherits(got, "err")) {
+    counts["error"] <- counts["error"] + 1
+    cat(sprintf("ERROR  %s: %s\n", key, got))
+  } else if (!is.null(expected[[key]])) {
+    ok <- norm(got) == norm(expected[[key]])
+    counts[if (ok) "pass" else "fail"] <- counts[if (ok) "pass" else "fail"] + 1
+    if (!ok) cat(sprintf("WRONG  %s: the output differs from the official output\n", key))
+  } else {
+    counts["ran"] <- counts["ran"] + 1
+  }
+}
+cat(sprintf("%d match the official output, %d differ, %d errors, %d ran (no fixed output to compare), %d not attempted\n",
+            counts["pass"], counts["fail"], counts["error"], counts["ran"], counts["todo"]))
+"""
+
+
+def write_offline(b):
+    ex_dir = os.path.join(OUT, "exercises")
+    sol_dir = os.path.join(OUT, "solutions")
+    os.makedirs(ex_dir, exist_ok=True)
+    os.makedirs(sol_dir, exist_ok=True)
+    expected = {k: b.exercises[k]["expected"] for k in b.order if b.exercises[k]["graded"]}
+    starters = {k: b.exercises[k]["starter"] for k in b.order
+                if fill(b.exercises[k]["template"], b.exercises[k]["parts"]).strip() != b.exercises[k]["starter"].strip()}
+    def raw(obj):
+        text = json.dumps(obj, ensure_ascii=True, indent=1)
+        assert "]-----\"" not in text
+        return 'r"-----[' + text + ']-----"'
+    tests = TESTS_R.replace("EXPECTED_JSON", raw(expected)).replace("STARTERS_JSON", raw(starters))
+    files = {
+        os.path.join(ex_dir, "practice.R"): offline_script(b, False),
+        os.path.join(sol_dir, "solutions.R"): offline_script(b, True),
+        os.path.join(ex_dir, "tests.R"): tests,
+    }
+    prompts = ["# STAT 20 final review: questions for the R exercises", "",
+               f"From the [Stat 20 Fall 2026 extras]({BASE}), licensed CC BY 4.0. "
+               "The page `exercises.html` has the same questions with their answers.", ""]
+    section = None
+    for key in b.order:
+        if key in b.answer_cells:
+            continue
+        title, url, prompt = b.prompts[key]
+        if title != section:
+            prompts += [f"## {title}", "", f"Source: {url}", ""]
+            section = title
+        prompts += [f"**{key}.** {prompt}" if prompt else f"**{key}.**", ""]
+    files[os.path.join(ex_dir, "PROMPTS.md")] = "\n".join(prompts)
+    files[os.path.join(ex_dir, "README.md")] = (
+        "# STAT 20 final review: R exercises\n\n"
+        f"The {len(b.order) - len(b.answer_cells)} R exercises from the [Stat 20 Fall 2026 extras]({BASE}) (CC BY 4.0), "
+        "in course order. `PROMPTS.md` lists the questions; `practice.R` has the starter code, one block per exercise.\n\n"
+        "Check your answers (needs dplyr, ggplot2, broom, patchwork, tidyr and jsonlite):\n\n"
+        "    Rscript tests.R practice.R\n\n"
+        "Blocks whose official output is fixed text are compared with it; the others only have to run. "
+        "The official answers are in `../solutions/solutions.R`.\n")
+    for path, text in files.items():
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    import zipfile
+    with zipfile.ZipFile(os.path.join(OUT, "exercises.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        for name in ("README.md", "PROMPTS.md", "practice.R", "tests.R"):
+            z.write(os.path.join(ex_dir, name), "exercises/" + name)
+
+
+
+def main():
+    if "--fetch" in sys.argv or not os.path.isdir(CACHE):
+        fetch()
+    b = Builder()
+    sections = "\n\n".join(b.convert(slug, title) for slug, title in EXTRAS)
+    with open(os.path.join(OUT, "exercises.html"), "w", encoding="utf-8") as f:
+        f.write(page(sections, b))
+    with open(os.path.join(HERE, "stat20_final_exercises.json"), "w", encoding="utf-8") as f:
+        json.dump({"setups": b.setups, "exercises": b.exercises, "order": b.order}, f, indent=1)
+    write_offline(b)
+    graded = sum(1 for k in b.order if b.exercises[k]["graded"])
+    print(f"{len(b.order)} R exercises ({graded} checked against text output), "
+          f"{len(b.setups)} environments")
+
+
+if __name__ == "__main__":
+    main()

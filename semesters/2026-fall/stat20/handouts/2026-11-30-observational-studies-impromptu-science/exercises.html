@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Week 15 Case Studies: Observational Studies, Matching &amp; Impromptu Science</title>
+<title>Week 15 exercises: observational studies and matching</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
-<link rel="stylesheet" href="../../../../../assets/exercises.css">
+<link rel="stylesheet" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
+<link rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
+<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261211s">
+<script src="../../../../../assets/exercise-blanks.js?v=20261211s"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
@@ -20,641 +22,615 @@
 <div class="top-bar">
   <div class="top-bar-left">
     <a href="../../index.html">&larr; STAT 20</a>
-    <span class="sub">Week 15 &middot; Observational Studies &amp; Impromptu Science</span>
+    <span class="sub">Week 15 · Observational studies &amp; matching</span>
   </div>
   <div class="top-bar-right">
-    <button id="btn-restart-r" class="btn-secondary" disabled>Restart R session</button>
+    <button id="btn-restart-r" class="btn-secondary" disabled>Restart R</button>
     <button id="btn-reset-all" class="btn-secondary">Reset all</button>
     <a class="download" href="exercises.zip" download>.zip</a>
-    <span id="score" class="sub" style="margin-left: 10px;">0 / 7 checked</span>
-    <span id="engine-status" class="sub" style="margin-left: 8px;">loading R...</span>
+    <span id="score" class="sub">0 / 0 passed</span>
+    <span id="engine-status" class="sub" aria-live="polite">loading R&hellip;</span>
   </div>
 </div>
 
-<h1>Week 15 Case Studies: Observational Studies, Matching &amp; Impromptu Science</h1>
+<h1>Week 15 exercises: observational studies and matching</h1>
 
 <nav class="toc-bar" aria-label="Case studies">
-  <a href="#code-guide">R Code Breakdown</a>
-  <a href="#case-1">1. Clinic Follow-Up (Stratification &amp; Overlap)</a>
-  <a href="#case-2">2. Peer Mentorship (Matching &amp; Balance)</a>
-  <a href="#case-3">3. Mediator Traps &amp; Sensitivity</a>
-  <a href="#case-4">4. Independent Transfer</a>
+  <a href="#case-1">1. Clinic follow-up</a>
+  <a href="#case-2">2. Peer mentorship</a>
+  <a href="#case-3">3. Matching with Match()</a>
+  <a href="#case-4">4. Drop-in lab</a>
+  <a href="#case-5">5. Reading a headline</a>
 </nav>
 
-<section class="code-guide first-case" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: Observational Balance, Matching &amp; Sensitivity in R</h2>
-  <p>Observational analysis combines <code>filter()</code> to enforce common support, pooled sample-variance SMDs to verify covariate balance, <code>which.min()</code> for $1$-to-$1$ matching without replacement, and <code>lm()</code> restricted strictly to pre-treatment covariates.</p>
-  <pre><code class="language-r"># 1. Standardized mean difference (pooled sample variance denominator)
-calc_smd &lt;- function(x_t, x_c) &#123;
-  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
-&#125;
-
-# 2. Restrict to common support and fit pre-treatment covariate model
-overlap_df &lt;- study_df |&gt; filter(age &lt;= 65)
-lm(outcome ~ treatment + age + severity, data = overlap_df)</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>R expression / argument</th><th>Input &rarr; Output shape</th><th>Exact role and key rule</th></tr></thead>
-    <tbody>
-      <tr><td><code>filter(age &lt;= 65)</code></td><td>Full table &rarr; common-support rows</td><td>Drops treated units with zero control peers so comparisons avoid linear extrapolation outside overlap.</td></tr>
-      <tr><td><code>var(x_t)</code></td><td>Numeric vector &rarr; scalar</td><td>Computes sample variance $\hat\sigma^2$ with $n-1$ in the denominator for pooled SMD balance checks.</td></tr>
-      <tr><td><code>!(student_id %in% used_ids)</code></td><td>Control candidate mask</td><td>Excludes already paired controls so $1$-to-$1$ nearest-neighbor matching runs without replacement.</td></tr>
-      <tr><td><code>which.min(abs(...))</code></td><td>Distance vector &rarr; integer index</td><td>Returns the single closest control peer inside the exact stratum on the continuous covariate.</td></tr>
-      <tr><td><code>match(matched_c_ids, ...)</code></td><td>ID vector &rarr; aligned data frame</td><td>Reorders matched control rows into exact pair correspondence with treated rows before subtracting outcomes.</td></tr>
-      <tr><td><code>lm(y ~ x + pre_z)</code></td><td>Formula + data &rarr; linear model</td><td>Includes pre-treatment confounders only; adding post-treatment mediators or colliders biases the causal slope.</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section class="case-study" id="case-1">
-  <h2>Case Study 1: Clinic Follow-Up Visit (Stratification &amp; Common Support)</h2>
+<section class="case-study first-case" id="case-1">
+  <h2>Clinic follow-up visits</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>clinic_obs</code> (72 simulated patients across Mild, Moderate, and Severe illness)</div>
-    <p>Patients decide whether to attend an optional intensive follow-up clinic visit (<code>clinic_visit = 1</code> vs. <code>0</code>). Sicker and older patients choose the visit more often, and six treated patients aged $73$--$81$ have zero control peers.</p>
+    <p>In <code>clinic_obs</code> (simulated), \(72\) discharged patients chose whether to have an intensive follow-up visit. Columns: <code>patient_id</code>, <code>age</code>, <code>severity</code> (<code>"Mild"</code>, <code>"Moderate"</code>, <code>"Severe"</code>, recorded at discharge), <code>clinic_visit</code> (\(1\) for a visit) and <code>recovery_score</code> after thirty days.</p>
     <div class="tablewrap"><table><thead><tr><th>patient_id</th><th>age</th><th>severity</th><th>clinic_visit</th><th>recovery_score</th></tr></thead><tbody><tr><td>P01</td><td>80</td><td>Severe</td><td>1</td><td>45.5</td></tr><tr><td>P02</td><td>41</td><td>Moderate</td><td>1</td><td>77.4</td></tr><tr><td>P03</td><td>73</td><td>Severe</td><td>1</td><td>54.9</td></tr><tr><td>P04</td><td>63</td><td>Severe</td><td>0</td><td>55.5</td></tr><tr><td>P05</td><td>48</td><td>Moderate</td><td>0</td><td>65.4</td></tr><tr><td>P06</td><td>76</td><td>Severe</td><td>1</td><td>51.6</td></tr></tbody></table></div>
-    <pre class="console-output">Naive difference (treated - control): -3.114 points
-Control age range: [25, 63] | Treated age range: [27, 81] (6 treated aged 73--81 outside overlap)
-Common support (age &lt;= 65, n=66):
-  Mild:     diff = +6.313 (n_t=8, n_c=16)
-  Moderate: diff = +6.993 (n_t=14, n_c=10)
-  Severe:   diff = +5.192 (n_t=12, n_c=6)
-Common-support stratified ATT: +6.197 points</pre>
-
-    <div class="q-block">
-      <div class="q-label">Question 1.1</div>
-      <p>The naive recovery difference is $-3.11$ points, yet every severity stratum shows a positive difference ($+5.19$ to $+6.99$). Explain this reversal using confounding by baseline severity.</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">This is confounding (Simpson&rsquo;s reversal): <code>Severe</code> patients start with far lower recovery scores (~$55$ vs. ~$82$ for <code>Mild</code>) and make up $18/40$ ($45\%$) of clinic visitors versus only $6/32$ ($19\%$) of controls. Pooling mixes clinical severity with the clinic visit effect.</div>
-      </details>
-    </div>
-
-    <div class="q-block">
-      <div class="q-label">Question 1.2</div>
-      <p>Control ages span $25$ to $63$, while six <code>Severe</code> treated patients are aged $73$ to $81$. Which causal identification assumption fails above age $65$, and what does restricting to <code>age &lt;= 65</code> change?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box"><strong>Positivity (common support)</strong> fails above age $65$ because $\mathbb P(\text{visit} = 1 \mid \text{age} &gt; 65) = 1$: no untreated peers exist in that age range. Restricting to <code>age &lt;= 65</code> avoids linear extrapolation and estimates the ATT specifically for patients aged $25$--$65$.</div>
-      </details>
-    </div>
-
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1a. Reveal Simpson&rsquo;s reversal and compute common-support ATT</h3>
-      <p>Compute <code>clinic_naive</code>, stratify by <code>severity</code> and <code>clinic_visit</code> into <code>clinic_strata</code>, filter to common support <code>age &lt;= 65</code> (<code>clinic_cs</code>), and compute the treated-weighted stratified ATT <code>clinic_cs_att</code>.</p>
-      <textarea class="code-editor" id="code-w1a" rows="12" spellcheck="false"></textarea>
+    <div class="exercise-block r-exercise" id="w1a">
+      <h3>1a. Mean recovery with and without a visit</h3>
+      <p>Compute the mean recovery score and the number of patients for each value of <code>clinic_visit</code>. Name the columns <code>mean_rec</code> and <code>n</code>.</p>
+      <textarea class="code-editor" id="code-w1a" spellcheck="false" aria-label="R code for 1a. Mean recovery with and without a visit"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w1a" disabled>Run</button>
         <button class="btn-reset" data-target="w1a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w1a">Load solution</button>
-        <span class="exercise-status" id="status-w1a"></span>
+        <button class="btn-secondary btn-load" data-target="w1a">Load solution</button>
+        <span class="exercise-status" id="status-w1a" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w1a" style="display: none;"></div>
+      <div class="test-output" id="output-w1a" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">clinic_naive &lt;- with(clinic_obs,
-  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))
-clinic_naive
-
-clinic_strata &lt;- clinic_obs |&gt;
-  group_by(severity, clinic_visit) |&gt;
-  summarize(n = n(), mean_rec = mean(recovery_score))
-clinic_strata
-
-clinic_cs &lt;- clinic_obs |&gt; filter(age &lt;= 65)
-cs_tab &lt;- clinic_cs |&gt;
-  group_by(severity, clinic_visit) |&gt;
-  summarize(n = n(), mean_rec = mean(recovery_score))
-
-d_mild &lt;- cs_tab$mean_rec[2] - cs_tab$mean_rec[1]
-d_mod  &lt;- cs_tab$mean_rec[4] - cs_tab$mean_rec[3]
-d_sev  &lt;- cs_tab$mean_rec[6] - cs_tab$mean_rec[5]
-nt_vec &lt;- c(cs_tab$n[2], cs_tab$n[4], cs_tab$n[6])
-clinic_cs_att &lt;- sum(nt_vec * c(d_mild, d_mod, d_sev)) / sum(nt_vec)
-clinic_cs_att</code></pre>
+        <pre><code class="language-r">by_visit &lt;- clinic_obs |&gt;
+  group_by(clinic_visit) |&gt;
+  summarize(mean_rec = mean(recovery_score), n = n())
+by_visit</code></pre>
       </details>
     </div>
-
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1b. Pre-adjustment SMDs and common-support regression</h3>
-      <p>Define <code>calc_smd(x_t, x_c)</code> using pooled sample variance, compute <code>smd_age</code> and <code>smd_severe</code> on <code>clinic_obs</code>, and fit <code>m_clinic_cs</code> on <code>clinic_cs</code>.</p>
-      <textarea class="code-editor" id="code-w1b" rows="10" spellcheck="false"></textarea>
+    <div class="q-block">
+      <div class="q-label">Question 1.1</div>
+      <p>How much higher is the mean recovery score of the patients who declined the visit?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(72.71 - 69.59 = 3.11\) points.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w1b">
+      <h3>1b. Mean recovery within each severity</h3>
+      <p>Compute the mean recovery score and the number of patients for each combination of <code>severity</code> and <code>clinic_visit</code>.</p>
+      <textarea class="code-editor" id="code-w1b" spellcheck="false" aria-label="R code for 1b. Mean recovery within each severity"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w1b" disabled>Run</button>
         <button class="btn-reset" data-target="w1b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w1b">Load solution</button>
-        <span class="exercise-status" id="status-w1b"></span>
+        <button class="btn-secondary btn-load" data-target="w1b">Load solution</button>
+        <span class="exercise-status" id="status-w1b" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w1b" style="display: none;"></div>
+      <div class="test-output" id="output-w1b" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">calc_smd &lt;- function(x_t, x_c) {
-  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
-}
-
-smd_age &lt;- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],
-                    clinic_obs$age[clinic_obs$clinic_visit == 0])
-smd_severe &lt;- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == &quot;Severe&quot;),
-                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == &quot;Severe&quot;))
-c(smd_age = smd_age, smd_severe = smd_severe)
-
-m_clinic_cs &lt;- lm(recovery_score ~ clinic_visit + severity + age, data = clinic_cs)
-coef(m_clinic_cs)</code></pre>
+        <pre><code class="language-r">by_sev &lt;- clinic_obs |&gt;
+  group_by(severity, clinic_visit) |&gt;
+  summarize(mean_rec = mean(recovery_score), n = n())
+by_sev</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.2</div>
+      <p>Within each severity level, which group has the higher mean recovery?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">The patients with a visit, in all three: \(+6.31\) (Mild), \(+6.99\) (Moderate), \(+1.78\) (Severe).</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.3</div>
+      <p>Compare the share of Severe patients among those with a visit and among those without.</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(18/40 = 45\%\) against \(6/32 \approx 19\%\). Severe patients recover least whatever they do, and they make up a larger share of the visit group, which pulls its overall mean down.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.4</div>
+      <p>Weighting each within-severity difference by the number of treated patients at that level, what is the stratified estimate of the ATT?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\[\frac{8(6.31) + 14(6.99) + 18(1.78)}{40} \approx +4.51 \text{ points}.\]</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.5</div>
+      <p>The six treated patients aged \(73\) to \(81\) have no control patient of similar age. Which assumption fails for them?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Positivity (overlap): at those ages \(\mathbb P(D=1 \mid \text{age}) = 1\), so there is no observed control outcome to compare with, and any estimate for them is an extrapolation.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w1c">
+      <h3>1c. The same table inside the overlap</h3>
+      <p>Repeat 1b using only the patients aged \(65\) or younger.</p>
+      <textarea class="code-editor" id="code-w1c" spellcheck="false" aria-label="R code for 1c. The same table inside the overlap"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="w1c" disabled>Run</button>
+        <button class="btn-reset" data-target="w1c">Reset</button>
+        <button class="btn-secondary btn-load" data-target="w1c">Load solution</button>
+        <span class="exercise-status" id="status-w1c" aria-live="polite"></span>
+      </div>
+      <div class="test-output" id="output-w1c" hidden></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">by_sev_65 &lt;- clinic_obs |&gt;
+  filter(age &lt;= 65) |&gt;
+  group_by(severity, clinic_visit) |&gt;
+  summarize(mean_rec = mean(recovery_score), n = n())
+by_sev_65</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.6</div>
+      <p>Inside the overlap, what is the treated-weighted estimate of the ATT?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\[\frac{8(6.31) + 14(6.99) + 12(5.19)}{34} \approx +6.20 \text{ points},\] an estimate for the \(34\) treated patients aged \(65\) or younger.</div>
       </details>
     </div>
   </div>
 </section>
-
 <section class="case-study" id="case-2">
-  <h2>Case Study 2: Peer Mentorship Program (1-to-1 Matching &amp; Balance)</h2>
+  <h2>Peer mentorship</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>mentorship</code> (32 simulated students: 12 mentored, 20 non-mentored)</div>
-    <p>Twelve students opted into peer mentorship (<code>mentorship = 1</code>) and twenty did not (<code>mentorship = 0</code>). Mentored students entered with lower <code>prior_gpa</code>, fewer <code>units_enrolled</code>, and a higher <code>first_gen</code> share. Office hours (<code>office_hours</code>) were recorded <em>after</em> enrollment.</p>
-    <div class="tablewrap"><table><thead><tr><th>student_id</th><th>prior_gpa</th><th>first_gen</th><th>units_enrolled</th><th>mentorship</th><th>office_hours</th><th>term_gpa</th></tr></thead><tbody><tr><td>S01</td><td>2.6</td><td>0</td><td>14</td><td>0</td><td>2.4</td><td>2.48</td></tr><tr><td>S02</td><td>3.16</td><td>1</td><td>12</td><td>1</td><td>6.5</td><td>3.26</td></tr><tr><td>S03</td><td>2.52</td><td>1</td><td>12</td><td>0</td><td>2.1</td><td>2.22</td></tr><tr><td>S04</td><td>3.04</td><td>1</td><td>13</td><td>1</td><td>6.4</td><td>3.19</td></tr><tr><td>S05</td><td>2.86</td><td>0</td><td>15</td><td>1</td><td>6.8</td><td>3.12</td></tr><tr><td>S06</td><td>3.19</td><td>1</td><td>12</td><td>0</td><td>2.6</td><td>2.93</td></tr></tbody></table></div>
-    <pre class="console-output">Pre-matching SMDs:  prior_gpa = -0.854 | first_gen = +0.332 | units_enrolled = -0.696
-Post-matching SMDs: prior_gpa = -0.003 | first_gen =  0.000 | units_enrolled = -0.057
-Naive diff: -0.047 GPA  -&gt;  1-to-1 Matched ATT: +0.328 GPA</pre>
-
-    <div class="q-block">
-      <div class="q-label">Question 2.1</div>
-      <p>Why do observational studies evaluate matching using standardized mean differences ($|\mathrm{SMD}| &lt; 0.1$) and Love plots rather than checking whether two-sample $t$-test $p$-values exceed $0.05$?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">Matching without replacement discards unmatched controls and shrinks sample size $n$, which inflates $p$-values mechanically even if covariate imbalance remains large. Balance is a descriptive property of the matched sample in hand, so $|\mathrm{SMD}| &lt; 0.1$ measures similarity directly without depending on $n$.</div>
-      </details>
-    </div>
-
-    <div class="q-block">
-      <div class="q-label">Question 2.2</div>
-      <p>After $1$-to-$1$ matching drops $8$ high-GPA non-mentored controls, does <code>matched_att = +0.328</code> estimate the ATE for all $32$ students or the ATT for mentored students?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">It estimates the <strong>ATT</strong> (average treatment effect on the treated), because every mentored student was retained and paired with a control peer matching the mentored covariate distribution, whereas high-GPA unmatched controls were excluded.</div>
-      </details>
-    </div>
-
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>2a. Diagnose baseline imbalance before matching</h3>
-      <p>Compute <code>ment_naive</code> and the three pre-matching SMDs (<code>smd_gpa_pre</code>, <code>smd_fg_pre</code>, <code>smd_units_pre</code>).</p>
-      <textarea class="code-editor" id="code-w2a" rows="9" spellcheck="false"></textarea>
+    <p>In <code>mentorship</code> (simulated), \(12\) of \(32\) students chose peer mentorship. Columns: <code>prior_gpa</code>, <code>first_gen</code> (\(1\) for a first-generation student) and <code>units_enrolled</code>, all recorded before the term; <code>mentorship</code> (\(1\) if mentored); <code>office_hours</code>, weekly hours attended during the term; <code>term_gpa</code>; and <code>pair</code>, which links each mentored student to the control with the closest <code>prior_gpa</code> and the same <code>first_gen</code>, each control used at most once (missing for the \(8\) unmatched controls).</p>
+    <div class="tablewrap"><table><thead><tr><th>student_id</th><th>prior_gpa</th><th>first_gen</th><th>units_enrolled</th><th>mentorship</th><th>office_hours</th><th>term_gpa</th><th>pair</th></tr></thead><tbody><tr><td>S01</td><td>2.6</td><td>0</td><td>14</td><td>0</td><td>2.4</td><td>2.48</td><td>11</td></tr><tr><td>S02</td><td>3.16</td><td>1</td><td>12</td><td>1</td><td>6.5</td><td>3.26</td><td>1</td></tr><tr><td>S03</td><td>2.52</td><td>1</td><td>12</td><td>0</td><td>2.1</td><td>2.22</td><td>4</td></tr><tr><td>S04</td><td>3.04</td><td>1</td><td>13</td><td>1</td><td>6.4</td><td>3.19</td><td>2</td></tr><tr><td>S05</td><td>2.86</td><td>0</td><td>15</td><td>1</td><td>6.8</td><td>3.12</td><td>3</td></tr><tr><td>S06</td><td>3.19</td><td>1</td><td>12</td><td>0</td><td>2.6</td><td>2.93</td><td>1</td></tr></tbody></table></div>
+    <div class="exercise-block r-exercise" id="w2a">
+      <h3>2a. Prior GPA in each group</h3>
+      <p>Compute the mean and the variance of <code>prior_gpa</code> for the mentored and the other students. Name the columns <code>mean_prior</code> and <code>var_prior</code>.</p>
+      <textarea class="code-editor" id="code-w2a" spellcheck="false" aria-label="R code for 2a. Prior GPA in each group"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w2a" disabled>Run</button>
         <button class="btn-reset" data-target="w2a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w2a">Load solution</button>
-        <span class="exercise-status" id="status-w2a"></span>
+        <button class="btn-secondary btn-load" data-target="w2a">Load solution</button>
+        <span class="exercise-status" id="status-w2a" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w2a" style="display: none;"></div>
+      <div class="test-output" id="output-w2a" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">ment_naive &lt;- with(mentorship,
-  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))
-ment_naive
-
-smd_gpa_pre &lt;- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],
-                        mentorship$prior_gpa[mentorship$mentorship == 0])
-smd_fg_pre &lt;- calc_smd(mentorship$first_gen[mentorship$mentorship == 1],
-                       mentorship$first_gen[mentorship$mentorship == 0])
-smd_units_pre &lt;- calc_smd(mentorship$units_enrolled[mentorship$mentorship == 1],
-                          mentorship$units_enrolled[mentorship$mentorship == 0])
-c(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)</code></pre>
+        <pre><code class="language-r">prior_bal &lt;- mentorship |&gt;
+  group_by(mentorship) |&gt;
+  summarize(mean_prior = mean(prior_gpa), var_prior = var(prior_gpa))
+prior_bal</code></pre>
       </details>
     </div>
-
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>2b. 1-to-1 stratified nearest-neighbor matching and balance check</h3>
-      <p>Pair each treated student without replacement to the closest control in the same <code>first_gen</code> stratum on <code>prior_gpa</code>, verify all three post-matching SMDs lie below $0.1$, and compute <code>matched_att</code>.</p>
-      <textarea class="code-editor" id="code-w2b" rows="16" spellcheck="false"></textarea>
+    <div class="q-block">
+      <div class="q-label">Question 2.1</div>
+      <p>From the output of 2a, what is \(\mathrm{SMD}(\text{prior\_gpa})\), mentored minus not mentored?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\[\frac{2.894 - 3.241}{\sqrt{\tfrac12(0.0864) + \tfrac12(0.2477)}} \approx -0.85.\] Mentored students entered with much lower GPAs.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w2b">
+      <h3>2b. Mean term GPA in the matched sample</h3>
+      <p>Keep only the students with a <code>pair</code>, and compute the mean <code>term_gpa</code> of the mentored students and of their matched controls.</p>
+      <textarea class="code-editor" id="code-w2b" spellcheck="false" aria-label="R code for 2b. Mean term GPA in the matched sample"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w2b" disabled>Run</button>
         <button class="btn-reset" data-target="w2b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w2b">Load solution</button>
-        <span class="exercise-status" id="status-w2b"></span>
+        <button class="btn-secondary btn-load" data-target="w2b">Load solution</button>
+        <span class="exercise-status" id="status-w2b" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w2b" style="display: none;"></div>
+      <div class="test-output" id="output-w2b" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">treated_df &lt;- mentorship |&gt; filter(mentorship == 1)
-control_df &lt;- mentorship |&gt; filter(mentorship == 0)
-used_ids &lt;- character(0)
-matched_c_ids &lt;- character(nrow(treated_df))
-for (i in seq_len(nrow(treated_df))) {
-  cands &lt;- control_df[control_df$first_gen == treated_df$first_gen[i] &amp;
-                        !(control_df$student_id %in% used_ids), ]
-  best_idx &lt;- which.min(abs(cands$prior_gpa - treated_df$prior_gpa[i]))
-  matched_c_ids[i] &lt;- cands$student_id[best_idx]
-  used_ids &lt;- c(used_ids, matched_c_ids[i])
-}
-matched_c &lt;- control_df[match(matched_c_ids, control_df$student_id), ]
-
-smd_gpa_post &lt;- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)
-smd_fg_post &lt;- calc_smd(treated_df$first_gen, matched_c$first_gen)
-smd_units_post &lt;- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)
-c(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)
-
-matched_att &lt;- mean(treated_df$term_gpa - matched_c$term_gpa)
-matched_att</code></pre>
+        <pre><code class="language-r">matched &lt;- mentorship |&gt;
+  drop_na(pair) |&gt;
+  group_by(mentorship) |&gt;
+  summarize(mean_term = mean(term_gpa), n = n())
+matched</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.2</div>
+      <p>What is the matched estimate of the effect of mentorship?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(3.0167 - 2.6892 = +0.3275\) term-GPA points.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.3</div>
+      <p>Does the matched estimate target the ATE or the ATT?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">The ATT. Every mentored student is kept and given one matched control, while unmatched controls are dropped, so it is the effect for students like those who chose mentorship.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w2c">
+      <h3>2c. Regression with and without office hours</h3>
+      <p>Fit the model of <code>term_gpa</code> on <code>mentorship</code> and the three pre-term covariates, then the same model with <code>office_hours</code> added, and print both coefficients of <code>mentorship</code>.</p>
+      <textarea class="code-editor" id="code-w2c" spellcheck="false" aria-label="R code for 2c. Regression with and without office hours"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="w2c" disabled>Run</button>
+        <button class="btn-reset" data-target="w2c">Reset</button>
+        <button class="btn-secondary btn-load" data-target="w2c">Load solution</button>
+        <span class="exercise-status" id="status-w2c" aria-live="polite"></span>
+      </div>
+      <div class="test-output" id="output-w2c" hidden></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">m_pre &lt;- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)
+m_post &lt;- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)
+coef(m_pre)[&quot;mentorship&quot;]
+coef(m_post)[&quot;mentorship&quot;]</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.4</div>
+      <p>Why does the coefficient of <code>mentorship</code> shrink from \(+0.326\) to \(+0.197\) when <code>office_hours</code> is added?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box"><code>office_hours</code> is measured after mentorship began and mentorship increases it, so it is a mediator. Holding it fixed removes the part of mentorship's effect that works through attending office hours.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.5</div>
+      <p>An unmeasured binary trait is \(25\) percentage points more common among mentored students. How much would it have to raise term GPA to explain away the matched estimate \(+0.3275\)?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(\gamma^* = 0.3275 / 0.25 = 1.31\) grade points, a very large effect on a \(4.0\) scale.</div>
       </details>
     </div>
   </div>
 </section>
-
 <section class="case-study" id="case-3">
-  <h2>Case Study 3: Post-Treatment Conditioning &amp; Sensitivity Analysis</h2>
+  <h2>Nearest-neighbor matching with <code>Match()</code></h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>mentorship</code> (mediator trap via <code>office_hours</code> &amp; omitted binary confounder bound)</div>
-    <p>Even after matching on observed pre-treatment covariates, two pitfalls remain: accidentally adjusting for a post-treatment variable and ignoring potential unmeasured confounding.</p>
-
-    <div class="q-block">
-      <div class="q-label">Question 3.1</div>
-      <p>Why does adding <code>office_hours</code> (attended after mentorship begins) to the regression shrink the mentorship slope from $+0.326$ to $+0.197$?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box"><code>office_hours</code> is a <strong>post-treatment mediator</strong> on the causal pathway $\text{mentorship} \to \text{office\_hours} \to \text{term\_gpa}$. Holding <code>office_hours</code> fixed strips out the benefit mentorship generates by encouraging students to attend office hours.</div>
-      </details>
-    </div>
-
-    <div class="q-block">
-      <div class="q-label">Question 3.2</div>
-      <p>Using $\mathrm{ATT}_{\text{adj}}(\gamma, \Delta_p) = \hat\tau_{\text{matched}} - \gamma \Delta_p$, suppose an unmeasured binary confounder $U$ has prevalence gap $\Delta_p = 0.25$. What does the tipping point $\gamma^* = 1.31$ tell us?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">To erase the $+0.328$ matched GPA effect, an unmeasured binary confounder $25$ percentage points more common among mentored students would have to raise term GPA by $1.31$ full grade points holding prior GPA fixed, indicating strong robustness against moderate unobserved confounding.</div>
-      </details>
-    </div>
-
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>3a. Demonstrate the post-treatment mediator bias</h3>
-      <p>Fit <code>m_ment_pre</code> with pre-treatment covariates only and <code>m_ment_post</code> wrongly adding <code>office_hours</code>, then compare the <code>mentorship</code> slopes.</p>
-      <textarea class="code-editor" id="code-w3a" rows="5" spellcheck="false"></textarea>
+    <p>The course tutorial's survey <code>grad_job</code> has \(20\) respondents: <code>GPA</code>, <code>years_exp</code>, <code>rec</code> (recommendation letter: <code>"weak"</code>, <code>"moderate"</code>, <code>"strong"</code>), <code>cal_grad</code> (<code>TRUE</code> for the \(5\) Cal graduates) and <code>good_job</code> (<code>"yes"</code> or <code>"no"</code>).</p>
+    <div class="exercise-block r-exercise" id="w3a">
+      <h3>3a. Matched estimate of the ATE</h3>
+      <p>Estimate the ATE of <code>cal_grad</code> on getting a good job by one-nearest-neighbor matching on the scaled covariates, with matches reused.</p>
+      <textarea class="code-editor" id="code-w3a" spellcheck="false" aria-label="R code for 3a. Matched estimate of the ATE"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w3a" disabled>Run</button>
         <button class="btn-reset" data-target="w3a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w3a">Load solution</button>
-        <span class="exercise-status" id="status-w3a"></span>
+        <button class="btn-secondary btn-load" data-target="w3a">Load solution</button>
+        <span class="exercise-status" id="status-w3a" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w3a" style="display: none;"></div>
+      <div class="test-output" id="output-w3a" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">m_ment_pre &lt;- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)
-m_ment_post &lt;- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)
-c(pre_only = unname(coef(m_ment_pre)[&quot;mentorship&quot;]),
-  with_post = unname(coef(m_ment_post)[&quot;mentorship&quot;]))</code></pre>
+        <pre><code class="language-r">X &lt;- model.matrix(~ GPA + years_exp + rec, data = grad_job)[, -1]
+
+out &lt;- with(grad_job,
+  Match(Y = ifelse(good_job == &quot;yes&quot;, 1, 0),
+        Tr = cal_grad,
+        X = X,
+        estimand = &quot;ATE&quot;,
+        M = 1,
+        replace = TRUE,
+        Weight = 1))
+summary(out)</code></pre>
       </details>
     </div>
-
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>3b. Compute the omitted binary confounder sensitivity grid and tipping point</h3>
-      <p>Using <code>matched_att</code> from 2b and <code>delta_p = 0.25</code>, evaluate <code>att_adj</code> across <code>gammas = c(0, 0.4, 0.8, 1.2, 1.6)</code> and compute the tipping-point <code>gamma_star</code>.</p>
-      <textarea class="code-editor" id="code-w3b" rows="6" spellcheck="false"></textarea>
-      <div class="exercise-actions">
-        <button class="btn-run" data-target="w3b" disabled>Run</button>
-        <button class="btn-reset" data-target="w3b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w3b">Load solution</button>
-        <span class="exercise-status" id="status-w3b"></span>
-      </div>
-      <div class="test-output" id="output-w3b" style="display: none;"></div>
+    <div class="q-block">
+      <div class="q-label">Question 3.1</div>
+      <p>From <code>summary(out)</code> (estimate \(0.4\), standard error \(0.1897\)), what is a \(95\%\) confidence interval for the ATE?</p>
       <details>
-        <summary>Show solution</summary>
-        <pre><code class="language-r">delta_p &lt;- 0.25
-gammas &lt;- c(0, 0.4, 0.8, 1.2, 1.6)
-att_adj &lt;- matched_att - gammas * delta_p
-gamma_star &lt;- matched_att / delta_p
-list(att_adj = att_adj, gamma_star = gamma_star)</code></pre>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(0.4 \pm 1.96(0.1897) = [0.028,\ 0.772]\). It excludes \(0\), in line with the \(p\)-value \(0.035\).</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 3.2</div>
+      <p>Why does the code turn <code>rec</code> into columns with <code>model.matrix</code> before matching?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">A distance needs numbers. <code>model.matrix</code> turns the three letter strengths into two \(0/1\) columns (<code>recstrong</code>, <code>recweak</code>; <code>"moderate"</code> is the reference), so every covariate is numerical.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 3.3</div>
+      <p>Can the matched estimate be trusted as the causal effect of going to Cal?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Only if <code>GPA</code>, <code>years_exp</code> and <code>rec</code> include every confounder, which the data cannot show. A trait such as ambition could affect both going to Cal and getting a good job.</div>
       </details>
     </div>
   </div>
 </section>
-
 <section class="case-study" id="case-4">
-  <h2>Case Study 4: Independent Transfer &mdash; Drop-In Lab Study</h2>
+  <h2>Drop-in lab</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>study_obs</code> (50 simulated students: <code>student_id</code>, <code>prior_score</code>, <code>job_hours</code>, <code>dropin_lab</code>, <code>final_score</code>)</div>
-    <p>In an observational study of optional weekly drop-in lab sessions (<code>dropin_lab = 1</code> vs. <code>0</code>), students with lower midterm scores (<code>prior_score</code>) and heavier work schedules (<code>job_hours</code>) attend drop-in labs more often, producing a negative naive difference in <code>final_score</code> ($-2.01$ points). Moreover, eight top-scoring non-attenders sit at <code>prior_score</code> $90$--$97.5$ outside the treated range ($50.1$--$81.9$).</p>
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>4. Choose an observational estimator and run an Impromptu Science check</h3>
-      <p>Inspect baseline balance and common support on <code>study_obs</code>, choose an appropriate causal adjustment or matching method on overlapping units to estimate the effect of <code>dropin_lab</code> on <code>final_score</code>, and assign your scalar result to <code>lab_est</code>. In your own words, apply the four-question Impromptu Science check: name the causal estimand, explain why the naive $-2.01$ fails and which units lie outside overlap, and name one unmeasured confounder that could still bias <code>lab_est</code>.</p>
-      <textarea class="code-editor" id="code-w4" rows="6" spellcheck="false"></textarea>
+    <p>In <code>study_obs</code> (simulated), \(50\) students chose whether to attend an optional drop-in lab. Columns: <code>prior_score</code> and <code>job_hours</code> (weekly hours of paid work), both recorded before the term; <code>dropin_lab</code> (\(1\) if the student attended); and <code>final_score</code>. The attendees average \(75.6\) on the final and the others \(77.6\).</p>
+    <div class="tablewrap"><table><thead><tr><th>student_id</th><th>prior_score</th><th>job_hours</th><th>dropin_lab</th><th>final_score</th></tr></thead><tbody><tr><td>ST01</td><td>56.2</td><td>15.3</td><td>1</td><td>68.2</td></tr><tr><td>ST02</td><td>61.1</td><td>15.7</td><td>0</td><td>67.0</td></tr><tr><td>ST03</td><td>81.9</td><td>14.6</td><td>1</td><td>88.7</td></tr><tr><td>ST04</td><td>68.2</td><td>8.9</td><td>1</td><td>80.3</td></tr><tr><td>ST05</td><td>64.4</td><td>11.4</td><td>1</td><td>73.5</td></tr><tr><td>ST06</td><td>77.4</td><td>9.5</td><td>0</td><td>79.7</td></tr></tbody></table></div>
+    <div class="exercise-block r-exercise" id="w4">
+      <h3>4. Effect of the drop-in lab</h3>
+      <p>Estimate the effect of attending the lab on <code>final_score</code> for students who have comparable students in the other group, and store the estimate in <code>lab_est</code>.</p>
+      <textarea class="code-editor" id="code-w4" spellcheck="false" aria-label="R code for 4. Effect of the drop-in lab"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="w4" disabled>Run &amp; Check</button>
+        <button class="btn-run" data-target="w4" disabled>Run</button>
         <button class="btn-reset" data-target="w4">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w4">Load solution</button>
-        <span class="exercise-status" id="status-w4"></span>
+        <button class="btn-secondary btn-load" data-target="w4">Load solution</button>
+        <span class="exercise-status" id="status-w4" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w4" style="display: none;"></div>
+      <div class="test-output" id="output-w4" hidden></div>
       <details>
-        <summary>Show solution &amp; self-review criteria</summary>
-        <pre><code class="language-r">t_range &lt;- range(study_obs$prior_score[study_obs$dropin_lab == 1])
-study_cs &lt;- study_obs |&gt; filter(prior_score &gt;= t_range[1], prior_score &lt;= t_range[2])
-m_study_cs &lt;- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)
-lab_est &lt;- unname(coef(m_study_cs)[&quot;dropin_lab&quot;])
+        <summary>Show solution</summary>
+        <pre><code class="language-r">study_obs |&gt;
+  group_by(dropin_lab) |&gt;
+  summarize(lo = min(prior_score), hi = max(prior_score))
+study_cs &lt;- study_obs |&gt;
+  filter(prior_score &gt;= 50.1, prior_score &lt;= 81.9)
+m_lab &lt;- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)
+lab_est &lt;- coef(m_lab)[&quot;dropin_lab&quot;]
 lab_est</code></pre>
-        <div class="ans-box" style="margin-top:8px;"><strong>Self-review criteria:</strong> (1) <em>Estimand:</em> causal effect of <code>dropin_lab</code> on <code>final_score</code> inside the common-support region (<code>prior_score</code> in $[50.1, 81.9]$). (2) <em>Why naive fails:</em> struggling students with more work hours self-select into drop-in lab while $8$ high-scoring students ($90$--$97.5$) never attend, pulling the unadjusted difference to $-2.01$. (3) <em>Common-support adjustment:</em> restricting to overlap ($n=42$) and adjusting for <code>prior_score + job_hours</code> (or $1$-to-$1$ matching within overlap) recovers $+4.2$ to $+5.0$ points. (4) <em>Remaining threat:</em> unmeasured motivation or study time outside class could still bias <code>lab_est</code> upward (conditional exchangeability cannot be proved from observational data alone).</div>
+        <div class="ans-box" style="margin-top:8px;">Attendees have prior scores from \(50.1\) to \(81.9\); eight non-attendees scored \(90\) or more and have no comparable attendee. Inside the overlap (\(42\) students), the regression adjusted for <code>prior_score</code> and <code>job_hours</code> gives \(+5.00\) points. Nearest-neighbor matching with <code>Match()</code> inside the overlap gives \(+4.23\) (ATE) or \(+4.74\) (ATT); any of these is accepted.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 4.1</div>
+      <p>Which students does your estimate describe?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Students with prior scores between about \(50\) and \(82\), where both attendees and non-attendees occur. Nothing is learned about the effect for the high scorers, none of whom attended.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 4.2</div>
+      <p>Name one unmeasured factor that could still bias the estimate.</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Motivation, or time spent studying outside class: more motivated students may attend the lab and also score higher regardless.</div>
+      </details>
+    </div>
+  </div>
+</section>
+<section class="case-study" id="case-5">
+  <h2>Reading a headline</h2>
+  <div class="case-body">
+    <p>A company reports: &ldquo;Users who turn on notifications spend \(40\%\) more time in our app,&rdquo; and proposes turning notifications on for everyone.</p>
+    <div class="q-block">
+      <div class="q-label">Question 5.1</div>
+      <p>What kind of claim does the report state explicitly?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">A summary of the company's data: users with notifications on spend more time in the app.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 5.2</div>
+      <p>What kind of claim does the proposal imply?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">A causal claim: turning notifications on would make users spend more time in the app.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 5.3</div>
+      <p>What is the main threat to the implied claim?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Confounding by engagement: users who already use the app a lot are the ones who choose to turn notifications on.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 5.4</div>
+      <p>What study would test the implied claim directly?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">A randomized experiment: turn notifications on for a randomly chosen half of users and compare their time in the app with the other half.</div>
       </details>
     </div>
   </div>
 </section>
 
-<script type="module">
-import { WebR, ChannelType } from 'https://webr.r-wasm.org/latest/webr.mjs';
+<script id="exercise-config" type="application/json">{"storagePrefix": "stat20_w15_v2_", "packages": ["dplyr", "tidyr", "Matching"], "setup": "clinic_obs <- data.frame(\n  patient_id = c(\"P01\", \"P02\", \"P03\", \"P04\", \"P05\", \"P06\", \"P07\", \"P08\", \"P09\", \"P10\", \"P11\", \"P12\", \"P13\", \"P14\", \"P15\", \"P16\", \"P17\", \"P18\", \"P19\", \"P20\", \"P21\", \"P22\", \"P23\", \"P24\", \"P25\", \"P26\", \"P27\", \"P28\", \"P29\", \"P30\", \"P31\", \"P32\", \"P33\", \"P34\", \"P35\", \"P36\", \"P37\", \"P38\", \"P39\", \"P40\", \"P41\", \"P42\", \"P43\", \"P44\", \"P45\", \"P46\", \"P47\", \"P48\", \"P49\", \"P50\", \"P51\", \"P52\", \"P53\", \"P54\", \"P55\", \"P56\", \"P57\", \"P58\", \"P59\", \"P60\", \"P61\", \"P62\", \"P63\", \"P64\", \"P65\", \"P66\", \"P67\", \"P68\", \"P69\", \"P70\", \"P71\", \"P72\"),\n  age = c(80, 41, 73, 63, 48, 76, 57, 60, 45, 42, 52, 29, 60, 31, 60, 75, 43, 46, 41, 33, 61, 38, 49, 61, 27, 53, 35, 56, 62, 54, 41, 37, 44, 32, 53, 40, 58, 33, 25, 63, 29, 57, 55, 48, 40, 57, 44, 39, 53, 56, 35, 45, 78, 27, 34, 51, 59, 81, 54, 56, 65, 39, 58, 44, 44, 40, 59, 55, 50, 45, 53, 28),\n  severity = c(\"Severe\", \"Moderate\", \"Severe\", \"Severe\", \"Moderate\", \"Severe\", \"Severe\", \"Moderate\", \"Mild\", \"Mild\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\", \"Severe\", \"Severe\", \"Moderate\", \"Moderate\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Mild\", \"Severe\", \"Severe\", \"Moderate\", \"Mild\", \"Mild\", \"Mild\", \"Mild\", \"Severe\", \"Moderate\", \"Severe\", \"Mild\", \"Mild\", \"Severe\", \"Mild\", \"Moderate\", \"Moderate\", \"Moderate\", \"Mild\", \"Severe\", \"Moderate\", \"Moderate\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Severe\", \"Mild\", \"Mild\", \"Moderate\", \"Severe\", \"Severe\", \"Severe\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Mild\", \"Moderate\", \"Mild\", \"Moderate\", \"Severe\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\"),\n  clinic_visit = c(1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0),\n  recovery_score = c(45.5, 77.4, 54.9, 55.5, 65.4, 51.6, 52.6, 77.3, 80.6, 81.7, 66.8, 84.5, 59.7, 83.1, 54.0, 50.2, 70.7, 68.9, 79.1, 84.8, 61.9, 86.7, 75.4, 54.3, 91.9, 74.3, 78.2, 61.9, 60.1, 75.9, 79.8, 77.6, 82.0, 81.5, 53.4, 70.8, 58.6, 88.4, 83.3, 56.7, 86.9, 72.8, 71.9, 79.4, 85.6, 63.9, 78.7, 69.9, 69.5, 57.8, 83.7, 69.7, 47.0, 83.1, 89.3, 75.0, 58.0, 47.8, 59.4, 67.4, 57.8, 79.2, 74.1, 85.8, 78.6, 79.8, 72.1, 57.4, 75.2, 90.1, 60.9, 85.5)\n)\nmentorship <- data.frame(\n  student_id = c(\"S01\", \"S02\", \"S03\", \"S04\", \"S05\", \"S06\", \"S07\", \"S08\", \"S09\", \"S10\", \"S11\", \"S12\", \"S13\", \"S14\", \"S15\", \"S16\", \"S17\", \"S18\", \"S19\", \"S20\", \"S21\", \"S22\", \"S23\", \"S24\", \"S25\", \"S26\", \"S27\", \"S28\", \"S29\", \"S30\", \"S31\", \"S32\"),\n  prior_gpa = c(2.6, 3.16, 2.52, 3.04, 2.86, 3.19, 2.55, 3.68, 2.44, 2.91, 3.08, 2.79, 3.34, 3.58, 2.94, 2.68, 2.42, 3.88, 2.62, 3.05, 3.37, 3.84, 2.77, 3.25, 3.01, 3.66, 2.89, 3.74, 3.81, 2.71, 3.94, 3.28),\n  first_gen = c(0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1),\n  units_enrolled = c(14, 12, 12, 13, 15, 12, 12, 16, 14, 14, 16, 14, 12, 17, 14, 16, 14, 16, 13, 16, 12, 17, 14, 15, 13, 16, 15, 17, 16, 16, 17, 15),\n  mentorship = c(0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1),\n  office_hours = c(2.4, 6.5, 2.1, 6.4, 6.8, 2.6, 5.5, 3.4, 1.6, 6.3, 6.3, 6.6, 6.7, 3.0, 2.4, 6.0, 5.8, 3.2, 5.8, 2.6, 2.5, 4.0, 3.0, 2.8, 2.5, 3.1, 1.7, 2.7, 3.9, 1.5, 3.0, 7.6),\n  term_gpa = c(2.48, 3.26, 2.22, 3.19, 3.12, 2.93, 2.57, 3.46, 2.2, 3.0, 3.23, 2.92, 3.58, 3.44, 2.69, 2.73, 2.5, 3.81, 2.79, 2.86, 3.23, 3.65, 2.58, 3.04, 2.8, 3.65, 2.75, 3.56, 3.69, 2.49, 3.74, 3.31),\n  pair = c(11, 1, 4, 2, 3, 1, 4, NA, 10, 5, 6, 7, 8, NA, 5, 9, 10, NA, 11, 6, 8, NA, 7, 12, 2, NA, 3, NA, NA, 9, NA, 12)\n)\nstudy_obs <- data.frame(\n  student_id = c(\"ST01\", \"ST02\", \"ST03\", \"ST04\", \"ST05\", \"ST06\", \"ST07\", \"ST08\", \"ST09\", \"ST10\", \"ST11\", \"ST12\", \"ST13\", \"ST14\", \"ST15\", \"ST16\", \"ST17\", \"ST18\", \"ST19\", \"ST20\", \"ST21\", \"ST22\", \"ST23\", \"ST24\", \"ST25\", \"ST26\", \"ST27\", \"ST28\", \"ST29\", \"ST30\", \"ST31\", \"ST32\", \"ST33\", \"ST34\", \"ST35\", \"ST36\", \"ST37\", \"ST38\", \"ST39\", \"ST40\", \"ST41\", \"ST42\", \"ST43\", \"ST44\", \"ST45\", \"ST46\", \"ST47\", \"ST48\", \"ST49\", \"ST50\"),\n  prior_score = c(56.2, 61.1, 81.9, 68.2, 64.4, 77.4, 52.5, 72.2, 51.3, 53.2, 54.5, 73.9, 66.8, 50.1, 57.9, 70.7, 80.5, 96.4, 68.7, 71.4, 79.7, 95.2, 56.8, 72.8, 91.5, 63.7, 65.0, 57.7, 70.7, 58.6, 78.6, 74.8, 75.3, 51.8, 93.7, 54.2, 94.2, 73.9, 64.1, 67.7, 78.2, 90.6, 60.1, 60.4, 92.4, 61.6, 63.2, 81.9, 76.6, 97.5),\n  job_hours = c(15.3, 15.7, 14.6, 8.9, 11.4, 9.5, 13.7, 13.2, 11.5, 12.0, 12.7, 12.2, 11.0, 16.3, 12.2, 8.5, 13.1, 0.2, 9.6, 16.2, 12.3, 3.1, 18.3, 6.3, 2.8, 13.4, 12.7, 15.1, 7.4, 15.4, 9.5, 11.4, 10.2, 14.4, 3.3, 12.6, 1.1, 9.0, 14.5, 9.4, 13.1, 0.6, 14.1, 14.4, 1.8, 14.0, 14.5, 8.3, 12.0, 1.9),\n  dropin_lab = c(1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0),\n  final_score = c(68.2, 67.0, 88.7, 80.3, 73.5, 79.7, 63.6, 78.9, 59.5, 60.4, 64.6, 82.0, 77.0, 62.2, 66.4, 76.0, 81.5, 98.9, 74.6, 73.9, 82.6, 100.0, 60.9, 79.3, 93.4, 67.6, 69.3, 69.5, 77.5, 62.9, 88.9, 78.6, 86.6, 56.1, 96.3, 61.7, 98.0, 79.6, 68.4, 72.4, 84.2, 93.7, 70.4, 67.1, 97.3, 72.0, 73.3, 83.6, 79.5, 98.3)\n)\ngrad_job <- data.frame(\n  GPA = c(3.73, 3.36, 3.25, 3.19, 2.66, 3.67, 3.22, 3.16, 2.70, 3.11, 3.65, 3.84, 3.42, 3.27, 2.67, 3.76, 3.11, 3.29, 3.48, 3.73),\n  years_exp = c(3, 0, 1, 0, 3, 3, 3, 1, 1, 2, 2, 0, 3, 2, 1, 2, 0, 2, 2, 1),\n  rec = c(\"moderate\", \"moderate\", \"strong\", \"moderate\", \"weak\", \"moderate\", \"moderate\", \"strong\", \"strong\", \"moderate\", \"moderate\", \"weak\", \"moderate\", \"moderate\", \"strong\", \"weak\", \"strong\", \"moderate\", \"strong\", \"moderate\"),\n  cal_grad = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),\n  good_job = c(\"yes\", \"no\", \"yes\", \"yes\", \"yes\", \"no\", \"no\", \"yes\", \"no\", \"yes\", \"yes\", \"yes\", \"yes\", \"yes\", \"yes\", \"yes\", \"no\", \"yes\", \"yes\", \"yes\")\n)\n", "exercises": {"w1a": {"template": "by_visit <- clinic_obs |>\n  group_by({{1}}) |>\n  summarize({{2}})\nby_visit\n", "parts": ["clinic_visit", "mean_rec = mean(recovery_score), n = n()"], "check": "if (!exists('by_visit', envir = env, inherits = FALSE)) return('Assign by_visit first; the fixed lines do this once every blank is filled.')\nx <- get('by_visit', envir = env)\nif (!all(c('mean_rec', 'n') %in% names(x))) return('The result needs the columns mean_rec and n.')\nif (nrow(x) != 2) return('There should be 2 rows, one per value of clinic_visit.')\nv <- x$mean_rec[x$clinic_visit == 1]\nif (abs(v - 69.59) > 0.01) return('The mean recovery of the patients with a visit should be about 69.59.')\n''"}, "w1b": {"template": "by_sev <- clinic_obs |>\n  group_by({{1}}) |>\n  summarize(mean_rec = mean(recovery_score), n = n())\nby_sev\n", "parts": ["severity, clinic_visit"], "check": "if (!exists('by_sev', envir = env, inherits = FALSE)) return('Assign by_sev first; the fixed lines do this once every blank is filled.')\nx <- get('by_sev', envir = env)\nif (nrow(x) != 6) return('There should be 6 rows: group by severity and clinic_visit.')\nv <- x$mean_rec[x$severity == 'Severe' & x$clinic_visit == 1]\nif (length(v) != 1 || abs(v - 56.32) > 0.01) return('Severe patients with a visit should have mean 56.32.')\n''"}, "w1c": {"template": "by_sev_65 <- clinic_obs |>\n  {{1}}\n  group_by(severity, clinic_visit) |>\n  summarize(mean_rec = mean(recovery_score), n = n())\nby_sev_65\n", "parts": ["filter(age <= 65) |>"], "check": "if (!exists('by_sev_65', envir = env, inherits = FALSE)) return('Assign by_sev_65 first; the fixed lines do this once every blank is filled.')\nx <- get('by_sev_65', envir = env)\nif (sum(x$n) != 66) return('There should be 66 patients aged 65 or younger.')\nv <- x$n[x$severity == 'Severe' & x$clinic_visit == 1]\nif (length(v) != 1 || v != 12) return('There should be 12 treated Severe patients aged 65 or younger.')\n''"}, "w2a": {"template": "prior_bal <- mentorship |>\n  group_by(mentorship) |>\n  summarize({{1}})\nprior_bal\n", "parts": ["mean_prior = mean(prior_gpa), var_prior = var(prior_gpa)"], "check": "if (!exists('prior_bal', envir = env, inherits = FALSE)) return('Assign prior_bal first; the fixed lines do this once every blank is filled.')\nx <- get('prior_bal', envir = env)\nif (!all(c('mean_prior', 'var_prior') %in% names(x))) return('The result needs the columns mean_prior and var_prior.')\nt <- x[x$mentorship == 1, ]\nif (abs(t$mean_prior - 2.8942) > 0.001) return('The mentored mean prior GPA should be about 2.894.')\nif (abs(t$var_prior - 0.08643) > 0.0005) return('The mentored variance should be about 0.0864; use var().')\n''"}, "w2b": {"template": "matched <- mentorship |>\n  {{1}}\n  group_by(mentorship) |>\n  summarize(mean_term = mean(term_gpa), n = n())\nmatched\n", "parts": ["drop_na(pair) |>"], "check": "if (!exists('matched', envir = env, inherits = FALSE)) return('Assign matched first; the fixed lines do this once every blank is filled.')\nx <- get('matched', envir = env)\nif (any(x$n != 12)) return('The matched sample should have 12 mentored students and 12 controls; drop the rows whose pair is missing.')\nd <- x$mean_term[x$mentorship == 1] - x$mean_term[x$mentorship == 0]\nif (abs(d - 0.3275) > 0.001) return('Mentored minus matched controls should be about 0.3275.')\n''"}, "w2c": {"template": "m_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_post <- lm({{1}}, data = mentorship)\ncoef(m_pre)[\"mentorship\"]\ncoef(m_post)[\"mentorship\"]\n", "parts": ["term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours"], "check": "if (!exists('m_post', envir = env, inherits = FALSE)) return('Assign m_post first; the fixed lines do this once every blank is filled.')\nx <- get('m_post', envir = env)\ncf <- coef(x)\nif (!('office_hours' %in% names(cf))) return('The second model needs office_hours added.')\nif (abs(cf[['mentorship']] - 0.1974) > 0.001) return('With office_hours added, the mentorship coefficient should be about 0.197; keep the three pre-term covariates.')\n''"}, "w3a": {"template": "X <- model.matrix(~ GPA + years_exp + rec, data = grad_job)[, -1]\n\nout <- with(grad_job,\n  Match(Y = ifelse(good_job == \"yes\", 1, 0),\n        Tr = {{1}},\n        X = X,\n        estimand = \"ATE\",\n        M = 1,\n        replace = TRUE,\n        Weight = {{2}}))\nsummary(out)\n", "parts": ["cal_grad", "1"], "check": "if (!exists('out', envir = env, inherits = FALSE)) return('Assign out first; the fixed lines do this once every blank is filled.')\nx <- get('out', envir = env)\nif (abs(x$est - 0.4) > 0.001) return('The estimate should be 0.4. Tr is the treatment column and Weight = 1 scales each covariate by its standard deviation.')\n''"}, "w4": {"template": "{{1}}\nlab_est\n", "parts": ["study_obs |>\n  group_by(dropin_lab) |>\n  summarize(lo = min(prior_score), hi = max(prior_score))\nstudy_cs <- study_obs |>\n  filter(prior_score >= 50.1, prior_score <= 81.9)\nm_lab <- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)\nlab_est <- coef(m_lab)[\"dropin_lab\"]"], "check": "if (!exists('lab_est', envir = env, inherits = FALSE)) return('Assign lab_est first; the fixed lines do this once every blank is filled.')\nx <- get('lab_est', envir = env)\ne <- as.vector(x)[1]\nif (abs(e + 2.01) < 0.05) return('This is the raw difference in means; attendees differ from the others before the term.')\nif (abs(e - 2.28) < 0.1) return('This uses every student, including high scorers whom no attendee resembles; restrict to the overlap in prior_score first.')\nif (e < 4.0 || e > 5.3) return('Compare like with like: adjust for or match on prior_score and job_hours, among students inside the range of prior scores where both groups occur.')\nenv2 <- new.env(parent = globalenv())\nenv2$study_obs <- transform(study_obs, final_score = final_score + dropin_lab)\neval(parse(text = .code), envir = env2)\nif (abs(as.vector(env2$lab_est)[1] - (e + 1)) > 0.05) return('Compute lab_est from study_obs instead of typing a number: when every attendee scores one point more, the estimate should rise by 1.')\n''"}}}</script>
+<script>
+/* Exercise page runner. Reads its tasks from #exercise-config. R runs in webR. */
+(function () {
+  const CONFIG = JSON.parse(document.getElementById('exercise-config').textContent);
+  const EX = CONFIG.exercises;
+  const KEYS = Object.keys(EX);
+  const GRADED = KEYS.filter(k => EX[k].check);
+  const SEGMENTS = {};
+  KEYS.forEach(k => { SEGMENTS[k] = BlankEditor.parseSegments(EX[k].template); });
+  const editors = {};
+  const passed = {};
+  let webR = null;
+  let busy = false;
 
-const EDITORS = {
-  "w1a": {
-    "starter": "# Compute naive difference clinic_naive (treated minus control), stratified summary clinic_strata,\n# common-support subset clinic_cs (age <= 65), and common-support stratified ATT clinic_cs_att.\nclinic_naive <- with(clinic_obs,\n  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))\nclinic_naive\n\nclinic_strata <- clinic_obs |>\n  group_by(___, ___) |>\n  summarize(n = n(), mean_rec = ___)\nclinic_strata\n\nclinic_cs <- clinic_obs |> filter(___)\ncs_tab <- clinic_cs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\n\n# Treated-weighted average of within-stratum differences on common support:\n# (Mild diff * nt_mild + Moderate diff * nt_mod + Severe diff * nt_sev) / sum(nt)\nclinic_cs_att <- ___\nclinic_cs_att\n",
-    "solution": "clinic_naive <- with(clinic_obs,\n  mean(recovery_score[clinic_visit == 1]) - mean(recovery_score[clinic_visit == 0]))\nclinic_naive\n\nclinic_strata <- clinic_obs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\nclinic_strata\n\nclinic_cs <- clinic_obs |> filter(age <= 65)\ncs_tab <- clinic_cs |>\n  group_by(severity, clinic_visit) |>\n  summarize(n = n(), mean_rec = mean(recovery_score))\n\nd_mild <- cs_tab$mean_rec[2] - cs_tab$mean_rec[1]\nd_mod  <- cs_tab$mean_rec[4] - cs_tab$mean_rec[3]\nd_sev  <- cs_tab$mean_rec[6] - cs_tab$mean_rec[5]\nnt_vec <- c(cs_tab$n[2], cs_tab$n[4], cs_tab$n[6])\nclinic_cs_att <- sum(nt_vec * c(d_mild, d_mod, d_sev)) / sum(nt_vec)\nclinic_cs_att"
-  },
-  "w1b": {
-    "starter": "# Write calc_smd(x_t, x_c) using pooled sample variance, compute pre-adjustment SMDs\n# smd_age and smd_severe, and fit m_clinic_cs on clinic_cs (recovery_score ~ clinic_visit + severity + age).\ncalc_smd <- function(x_t, x_c) {\n  ___\n}\n\nsmd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],\n                    clinic_obs$age[clinic_obs$clinic_visit == 0])\nsmd_severe <- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == \"Severe\"),\n                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == \"Severe\"))\nc(smd_age = smd_age, smd_severe = smd_severe)\n\nm_clinic_cs <- lm(___, data = clinic_cs)\ncoef(m_clinic_cs)\n",
-    "solution": "calc_smd <- function(x_t, x_c) {\n  (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))\n}\n\nsmd_age <- calc_smd(clinic_obs$age[clinic_obs$clinic_visit == 1],\n                    clinic_obs$age[clinic_obs$clinic_visit == 0])\nsmd_severe <- calc_smd(as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 1] == \"Severe\"),\n                       as.numeric(clinic_obs$severity[clinic_obs$clinic_visit == 0] == \"Severe\"))\nc(smd_age = smd_age, smd_severe = smd_severe)\n\nm_clinic_cs <- lm(recovery_score ~ clinic_visit + severity + age, data = clinic_cs)\ncoef(m_clinic_cs)"
-  },
-  "w2a": {
-    "starter": "# On mentorship, compute naive difference ment_naive and pre-matching SMDs:\n# smd_gpa_pre, smd_fg_pre, smd_units_pre.\nment_naive <- with(mentorship,\n  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))\nment_naive\n\nsmd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],\n                        mentorship$prior_gpa[mentorship$mentorship == 0])\nsmd_fg_pre <- ___\nsmd_units_pre <- ___\nc(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)\n",
-    "solution": "ment_naive <- with(mentorship,\n  mean(term_gpa[mentorship == 1]) - mean(term_gpa[mentorship == 0]))\nment_naive\n\nsmd_gpa_pre <- calc_smd(mentorship$prior_gpa[mentorship$mentorship == 1],\n                        mentorship$prior_gpa[mentorship$mentorship == 0])\nsmd_fg_pre <- calc_smd(mentorship$first_gen[mentorship$mentorship == 1],\n                       mentorship$first_gen[mentorship$mentorship == 0])\nsmd_units_pre <- calc_smd(mentorship$units_enrolled[mentorship$mentorship == 1],\n                          mentorship$units_enrolled[mentorship$mentorship == 0])\nc(gpa = smd_gpa_pre, first_gen = smd_fg_pre, units = smd_units_pre)"
-  },
-  "w2b": {
-    "starter": "# Perform 1-to-1 nearest-neighbor matching without replacement on prior_gpa within first_gen.\n# Save aligned control rows as matched_c, post-matching SMDs (smd_gpa_post, smd_fg_post, smd_units_post),\n# and matched_att.\ntreated_df <- mentorship |> filter(mentorship == 1)\ncontrol_df <- mentorship |> filter(mentorship == 0)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[control_df$first_gen == treated_df$first_gen[i] &\n                        !(control_df$student_id %in% used_ids), ]\n  best_idx <- which.min(___)\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\n\nsmd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)\nsmd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)\nsmd_units_post <- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)\nc(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)\n\nmatched_att <- ___\nmatched_att\n",
-    "solution": "treated_df <- mentorship |> filter(mentorship == 1)\ncontrol_df <- mentorship |> filter(mentorship == 0)\nused_ids <- character(0)\nmatched_c_ids <- character(nrow(treated_df))\nfor (i in seq_len(nrow(treated_df))) {\n  cands <- control_df[control_df$first_gen == treated_df$first_gen[i] &\n                        !(control_df$student_id %in% used_ids), ]\n  best_idx <- which.min(abs(cands$prior_gpa - treated_df$prior_gpa[i]))\n  matched_c_ids[i] <- cands$student_id[best_idx]\n  used_ids <- c(used_ids, matched_c_ids[i])\n}\nmatched_c <- control_df[match(matched_c_ids, control_df$student_id), ]\n\nsmd_gpa_post <- calc_smd(treated_df$prior_gpa, matched_c$prior_gpa)\nsmd_fg_post <- calc_smd(treated_df$first_gen, matched_c$first_gen)\nsmd_units_post <- calc_smd(treated_df$units_enrolled, matched_c$units_enrolled)\nc(gpa = smd_gpa_post, first_gen = smd_fg_post, units = smd_units_post)\n\nmatched_att <- mean(treated_df$term_gpa - matched_c$term_gpa)\nmatched_att"
-  },
-  "w3a": {
-    "starter": "# Post-treatment mediator trap: fit m_ment_pre (excluding office_hours) and\n# m_ment_post (wrongly including post-treatment office_hours).\nm_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_ment_post <- lm(___, data = mentorship)\nc(pre_only = unname(coef(m_ment_pre)[\"mentorship\"]),\n  with_post = unname(coef(m_ment_post)[\"mentorship\"]))\n",
-    "solution": "m_ment_pre <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled, data = mentorship)\nm_ment_post <- lm(term_gpa ~ mentorship + prior_gpa + first_gen + units_enrolled + office_hours, data = mentorship)\nc(pre_only = unname(coef(m_ment_pre)[\"mentorship\"]),\n  with_post = unname(coef(m_ment_post)[\"mentorship\"]))"
-  },
-  "w3b": {
-    "starter": "# Omitted binary confounder sensitivity check with delta_p = 0.25 and gammas = c(0, 0.4, 0.8, 1.2, 1.6).\n# Compute att_adj = matched_att - gammas * delta_p and tipping-point gamma_star.\ndelta_p <- 0.25\ngammas <- c(0, 0.4, 0.8, 1.2, 1.6)\natt_adj <- ___\ngamma_star <- ___\nlist(att_adj = att_adj, gamma_star = gamma_star)\n",
-    "solution": "delta_p <- 0.25\ngammas <- c(0, 0.4, 0.8, 1.2, 1.6)\natt_adj <- matched_att - gammas * delta_p\ngamma_star <- matched_att / delta_p\nlist(att_adj = att_adj, gamma_star = gamma_star)"
-  },
-  "w4": {
-    "starter": "# Independent transfer (study_obs: 50 simulated student records).\n# Estimate the causal effect of dropin_lab on final_score accounting for pre-treatment confounding\n# and common support, and assign your scalar result to lab_est.\nlab_est <- ___\nlab_est\n",
-    "solution": "t_range <- range(study_obs$prior_score[study_obs$dropin_lab == 1])\nstudy_cs <- study_obs |> filter(prior_score >= t_range[1], prior_score <= t_range[2])\nm_study_cs <- lm(final_score ~ dropin_lab + prior_score + job_hours, data = study_cs)\nlab_est <- unname(coef(m_study_cs)[\"dropin_lab\"])\nlab_est"
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
-};
-const PRELUDE = "`%>%` <- function(lhs, rhs) {\n  call <- substitute(rhs)\n  if (is.name(call)) call <- as.call(list(call))\n  if (is.call(call)) {\n    call <- as.call(c(list(call[[1]], lhs), as.list(call[-1])))\n  }\n  eval(call, parent.frame())\n}\n\n.tidy_state <- new.env(parent = emptyenv())\n.tidy_state$n <- 0L\nn <- function() .tidy_state$n\n\nas_tibble <- function(x) {\n  df <- as.data.frame(x, stringsAsFactors = FALSE)\n  class(df) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  attr(df, \"row.names\") <- .set_row_names(nrow(df))\n  df\n}\n\ntibble <- function(...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  env <- new.env(parent = parent.frame())\n  cols <- list()\n  for (i in seq_along(dots)) {\n    nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n    val <- eval(dots[[i]], envir = env)\n    assign(nm, val, envir = env)\n    cols[[nm]] <- val\n  }\n  df <- as.data.frame(cols, stringsAsFactors = FALSE)\n  class(df) <- c(\"tbl_df\", \"tbl\", \"data.frame\")\n  df\n}\n\ngroup_by <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- vapply(dots, function(d) as.character(d)[1L], character(1))\n  attr(.data, \"groups\") <- gcols\n  .data\n}\n\nungroup <- function(.data) {\n  attr(.data, \"groups\") <- NULL\n  .data\n}\n\ndesc <- function(x) {\n  structure(-xtfrm(x), desc_order = TRUE)\n}\n\narrange <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) == 0) return(.data)\n  keys <- lapply(dots, function(expr) eval(expr, envir = .data, enclos = parent.frame()))\n  ord <- do.call(order, unname(keys))\n  out <- .data[ord, , drop = FALSE]\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- attr(.data, \"groups\")\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nselect <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  cols <- names(.data)\n  keep <- character(0)\n  drop <- character(0)\n  for (d in dots) {\n    if (is.call(d) && identical(d[[1L]], as.name(\"-\"))) {\n      drop <- c(drop, as.character(d[[2L]]))\n    } else if (is.call(d) && identical(d[[1L]], as.name(\":\"))) {\n      a <- match(as.character(d[[2L]]), cols)\n      b <- match(as.character(d[[3L]]), cols)\n      keep <- c(keep, cols[a:b])\n    } else {\n      keep <- c(keep, as.character(d))\n    }\n  }\n  if (length(keep) == 0 && length(drop) > 0) {\n    keep <- setdiff(cols, drop)\n  } else if (length(drop) > 0) {\n    keep <- setdiff(keep, drop)\n  }\n  out <- .data[, keep, drop = FALSE]\n  attr(out, \"groups\") <- intersect(attr(.data, \"groups\"), keep)\n  if (length(attr(out, \"groups\")) == 0) attr(out, \"groups\") <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\npull <- function(.data, var = -1) {\n  v <- substitute(var)\n  if (is.name(v)) {\n    .data[[as.character(v)]]\n  } else {\n    idx <- eval(v, parent.frame())\n    if (idx < 0) idx <- ncol(.data) + idx + 1L\n    .data[[idx]]\n  }\n}\n\nfilter <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- as.environment(as.list(sub_df))\n    parent.env(env) <- pf\n    mask <- rep(TRUE, nrow(sub_df))\n    for (expr in dots) {\n      res <- eval(expr, envir = env)\n      res[is.na(res)] <- FALSE\n      mask <- mask & res\n    }\n    sub_df[mask, , drop = FALSE]\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    sp <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    parts <- lapply(sp, function(idx) eval_sub(.data[idx, , drop = FALSE]))\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nmutate <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    for (i in seq_along(dots)) {\n      nm <- nms[i]\n      val <- eval(dots[[i]], envir = env)\n      if (is.null(val)) {\n        sub_df[[nm]] <- NULL\n        if (exists(nm, envir = env, inherits = FALSE)) rm(list = nm, envir = env)\n      } else {\n        if (length(val) == 1L && nrow(sub_df) > 1L) val <- rep(val, nrow(sub_df))\n        assign(nm, val, envir = env)\n        sub_df[[nm]] <- val\n      }\n    }\n    sub_df\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    idx_groups <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    out <- .data\n    for (idx in idx_groups) {\n      sub_out <- eval_sub(.data[idx, , drop = FALSE])\n      for (cn in names(sub_out)) out[[cn]][idx] <- sub_out[[cn]]\n    }\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nsummarize <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_grp <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    res <- list()\n    for (i in seq_along(dots)) {\n      nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n      val <- eval(dots[[i]], envir = env)\n      assign(nm, val, envir = env)\n      res[[nm]] <- val\n    }\n    as.data.frame(res, stringsAsFactors = FALSE)\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_grp(.data)\n  } else {\n    key_df <- unique(.data[, gcols, drop = FALSE])\n    ord <- do.call(order, unname(as.list(key_df)))\n    key_df <- key_df[ord, , drop = FALSE]\n    parts <- vector(\"list\", nrow(key_df))\n    for (r in seq_len(nrow(key_df))) {\n      mask <- rep(TRUE, nrow(.data))\n      for (gc in gcols) mask <- mask & (.data[[gc]] == key_df[[gc]][r])\n      sub_df <- .data[mask, , drop = FALSE]\n      s_df <- eval_grp(sub_df)\n      parts[[r]] <- cbind(key_df[rep(r, nrow(s_df)), , drop = FALSE], s_df)\n    }\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  if (!is.null(gcols) && length(gcols) > 1L) {\n    attr(out, \"groups\") <- gcols[-length(gcols)]\n  } else {\n    attr(out, \"groups\") <- NULL\n  }\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\nsummarise <- summarize\n\ncount <- function(.data, ..., sort = FALSE) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) > 0L) {\n    g <- do.call(group_by, c(list(.data), dots))\n  } else {\n    g <- .data\n  }\n  out <- summarize(g, n = n())\n  out <- ungroup(out)\n  if (sort) out <- arrange(out, desc(n))\n  out\n}\n\nslice_head <- function(.data, n = 6L) {\n  k <- min(n, nrow(.data))\n  out <- .data[seq_len(k), , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nslice_sample <- function(.data, n = 1L, replace = FALSE) {\n  idx <- sample.int(nrow(.data), size = n, replace = replace)\n  out <- .data[idx, , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nprint.tbl_df <- function(x, ...) {\n  print.data.frame(x, row.names = FALSE, ...)\n  invisible(x)\n}\n\nclinic_obs <- tibble(\n  patient_id = c(\"P01\", \"P02\", \"P03\", \"P04\", \"P05\", \"P06\", \"P07\", \"P08\", \"P09\", \"P10\", \"P11\", \"P12\", \"P13\", \"P14\", \"P15\", \"P16\", \"P17\", \"P18\", \"P19\", \"P20\", \"P21\", \"P22\", \"P23\", \"P24\", \"P25\", \"P26\", \"P27\", \"P28\", \"P29\", \"P30\", \"P31\", \"P32\", \"P33\", \"P34\", \"P35\", \"P36\", \"P37\", \"P38\", \"P39\", \"P40\", \"P41\", \"P42\", \"P43\", \"P44\", \"P45\", \"P46\", \"P47\", \"P48\", \"P49\", \"P50\", \"P51\", \"P52\", \"P53\", \"P54\", \"P55\", \"P56\", \"P57\", \"P58\", \"P59\", \"P60\", \"P61\", \"P62\", \"P63\", \"P64\", \"P65\", \"P66\", \"P67\", \"P68\", \"P69\", \"P70\", \"P71\", \"P72\"),\n  age = c(80, 41, 73, 63, 48, 76, 57, 60, 45, 42, 52, 29, 60, 31, 60, 75, 43, 46, 41, 33, 61, 38, 49, 61, 27, 53, 35, 56, 62, 54, 41, 37, 44, 32, 53, 40, 58, 33, 25, 63, 29, 57, 55, 48, 40, 57, 44, 39, 53, 56, 35, 45, 78, 27, 34, 51, 59, 81, 54, 56, 65, 39, 58, 44, 44, 40, 59, 55, 50, 45, 53, 28),\n  severity = c(\"Severe\", \"Moderate\", \"Severe\", \"Severe\", \"Moderate\", \"Severe\", \"Severe\", \"Moderate\", \"Mild\", \"Mild\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\", \"Severe\", \"Severe\", \"Moderate\", \"Moderate\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Mild\", \"Severe\", \"Severe\", \"Moderate\", \"Mild\", \"Mild\", \"Mild\", \"Mild\", \"Severe\", \"Moderate\", \"Severe\", \"Mild\", \"Mild\", \"Severe\", \"Mild\", \"Moderate\", \"Moderate\", \"Moderate\", \"Mild\", \"Severe\", \"Moderate\", \"Moderate\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Severe\", \"Mild\", \"Mild\", \"Moderate\", \"Severe\", \"Severe\", \"Severe\", \"Moderate\", \"Severe\", \"Mild\", \"Moderate\", \"Mild\", \"Moderate\", \"Mild\", \"Moderate\", \"Severe\", \"Moderate\", \"Mild\", \"Severe\", \"Mild\"),\n  clinic_visit = c(1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0),\n  recovery_score = c(45.5, 77.4, 54.9, 55.5, 65.4, 51.6, 52.6, 77.3, 80.6, 81.7, 66.8, 84.5, 59.7, 83.1, 54.0, 50.2, 70.7, 68.9, 79.1, 84.8, 61.9, 86.7, 75.4, 54.3, 91.9, 74.3, 78.2, 61.9, 60.1, 75.9, 79.8, 77.6, 82.0, 81.5, 53.4, 70.8, 58.6, 88.4, 83.3, 56.7, 86.9, 72.8, 71.9, 79.4, 85.6, 63.9, 78.7, 69.9, 69.5, 57.8, 83.7, 69.7, 47.0, 83.1, 89.3, 75.0, 58.0, 47.8, 59.4, 67.4, 57.8, 79.2, 74.1, 85.8, 78.6, 79.8, 72.1, 57.4, 75.2, 90.1, 60.9, 85.5)\n)\n\nmentorship <- tibble(\n  student_id = c(\"S01\", \"S02\", \"S03\", \"S04\", \"S05\", \"S06\", \"S07\", \"S08\", \"S09\", \"S10\", \"S11\", \"S12\", \"S13\", \"S14\", \"S15\", \"S16\", \"S17\", \"S18\", \"S19\", \"S20\", \"S21\", \"S22\", \"S23\", \"S24\", \"S25\", \"S26\", \"S27\", \"S28\", \"S29\", \"S30\", \"S31\", \"S32\"),\n  prior_gpa = c(2.6, 3.16, 2.52, 3.04, 2.86, 3.19, 2.55, 3.68, 2.44, 2.91, 3.08, 2.79, 3.34, 3.58, 2.94, 2.68, 2.42, 3.88, 2.62, 3.05, 3.37, 3.84, 2.77, 3.25, 3.01, 3.66, 2.89, 3.74, 3.81, 2.71, 3.94, 3.28),\n  first_gen = c(0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1),\n  units_enrolled = c(14, 12, 12, 13, 15, 12, 12, 16, 14, 14, 16, 14, 12, 17, 14, 16, 14, 16, 13, 16, 12, 17, 14, 15, 13, 16, 15, 17, 16, 16, 17, 15),\n  mentorship = c(0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1),\n  office_hours = c(2.4, 6.5, 2.1, 6.4, 6.8, 2.6, 5.5, 3.4, 1.6, 6.3, 6.3, 6.6, 6.7, 3.0, 2.4, 6.0, 5.8, 3.2, 5.8, 2.6, 2.5, 4.0, 3.0, 2.8, 2.5, 3.1, 1.7, 2.7, 3.9, 1.5, 3.0, 7.6),\n  term_gpa = c(2.48, 3.26, 2.22, 3.19, 3.12, 2.93, 2.57, 3.46, 2.2, 3.0, 3.23, 2.92, 3.58, 3.44, 2.69, 2.73, 2.5, 3.81, 2.79, 2.86, 3.23, 3.65, 2.58, 3.04, 2.8, 3.65, 2.75, 3.56, 3.69, 2.49, 3.74, 3.31)\n)\n\nstudy_obs <- tibble(\n  student_id = c(\"ST01\", \"ST02\", \"ST03\", \"ST04\", \"ST05\", \"ST06\", \"ST07\", \"ST08\", \"ST09\", \"ST10\", \"ST11\", \"ST12\", \"ST13\", \"ST14\", \"ST15\", \"ST16\", \"ST17\", \"ST18\", \"ST19\", \"ST20\", \"ST21\", \"ST22\", \"ST23\", \"ST24\", \"ST25\", \"ST26\", \"ST27\", \"ST28\", \"ST29\", \"ST30\", \"ST31\", \"ST32\", \"ST33\", \"ST34\", \"ST35\", \"ST36\", \"ST37\", \"ST38\", \"ST39\", \"ST40\", \"ST41\", \"ST42\", \"ST43\", \"ST44\", \"ST45\", \"ST46\", \"ST47\", \"ST48\", \"ST49\", \"ST50\"),\n  prior_score = c(56.2, 61.1, 81.9, 68.2, 64.4, 77.4, 52.5, 72.2, 51.3, 53.2, 54.5, 73.9, 66.8, 50.1, 57.9, 70.7, 80.5, 96.4, 68.7, 71.4, 79.7, 95.2, 56.8, 72.8, 91.5, 63.7, 65.0, 57.7, 70.7, 58.6, 78.6, 74.8, 75.3, 51.8, 93.7, 54.2, 94.2, 73.9, 64.1, 67.7, 78.2, 90.6, 60.1, 60.4, 92.4, 61.6, 63.2, 81.9, 76.6, 97.5),\n  job_hours = c(15.3, 15.7, 14.6, 8.9, 11.4, 9.5, 13.7, 13.2, 11.5, 12.0, 12.7, 12.2, 11.0, 16.3, 12.2, 8.5, 13.1, 0.2, 9.6, 16.2, 12.3, 3.1, 18.3, 6.3, 2.8, 13.4, 12.7, 15.1, 7.4, 15.4, 9.5, 11.4, 10.2, 14.4, 3.3, 12.6, 1.1, 9.0, 14.5, 9.4, 13.1, 0.6, 14.1, 14.4, 1.8, 14.0, 14.5, 8.3, 12.0, 1.9),\n  dropin_lab = c(1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0),\n  final_score = c(68.2, 67.0, 88.7, 80.3, 73.5, 79.7, 63.6, 78.9, 59.5, 60.4, 64.6, 82.0, 77.0, 62.2, 66.4, 76.0, 81.5, 98.9, 74.6, 73.9, 82.6, 100.0, 60.9, 79.3, 93.4, 67.6, 69.3, 69.5, 77.5, 62.9, 88.9, 78.6, 86.6, 56.1, 96.3, 61.7, 98.0, 79.6, 68.4, 72.4, 84.2, 93.7, 70.4, 67.1, 97.3, 72.0, 73.3, 83.6, 79.5, 98.3)\n)";
-const CHECKS = {
-  "w1a": "assert_true(exists('clinic_naive', envir = env), 'Assign clinic_naive')\nassert_true(exists('clinic_strata', envir = env), 'Assign clinic_strata')\nassert_true(exists('clinic_cs', envir = env) && exists('clinic_cs_att', envir = env), 'Assign clinic_cs and clinic_cs_att')\ncn <- get('clinic_naive', envir = env)\nassert_true(is.numeric(cn) && abs(cn - (-3.11375)) < 0.05, 'clinic_naive mismatch')\ncs <- get('clinic_strata', envir = env)\nassert_true(nrow(cs) == 6 && all(c('severity', 'clinic_visit', 'mean_rec') %in% names(cs)), 'clinic_strata must have 6 rows')\nccs <- get('clinic_cs', envir = env)\nassert_true(nrow(ccs) == 66 && max(ccs$age) <= 65, 'clinic_cs must filter to common support age <= 65 (66 rows)')\natt <- get('clinic_cs_att', envir = env)\nassert_true(is.numeric(att) && length(att) == 1 && abs(att - 6.19706) < 0.05, 'clinic_cs_att must equal treated-weighted ATT (~ +6.20)')",
-  "w1b": "assert_true(exists('calc_smd', envir = env, inherits = FALSE), 'Define calc_smd in w1b')\nfn <- get('calc_smd', envir = env)\nassert_true(is.function(fn) && abs(fn(c(2,4,6,8), c(5,7,9,11)) - (-1.161895)) < 0.01, 'calc_smd must use pooled sample variance')\nassert_true(exists('smd_age', envir = env) && exists('smd_severe', envir = env), 'Assign smd_age and smd_severe')\nassert_true(exists('m_clinic_cs', envir = env), 'Fit m_clinic_cs')\nsa <- get('smd_age', envir = env); ss <- get('smd_severe', envir = env)\nassert_true(abs(sa - 0.8770) < 0.02, 'smd_age must use pooled sample variance (~ +0.877)')\nassert_true(abs(ss - 0.5790) < 0.02, 'smd_severe mismatch (~ +0.579)')\nmc <- get('m_clinic_cs', envir = env)\nassert_true('clinic_visit' %in% names(coef(mc)) && abs(unname(coef(mc)['clinic_visit']) - 6.5762) < 0.05, 'm_clinic_cs clinic_visit slope mismatch')",
-  "w2a": "assert_true(exists('calc_smd', envir = env), 'Run or fix w1b to define calc_smd first')\nassert_true(exists('ment_naive', envir = env), 'Assign ment_naive')\nassert_true(exists('smd_gpa_pre', envir = env) && exists('smd_fg_pre', envir = env) && exists('smd_units_pre', envir = env), 'Assign pre-matching SMDs')\nmn <- get('ment_naive', envir = env)\nassert_true(abs(mn - (-0.04683)) < 0.02, 'ment_naive mismatch')\nassert_true(abs(get('smd_gpa_pre', envir = env) - (-0.8544)) < 0.02, 'smd_gpa_pre mismatch')\nassert_true(abs(get('smd_fg_pre', envir = env) - 0.3315) < 0.02, 'smd_fg_pre mismatch')\nassert_true(abs(get('smd_units_pre', envir = env) - (-0.6960)) < 0.02, 'smd_units_pre mismatch')",
-  "w2b": "assert_true(exists('calc_smd', envir = env), 'Run or fix w1b to define calc_smd first')\nassert_true(exists('matched_c', envir = env) && exists('matched_att', envir = env), 'Assign matched_c and matched_att')\nmc <- get('matched_c', envir = env)\ntd <- get('treated_df', envir = env)\nassert_true(nrow(mc) == 12 && length(unique(mc$student_id)) == 12, 'matched_c must contain 12 unique control students (without replacement)')\nassert_true(all(mc$first_gen == td$first_gen) && max(abs(mc$prior_gpa - td$prior_gpa)) < 0.1, 'matched_c must match treated_df within first_gen on prior_gpa')\nassert_true(abs(get('smd_gpa_post', envir = env)) < 0.05 && abs(get('smd_fg_post', envir = env)) < 1e-6 && abs(get('smd_units_post', envir = env)) < 0.1, 'All post-matching SMDs must satisfy |SMD| < 0.1')\nma <- get('matched_att', envir = env)\nassert_true(is.numeric(ma) && length(ma) == 1 && abs(ma - 0.3275) < 0.02, 'matched_att mismatch (~ +0.3275)')",
-  "w3a": "assert_true(exists('m_ment_pre', envir = env) && exists('m_ment_post', envir = env), 'Fit m_ment_pre and m_ment_post')\nb_pre <- unname(coef(get('m_ment_pre', envir = env))['mentorship'])\nb_post <- unname(coef(get('m_ment_post', envir = env))['mentorship'])\nassert_true(abs(b_pre - 0.3259) < 0.02, 'm_ment_pre mentorship slope mismatch (~ +0.326)')\nassert_true(abs(b_post - 0.1974) < 0.02, 'm_ment_post must include post-treatment office_hours (~ +0.197)')",
-  "w3b": "assert_true(exists('matched_att', envir = env) && abs(get('matched_att', envir = env) - 0.3275) < 0.02, 'Run or fix w2b so matched_att ~ 0.3275 first')\nassert_true(exists('att_adj', envir = env) && exists('gamma_star', envir = env), 'Assign att_adj and gamma_star')\naa <- get('att_adj', envir = env); gs <- get('gamma_star', envir = env)\nassert_true(length(aa) == 5 && abs(aa[1] - 0.3275) < 0.01 && abs(aa[5] - (-0.0725)) < 0.01, 'att_adj values mismatch across gammas')\nassert_true(is.numeric(gs) && length(gs) == 1 && abs(gs - 1.31) < 0.03, 'gamma_star tipping point mismatch (~ 1.31)')",
-  "w4": "assert_true(exists('lab_est', envir = env), 'Assign numeric scalar lab_est')\nle <- unname(get('lab_est', envir = env))\nassert_true(is.numeric(le) && length(le) == 1, 'lab_est must be a single number')\nassert_true(le > 0, 'lab_est is negative: check confounding and common-support filtering rather than taking the naive difference (-2.01)')\nassert_true(abs(le - 5.0045) < 0.90, 'lab_est does not match a valid common-support adjusted estimate (~ +4.2 to +5.0)')"
-};
-const STORAGE_PREFIX = "stat20_w15_v1_";
-const TOTAL_TASKS = 7;
+  function store(k, v) { try { localStorage.setItem(CONFIG.storagePrefix + k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(CONFIG.storagePrefix + k); } catch (e) { return null; } }
+  function forget(k) { try { localStorage.removeItem(CONFIG.storagePrefix + k); } catch (e) {} }
 
-let webR = null;
-let isRunning = false;
-const cmInstances = {};
-const passState = {};
-for (const k of Object.keys(EDITORS)) passState[k] = false;
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function getEditorValue(key) {
-  return cmInstances[key] ? cmInstances[key].getValue() : document.getElementById('code-' + key).value;
-}
-
-function setEditorValue(key, val) {
-  if (cmInstances[key]) {
-    cmInstances[key].setValue(val);
-  } else {
-    document.getElementById('code-' + key).value = val;
+  function emptyText(k) { return BlankEditor.compose(SEGMENTS[k], null, 'empty'); }
+  function solutionText(k) { return BlankEditor.compose(SEGMENTS[k], EX[k].parts, 'solution'); }
+  function codeOf(k) { return editors[k] ? editors[k].getValue() : document.getElementById('code-' + k).value; }
+  function ready(k) { return BlankEditor.blanksReady(codeOf(k), SEGMENTS[k]); }
+  function setCode(k, text) {
+    if (editors[k]) BlankEditor.show(editors[k], SEGMENTS[k], text);
+    else document.getElementById('code-' + k).value = text;
   }
-}
-
-function updateScore() {
-  const n = Object.values(passState).filter(Boolean).length;
-  const el = document.getElementById('score');
-  if (el) el.textContent = `${n} / ${TOTAL_TASKS} checked`;
-}
-
-function invalidateEditor(key) {
-  if (passState[key]) {
-    passState[key] = false;
-    updateScore();
+  function setStatus(k, cls, text) {
+    const st = document.getElementById('status-' + k);
+    if (!st) return;
+    st.className = 'exercise-status' + (cls ? ' ' + cls : '');
+    st.textContent = text;
   }
-  const st = document.getElementById('status-' + key);
-  if (st) {
-    st.className = 'exercise-status';
-    st.textContent = '';
+  function showOutput(k, html) {
+    const out = document.getElementById('output-' + k);
+    if (!out) return;
+    out.hidden = !html;
+    out.innerHTML = html || '';
   }
-}
+  function invalidate(k) {
+    if (passed[k]) { passed[k] = false; updateScore(); }
+    setStatus(k, '', '');
+    showOutput(k, '');
+  }
+  function updateScore() {
+    const n = GRADED.filter(k => passed[k]).length;
+    document.getElementById('score').textContent = n + ' / ' + GRADED.length + ' passed';
+  }
+  function updateButtons() {
+    KEYS.forEach(k => {
+      const btn = document.querySelector('.btn-run[data-target="' + k + '"]');
+      if (!btn) return;
+      const filled = ready(k);
+      btn.disabled = !(webR && !busy && filled);
+      btn.title = filled ? '' : 'Every blank needs code first';
+    });
+    document.getElementById('btn-restart-r').disabled = busy || !webR;
+  }
 
-function setButtonsEnabled(enabled) {
-  document.querySelectorAll('.btn-run').forEach(b => b.disabled = !enabled);
-  const rst = document.getElementById('btn-restart-r');
-  if (rst) rst.disabled = !enabled;
-}
-
-function loadEditors() {
-  for (const [key, info] of Object.entries(EDITORS)) {
-    const ta = document.getElementById('code-' + key);
-    if (!ta) continue;
-    const saved = localStorage.getItem(STORAGE_PREFIX + key);
-    ta.value = saved !== null ? saved : info.starter;
-    if (window.CodeMirror) {
-      const cm = CodeMirror.fromTextArea(ta, {
+  function makeEditors() {
+    KEYS.forEach(k => {
+      const el = document.getElementById('code-' + k);
+      const saved = load(k);
+      const initial = saved != null && BlankEditor.locateHoles(saved, SEGMENTS[k]) ? saved : emptyText(k);
+      el.value = initial;
+      if (!window.CodeMirror) {
+        el.addEventListener('input', () => { invalidate(k); store(k, el.value); updateButtons(); });
+        return;
+      }
+      const cm = CodeMirror.fromTextArea(el, {
         mode: 'r',
         lineNumbers: true,
         viewportMargin: Infinity,
         indentUnit: 2,
         tabSize: 2,
-        lineWrapping: true,
+        smartIndent: true,
+        electricChars: false,
+        lineWrapping: false,
         extraKeys: {
-          'Ctrl-Enter': () => runEditor(key),
-          'Cmd-Enter': () => runEditor(key)
+          Tab: c => c.execCommand('indentMore'),
+          'Shift-Tab': c => c.execCommand('indentLess'),
+          Enter: 'newlineAndIndent',
+          'Ctrl-Enter': () => run(k),
+          'Cmd-Enter': () => run(k)
         }
       });
-      cm.on('change', () => {
-        invalidateEditor(key);
-        localStorage.setItem(STORAGE_PREFIX + key, cm.getValue());
+      editors[k] = cm;
+      BlankEditor.bind(cm, () => SEGMENTS[k]);
+      BlankEditor.show(cm, SEGMENTS[k], initial);
+      cm.on('change', (c, change) => {
+        if (change.origin === 'setValue') return;
+        invalidate(k);
+        store(k, c.getValue());
+        updateButtons();
       });
-      cmInstances[key] = cm;
-    } else {
-      ta.addEventListener('input', () => {
-        invalidateEditor(key);
-        localStorage.setItem(STORAGE_PREFIX + key, ta.value);
-      });
-    }
+    });
   }
-  updateScore();
-}
 
-async function initSession() {
-  const statusEl = document.getElementById('engine-status');
-  statusEl.textContent = 'loading R...';
-  setButtonsEnabled(false);
-  for (const k of Object.keys(EDITORS)) {
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-  }
-  updateScore();
-
-  try {
-    webR = new WebR({ channelType: ChannelType.PostMessage });
-    await webR.init();
-    const shelter = await new webR.Shelter();
+  async function run(k) {
+    if (busy || !webR || !ready(k)) return;
+    busy = true;
+    updateButtons();
+    setStatus(k, '', 'running…');
+    showOutput(k, '');
+    let shelter = null;
     try {
-      await shelter.captureR(PRELUDE);
-    } finally {
-      await shelter.purge();
-    }
-    statusEl.textContent = 'ready';
-    setButtonsEnabled(true);
-  } catch (e) {
-    statusEl.textContent = 'WebR failed to load';
-    console.error(e);
-  }
-}
-
-async function runEditor(key) {
-  if (!webR || isRunning) return;
-  isRunning = true;
-  setButtonsEnabled(false);
-
-  const statusEl = document.getElementById('status-' + key);
-  const outEl = document.getElementById('output-' + key);
-  statusEl.className = 'exercise-status';
-  statusEl.textContent = 'running...';
-  outEl.style.display = 'block';
-
-  const code = getEditorValue(key);
-
-  try {
-    const shelter = await new webR.Shelter();
-    let capture;
-    let checkRes = null;
-    try {
-      capture = await shelter.captureR(code, {
-        withAutoprint: true,
-        captureStreams: true,
-        captureConditions: true
-      });
-      const hasUserError = capture.output.some(o => o.type === 'stderr' || o.type === 'error');
-      if (!hasUserError && CHECKS[key]) {
-        const checkWrapper = `
-          assert_true <- function(cond, msg) { if (!isTRUE(cond)) stop(msg, call. = FALSE) }
-          tryCatch({
-            (function(env) {
-              ${CHECKS[key]}
-            })(globalenv())
-            cat("__CHECK_PASS__\n")
-          }, error = function(e) {
-            cat("__CHECK_FAIL__:", conditionMessage(e), "\n")
-          })
-        `;
-        checkRes = await shelter.captureR(checkWrapper, { withAutoprint: false, captureStreams: true, captureConditions: true });
+      shelter = await new webR.Shelter();
+      const env = await shelter.evalR('new.env(parent = globalenv())');
+      let printed = '';
+      let failed = null;
+      try {
+        const res = await shelter.captureR(codeOf(k), {
+          env, withAutoprint: true, captureStreams: true, captureConditions: false
+        });
+        printed = res.output.filter(o => o.type === 'stdout' || o.type === 'stderr').map(o => o.data).join('\n');
+        const err = res.output.find(o => o.type === 'stderr' && /^Error/.test(String(o.data)));
+        if (err) failed = 'R stopped with an error; nothing was checked.';
+      } catch (e) {
+        failed = e.message || String(e);
       }
-    } finally {
-      await shelter.purge();
-    }
-
-    const lines = [];
-    let hasError = false;
-    for (const o of capture.output) {
-      if (o.type === 'stderr' || o.type === 'error') hasError = true;
-      if (o.data !== undefined && o.data !== null) {
-        const s = String(o.data);
-        if (s.trim().length > 0) lines.push(s);
+      if (failed !== null) {
+        passed[k] = false;
+        setStatus(k, 'fail', 'R error');
+        showOutput(k, '<span class="fail-text">' + escapeHtml(failed) + '</span>' +
+          (printed ? '\n' + escapeHtml(printed) : ''));
+        return;
       }
-    }
-
-    const text = lines.join('\n').trim();
-    if (hasError) {
-      passState[key] = false;
-      statusEl.className = 'exercise-status fail';
-      statusEl.textContent = 'error';
-      outEl.innerHTML = `<span class="fail-text">${escapeHtml(text || 'R error')}</span>`;
-    } else if (checkRes) {
-      const cLines = checkRes.output.filter(o => o.data).map(o => String(o.data).trim()).join('\n');
-      if (cLines.includes('__CHECK_PASS__')) {
-        passState[key] = true;
-        statusEl.className = 'exercise-status pass';
-        statusEl.textContent = 'checked: ok';
-        outEl.textContent = text || '(checked; no printed output)';
+      const shown = escapeHtml(printed || '(nothing printed)');
+      if (!EX[k].check) {
+        passed[k] = false;
+        setStatus(k, '', 'ran (not checked)');
+        showOutput(k, shown);
+        return;
+      }
+      const wrapped = 'tryCatch((function(env) {\n' + EX[k].check + '\n})(.env), error = function(e) paste("The check could not run:", conditionMessage(e)))';
+      await webR.objs.globalEnv.bind('.env', env);
+      await webR.objs.globalEnv.bind('.code', codeOf(k));
+      const msg = await shelter.evalR(wrapped);
+      const text = (await msg.toArray()).join(' ');
+      passed[k] = text === '';
+      if (passed[k]) {
+        setStatus(k, 'pass', 'checked: correct');
+        showOutput(k, '<span class="pass-text">Correct.</span>\n' + shown);
       } else {
-        passState[key] = false;
-        const failMsg = cLines.replace(/^__CHECK_FAIL__:\s*/, '') || 'Check failed.';
-        statusEl.className = 'exercise-status fail';
-        statusEl.textContent = 'checked: FAIL';
-        outEl.innerHTML = `<span class="fail-text">Check failed: ${escapeHtml(failMsg)}</span>` + (text ? '\n' + escapeHtml(text) : '');
+        setStatus(k, 'fail', 'checked: not yet');
+        showOutput(k, '<span class="fail-text">' + escapeHtml(text) + '</span>\n' + shown);
       }
-    } else {
-      passState[key] = false;
-      statusEl.className = 'exercise-status';
-      statusEl.textContent = 'ran (unverified)';
-      outEl.textContent = text || '(executed; no printed output)';
+    } catch (e) {
+      passed[k] = false;
+      setStatus(k, 'fail', 'error');
+      showOutput(k, '<span class="fail-text">' + escapeHtml(e.message || String(e)) + '</span>');
+    } finally {
+      if (shelter) await shelter.purge();
+      busy = false;
+      updateScore();
+      updateButtons();
     }
-  } catch (e) {
-    passState[key] = false;
-    statusEl.className = 'exercise-status fail';
-    statusEl.textContent = 'error';
-    outEl.innerHTML = `<span class="fail-text">error: ${escapeHtml(e.message || String(e))}</span>`;
-  } finally {
-    isRunning = false;
-    setButtonsEnabled(true);
-    updateScore();
   }
-}
 
-document.querySelectorAll('.btn-run').forEach(b => {
-  b.addEventListener('click', () => runEditor(b.dataset.target));
-});
+  async function startR() {
+    const st = document.getElementById('engine-status');
+    webR = null;
+    busy = false;
+    updateButtons();
+    st.textContent = 'loading R…';
+    try {
+      const { WebR } = await import('https://webr.r-wasm.org/v0.4.2/webr.mjs');
+      const w = new WebR();
+      await w.init();
+      st.textContent = 'installing R packages…';
+      await w.installPackages(CONFIG.packages, { quiet: true });
+      await w.evalRVoid('suppressPackageStartupMessages({' + CONFIG.packages.map(p => 'library(' + p + ')').join('; ') + '}); options(width = 80)');
+      await w.evalRVoid(CONFIG.setup);
+      webR = w;
+      st.textContent = 'R ready';
+    } catch (e) {
+      st.textContent = 'R failed to load';
+      console.error(e);
+    }
+    updateButtons();
+  }
 
-document.querySelectorAll('.btn-reset').forEach(b => {
-  b.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+    const b = event.target.closest && event.target.closest('button[data-target]');
+    if (!b) return;
     const k = b.dataset.target;
-    localStorage.removeItem(STORAGE_PREFIX + k);
-    setEditorValue(k, EDITORS[k].starter);
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-    document.getElementById('output-' + k).style.display = 'none';
-    updateScore();
+    if (b.classList.contains('btn-run')) run(k);
+    else if (b.classList.contains('btn-reset')) {
+      forget(k);
+      setCode(k, emptyText(k));
+      invalidate(k);
+      updateButtons();
+    } else if (b.classList.contains('btn-load')) {
+      setCode(k, solutionText(k));
+      store(k, codeOf(k));
+      invalidate(k);
+      updateButtons();
+    }
   });
-});
-
-document.querySelectorAll('.btn-copy-sol').forEach(b => {
-  b.addEventListener('click', () => {
-    const k = b.dataset.target;
-    setEditorValue(k, EDITORS[k].solution);
-    localStorage.setItem(STORAGE_PREFIX + k, EDITORS[k].solution);
-    invalidateEditor(k);
+  document.getElementById('btn-restart-r').addEventListener('click', async () => {
+    if (webR) { try { webR.close(); } catch (e) {} }
+    KEYS.forEach(k => invalidate(k));
+    await startR();
   });
-});
+  document.getElementById('btn-reset-all').addEventListener('click', () => {
+    if (!confirm('Clear every answer on this page?')) return;
+    KEYS.forEach(k => { forget(k); setCode(k, emptyText(k)); invalidate(k); });
+    updateButtons();
+  });
 
-document.getElementById('btn-restart-r').addEventListener('click', async () => {
-  await initSession();
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  for (const k of Object.keys(EDITORS)) {
-    localStorage.removeItem(STORAGE_PREFIX + k);
-    setEditorValue(k, EDITORS[k].starter);
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-    const out = document.getElementById('output-' + k);
-    if (out) out.style.display = 'none';
-  }
-  updateScore();
-});
-
-window.addEventListener('DOMContentLoaded', async () => {
-  loadEditors();
-  if (window.hljs) {
-    hljs.highlightAll();
-  }
-  if (window.renderMathInElement) {
+  makeEditors();
+  if (window.hljs) hljs.highlightAll();
+  function renderMath() {
+    if (!window.renderMathInElement) return;
     renderMathInElement(document.body, {
-      delimiters: [
-        {left: '$$', right: '$$', display: true},
-        {left: '$', right: '$', display: false}
-      ],
+      delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }],
       throwOnError: false
     });
   }
-  await initSession();
-});
+  if (document.readyState === 'complete') renderMath();
+  else window.addEventListener('load', renderMath);
+  updateScore();
+  updateButtons();
+  startR();
+})();
 </script>
 </body>
 </html>

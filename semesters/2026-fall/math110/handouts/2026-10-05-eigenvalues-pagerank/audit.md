@@ -64,3 +64,22 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Added a caution after the four equivalent conditions for an eigenvalue: only (a)$\iff$(b) survives in infinite dimensions (backward shift is surjective with eigenvalue $0$; forward shift is injective-only, not surjective, without eigenvalue $0$).
+- Rewrote the K2 idea in plain steps (minimizing sequence, quartering squares, continuity); removed the stray "(a)" tag from the single-panel rotation figure.
+- R2 now defines the annihilator $U^0$ and dual map $T'$ (with links to Def.~28--29) inside the problem statement.
+- PageRank: new example `ex-undamped-failures` showing both failures of the undamped model by mechanism (eigenvalue $-1$ of the two-page cycle makes $P^ke_1$ oscillate; two disjoint cycles give a 2-dimensional $E(1,P)$); the Damping paragraph now names those two causes. New example "Damping the two-page cycle" computes $G=\begin{psmallmatrix}1/4&3/4\\3/4&1/4\end{psmallmatrix}$, its eigenvalue $-\tfrac12=\alpha\cdot(-1)$, $G^ke_1\to(\tfrac12,\tfrac12)$, and the four-page PageRank $\tfrac14\one$; new pgfplots figure of the first entry of $P^ke_1$ vs.\ $G^ke_1$ for $k=0..8$.
+- Shortcuts: added $2\times2$ eigenvalues $m\pm\sqrt{m^2-q}$ (worked on $\begin{psmallmatrix}4&-2\\1&1\end{psmallmatrix}$) and eigenvalues of $T^{-1}$ and $p(T)$.
+- Verified with sympy: $G$ and its eigenvectors, $P^ke_1$ and $G^ke_1$ for $k\le8$ (values plotted), $(I-\tfrac12P)r=\tfrac12v$ gives $(\tfrac12,\tfrac12)$, four-page $E(1,P)$ basis and PageRank $\tfrac14\one$, eigenvalues $3,2$ of $\begin{psmallmatrix}4&-2\\1&1\end{psmallmatrix}$.
+- Built with `python3 -B scripts/ink_figures.py` (5 inked figures); `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings. Pages 3 and 13--17 inspected at 80 dpi (new example, figure, shortcuts).
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+`solutions.tex` rewritten so each solution takes the form its problem needs (paragraph, display chain, case list, numbered steps or table); `\idea{}` lines removed or merged into the prose; every intermediate value kept; answers unchanged. Numbers recomputed with sympy. Commands: `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-10-05-eigenvalues-pagerank` (0 findings in solutions.tex/solutions.pdf), `python -B scripts/check_prose.py semesters/2026-fall/math110/handouts/2026-10-05-eigenvalues-pagerank/solutions.tex` (remaining candidates are triad/cadence heuristics on math lists and the one-line problem labels), build with pdflatex twice, pages inspected at 70 dpi.

@@ -1,12 +1,15 @@
-# Week 15 Exercises — Observational Studies, Matching, Sensitivity & Impromptu Science (STAT 20)
+# STAT 20 Week 15 exercises: observational studies and matching
 
-All three datasets in `data/` (`clinic_observational.csv`, `mentorship_match.csv`, `study_habits_obs.csv`) are simulated teaching datasets created for this packet.
+Data in `data/` are simulated teaching data sets made for these exercises, except `grad_job.csv`, which is the data of the course matching tutorial.
 
-## Browser vs. Local Runtime
-- `exercises.html` uses WebR with a custom documented subset of tidy verbs (`filter`, `mutate`, `group_by`, `summarize`, `arrange`, `select`, `count`, `pull`, `|>`, `%>%`) plus base R `lm()`, not full `dplyr` or `MatchIt`.
-- Local execution uses `library(tidyverse)`:
+Packages: dplyr, tidyr, Matching. The browser page loads the same packages in webR.
+
+Fill in each `___` in `exercises.R`, then run the checks from this folder:
 
     Rscript tests.R exercises.R
-    Rscript tests.R ../solutions/solutions.R
 
-See `PROMPTS.md` for all conceptual questions, expected console outputs, and self-review criteria (kept synchronized with `exercises.html`).
+The reference answers are in `solutions/solutions.R` of the downloaded zip (`../solutions/solutions.R` in the repository folder):
+
+    Rscript tests.R solutions/solutions.R
+
+`PROMPTS.md` lists every question and code task of the page.

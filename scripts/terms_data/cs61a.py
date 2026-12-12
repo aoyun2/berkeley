@@ -36,7 +36,7 @@ TERMS = [
     Term(pattern='dictionar(y|ies)|\\bdicts?\\b', name='Dictionary', slug=None, source=None, anchor=None,
          text='a mutable mapping \\cd{\\{key: value\\}} from distinct keys to values; \\cd{d[k]} looks up the value for key \\cd{k}.'),
     Term(pattern='\\b(im)?mutable\\b|\\bmutat(e|ed|es|ing|ion)\\b', name='Mutable, mutation', slug=None, source=None, anchor=None,
-         text='a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it sees the change; an immutable object (a number, a string, a tuple) cannot.'),
+         text='a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it refers to the changed object; an immutable object (a number, a string, a tuple) cannot.'),
     Term(pattern='\\biterators?\\b|\\biterables?\\b|\\bgenerators?\\b|\\byield\\b', name='Iterator, generator', slug=None, source=None, anchor=None,
          text='an iterator produces values one at a time with \\cd{next}; a generator function contains \\cd{yield} and returns an iterator that runs the body up to each \\cd{yield}.'),
     Term(pattern='\\bclass\\b(?! of)|\\bclasses\\b|\\binstances?\\b|\\battributes?\\b|\\\\cd\\{self', name='Class, instance, attribute, method', slug=None, source=None, anchor=None,

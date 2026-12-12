@@ -62,3 +62,59 @@ Removed the expected range from the independent drop-in lab prompt and its downl
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+## Terms, the independence symbol, and the clinic numbers (2026-12-10)
+
+- Removed the parenthetical notes tags from the subtitle and subsection titles. The null hypothesis is named as the null hypothesis; the phrase "chance model" is gone.
+- \(U \perp V\) is defined at its first use: knowing one random variable does not change the distribution of the other.
+- The clinic averages sit in an example. The Motivation box is the two-sentence question those averages are an instance of.
+- Rebuilt with `python -B scripts/ink_figures.py` (3 inked figures, 1871 KB). `check_handout.py` on the handout: 0 findings.
+
+## Course alignment and refinement pass (2026-12-11)
+
+**Sources examined.** Fall 2026 notes "Causal Effects in Observational Studies" (matching) and its R tutorial (`Match`, `love.plot`, `bal.plot`), the Impromptu Science slides, the Causation extra practice, and the Spring 2026 final with key (stat20.berkeley.edu/fall-2026, CC BY 4.0).
+
+**Merge.** Resolved every diff3 conflict in `handout.tex` (4) and `exercises.html` (5); `ex-clinic-gap` kept.
+
+**Notation now matches the course.** Treatment $D$ (was $X$), covariates/confounders $X$ (was $Z$), potential outcomes $Y_c, Y_t$ (was $Y(0), Y(1)$, both names given in W2), $\widehat{\mathrm{ATT}}_{\text{matched}}$ (was $\hat\tau_{\text{matched}}$), predicted outcomes $\hat Y_{t,i}, \hat Y_{c,i}$, sample variance $s^2$.
+
+**Added (course content missing before).** Why randomization is unavailable; observational study and natural experiment definitions; the course's confounder definition and wine/wealth example; the 20-student population (ATE $-8.75$, naive $+0.5$) with a new inked figure of the observed scores by waking pattern; substitute potential outcomes and the theorem "Observing every confounder solves the confounding problem" ($\mathrm{ATE} = \sum_x \mathbb P(X=x)(\dots)$) with proof; non-empirical-claim caution; the identification theorem rewritten as a sum over $x$ with a proof that no longer cites an undefined "law of iterated expectations"; matching, exact matching (with method box and the notes' 10-student example, $-6.67$ vs $-2.08$), scaled Euclidean distance (two-covariate example and new two-panel inked figure showing the nearest neighbor change after scaling), nearest-neighbor matching (method box, GPA example $5.4$, reuse/instability caution with the notes' categorical example $+4.17$), `Match()` code and function table from the tutorial with the $95\%$ CI $[0.028, 0.772]$, the `rec` balance caution; ATT matching and the 20-row count; Impromptu Science rewritten to the course's questions (explicit and implicit claims, plots and summaries) followed by the existing threat and check steps, plus Case C (notifications, from the slides). Exercises P8 (exact matching), P9 (scaled distance), P10 (Spring 2026 final Q33-35 and short answer). Nothing was removed.
+
+**Corrected.** P2's statement (treated $7, 9$; controls $3,5,7,9 \to \{7,9\}$) did not match its solution (which used other numbers); the solution now answers the stated problem: SMD $+0.961$ before, $0$ after. The mentorship R code used `function`, `$`-indexing and `is.na`; it now uses `drop_na(pair)`, `group_by`, `summarize`, `lm`, `coef`. The `pair` column the text described did not exist in `mentorship_match.csv`; it was added (greedy 1-to-1 within `first_gen`, reproducing $+0.3275$ and SMDs $-0.003$, $-0.057$, $0$).
+
+**exercises.html** rebuilt on the shared blank editor with webR 0.4.2 (`dplyr`, `tidyr`, `Matching`), course calls only (the old page used `calc_smd <- function`, `$`, `for`, `which.min`, `match`, `unname`). New case 3 (`Match()` on the tutorial's `grad_job`) and case 5 (reading a headline). `exercises/`, `solutions/solutions.R` (now flagged 0 by `stat20-course-r`, was 9) and `exercises.zip` regenerated for parity; `data/grad_job.csv` added.
+
+**Verification.**
+- Python: 20-student ATE $-8.75$, group means, stratified $-8.75$; exact matching $-6.67$; extra practice $17.25$, $6.83$, $5.4$; distances $2.15$, $10.0$, $2.02$, $1.27$, $1.777$; P2 $0.961$; P7 $r=-0.5$; P9 $6$, $1.41$, $1.5$, $2.02$; mentorship pairs and SMDs.
+- R with Matching/cobalt: tutorial `Match` gives estimate $0.4$, AI SE $0.18974$, $p = 0.035$; clinic tables, overlap Severe $59.7$ ($n_t = 12$); mentorship regressions $0.3259$, $0.1974$; drop-in overlap regression $5.004$, Match ATE $4.23$, ATT $4.74$, full-data Match $2.28$.
+- Checker harness: 8 reference answers pass; wrong grouping, `age < 65`, `sd` for `var`, missing `drop_na`, missing covariates, `Weight = 2`, naive $-2.01$, no-overlap Match $2.28$ and hard-coded $5.0$ fail; overlap Match ATT ($4.74$) is accepted as a valid alternative.
+- Fresh unzip: `Rscript tests.R solutions/solutions.R` 8/8; starter 0/8.
+- Playwright: R ready in 46 s; 8/8 solutions correct; syntax error shows the "R error" state; wrong answer rejected; edit after pass lowers the score; fixed lines refuse typing; reset, reload, Restart R work; no overflow at 1280/768/390 px in light and dark; no page errors or failed requests.
+- `check_handout.py`: 0 findings in handout.tex, solutions.tex and PDFs except `terms-block-stale`.
+
+**Unresolved.** Sensitivity analysis, Mahalanobis/propensity matching, colliders and the $|\mathrm{SMD}|<0.1$ rule are not in the Fall 2026 notes; they were kept (no-deletion rule) after the course material.
+
+## Motivation boxes and solutions to the reference style (2026-12-11)
+
+- Every Motivation box is now one to three sentences stating the need (Aaron's ruling, 2026-12-11; `standards/reference-style.md` 7.3). The numbers, cases and questions that were in the boxes now open the section body, and the `\qlink` back to each box sits where the section meets the need.
+- Headings with a colon or clause renamed to topic names (where present). Bold-label list items in solutions (and the bootstrap edge-case list in review-weeks-9-12) became plain sentences; em dashes removed.
+- The body prose outside the boxes was not rewritten in this pass; its "we" rate is about 1 per 1000 words, well below the Stat 20 notes' 7–30, which a later pass should raise.
+- `python -B scripts/check_handout.py` on handout.tex and solutions.tex: 0 findings. Solutions numbers spot-checked in Python (permutation null list, $2\binom{16}{6}/\binom{20}{10} = 0.0867$, SMDs $0.866$ and $0.387$).
+
+## 2026-12-12 rewrite to the reference dossier (Stat 20 notes)
+
+- Motivation boxes kept (already varied and need-first).
+- Run-in labels "The two assumptions, stated generally." -> "Conditional exchangeability and positivity."; "When exact matches do not exist." -> "Nearest-neighbor matching."
+- Voice and questions added throughout (gap explanation, non-empirical claim, nearest-neighbor scaling, sensitivity, mediator slope).
+- Hints: kept only P5 (sensitivity theorem) and P7 (collider correlation); removed the others.
+- Solutions: answers rewritten in "we"/"you"; two long sentences split.
+- Rates handout: before we 1.5, you 0.0, q 0.3; after we 7.1, you 3.4, q 2.5, mean 20.5, 11% short (labels). Solutions: before we 3.7, you 0.0; after we 10.4, you 3.0.
+- Verified: P8 matching estimate 54.67/8 = 6.83.
+
+Commands: `python -B scripts/check_prose.py` on each changed .tex (rates below), `python -B scripts/check_handout.py <folder>`, `python -B scripts/terms.py --check` (0 findings), `python -B scripts/check_finals.py`, builds with `bash /tmp/wt/build.sh`. Unverified: rates are measured by check_prose's heuristic, which drops prose after an escaped `\$` and counts run-in labels and display lead-ins as short sentences; the short-sentence and mean-length figures that sit outside dossier 7.7 come from those labels, "Answer: X." lines in solutions, and math lead-ins. Solutions have 0 questions by design (answers, not prose).
+- Later rulings applied the same day: every Motivation box rewritten again as one to three sentences of plain everyday words (no notation, code, numbers or terms the section defines); metaphors and metonyms replaced with the literal statement (e.g. "packs every probability" -> "shows every probability", "stand-in" -> "substitute", "explain away" -> "account for", "the test asks" -> "with a test we can check", "by hand" -> "with pencil and paper" / "without a computer").
+- History added to the first Motivation box: John Snow's 1854 comparison of households served by the Southwark and Vauxhall and the Lambeth water companies (Snow, On the Mode of Communication of Cholera, 2nd ed. 1855). Matching box revised to use earlier terms (potential outcome, covariates).
+
+## Solutions rewrite (2026-12-11)
+
+2026-12-11: solutions rewritten to the no-fixed-template rule. Steps lists replaced by part paragraphs, a list for P3, tables for P8(c) and P9; verdict first. P10(d) answers the why question directly. All numbers re-run in python3 (numpy for P7's correlation). Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.

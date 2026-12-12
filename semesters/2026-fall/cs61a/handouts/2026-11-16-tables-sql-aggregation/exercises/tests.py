@@ -94,7 +94,7 @@ def main():
         total_failed += check_fixture(fx, script)
 
     if total_failed == 0:
-        print(f"all passed ({len(fixtures)} fixtures, 8 exercises)")
+        print(f"all passed ({len(fixtures)} fixtures, {len(fixtures[0]['expected'])} exercises)")
         return 0
     print(f"{total_failed} check(s) failed across {len(fixtures)} fixtures")
     return 1

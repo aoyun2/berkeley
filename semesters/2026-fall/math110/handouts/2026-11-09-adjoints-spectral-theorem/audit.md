@@ -44,3 +44,43 @@ The eigenvalue proof now compares the dimensions of the two kernels. A displayed
 - Removed the box definitions from the preamble; the packet uses the shared environments in `handout.sty`.
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Removed the rhetorical "Why is ..." opener and the paragraph that used $T^*$ and the "Riesz isomorphism" (conjugate-linear, not an isomorphism) before the definition; the dual-map translation now follows the definition. Removed the physics notation remark ($T^\dagger$ is the pseudoinverse in week 10).
+- 45 plain "Prop.~N"/"Def.~N"/"Ex.~N" citations turned into links. "Warning:" label replaced by a caution with a worked case; "Notice ..." tics removed; "Subsection~2.4/2.5" pointers replaced by named content; the Markov "Where this is used" paragraph (which equated aperiodicity with $P_{kk}>0$) removed, absolute spectral gap defined before the proposition; study-advice lines in the exercises/hints removed.
+- Solutions: O3 reasoning corrected (non-real eigenvalues follow from O4 for a normal, non-self-adjoint matrix, not from "not Hermitian" alone); O2 names the dimension relation it uses.
+- Checked numerically: shear/adjoint example, $(ST)^*$ caution, eigenvalues 1, 4 of the Hermitian example, figure map $T(x,y)=(x+2y,0)$, $T^*(x,y)=(x,2x)$.
+- Build (2026-12-11): `python3 -B scripts/ink_figures.py` on the handout (pdflatex twice for solutions and plain packets), one build at a time; 0 overfull boxes in solutions; `python3 -B scripts/check_handout.py` 0 findings (terms-block-stale left for the lead). Pages rendered at 60 dpi and inspected; no collisions or cut-offs found on the changed pages.
+
+## Headings and Motivation boxes aligned to the references (2026-12-11)
+
+- Aaron's ruling: a Motivation box is one to three plain sentences on what we want to do and why (no worked numbers, no puzzle). Every existing box was rewritten that way, and each large subsection was split at its natural topics, with a topic-noun heading (3Blue1Brown/LADR names, `standards/reference-style.md` R-H1, R-H2) and its own box. The worked case that used to sit inside a box now follows it in the text; each section links back to its box with `\qlink` where the new idea meets the need. No theorem, proof, example, figure or exercise was removed.
+- The "settles/resolves \qlink{...}" closers were rewritten as plain statements of what the result gives. Prose tells removed: em dashes, "Clearly", "simply", "acts as"; bold-label steps in the solutions turned into ordinary sentences (part letters (a), (b) kept).
+- Checks: `python -B scripts/check_handout.py` on handout.tex and solutions.tex: 0 findings; `python -B scripts/terms.py`; `python -B scripts/check_prose.py` (rates line below). Built with `bash /tmp/wt/build.sh` (ink_figures.py for the handout, pdflatex twice for the solutions).
+- Not done in this pass: the voice of the exposition and proofs is still far from the 3Blue1Brown rates in dossier 7.7 ("you" about 0 per 1000 against 10–25; questions about 0 against 3–8), and the solutions still open with `\idea` (the method) and not with the answer sentence of R-S3. The independent cold read required by the brief was not run by a separate reader (the rewriting agent could not start one); it was done by the same agent.
+
+
+## Reference-alignment pass (2026-12-12)
+
+- Rewrote all five Motivation boxes. The normal-operator box used the spectral theorem before it is proved (forward reference); it now cites a complex rotation's perpendicular eigenvectors. Real spectral theorem box uses Cauchy's work on quadratic forms (1826, MacTutor "Matrices and determinants").
+- Defined terms marked with `\vocab` instead of bold (adjoint, self-adjoint, symmetric, Hermitian, normal, orthogonally diagonalizable, orthogonal, unitary); "admits" -> "has"; two "Edge cases." labels renamed. Term block regenerated (anchors changed).
+- Solutions: answer first for P1.
+
+Commands: `python -B scripts/check_prose.py handout.tex solutions.tex` (rates below; remaining candidates are proof-step cadence, triads that list real items, and cautions that correct a misconception students hold, kept per prose-tells item 1); `python -B scripts/check_handout.py <folder>`; term block regenerated for this repo's math110 files only (`terms_core.expected('math110')`), `python -B scripts/terms.py --check`: no math110 findings; built with `bash /tmp/wt/build.sh` (handout via `ink_figures.py`, solutions twice with pdflatex).
+
+Rates. The voice rates stay below dossier 7.7 for Math 110 ("you" 10-25, questions 3-8, contractions 8-20 per 1000): most prose words in this packet are proof steps, method steps and solutions in the house proof format, which 3Blue1Brown (no proofs) does not cover (dossier 7.1: the house standard governs there). The Economy rule of the brief (targeted edits, no retyping) kept the rewrite to the Motivation boxes, openings, labels and answers; raising "you" to 10 per 1000 would mean rewriting most paragraphs.
+
+Rates before -> after: handout 6712 words: we 2.1, you 0.1 -> 6795: we 1.6, you 0.1; solutions unchanged rates (we 0.0).
+
+Build: handout and solutions built, rc=0; pages viewed at 30--40 dpi. check_handout: 0 findings (the tall inline matrices in the normal-operator example were moved to a display). Not verified: none of the existing proofs were re-derived in this pass; only changed statements were checked.
+
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+Idea lines merged or deleted; each problem now takes the form its content needs (sentences, display chains, tables, case lists, numbered steps only for multi-step proofs). Check 2 products AA^T, A^TA and the P6 power formula rechecked with sympy. Commands: `python -B scripts/check_handout.py <folder>` (0 findings on the solutions file), `python -B scripts/check_prose.py <file>` (remaining candidates are math-collapsed cadence hits and repeated theorem-name link texts), `bash /tmp/wt/build.sh <file>` (rc=0), pages inspected at 40--70 dpi.

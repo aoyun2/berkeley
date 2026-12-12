@@ -7,15 +7,12 @@
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{P1.}
-\begin{steps}
-  \ii \cd{g(f)} is the function \cd{lambda x: f(x, x + 1)}. \cd{g(f)(10)} is \cd{f(10, 11)}, which is \cd{-1}. Displays \cd{-1}.
-  \ii \cd{(lambda: 3)()} is \cd{3}; \cd{(lambda x: x * 2)(4)} is \cd{8}. Displays \cd{11}.
-  \ii \cd{k(5)} displays \cd{5} and returns the value of \cd{print(5)}, which is \cd{None}. \cd{None or 'done'} is \cd{'done'}. The interpreter displays \cd{'done'} (with quotes, since it is a string value).
-\end{steps}
+\begin{prob}\textbf{P1 (lambda values).}\ Python displays \cd{-1}, then \cd{11}, then \cd{5} and \cd{'done'}.
+
+\cd{g(f)} is the function \cd{lambda x: f(x, x + 1)}, so \cd{g(f)(10)} is \cd{f(10, 11)}, which is $10 - 11 = -1$. In the second line, \cd{(lambda: 3)()} calls a function with no parameters and gives \cd{3}, and \cd{(lambda x: x * 2)(4)} gives \cd{8}, so the sum is \cd{11}. \cd{k(5)} displays \cd{5} and returns the value of \cd{print(5)}, which is \cd{None}; then \cd{None or 'done'} is \cd{'done'}, and the interpreter shows a string value with its quotes.
 \end{prob}
 
-\begin{prob}\textbf{P2.}\ (a) Each lambda becomes a \cd{def} that returns the next function:
+\begin{prob}\textbf{P2 (Def It Out).}\ \textbf{(a)} Each of the three lambdas becomes a \cd{def} that returns the function defined inside it, and the innermost returns \cd{a * b + c}.
 \begin{py}
 def make(a):
     def f(b):
@@ -24,27 +21,32 @@ def make(a):
         return g
     return f
 \end{py}
-(b) The \cd{if} statement becomes a conditional expression: \cd{pick = lambda test: lambda x, y: x if test(x) else y}.
+Both versions give \cd{make(2)(3)(4)} $= 2 \cdot 3 + 4 = 10$.
+
+\textbf{(b)} \cd{choose} returns \cd{x} when \cd{test(x)} is true and \cd{y} otherwise, which is the value of the conditional expression \cd{x if test(x) else y}. The outer lambda takes \cd{test} and returns the two-argument lambda.
+\begin{py}
+pick = lambda test: lambda x, y: x if test(x) else y
+\end{py}
 \end{prob}
 
-\begin{prob}\textbf{P3.}
+\begin{prob}\textbf{P3 (Caller).}\ Python displays \cd{15 60}. When a lambda runs, Python looks a name up in the lambda's own frame and then in the frame where the lambda was created, which here is never \cd{caller}'s frame.
 \begin{steps}
-  \ii \cd{g = outer(5)}: frame \cd{f1} binds the parameter \cd{n} to \cd{5}; the lambda has parent \cd{f1}.
-  \ii In \cd{caller(g)}, \cd{caller}'s frame binds \cd{n = 100}, but \cd{g}'s body looks in its own frame and then \cd{f1}, finding \cd{n = 5} and returning \cd{15}.
-  \ii The second lambda is written in the global frame, so its parent is global. When it runs, \cd{n} is the global \cd{n}, which is \cd{50} by then. Value \cd{60}.
-\end{steps}
-Displayed: \cd{15 60}. \cd{caller}'s \cd{n = 100} is never used by either function.
-\end{prob}
-
-\begin{prob}\textbf{P4.}
-\begin{steps}
-  \ii \cd{curry(sub)(10)(3)} is \cd{sub(10, 3) = 7}.
-  \ii \cd{reverse(sub)(x, y)} is \cd{sub(y, x)}. So \cd{curry(reverse(sub))(10)(3)} is \cd{sub(3, 10) = -7}.
-  \ii \cd{curry(reverse(sub))(1)} is the function $k\mapsto$ \cd{sub(k, 1)} $=k-1$. \cd{summation(3, ...)} is $0+1+2=3$.
+  \ii \cd{g = outer(5)} opens frame \cd{f1} with \cd{n} bound to \cd{5}. The lambda is created in \cd{f1}, so its parent is \cd{f1}.
+  \ii \cd{n = 50} rebinds the global \cd{n}.
+  \ii \cd{caller(g)} opens a frame that binds \cd{n} to \cd{100} and calls \cd{g(10)}. The body of \cd{g} looks for \cd{n} in its own frame and then in \cd{f1}, finds \cd{5}, and returns $10 + 5 = 15$.
+  \ii The second lambda is created in the global frame. When \cd{caller} calls it, Python finds the global \cd{n}, which is \cd{50}, and the call returns $10 + 50 = 60$.
 \end{steps}
 \end{prob}
 
-\begin{prob}\textbf{P5.}
+\begin{prob}\textbf{P4 (Curry Sub).}\ The three values are \cd{7}, \cd{-7} and \cd{3}. Since \cd{curry(h)(x)(y)} is \cd{h(x, y)} and \cd{reverse(h)(x, y)} is \cd{h(y, x)},
+\begin{align*}
+\cd{curry(sub)(10)(3)} &= \cd{sub(10, 3)} = 7,\\
+\cd{curry(reverse(sub))(10)(3)} &= \cd{reverse(sub)(10, 3)} = \cd{sub(3, 10)} = -7.
+\end{align*}
+For the third, \cd{curry(reverse(sub))(1)} is the one-argument function that takes $k$ to \cd{reverse(sub)(1, k)} $=$ \cd{sub(k, 1)} $= k - 1$. \cd{summation(3, ...)} adds its values at $k = 1, 2, 3$, which gives $0 + 1 + 2 = 3$.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Count Where).}\ \cd{count\_where} uses the digit loop: \cd{n \% 10} is the last digit and \cd{n // 10} removes it, so the loop visits each digit once, from the right, and adds one to a counter when \cd{cond} is true. \cd{cond} takes only a digit, but the test ``is this digit equal to \cd{d}?'' also needs \cd{d}, so \cd{has\_digit} passes a lambda that takes the digit as its parameter and finds \cd{d} in its parent frame, the frame of \cd{has\_digit}. The digit \cd{d} occurs in \cd{n} exactly when that count is positive.
 \begin{py}
 def count_where(n, cond):
     count = 0
@@ -57,30 +59,28 @@ def count_where(n, cond):
 def has_digit(n, d):
     return count_where(n, lambda x: x == d) > 0
 \end{py}
-The lambda turns ``is this digit equal to \cd{d}?'' into the one-argument shape \cd{cond} needs; it finds \cd{d} in its parent frame, the frame of \cd{has\_digit}.
+For example, \cd{has\_digit(1234, 3)} is \cd{True}, \cd{has\_digit(1234, 5)} is \cd{False}, and \cd{count\_where(1223, lambda d: d == 2)} is \cd{2}.
 \end{prob}
 
-\begin{prob}\textbf{E1 (published answers: (a) \cd{1}; (b) \cd{None = 0}; (c) \cd{so}; (d) \cd{None + None = zero?}).}
+\begin{prob}\textbf{E1.}\ The lines are (a) \cd{1}, (b) \cd{None = 0}, (c) \cd{so} and (d) \cd{None + None = zero?}.
 \begin{steps}
-  \ii \cd{x, y = print(1 or 2), (3 and 0)}. Both right sides are evaluated first. \cd{1 or 2} is \cd{1}, so \cd{print(1)} displays \cd{1}: line (a). Its value \cd{None} goes to \cd{x}. \cd{3 and 0} is \cd{0}, which goes to \cd{y}.
-  \ii The last line is a call to \cd{print} with four operands, evaluated left to right.
-  \ii First operand \cd{print(x, '=', y)}: displays \cd{None = 0}, line (b); value \cd{None}.
-  \ii Third operand \cd{f(print)}: \cd{f} is \cd{lambda g: g(z)}, so this is \cd{print(z)}. \cd{z} is looked up when the body runs: it is \cd{'so'} now, not \cd{'but'}. Displays \cd{so}, line (c); value \cd{None}.
-  \ii The outer call is \cd{print(None, '+', None, '= zero?')}: displays \cd{None + None = zero?}, line (d).
+  \ii In \cd{x, y = print(1 or 2), (3 and 0)}, Python evaluates both right-hand expressions first. \cd{1 or 2} is \cd{1}, so \cd{print(1)} displays \cd{1}, which is line (a), and \cd{x} gets its value \cd{None}. \cd{3 and 0} is \cd{0}, so \cd{y} is \cd{0}.
+  \ii The last line calls \cd{print} with four operands, and Python evaluates them from left to right before the outer call displays anything.
+  \ii The first operand \cd{print(x, '=', y)} displays \cd{None = 0}, which is line (b), and has value \cd{None}.
+  \ii The third operand \cd{f(print)} is \cd{print(z)}, because \cd{f} is \cd{lambda g: g(z)}. Python looks up \cd{z} when the body runs, and by then it is \cd{'so'}. This displays \cd{so}, line (c), and has value \cd{None}.
+  \ii The outer call is \cd{print(None, '+', None, '= zero?')}, which displays \cd{None + None = zero?}, line (d).
 \end{steps}
 \end{prob}
 
-\begin{prob}\textbf{E2 (published answers: (a) \cd{k < n}; (b) \cd{max(largest, abs(term(k + 1) - term(k)))}; (c) \cd{lambda k: term(2 * k - 1)}).}
-\begin{steps}
-  \ii Name roles: \cd{k} is the index of the left term of the current pair; \cd{largest} is the largest difference seen so far.
-  \ii The pairs are $(1,2),(2,3),\dots,(n-1,n)$, so \cd{k} runs from \cd{1} to \cd{n - 1}: the condition is \cd{k < n}.
-  \ii No \cd{if} is allowed, so the running maximum is updated with \cd{max}:
+\begin{prob}\textbf{E2 (Space Between).}\ The blanks are (a) \cd{k < n}, (b) \cd{max(largest, abs(term(k + 1) - term(k)))} and (c) \cd{lambda k: term(2 * k - 1)}.
+
+In \cd{gap}, \cd{k} is the index of the left term of the current pair and \cd{largest} is the largest difference seen so far. The pairs are $(1,2), (2,3), \dots, (n-1,n)$, so \cd{k} runs from \cd{1} to \cd{n - 1}, and the loop condition is \cd{k < n}. The rules forbid \cd{if}, so blank (b) updates the running maximum with \cd{max}:
 \begin{py}
 largest = max(largest, abs(term(k + 1) - term(k)))
 \end{py}
-  \ii \cd{odd\_gap}: the sequence \cd{term(1)}, \cd{term(3)}, \cd{term(5)}, \dots\ is the sequence $k\mapsto$ \cd{term(2k - 1)} for $k=1,2,3,\dots$ There are \cd{(n + 1) // 2} odd numbers up to \cd{n}, which is the first argument already given. So blank (c) is the function \cd{lambda k: term(2 * k - 1)}.
-\end{steps}
-Testing on \cd{n = 5}, \cd{odd\_gap(5, square)} calls \cd{gap} on the terms 1, 9, and 25, whose largest consecutive difference is 16.
+For \cd{odd\_gap}, the $k$-th odd number is $2k - 1$, so \cd{term(1)}, \cd{term(3)}, \cd{term(5)}, \dots\ are the values of \cd{lambda k: term(2 * k - 1)} at $k = 1, 2, 3, \dots$. There are \cd{(n + 1) // 2} odd numbers up to \cd{n}, which is the first argument already written.
+
+On the examples, \cd{gap(5, lambda x: x * x)} compares $1, 4, 9, 16, 25$ and gives \cd{9} (from $25 - 16$), \cd{gap(6, lambda x: x \% 4)} compares $1, 2, 3, 0, 1, 2$ and gives \cd{3} (from $3$ to $0$), and \cd{odd\_gap(5, lambda x: x * x)} compares $1, 9, 25$ and gives \cd{16}.
 \end{prob}
 
 \end{document}

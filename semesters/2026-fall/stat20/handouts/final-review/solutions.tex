@@ -3,15 +3,15 @@
 \usepackage{handout}
 \usepackage{booktabs}
 \title{STAT 20 --- Final Review}
-\subtitle{Solutions to the cumulative handout problems (P1--P16)}
+\subtitle{Solutions to the practice problems P1--P16}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{P1 (Taxonomy, contingency shares, and pipelines).}
-\begin{steps}
-  \ii \cd{badge\_id} is \textbf{nominal categorical} (a numeric identifier whose mean or difference carries no quantitative meaning); \cd{mode} is \textbf{nominal categorical}; \cd{commute\_min} is \textbf{continuous numerical}. The statement about a newly hired cyclist forecasts an unknown individual outcome from known features, so it is a \textbf{prediction} claim (not a generalization to all cyclists and not a causal claim).
-  \ii Organizing the $120$ commuters into a $2 \times 2$ table gives $28$ late bus riders, $42$ on-time bus riders ($70$ total bus), $8$ late cyclists, and $42$ on-time cyclists ($50$ total bike), with $36$ total late commuters:
+\subsection*{P1. Commuters}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii \cd{badge\_id} and \cd{mode} are nominal categorical, \cd{commute\_min} is continuous numerical, and the claim is a prediction. A badge number is a label: its mean or a difference of two badge numbers means nothing. The sentence about a newly hired cyclist guesses an unknown outcome for one person from known features (bike, a $4$-mile route), so it is a prediction. It does not describe all cyclists, which would be a generalization, and it does not say that cycling causes punctuality.
+  \ii The joint proportion is $28/120 \approx 0.233$, the marginal proportion is $36/120 = 0.30$, and the conditional proportion is $28/36 \approx 0.778$. The $120$ commuters fill this table:
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -26,44 +26,37 @@
   \bottomrule
   \end{tabular}
   \end{center}
-  Reading denominators directly from the margins:
-  \begin{align*}
-    \text{Joint } P(\text{Bus and Late}) &= \frac{28}{120} = \frac{7}{30} \approx 0.233, \\*
-    \text{Marginal } P(\text{Late}) &= \frac{36}{120} = 0.30, \qquad
-    \text{Conditional } P(\text{Bus} \mid \text{Late}) = \frac{28}{36} = \frac{7}{9} \approx 0.778.
-  \end{align*}
-  \ii Three fixes: (1) use \cd{filter(mode == "Bus")} instead of \cd{select(mode == Bus)} (\cd{select()} chooses columns instead of rows, and character values require quotes and \cd{==}); (2) call \cd{group\_by(mode)} \emph{before} \cd{summarize()}, because calling \cd{summarize()} first collapses the data frame to one row and discards \cd{mode}; (3) pass unquoted \cd{mean(commute\_min)} instead of \cd{mean("commute\_min")}, which attempts to average a length-$1$ character string and returns \cd{NA}. Valid pipeline:
+  ``Late bus riders'' out of everyone uses the grand total $120$; ``late commuters'' out of everyone uses $120$ too; ``bus riders among late commuters'' restricts the denominator to the $36$ late commuters.
+  \ii Each of the four errors breaks one rule. \cd{select()} chooses columns, so keeping bus rows needs \cd{filter()}. The condition needs \cd{==} and quotes around the value \cd{"Bus"}. \cd{group\_by(mode)} has to come before \cd{summarize()}, because \cd{summarize()} collapses the table to one row and drops \cd{mode}. And \cd{mean("commute\_min")} averages a character string and returns \cd{NA}, so the column name goes in without quotes. We correct the pipeline to
   \begin{rcode}
 df |> filter(mode == "Bus") |> group_by(mode) |> summarize(avg = mean(commute_min))
   \end{rcode}
-\end{steps}
-\end{prob}
+\end{enumerate}
 
-\begin{prob}\textbf{P2 (\cd{ggplot2} mapping, axis labels, and parallel-lines categories).}
-\begin{steps}
-  \ii (i) Two categorical variables (\cd{tier} vs.\ \cd{on\_time}) use a stacked normalized bar chart (\cd{geom\_bar(position = "fill")}), where each bar has height $1$ and displays conditional shares within each \cd{tier}. (ii) One categorical and one numerical variable (\cd{tier} vs.\ \cd{wait\_min}) use side-by-side box plots (\cd{geom\_boxplot()}) or side-by-side violin plots (\cd{geom\_violin()}). In the code snippet, \cd{aes()} maps \cd{x = dist\_km} and \cd{y = wait\_min}, whereas \cd{labs()} swaps them (\cd{x = "Wait (min)", y = "Distance (km)"}); swap the axis label strings inside \cd{labs()} so they match the mapped variables.
-  \ii The coefficient names show that \cd{"Basic"} is the reference level: the output lists indicators for \cd{"Gold"} and \cd{"Silver"}. The model estimates $1\text{ (intercept)} + 1\text{ (dist\_km)} + (3 - 1)\text{ (tier dummies)} = 4$ coefficients, defining three parallel lines of slope $2.5$:
+\subsection*{P2. Delivery wait times}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii We use a normalized stacked bar chart for \cd{tier} and \cd{on\_time}, side-by-side box plots for \cd{tier} and \cd{wait\_min}, and swap the two axis labels in the code. Two categorical variables call for \cd{geom\_bar(position = "fill")}, where each bar has height $1$ and shows the conditional shares within one tier. One categorical and one numerical variable call for \cd{geom\_boxplot()} (or \cd{geom\_violin()}). In the code, \cd{aes()} maps \cd{x = dist\_km} and \cd{y = wait\_min}, but \cd{labs()} labels the $x$-axis ``Wait (min)'' and the $y$-axis ``Distance (km)'', so the labels describe the wrong axes.
+  \ii The baseline is \cd{Basic}, the model has $4$ coefficients, and a \cd{Gold} order is predicted to take $1.8$ minutes less than a \cd{Silver} order. The output has indicators for \cd{Gold} and \cd{Silver} only, so \cd{Basic} is the level without one. The coefficients are $1$ intercept, $1$ slope for \cd{dist\_km} and $3 - 1 = 2$ tier indicators. They give three parallel lines with slope $2.5$:
   \begin{align*}
-    \widehat{\text{wait}}_{\text{Basic}}(\cd{dist\_km}) &= 8.0 + 2.5\cdot\cd{dist\_km}, \\*
-    \widehat{\text{wait}}_{\text{Gold}}(\cd{dist\_km}) &= (8.0 - 3.0) + 2.5\cdot\cd{dist\_km} = 5.0 + 2.5\cdot\cd{dist\_km}, \\*
-    \widehat{\text{wait}}_{\text{Silver}}(\cd{dist\_km}) &= (8.0 - 1.2) + 2.5\cdot\cd{dist\_km} = 6.8 + 2.5\cdot\cd{dist\_km}.
+    \widehat{\text{wait}}_{\text{Basic}} &= 8.0 + 2.5\,\cd{dist\_km}, \\*
+    \widehat{\text{wait}}_{\text{Gold}} &= (8.0 - 3.0) + 2.5\,\cd{dist\_km} = 5.0 + 2.5\,\cd{dist\_km}, \\*
+    \widehat{\text{wait}}_{\text{Silver}} &= (8.0 - 1.2) + 2.5\,\cd{dist\_km} = 6.8 + 2.5\,\cd{dist\_km}.
   \end{align*}
-  Evaluating at \cd{dist\_km = 4} gives $\widehat{\text{wait}}_{\text{Gold}} = 15.0\text{ min}$ and $\widehat{\text{wait}}_{\text{Silver}} = 16.8\text{ min}$, so a \cd{Gold} order is predicted to take $15.0 - 16.8 = -1.8$ minutes ($1.8$ minutes less) than a \cd{Silver} order at the same distance (notice comparing two non-baseline levels subtracts their dummy coefficients $-3.0 - (-1.2) = -1.8$, instead of reading $-3.0$ directly).
-\end{steps}
-\end{prob}
+  At \cd{dist\_km = 4}, \cd{Gold} gives $15.0$ minutes and \cd{Silver} gives $16.8$ minutes, a difference of $-1.8$. When we compare two levels that are not the baseline, we subtract their coefficients, $-3.0 - (-1.2) = -1.8$; the coefficient $-3.0$ alone compares \cd{Gold} with \cd{Basic}.
+\end{enumerate}
 
-\begin{prob}\textbf{P3 (Probability bounds, box models, and discrete CDF moments).}
-\begin{steps}
-  \ii By the Fr\'echet bounds, since $P(A \cup B) = P(A) + P(B) - P(A \cap B) \le 1$ and $A \cap B \subseteq A, B$:
-  \[
-    \max(0,\, 0.72 + 0.45 - 1) = 0.17 \le P(A \cap B) \le \min(0.72,\, 0.45) = 0.45.
-  \]
-  \ii Because $8$ sensors are drawn \emph{without replacement} from a finite crate of $N=25$ containing $G=15$ passing sensors ($10$ failing), the count $K$ follows $\mathrm{Hypergeometric}(N=25, G=15, n=8)$, with
+\subsection*{P3. Calibrated sensors}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii $P(A \cap B)$ is between $0.17$ and $0.45$. Since $P(A \cup B) = P(A) + P(B) - P(A \cap B)$ is at most $1$, the intersection is at least $0.72 + 0.45 - 1 = 0.17$; since $A \cap B$ is part of $B$, it is at most $\min(0.72, 0.45) = 0.45$.
+  \ii The number of passing sensors $K$ has the hypergeometric distribution, which describes the number of successes in draws without replacement from a finite box; here $N=25$, $G=15$ and $n=8$, and $P(K = 5) \approx 0.3332$. The $8$ sensors are drawn without replacement from a crate of $25$ with $15$ passing, so
   \[
     P(K = 5) = \frac{\binom{15}{5}\binom{10}{3}}{\binom{25}{8}} = \frac{3003 \times 120}{1{,}081{,}575} \approx 0.3332.
   \]
-  Calling \cd{sample(x = 1:25, size = 30)} defaults to \cd{replace = FALSE} and throws an error because $30$ distinct tickets cannot be drawn from a $25$-ticket box. Setting \cd{replace = TRUE} in \[\cd{sample(x = 1:6, size = 2, replace = TRUE)}\] models two independent fair die rolls with constant $1/6$ probabilities.
-  \ii Between $x=2$ and $x=5$, the CDF is flat, so $P(X = 3) = 0$. Converting the CDF jumps into a PMF table gives:
+  \cd{sample(x = 1:25, size = 30)} uses the default \cd{replace = FALSE}, and $30$ different tickets cannot come from a box of $25$, so R gives an error. Two dice are two independent draws from \cd{1:6}, and the call below makes each face equally likely on each draw.
+  \begin{rcode}
+sample(x = 1:6, size = 2, replace = TRUE)
+  \end{rcode}
+  \ii $P(X = 3) = 0$, $E(X) = 2.15$ and $\operatorname{Var}(2X + 7) = 19.71$. The CDF is flat between $2$ and $5$, so $X$ never equals $3$. The jumps give the probabilities:
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -76,82 +69,73 @@ df |> filter(mode == "Bus") |> group_by(mode) |> summarize(avg = mean(commute_mi
   \bottomrule
   \end{tabular}
   \end{center}
-  Multiplying each support point by its jump probability and scaling variance by $a^2$ yields:
+  Then
   \begin{align*}
     E(X) &= (-1)(0.25) + 2(0.45) + 5(0.30) = -0.25 + 0.90 + 1.50 = 2.15, \\*
     \operatorname{Var}(2X + 7) &= 2^2\operatorname{Var}(X) = 4(4.9275) = 19.71.
   \end{align*}
-  Adding $+7$ shifts the distribution's center without altering its spread around the mean.
-\end{steps}
-\end{prob}
+  When we add $7$, we move the whole distribution and do not change its spread. As a check, $E(X^2) = 0.25 + 1.80 + 7.50 = 9.55$ and $9.55 - 2.15^2 = 4.9275$, the variance given.
+\end{enumerate}
 
-\begin{prob}\textbf{P4 (Independence, conditional dice spaces, Geometric vs.\ Binomial, and linear scaling).}
-\begin{steps}
-  \ii Event $A$ (first die in $\{1, 2\}$) has $P(A) = 2/6 = 1/3$. Event $B$ (even sum) holds for $18$ of the $36$ equally likely pairs, so $P(B) = 1/2$. When the first die is $1$, three second-die rolls $\{1, 3, 5\}$ give an even sum; when the first die is $2$, three second-die rolls $\{2, 4, 6\}$ give an even sum. Hence
+\subsection*{P4. Dice and attendance}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii $A$ and $B$ are independent, and they are not mutually exclusive. $P(A) = 2/6 = 1/3$, and $18$ of the $36$ equally likely pairs have an even sum, so $P(B) = 1/2$. When the first die is $1$, the second die must be $1$, $3$ or $5$; when it is $2$, the second must be $2$, $4$ or $6$. So $A \cap B$ has $6$ pairs, and
   \[
     P(A \cap B) = \frac{6}{36} = \frac{1}{6} = \frac{1}{3} \cdot \frac{1}{2} = P(A)P(B).
   \]
-  Therefore $A$ and $B$ are \textbf{independent}, and they are not mutually exclusive because $P(A \cap B) > 0$.
-  \ii Conditioning on event $C$ restricts the sample space to $3^3 = 27$ equally likely triples in $\{4, 5, 6\}^3$. For the smallest roll to equal $5$, all three rolls must lie in $\{5, 6\}$ ($2^3 = 8$ triples) excluding $(6, 6, 6)$ ($1$ triple), leaving $8 - 1 = 7$ outcomes. Thus $P(D \mid C) = 7/27$.
-  \ii Let $S \sim \mathrm{Binomial}(72, 5/6)$ be student attendance and $T = S + 4$ (adding a deterministic constant $4$ adds $4$ to the mean and $0$ to the variance):
+  Since $P(A \cap B) > 0$, the events can happen together.
+  \ii $P(D \mid C) = 7/27$. Given $C$, the outcomes are the $3^3 = 27$ equally likely triples from $\{4, 5, 6\}$. The smallest roll is $5$ when every roll is $5$ or $6$ ($2^3 = 8$ triples) and the triple is not $(6, 6, 6)$, which leaves $7$.
+  \ii $E(T) = 64$ and $\mathrm{SD}(T) = \sqrt{10} \approx 3.162$; $E(-4W+15) = -9$ and $\mathrm{SD}(-4W+15) = 8$. The number of students who attend is $S \sim \mathrm{Binomial}(72, 5/6)$, and $T = S + 4$. Adding the constant $4$ adds $4$ to the mean and nothing to the variance:
   \begin{align*}
     E(T) &= 72 \cdot \frac{5}{6} + 4 = 60 + 4 = 64, \\*
-    \operatorname{Var}(T) &= \operatorname{Var}(S) = 72 \cdot \frac{5}{6} \cdot \frac{1}{6} = 10, \qquad
-    \mathrm{SD}(T) = \sqrt{10} \approx 3.1623.
+    \operatorname{Var}(T) &= \operatorname{Var}(S) = 72 \cdot \frac{5}{6} \cdot \frac{1}{6} = 10.
   \end{align*}
-  For $Y = -4W + 15$, linearity gives $E(Y) = -4(6) + 15 = -9$, while standard deviation scales by the absolute value $|-4|$:
+  For $-4W + 15$, the mean is $-4(6) + 15 = -9$, and the SD scales by $|-4|$: $4 \times 2 = 8$.
+  \ii The number of tests is Geometric with $p = 0.20$; the first defect is on the $4$th test with probability $0.1024$; the mean is $5$ and the variance is $20$. When we test until the first defect, we count trials up to and including the first success, so the number of trials is the random quantity. A Binomial count fixes the number of trials and counts the successes. The first defect is on test $4$ when tests $1$ to $3$ pass and test $4$ finds a defect:
   \[
-    \mathrm{SD}(-4W + 15) = |-4|\,\mathrm{SD}(W) = 4(2) = 8.
+    P(X = 4) = (0.8)^3(0.2) = 0.1024, \qquad E(X) = \frac{1}{0.2} = 5, \qquad \operatorname{Var}(X) = \frac{1 - 0.2}{0.2^2} = 20.
   \]
-\end{steps}
-\end{prob}
+\end{enumerate}
 
-\begin{prob}\textbf{P5 (R simulation bugs and reading a step-function CDF).}
-\begin{steps}
-  \ii \cd{sample(1:16, size = 1)} assigns uniform probability $1/16$ to every integer from $1$ to $16$, even though prime values such as $5, 7, 11, 13$ have zero probability as products of two $4$-sided dice whereas $4$ occurs in three ways: $(1,4)$, $(2,2)$, and $(4,1)$. Likewise, \cd{sample(2:12, size = 1)} draws sums uniformly ($1/11$ each) instead of weighting $7$ ($6/36$) six times as heavily as $2$ ($1/36$). Corrected single-trial simulations draw each die independently with replacement:
+\subsection*{P5. Dice products and a CDF}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii Both calls draw one number uniformly, but products and sums of dice are not uniform, so we draw each die separately. \cd{sample(1:16, size = 1)} gives each of $1$ to $16$ probability $1/16$, but a product of two $4$-sided dice is never $5$, $7$, $11$ or $13$, and it is $4$ in three ways: $(1,4)$, $(2,2)$, $(4,1)$. \cd{sample(2:12, size = 1)} gives each sum $1/11$, but a sum of $7$ has probability $6/36$ and a sum of $2$ has $1/36$. The corrected trials are
   \begin{rcode}
 prod(sample(1:4, size = 2, replace = TRUE))
 sum(sample(1:6, size = 2, replace = TRUE))
   \end{rcode}
-  \ii At $x = 2$, $F(x)$ is flat on $[1, 4)$ at height $0.50$, so $P(X = 2) = 0$. For the half-open interval $(1, 4]$, subtracting cumulative probabilities gives
+  \ii $P(X = 2) = 0$, $P(1 < X \le 4) = 0.30$, $E(X) = 2.40$ and $\operatorname{Var}(X) = 4.84$. $F$ is flat at height $0.50$ on $[1, 4)$, so $X$ never equals $2$. For the interval $(1, 4]$,
   \[
     P(1 < X \le 4) = F(4) - F(1) = 0.80 - 0.50 = 0.30.
   \]
-  Reading the jumps at support points $\{-2, 1, 4, 5\}$ gives probabilities $(0.10, 0.40, 0.30, 0.20)$:
+  The jumps at $-2$, $1$, $4$ and $5$ have heights $0.10$, $0.40$, $0.30$ and $0.20$, so
   \begin{align*}
     E(X) &= (-2)(0.10) + 1(0.40) + 4(0.30) + 5(0.20) = -0.20 + 0.40 + 1.20 + 1.00 = 2.40, \\*
-    E(X^2) &= (-2)^2(0.10) + 1^2(0.40) + 4^2(0.30) + 5^2(0.20) = 0.40 + 0.40 + 4.80 + 5.00 = 10.60, \\*
-    \operatorname{Var}(X) &= E(X^2) - [E(X)]^2 = 10.60 - 2.40^2 = 10.60 - 5.76 = 4.84.
+    E(X^2) &= 4(0.10) + 1(0.40) + 16(0.30) + 25(0.20) = 0.40 + 0.40 + 4.80 + 5.00 = 10.60, \\*
+    \operatorname{Var}(X) &= E(X^2) - [E(X)]^2 = 10.60 - 5.76 = 4.84.
   \end{align*}
-\end{steps}
-\end{prob}
+\end{enumerate}
 
-\begin{prob}\textbf{P6 (Sampling distributions, CI width scaling, and bootstrap percentiles).}
-\begin{steps}
-  \ii (i) A large SRS of size $n=144$ mimics the population distribution, so the empirical histogram remains \textbf{skewed right}. (ii) By the Central Limit Theorem, the sampling distribution of $\bar X$ across repeated size-$144$ samples is approximately \textbf{Normal (symmetric)} centered at $\mu = 24$ min.
-  \ii The standard error is $\mathrm{SE}(\bar X) = \sigma/\sqrt{n} = 12/\sqrt{144} = 1$ min. Thus $26$ min sits $z = (26 - 24)/1 = +2$ SEs above the mean, giving $P(\bar X > 26) \approx 0.025$ ($2.5\%$, or exact Normal upper tail $0.0228$).
-  \ii Because CI width scales as $1/\sqrt{n}$, reducing width by a factor of $3$ requires $3^2 = 9$ times the sample size: $9 \times 144 = 1{,}296$ patients.
-  \ii Two flaws: (1) a $95\%$ bootstrap percentile interval uses the \textbf{$2.5$th and $97.5$th percentiles} (\cd{c(0.025, 0.975)}), whereas the $5$th and $95$th percentiles leave $10\%$ in the tails and form a $90\%$ interval; (2) the bootstrap distribution centers at the \textbf{sample mean} ($25.2$ min), not the unknown population mean ($24$ min).
-\end{steps}
-\end{prob}
+\subsection*{P6. Clinic waiting times}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii The sample histogram is skewed right, and the sampling distribution of $\bar X$ is approximately Normal. A random sample of $144$ patients looks like the population, which is skewed right. By the Central Limit Theorem, the means of many samples of $144$ have an approximately Normal distribution centered at $\mu = 24$ minutes.
+  \ii $P(\bar X > 26) \approx 0.023$. The standard error is $\sigma/\sqrt{n} = 12/\sqrt{144} = 1$ minute, so $26$ minutes is $z = (26 - 24)/1 = 2$ standard errors above the mean, and the Normal upper tail beyond $z = 2$ is $0.0228$, about $2.5\%$ by the $68$--$95$--$99.7$ rule.
+  \ii $1{,}296$ patients. The width of the interval is proportional to $1/\sqrt{n}$, so to get a width one-third as large, we need $3^2 = 9$ times as many patients: $9 \times 144 = 1{,}296$.
+  \ii The interval is a $90\%$ interval, and it is centered near $25.2$, not $24$. A $95\%$ percentile interval uses the $2.5$th and $97.5$th percentiles, \cd{c(0.025, 0.975)}; the $5$th and $95$th percentiles leave $10\%$ outside. And the bootstrap distribution is centered at the sample mean, $25.2$ minutes, because the resamples come from the sample; the population mean $24$ is unknown to the bootstrap.
+\end{enumerate}
 
-\begin{prob}\textbf{P7 (Survey biases, valid bootstrap resamples, and CI interpretation).}
-\begin{steps}
-  \ii (1) \textbf{Selection bias} occurs at the sampling frame because only alumni who registered for career alerts are contacted, systematically excluding non-subscribers. (2) \textbf{Non-response bias} occurs when $65\%$ of contacted alumni decline to answer and lower earners selectively opt out. Because lower salaries are systematically missing, the estimated mean salary is biased \textbf{upward}.
-  \ii (i) \textbf{Valid:} contains $n = 5$ intact $(x, y)$ pairs drawn with replacement (two copies of $(2, 14)$, zero copies of $(3, 18)$). (ii) \textbf{Invalid:} contains only $4$ rows instead of matching the original sample size $n = 5$. (iii) \textbf{Invalid:} breaks the row pairing between $x$ and $y$ by swapping $14$ and $10$ to invent nonexistent pairs $(1, 14)$ and $(2, 10)$.
-  \ii A confidence interval bounds the fixed population parameter $\mu$, not individual observations in the population. Correct interpretation: ``We are $95\%$ confident that the true population mean $\mu$ lies inside $[41.2, 46.8]$, meaning roughly $95\%$ of intervals constructed by this procedure across repeated SRSs capture $\mu$.''
-\end{steps}
-\end{prob}
+\subsection*{P7. An alumni pay survey}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii The survey has selection bias and nonresponse bias, and both make the estimated mean salary too high. Only graduates who registered for career alerts are contacted, so the sampling frame leaves out everyone else. Of those contacted, $65\%$ do not reply, and lower earners are more likely to ignore the survey. With lower salaries missing more often, the mean of the replies is too high.
+  \ii Only (i) is a valid bootstrap resample. Resample (i) has $5$ rows, each an original $(x, y)$ pair, drawn with replacement: $(2, 14)$ appears twice and $(3, 18)$ not at all. Resample (ii) has $4$ rows, but a resample has the same size as the sample, $5$. Resample (iii) has the pairs $(1, 14)$ and $(2, 10)$, which are not rows of the sample: swapping the $y$-values breaks the pairing.
+  \ii The interval is about the mean $\mu$, not about individuals. You will find many individuals outside $[41.2, 46.8]$; the interval is narrow because it estimates an average. A correct reading: we are $95\%$ confident that $\mu$ is between $41.2$ and $46.8$, meaning that about $95\%$ of intervals built this way from repeated random samples contain $\mu$.
+\end{enumerate}
 
-\begin{prob}\textbf{P8 (Hypothesis testing, tail direction, and error trade-offs).}
-\begin{steps}
-  \ii Place $5$ (or $100$) tickets in a box with $80\%$ labeled ``Blend A'' and $20\%$ labeled ``Other'' (e.g.\ $4$ ``Blend A'' and $1$ ``Other''), draw $50$ tickets \emph{with replacement}, and record the sample proportion of ``Blend A'' tickets.
-  \ii Because $\hat p_{\text{obs}} = 0.68$ lies below the null center $0.80$, double the lower-tail proportion (capped at $1$):
-  \begin{rcode}
-summarize(null_dist, p = min(1, 2 * mean(stat <= obs_stat)))
-  \end{rcode}
-  Using \cd{mean(stat >= obs\_stat)} would count the upper tail past $0.68$ (exceeding $0.50$), yielding a doubled value above $1$.
-  \ii Under $H_0$, the count $X$ of tasters who choose A follows a $\mathrm{Binomial}(50,0.8)$ distribution. The lower-tail probability $P(X\le 34)$ is approximately $0.03080$. Doubling gives $p\approx 0.0616$. At $\alpha=0.05$, fail to reject the null. At $\alpha=0.10$, reject it. The same data and tail rule give the same $p$-value at both thresholds.
+\subsection*{P8. Coffee tasters}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii We draw $50$ cards with replacement from a box in which $80\%$ of the cards say ``Blend A''. For example, put $4$ ``Blend A'' cards and $1$ ``Other'' card in the box, draw $50$ times with replacement, and record the proportion of ``Blend A'' draws. Drawing with replacement keeps the chance of ``Blend A'' at $0.80$ on every draw, as $H_0$ says.
+  \ii \cd{summarize(null\_dist, p = min(1, 2 * mean(stat <= obs\_stat)))}. The observed $\hat p = 0.68$ is below $0.80$, so the smaller tail is the lower one, and the two-sided $p$-value doubles it. If you used \cd{mean(stat >= obs\_stat)}, you would count the upper tail, which holds more than half of the null distribution, and doubling it would give you a value above $1$.
+  \ii Fail to reject $H_0$ at $\alpha = 0.05$; reject it at $\alpha = 0.10$. Under $H_0$, the number of tasters choosing Blend A is $\mathrm{Binomial}(50, 0.8)$, and $P(X \le 34) \approx 0.0308$, so $p \approx 0.0616$. This is above $0.05$ and below $0.10$. Raising $\alpha$ from $0.05$ to $0.10$ changes only the cutoff, as the table below shows.
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -159,62 +143,55 @@ summarize(null_dist, p = min(1, 2 * mean(stat <= obs_stat)))
   \toprule
   Quantity & Effect of $\alpha\colon 0.05 \to 0.10$ & Reason \\
   \midrule
-  Type I error & Can increase & More counts can lead to rejection under $H_0$ \\
-  Type II error ($\beta$) & Can decrease & Smaller non-rejection region under $H_A$ \\
-  Power ($1 - \beta$) & Can increase & Rejects $H_0$ more often when $H_A$ holds \\
-  Observed $p$-value & Unchanged ($0.0616$) & Depends only on data and $H_0$ \\
+  Rejection region & Grows & More counts lead to rejection \\
+  Type I error & Can increase & More rejections when $H_0$ is true \\
+  Type II error ($\beta$) & Can decrease & Fewer non-rejections when $H_A$ is true \\
+  Power ($1 - \beta$) & Can increase & More rejections when $H_A$ is true \\
+  Observed $p$-value & Unchanged ($0.0616$) & Depends only on the data and $H_0$ \\
   \bottomrule
   \end{tabular}
   \end{center}
-\end{steps}
-\end{prob}
+\end{enumerate}
 
-\begin{prob}\textbf{P9 (Boundary box simulation, error definitions, and $p$-value fallacies).}
-\begin{steps}
-  \ii Drawing $50$ cards \emph{without replacement} from a $100$-card box simulates a dependent Hypergeometric process where removing a ``Defect'' card reduces the defect probability on later draws (and since only $2$ defect cards exist in the box, observing $3$ defects would be impossible). To simulate $50$ independent trials under $H_0\colon p = 0.98$, draw $50$ cards \textbf{with replacement} from a $100$-card box containing $98$ ``OK'' cards and $2$ ``Defect'' cards.
-  \ii \textbf{Type I error:} concluding the defect-free rate is below $98\%$ when the supplier's $98\%$ claim is actually true. \textbf{Type II error:} failing to reject the $98\%$ claim when the true defect-free rate is actually below $98\%$. Raising $\alpha$ from $0.05$ to $0.10$ widens the rejection region, so $P(\text{Type II error})$ can decrease or stay the same.
-  \ii Both claims are incorrect: (1) because $p = 0.082 > 0.05$, we \textbf{fail to reject $H_0$}, never ``accept $H_0$'' (lack of strong evidence against $98\%$ does not prove $p = 0.98$); (2) $p = 0.082$ is the conditional probability $P(\hat p \le 0.94 \mid p = 0.98)$ assuming $H_0$ is true, \emph{not} the probability $P(H_0\text{ is true})$ given the data.
-\end{steps}
-\end{prob}
+\subsection*{P9. Espresso pods}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii We draw $50$ cards with replacement from the box of $98$ ``OK'' and $2$ ``Defect'' cards. Without replacement, each ``Defect'' card drawn lowers the chance of another, so the draws are not independent; the box also has only $2$ defect cards, so a sample with $3$ defects, like the one observed, could never appear. Drawing with replacement makes $50$ independent pods, each defect-free with probability $0.98$, as $H_0$ says.
+  \ii A Type I error concludes the defect-free rate is below $98\%$ when it is $98\%$; a Type II error keeps the $98\%$ claim when the rate is lower. Raising $\alpha$ from $0.05$ to $0.10$ makes the rejection region larger, so the test fails to reject a false claim less often: $P(\text{Type II error})$ decreases or stays the same.
+  \ii Both parts of the claim are wrong. With $p = 0.0784 > 0.05$ we fail to reject $H_0$; weak evidence against the $98\%$ claim does not show that it is true, so ``accept $H_0$'' says too much. And $0.0784$ is the probability, computed assuming $p = 0.98$, of $47$ or fewer defect-free pods out of $50$; it is not the probability that the supplier's claim is true.
+\end{enumerate}
 
-\begin{prob}\textbf{P10 (OLS regression, train/test split, MSE, and overfitting).}
-\begin{steps}
-  \ii \cd{district} has $4$ levels ($4 - 1 = 3$ indicator coefficients), so \cd{lm} estimates
-  \[1\text{ (intercept)} + 1\text{ (sqft)} + 1\text{ (transit\_min)} + 3\text{ (district)} = 6\]
-  coefficients. Doubling the test set from $20$ to $40$ apartments leaves $100 - 40 = 60$ apartments ($60\%$) for training.
-  \ii Residuals (\cd{obs - pred}) are $26 - 28 = -2$, $30 - 27 = +3$, and $34 - 36 = -2$. Since $\bar y = (26 + 30 + 34)/3 = 30$:
+\subsection*{P10. Apartment rents}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii $6$ coefficients; $60\%$ of the apartments remain for training. The model has $1$ intercept, $1$ slope each for \cd{sqft} and \cd{transit\_min}, and $4 - 1 = 3$ indicators for \cd{district}. If you hold out $40$ apartments for testing, you leave $100 - 40 = 60$ for training.
+  \ii The residuals are $-2$, $+3$ and $-2$; the test MSE is $17/3 \approx 5.67$, the baseline MSE is $32/3 \approx 10.67$, and $R^2 = 15/32 \approx 0.469$. Residuals are observed minus predicted: $26 - 28 = -2$, $30 - 27 = +3$, $34 - 36 = -2$. The mean actual rent is $\bar y = (26 + 30 + 34)/3 = 30$, so
   \begin{align*}
-    \mathrm{MSE}_{\text{test}} &= \frac{(-2)^2 + 3^2 + (-2)^2}{3} = \frac{17}{3} \approx 5.67, \qquad
-    \mathrm{MSE}_{\text{base}} = \frac{(-4)^2 + 0^2 + 4^2}{3} = \frac{32}{3} \approx 10.67, \\*
+    \mathrm{MSE}_{\text{test}} &= \frac{(-2)^2 + 3^2 + (-2)^2}{3} = \frac{17}{3}, \qquad
+    \mathrm{MSE}_{\text{base}} = \frac{(-4)^2 + 0^2 + 4^2}{3} = \frac{32}{3}, \\*
     R^2 &= 1 - \frac{17/3}{32/3} = 1 - \frac{17}{32} = \frac{15}{32} = 0.46875.
   \end{align*}
-  \ii The \textbf{degree-$14$ polynomial} overfits: its training MSE ($1.2$) is tiny while its test MSE ($19.8$) explodes far above linear-model test MSE ($5.4$). Common causes of overfitting are high-degree polynomial terms and including too many predictors relative to the training sample size.
-\end{steps}
-\end{prob}
+  \ii The degree-$14$ polynomial overfits. Its training MSE ($1.2$) is far below its test MSE ($19.8$), and its test MSE is much larger than the line's ($5.4$). Two common causes are high-degree polynomial terms and many predictors for the number of training rows.
+\end{enumerate}
 
-\begin{prob}\textbf{P11 (Unit scaling, $X \to Y$ directionality, and \cd{poly(..., raw = TRUE)} counting).}
-\begin{steps}
-  \ii Converting USD to EUR multiplies $Y$ by $0.92$, and converting $\text{ft}^2$ to $\text{m}^2$ multiplies $1$ unit of $X$ by $10.76$:
+\subsection*{P11. House prices in euros}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii The slope becomes about $2.4748$ EUR per m$^2$, the MSE becomes $33{,}856$ EUR$^2$, and $R^2$ stays $0.81$. One square meter is $10.76$ square feet, so one more square meter adds $10.76$ times the price change per square foot, and each dollar is $0.92$ euros:
   \begin{align*}
-    \text{Slope}_{\text{EUR}/\text{m}^2} &= 0.25\,\frac{\text{USD}}{\text{ft}^2} \times 10.76\,\frac{\text{ft}^2}{\text{m}^2} \times 0.92\,\frac{\text{EUR}}{\text{USD}} \approx 2.4748\text{ EUR/m}^2, \\*
-    \mathrm{MSE}_{\text{EUR}^2} &= (0.92)^2 \times 40{,}000 = 33{,}856\text{ EUR}^2.
+    \text{slope} &= 0.25\,\frac{\text{USD}}{\text{ft}^2} \times 10.76\,\frac{\text{ft}^2}{\text{m}^2} \times 0.92\,\frac{\text{EUR}}{\text{USD}} \approx 2.4748\,\frac{\text{EUR}}{\text{m}^2}, \\*
+    \mathrm{MSE} &= (0.92)^2 \times 40{,}000 = 33{,}856\text{ EUR}^2.
   \end{align*}
-  Dimensionless $R^2 = 0.81$ stays \textbf{unchanged}, because both $\mathrm{MSE}_{\text{model}}$ and $\mathrm{MSE}_{\text{baseline}}$ scale by the same factor $0.92^2$ and cancel in $1 - \mathrm{MSE}_{\text{model}}/\mathrm{MSE}_{\text{baseline}}$.
-  \ii \cd{lm(price \textasciitilde{} sqft)} minimizes the sum of squared vertical errors in \cd{price}, whereas \cd{lm(sqft \textasciitilde{} price)} minimizes squared vertical errors in \cd{sqft}. Unless $|r| = 1$ (all points fall exactly on one line), the two OLS slopes are $r(s_Y/s_X)$ and $r(s_X/s_Y)$, whose product is $r^2 < 1$ instead of $1$.
-  \ii The model estimates
-  \[1\text{ (intercept)} + 1\text{ (annualTRUE)} + (3 - 1)\text{ (plan dummies)} + 3\text{ (degree-3 polynomial terms)} = 7\]
-  coefficients.
-\end{steps}
-\end{prob}
+  The MSE of the model and the MSE of the baseline both scale by $0.92^2$, so their ratio, and $R^2$, do not change.
+  \ii The two fits minimize different errors. \cd{lm(price \textasciitilde{} sqft)} minimizes the squared vertical distances in \cd{price}, and \cd{lm(sqft \textasciitilde{} price)} minimizes them in \cd{sqft}. Their slopes are $r\,s_Y/s_X$ and $r\,s_X/s_Y$, whose product is $r^2$; one line is the inverse of the other only when $r^2 = 1$.
+  \ii $7$ coefficients. There is $1$ intercept, $1$ indicator for \cd{annual}, $3 - 1 = 2$ indicators for \cd{plan}, and $3$ terms for the degree-$3$ polynomial in \cd{seats}: $1 + 1 + 2 + 3 = 7$.
+\end{enumerate}
 
-\begin{prob}\textbf{P12 (Logistic regression and confusion matrix).}
-\begin{steps}
-  \ii With $\eta = -2.0 - 0.15(10) + 0.60(5) = -0.5$,
+\subsection*{P12. Subscription churn}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii $\hat p = 1/\bigl(1 + \exp(-(-2.0 - 0.15(10) + 0.60(5)))\bigr) \approx 0.378$, so the model predicts that the customer stays. The log-odds are $\eta = -2.0 - 1.5 + 3.0 = -0.5$, and
   \[
     \hat p = \frac{1}{1 + \exp\bigl(-(-2.0 - 0.15(10) + 0.60(5))\bigr)} = \frac{1}{1 + e^{0.5}} \approx 0.3775.
   \]
-  Because $\hat p < 0.5$ (equivalently $\eta < 0$), the model predicts class $0$ (retained).
-  \ii Organizing the counts into the $2 \times 2$ confusion matrix over $n = 24 + 6 + 16 + 54 = 100$ test customers:
+  Since $\hat p < 0.5$ (equivalently $\eta < 0$), we predict class $0$, retained.
+  \ii Misclassification $0.22$, precision $0.80$, recall $0.60$. The counts form this table for $n = 100$ customers:
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -222,60 +199,55 @@ summarize(null_dist, p = min(1, 2 * mean(stat <= obs_stat)))
   \toprule
   Actual \textbackslash\ Predicted & Predicted $1$ & Predicted $0$ & Total \\
   \midrule
-  Actual $1$ (Churned)  & $TP = 24$ & $FN = 16$ & $40$ \\
-  Actual $0$ (Retained) & $FP = 6$  & $TN = 54$ & $60$ \\
+  Actual $1$ (churned)  & $TP = 24$ & $FN = 16$ & $40$ \\
+  Actual $0$ (retained) & $FP = 6$  & $TN = 54$ & $60$ \\
   \midrule
   Total                 & $30$      & $70$      & $100$ \\
   \bottomrule
   \end{tabular}
   \end{center}
   \begin{align*}
-    \text{Misclassification rate} &= \frac{FP + FN}{n} = \frac{6 + 16}{100} = 0.22, \\*
-    \text{Precision} &= \frac{TP}{TP + FP} = \frac{24}{24 + 6} = 0.80, \qquad
-    \text{Recall} = \frac{TP}{TP + FN} = \frac{24}{24 + 16} = 0.60.
+    \text{Misclassification} &= \frac{FP + FN}{n} = \frac{6 + 16}{100} = 0.22, \\*
+    \text{Precision} &= \frac{TP}{TP + FP} = \frac{24}{30} = 0.80, \qquad
+    \text{Recall} = \frac{TP}{TP + FN} = \frac{24}{40} = 0.60.
   \end{align*}
-\end{steps}
-\end{prob}
+\end{enumerate}
 
-\begin{prob}\textbf{P13 (Logistic odds ratios, \cd{type = "response"}, and threshold trade-offs).}
-\begin{steps}
-  \ii Without \cd{type = "response"}, \cd{predict()} defaults to \cd{type = "link"}, returning the linear log-odds
-  \[\eta = \log\bigl(\hat p / (1 - \hat p)\bigr) \in (-\infty, \infty)\]
-  instead of predicted probabilities $\hat p \in [0, 1]$. Exponentiating the \cd{util} slope gives $e^{0.40} \approx 1.4918$: holding \cd{income\_k} fixed, each $1$-unit increase in \cd{util} multiplies the predicted odds of default by $1.4918$ (an estimated $49.2\%$ increase in odds).
-  \ii At $\tau = 0.5$ ($TP = 30, FP = 10, FN = 10, TN = 50$):
+\subsection*{P13. Loan defaults}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii Without \cd{type = "response"}, \cd{predict()} returns log-odds, not probabilities. The default is \cd{type = "link"}, which gives $\eta = \log\bigl(\hat p / (1 - \hat p)\bigr)$, a number that can be any real value. The factor $e^{0.40} \approx 1.4918$ means that, with \cd{income\_k} held fixed, each one-unit increase in \cd{util} multiplies the predicted odds of default by $1.4918$, an increase of about $49\%$ in the odds.
+  \ii At $\tau = 0.5$, accuracy is $0.80$ and precision and recall are both $0.75$; at $\tau = 0.7$, accuracy is $0.84$, precision $0.875$ and recall $0.70$. At $\tau = 0.5$,
   \[
-    \text{Accuracy}_{0.5} = \frac{30 + 50}{100} = 0.80, \qquad
-    \text{Precision}_{0.5} = \frac{30}{30 + 10} = 0.75, \qquad
-    \text{Recall}_{0.5} = \frac{30}{30 + 10} = 0.75.
+    \text{Accuracy} = \frac{30 + 50}{100} = 0.80, \qquad
+    \text{Precision} = \frac{30}{30 + 10} = 0.75, \qquad
+    \text{Recall} = \frac{30}{30 + 10} = 0.75.
   \]
-  Raising the threshold to $\tau = 0.7$ shifts $2$ true positives into false negatives and $6$ false positives into true negatives, giving $TP = 28$, $FP = 4$, $FN = 12$, and $TN = 56$:
+  When we raise the cutoff to $0.7$, we move $2$ true positives to false negatives and $6$ false positives to true negatives, giving $TP = 28$, $FP = 4$, $FN = 12$ and $TN = 56$:
   \[
-    \text{Accuracy}_{0.7} = \frac{28 + 56}{100} = 0.84, \qquad
-    \text{Precision}_{0.7} = \frac{28}{28 + 4} = 0.875, \qquad
-    \text{Recall}_{0.7} = \frac{28}{28 + 12} = 0.70.
+    \text{Accuracy} = \frac{28 + 56}{100} = 0.84, \qquad
+    \text{Precision} = \frac{28}{28 + 4} = 0.875, \qquad
+    \text{Recall} = \frac{28}{28 + 12} = 0.70.
   \]
-  A higher cutoff requires stronger predicted probability before predicting default, which raises precision ($0.75 \to 0.875$) by reducing false alarms while lowering recall ($0.75 \to 0.70$) because more true defaults are missed.
-\end{steps}
-\end{prob}
+  A higher cutoff predicts default only for applicants with a higher predicted probability, so there are fewer false alarms (precision rises) and more missed defaults (recall falls).
+\end{enumerate}
 
-\begin{prob}\textbf{P14 (Causation, matching, SMDs, and causal diagrams).}
-\begin{steps}
-  \ii In the sample, no program participant is older than 62. The six controls aged 66--70 have no treated comparison at those ages. The sample alone cannot establish the population probability of enrollment. Matching all 30 participants with different controls gives 30 pairs and 60 rows. The target is the average treatment effect for these treated employees.
-  \ii The absolute SMDs, $0.04$ and $0.06$, indicate small differences in mean fitness and age by the stated $0.1$ rule. The age test at $p=0.72$ gives little evidence against equal means under its model. A small sample can have low power even with an important difference. Matching changes both the observations and their number, so the $p$-value can move in either direction.
-  \ii \cd{prior\_fitness} is a \textbf{pre-treatment confounder} (adjust on it); \cd{weekly\_steps} is a \textbf{post-treatment mediator} (do not adjust when estimating the total effect); \cd{award\_winner} is a \textbf{collider} (do not condition on it).
-\end{steps}
-\end{prob}
+\subsection*{P14. A wellness program}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii There is no overlap above age $62$, and $60$ rows remain after matching. No participant is older than $62$, so the $6$ non-participants aged $66$ to $70$ have no participant of a similar age to compare with. Matching each of the $30$ participants to a different control gives $30$ pairs, $60$ rows, and the matched difference estimates the effect for these $30$ participants.
+  \ii An SMD measures the size of the difference in means; if you use a $p$-value instead, you also measure the sample size. The absolute SMDs, $0.04$ and $0.06$, are below $0.1$, so the matched groups have similar mean fitness and age. The $t$-test's $p = 0.72$ only says there is little evidence of a difference, and a small matched sample can give a large $p$-value even when an important difference remains. Matching also changes the rows and their number, which moves the $p$-value for reasons unrelated to balance.
+  \ii Baseline fitness is a confounder, weekly steps are a mediator, and the award is a collider. Baseline fitness affects both enrollment and later health, so we adjust for it. Weekly steps lie on the path enrollment $\to$ steps $\to$ health, so adjusting for them removes part of the total effect. Enrollment and health both affect the award, so conditioning on it creates an association between them.
+\end{enumerate}
 
-\begin{prob}\textbf{P15 (Before--after studies, Simpson's paradox, and Impromptu Science critique).}
-\begin{steps}
-  \ii Ignoring $t = 0$, the pre-opening mean is $(1200 + 1600)/2 = 1{,}400$ and the post-opening mean is $(2400 + 2200)/2 = 2{,}300$, giving a before-versus-after difference of $2{,}300 - 1{,}400 = +900$ daily riders. Because the city did not randomly assign the bike lane across comparable corridors and time periods, this is an \textbf{observational study}.
-  \ii Within each stratum, treatment succeeds more often, by $+0.05$ ($0.90 - 0.85$) in mild cases and by $+0.10$ ($0.60 - 0.50$) in severe cases:
+\subsection*{P15. A bike lane and a clinic}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii The difference is $+900$ daily riders, from a before--after study. If we leave out $t = 0$, the mean before opening is $(1200 + 1600)/2 = 1{,}400$ and the mean after is $(2400 + 2200)/2 = 2{,}300$, so the difference is $2{,}300 - 1{,}400 = 900$. The city did not randomly assign the lane, and there is no comparison street, so this is a before--after observational study; ridership may have risen for other reasons over the same period.
+  \ii The pooled treated rate is $0.66$ and the pooled untreated rate is $0.78$, a difference of $-0.12$, although treatment does better in each group.
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
   \begin{tabular}{@{}lrrr@{}}
   \toprule
-  Stratum & Treated success & Untreated success & Within-stratum diff \\
+  Stratum & Treated success & Untreated success & Difference \\
   \midrule
   Mild cases   & $18/20 = 0.90$ & $68/80 = 0.85$ & $+0.05$ \\
   Severe cases & $48/80 = 0.60$ & $10/20 = 0.50$ & $+0.10$ \\
@@ -284,32 +256,27 @@ summarize(null_dist, p = min(1, 2 * mean(stat <= obs_stat)))
   \bottomrule
   \end{tabular}
   \end{center}
-  Pooling across all $200$ patients flips the difference to $0.66 - 0.78 = -0.12$ (\textbf{Simpson's paradox}). The sign reverses because $80\%$ of treated patients were severe cases (who recover at lower rates regardless of treatment), whereas $80\%$ of untreated patients were mild cases.
-  \ii If the groups had equal outcomes under the test model, a difference at least this extreme would be rare. Patients who received treatment could still differ in unmeasured frailty or access to care. Those factors could explain part or all of the eight-percentage-point difference.
-\end{steps}
-\end{prob}
+  The sign reverses because $80\%$ of treated patients were severe cases, who succeed less often whether treated or not, while $80\%$ of untreated patients were mild cases. This is Simpson's paradox.
+  \ii A small $p$-value says the difference is unlikely to be chance alone, not that the treatment caused it. If treatment made no difference, a gap this large would rarely appear. But the patients chose or were given treatment for reasons the study did not record, such as frailty or access to care, and those differences could explain part or all of the $8$-point gap.
+\end{enumerate}
 
-\begin{prob}\textbf{P16 (Mixed-method capstone across all five pillars).}
-\begin{steps}
-  \ii \cd{patient\_id} is \textbf{nominal categorical} because it serves only as an identifier. \cd{geom\_bar(position = "fill")} requires a categorical fill variable and plots stacked normalized counts (conditional proportions), so mapping a continuous response \cd{y = recovery} fails instead of plotting conditional recovery means; use a boxplot instead:
-\begin{rcode}
+\subsection*{P16. Hospital follow-up}
+\begin{enumerate}[label=(\alph*),itemsep=4pt]
+  \ii \cd{patient\_id} is nominal categorical, and the plot needs a box plot. The ID is only a label. \cd{geom\_bar(position = "fill")} counts rows and stacks them by a categorical fill variable, so it cannot show a numerical \cd{y = recovery}; side-by-side box plots compare recovery across severity:
+  \begin{rcode}
 ggplot(clinic_df, aes(x = severity, y = recovery)) + geom_boxplot()
-\end{rcode}
-  \ii Among the $48$ \cd{Severe} patients, $32$ attended follow-up, so
-  \[
-    P(\text{followup}=1 \mid \text{Severe}) = \frac{32}{48} = \frac{2}{3} \approx 0.667.
-  \]
-  For $Z = 1.5 S + 10$, linear scaling gives $E(Z) = 1.5(60) + 10 = 100$ and $\mathrm{SD}(Z) = |1.5|(8) = 12$.
-  \ii Residuals (\cd{obs - pred}) are $70 - 72 = -2$, $80 - 76 = +4$, and $90 - 86 = +4$. With $\bar y = (70 + 80 + 90)/3 = 80$:
+  \end{rcode}
+  \ii $P(\text{followup}=1 \mid \text{Severe}) = 2/3$, $E(Z) = 100$ and $\mathrm{SD}(Z) = 12$. Among the $48$ severe patients, $32$ attended follow-up, so the conditional probability is $32/48 = 2/3 \approx 0.667$. For $Z = 1.5 S + 10$, $E(Z) = 1.5(60) + 10 = 100$ and $\mathrm{SD}(Z) = |1.5| \times 8 = 12$.
+  \ii The interval excludes $0$, so a two-sided test at the $5\%$ level rejects $H_0\colon \text{mean gain} = 0$. A $95\%$ interval holds the values of the mean gain that the data are consistent with at the $5\%$ level, and $0$ is not among them. If you use more replicates $B$, you only make the percentile endpoints less noisy; the width comes from the variability and size of the sample, and resampling the same data more often changes neither.
+  \ii The residuals are $-2$, $+4$ and $+4$; the test MSE is $12$, the baseline MSE is $200/3 \approx 66.67$, and $R^2 = 0.82$. Observed minus predicted gives $70 - 72 = -2$, $80 - 76 = 4$ and $90 - 86 = 4$, and $\bar y = 80$:
   \begin{align*}
     \mathrm{MSE}_{\text{test}} &= \frac{(-2)^2 + 4^2 + 4^2}{3} = \frac{36}{3} = 12, \qquad
-    \mathrm{MSE}_{\text{base}} = \frac{(-10)^2 + 0^2 + 10^2}{3} = \frac{200}{3} \approx 66.67, \\*
+    \mathrm{MSE}_{\text{base}} = \frac{(-10)^2 + 0^2 + 10^2}{3} = \frac{200}{3}, \\*
     R^2 &= 1 - \frac{12}{200/3} = 1 - \frac{36}{200} = 0.82.
   \end{align*}
-  \ii \cd{med\_adherence} is measured \emph{after} discharge and lies on the causal pathway
-  \[\text{followup} \to \text{med\_adherence} \to \text{recovery};\]
-  it is a \textbf{post-treatment mediator}, so including it blocks part of the total causal effect of follow-up visits. Even inside common support, an unmeasured confounder such as caregiver support at home or baseline patient motivation could influence both follow-up attendance and recovery.
-\end{steps}
-\end{prob}
+  \ii \cd{med\_adherence} is a mediator, so including it removes part of the effect of follow-up. It is measured after discharge and lies on the path
+  \[\text{followup} \to \text{med\_adherence} \to \text{recovery},\]
+  so adjusting for it leaves only the part of the effect that does not go through adherence. Even inside the range where both groups have patients, an unmeasured confounder such as support from a caregiver at home could affect both attending follow-up and recovery.
+\end{enumerate}
 
 \end{document}

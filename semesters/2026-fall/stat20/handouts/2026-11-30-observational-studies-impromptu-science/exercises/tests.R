@@ -1,107 +1,111 @@
-# Offline behavioral checks for STAT 20 Week 15 exercises.
-# Run locally with Rscript (with tidyverse installed) after sourcing exercises or solutions.
-suppressPackageStartupMessages(library(tidyverse))
-clinic_obs <- read_csv("data/clinic_observational.csv", show_col_types = FALSE)
-mentorship <- read_csv("data/mentorship_match.csv", show_col_types = FALSE)
-study_obs <- read_csv("data/study_habits_obs.csv", show_col_types = FALSE)
-
-assert_true <- function(cond, msg) {
-  if (!isTRUE(cond)) stop(msg, call. = FALSE)
-}
+# Checks for the exercises. Run from this folder:
+#   Rscript tests.R exercises.R
+#   Rscript tests.R ../solutions/solutions.R
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(Matching)
+})
+clinic_observational <- read.csv("data/clinic_observational.csv")
+mentorship_match <- read.csv("data/mentorship_match.csv")
+study_habits_obs <- read.csv("data/study_habits_obs.csv")
+grad_job <- read.csv("data/grad_job.csv")
+clinic_obs <- clinic_observational
+mentorship <- mentorship_match
+study_obs <- study_habits_obs
 
 target_file <- commandArgs(trailingOnly = TRUE)
-src <- if (length(target_file) >= 1) target_file[1] else 'exercises.R'
+src <- if (length(target_file) >= 1) target_file[1] else "exercises.R"
 blocks <- list()
 cur <- NULL
 for (ln in readLines(src, warn = FALSE)) {
-  m <- regmatches(ln, regexec('^# --- ([a-z0-9_]+) ---$', ln))[[1]]
+  m <- regmatches(ln, regexec("^# --- ([a-z0-9_]+) ---$", ln))[[1]]
   if (length(m) == 2) { cur <- m[2]; blocks[[cur]] <- character(0) }
-  else if (!is.null(cur)) { blocks[[cur]] <- c(blocks[[cur]], ln) }
+  else if (!is.null(cur)) blocks[[cur]] <- c(blocks[[cur]], ln)
 }
 
 checks <- list(
   w1a = function(env) {
-    assert_true(exists('clinic_naive', envir = env), 'Assign clinic_naive')
-    assert_true(exists('clinic_strata', envir = env), 'Assign clinic_strata')
-    assert_true(exists('clinic_cs', envir = env) && exists('clinic_cs_att', envir = env), 'Assign clinic_cs and clinic_cs_att')
-    cn <- get('clinic_naive', envir = env)
-    assert_true(is.numeric(cn) && abs(cn - (-3.11375)) < 0.05, 'clinic_naive mismatch')
-    cs <- get('clinic_strata', envir = env)
-    assert_true(nrow(cs) == 6 && all(c('severity', 'clinic_visit', 'mean_rec') %in% names(cs)), 'clinic_strata must have 6 rows')
-    ccs <- get('clinic_cs', envir = env)
-    assert_true(nrow(ccs) == 66 && max(ccs$age) <= 65, 'clinic_cs must filter to common support age <= 65 (66 rows)')
-    att <- get('clinic_cs_att', envir = env)
-    assert_true(is.numeric(att) && length(att) == 1 && abs(att - 6.19706) < 0.05, 'clinic_cs_att must equal treated-weighted ATT (~ +6.20)')
+    if (!exists('by_visit', envir = env, inherits = FALSE)) return('Assign by_visit first; the fixed lines do this once every blank is filled.')
+    x <- get('by_visit', envir = env)
+    if (!all(c('mean_rec', 'n') %in% names(x))) return('The result needs the columns mean_rec and n.')
+    if (nrow(x) != 2) return('There should be 2 rows, one per value of clinic_visit.')
+    v <- x$mean_rec[x$clinic_visit == 1]
+    if (abs(v - 69.59) > 0.01) return('The mean recovery of the patients with a visit should be about 69.59.')
+    ''
   },
   w1b = function(env) {
-    assert_true(exists('calc_smd', envir = env, inherits = FALSE), 'Define calc_smd in w1b')
-    fn <- get('calc_smd', envir = env)
-    assert_true(is.function(fn) && abs(fn(c(2,4,6,8), c(5,7,9,11)) - (-1.161895)) < 0.01, 'calc_smd must use pooled sample variance')
-    assert_true(exists('smd_age', envir = env) && exists('smd_severe', envir = env), 'Assign smd_age and smd_severe')
-    assert_true(exists('m_clinic_cs', envir = env), 'Fit m_clinic_cs')
-    sa <- get('smd_age', envir = env); ss <- get('smd_severe', envir = env)
-    assert_true(abs(sa - 0.8770) < 0.02, 'smd_age must use pooled sample variance (~ +0.877)')
-    assert_true(abs(ss - 0.5790) < 0.02, 'smd_severe mismatch (~ +0.579)')
-    mc <- get('m_clinic_cs', envir = env)
-    assert_true('clinic_visit' %in% names(coef(mc)) && abs(unname(coef(mc)['clinic_visit']) - 6.5762) < 0.05, 'm_clinic_cs clinic_visit slope mismatch')
+    if (!exists('by_sev', envir = env, inherits = FALSE)) return('Assign by_sev first; the fixed lines do this once every blank is filled.')
+    x <- get('by_sev', envir = env)
+    if (nrow(x) != 6) return('There should be 6 rows: group by severity and clinic_visit.')
+    v <- x$mean_rec[x$severity == 'Severe' & x$clinic_visit == 1]
+    if (length(v) != 1 || abs(v - 56.32) > 0.01) return('Severe patients with a visit should have mean 56.32.')
+    ''
+  },
+  w1c = function(env) {
+    if (!exists('by_sev_65', envir = env, inherits = FALSE)) return('Assign by_sev_65 first; the fixed lines do this once every blank is filled.')
+    x <- get('by_sev_65', envir = env)
+    if (sum(x$n) != 66) return('There should be 66 patients aged 65 or younger.')
+    v <- x$n[x$severity == 'Severe' & x$clinic_visit == 1]
+    if (length(v) != 1 || v != 12) return('There should be 12 treated Severe patients aged 65 or younger.')
+    ''
   },
   w2a = function(env) {
-    assert_true(exists('calc_smd', envir = env), 'Run or fix w1b to define calc_smd first')
-    assert_true(exists('ment_naive', envir = env), 'Assign ment_naive')
-    assert_true(exists('smd_gpa_pre', envir = env) && exists('smd_fg_pre', envir = env) && exists('smd_units_pre', envir = env), 'Assign pre-matching SMDs')
-    mn <- get('ment_naive', envir = env)
-    assert_true(abs(mn - (-0.04683)) < 0.02, 'ment_naive mismatch')
-    assert_true(abs(get('smd_gpa_pre', envir = env) - (-0.8544)) < 0.02, 'smd_gpa_pre mismatch')
-    assert_true(abs(get('smd_fg_pre', envir = env) - 0.3315) < 0.02, 'smd_fg_pre mismatch')
-    assert_true(abs(get('smd_units_pre', envir = env) - (-0.6960)) < 0.02, 'smd_units_pre mismatch')
+    if (!exists('prior_bal', envir = env, inherits = FALSE)) return('Assign prior_bal first; the fixed lines do this once every blank is filled.')
+    x <- get('prior_bal', envir = env)
+    if (!all(c('mean_prior', 'var_prior') %in% names(x))) return('The result needs the columns mean_prior and var_prior.')
+    t <- x[x$mentorship == 1, ]
+    if (abs(t$mean_prior - 2.8942) > 0.001) return('The mentored mean prior GPA should be about 2.894.')
+    if (abs(t$var_prior - 0.08643) > 0.0005) return('The mentored variance should be about 0.0864; use var().')
+    ''
   },
   w2b = function(env) {
-    assert_true(exists('calc_smd', envir = env), 'Run or fix w1b to define calc_smd first')
-    assert_true(exists('matched_c', envir = env) && exists('matched_att', envir = env), 'Assign matched_c and matched_att')
-    mc <- get('matched_c', envir = env)
-    td <- get('treated_df', envir = env)
-    assert_true(nrow(mc) == 12 && length(unique(mc$student_id)) == 12, 'matched_c must contain 12 unique control students (without replacement)')
-    assert_true(all(mc$first_gen == td$first_gen) && max(abs(mc$prior_gpa - td$prior_gpa)) < 0.1, 'matched_c must match treated_df within first_gen on prior_gpa')
-    assert_true(abs(get('smd_gpa_post', envir = env)) < 0.05 && abs(get('smd_fg_post', envir = env)) < 1e-6 && abs(get('smd_units_post', envir = env)) < 0.1, 'All post-matching SMDs must satisfy |SMD| < 0.1')
-    ma <- get('matched_att', envir = env)
-    assert_true(is.numeric(ma) && length(ma) == 1 && abs(ma - 0.3275) < 0.02, 'matched_att mismatch (~ +0.3275)')
+    if (!exists('matched', envir = env, inherits = FALSE)) return('Assign matched first; the fixed lines do this once every blank is filled.')
+    x <- get('matched', envir = env)
+    if (any(x$n != 12)) return('The matched sample should have 12 mentored students and 12 controls; drop the rows whose pair is missing.')
+    d <- x$mean_term[x$mentorship == 1] - x$mean_term[x$mentorship == 0]
+    if (abs(d - 0.3275) > 0.001) return('Mentored minus matched controls should be about 0.3275.')
+    ''
+  },
+  w2c = function(env) {
+    if (!exists('m_post', envir = env, inherits = FALSE)) return('Assign m_post first; the fixed lines do this once every blank is filled.')
+    x <- get('m_post', envir = env)
+    cf <- coef(x)
+    if (!('office_hours' %in% names(cf))) return('The second model needs office_hours added.')
+    if (abs(cf[['mentorship']] - 0.1974) > 0.001) return('With office_hours added, the mentorship coefficient should be about 0.197; keep the three pre-term covariates.')
+    ''
   },
   w3a = function(env) {
-    assert_true(exists('m_ment_pre', envir = env) && exists('m_ment_post', envir = env), 'Fit m_ment_pre and m_ment_post')
-    b_pre <- unname(coef(get('m_ment_pre', envir = env))['mentorship'])
-    b_post <- unname(coef(get('m_ment_post', envir = env))['mentorship'])
-    assert_true(abs(b_pre - 0.3259) < 0.02, 'm_ment_pre mentorship slope mismatch (~ +0.326)')
-    assert_true(abs(b_post - 0.1974) < 0.02, 'm_ment_post must include post-treatment office_hours (~ +0.197)')
-  },
-  w3b = function(env) {
-    assert_true(exists('matched_att', envir = env) && abs(get('matched_att', envir = env) - 0.3275) < 0.02, 'Run or fix w2b so matched_att ~ 0.3275 first')
-    assert_true(exists('att_adj', envir = env) && exists('gamma_star', envir = env), 'Assign att_adj and gamma_star')
-    aa <- get('att_adj', envir = env); gs <- get('gamma_star', envir = env)
-    assert_true(length(aa) == 5 && abs(aa[1] - 0.3275) < 0.01 && abs(aa[5] - (-0.0725)) < 0.01, 'att_adj values mismatch across gammas')
-    assert_true(is.numeric(gs) && length(gs) == 1 && abs(gs - 1.31) < 0.03, 'gamma_star tipping point mismatch (~ 1.31)')
+    if (!exists('out', envir = env, inherits = FALSE)) return('Assign out first; the fixed lines do this once every blank is filled.')
+    x <- get('out', envir = env)
+    if (abs(x$est - 0.4) > 0.001) return('The estimate should be 0.4. Tr is the treatment column and Weight = 1 scales each covariate by its standard deviation.')
+    ''
   },
   w4 = function(env) {
-    assert_true(exists('lab_est', envir = env), 'Assign numeric scalar lab_est')
-    le <- unname(get('lab_est', envir = env))
-    assert_true(is.numeric(le) && length(le) == 1, 'lab_est must be a single number')
-    assert_true(le > 0, 'lab_est is negative: check confounding and common-support filtering rather than taking the naive difference (-2.01)')
-    assert_true(abs(le - 5.0045) < 0.90, 'lab_est does not match a valid common-support adjusted estimate (~ +4.2 to +5.0)')
+    if (!exists('lab_est', envir = env, inherits = FALSE)) return('Assign lab_est first; the fixed lines do this once every blank is filled.')
+    x <- get('lab_est', envir = env)
+    e <- as.vector(x)[1]
+    if (abs(e + 2.01) < 0.05) return('This is the raw difference in means; attendees differ from the others before the term.')
+    if (abs(e - 2.28) < 0.1) return('This uses every student, including high scorers whom no attendee resembles; restrict to the overlap in prior_score first.')
+    if (e < 4.0 || e > 5.3) return('Compare like with like: adjust for or match on prior_score and job_hours, among students inside the range of prior scores where both groups occur.')
+    env2 <- new.env(parent = globalenv())
+    env2$study_obs <- transform(study_obs, final_score = final_score + dropin_lab)
+    eval(parse(text = .code), envir = env2)
+    if (abs(as.vector(env2$lab_est)[1] - (e + 1)) > 0.05) return('Compute lab_est from study_obs instead of typing a number: when every attendee scores one point more, the estimate should rise by 1.')
+    ''
   }
 )
 
-env <- new.env(parent = globalenv())
-failed <- 0L
+n_pass <- 0
 for (k in names(checks)) {
-  ok <- tryCatch({
-    exprs <- parse(text = paste(blocks[[k]], collapse = '\n'))
-    for (ex in exprs) eval(ex, envir = env)
+  code <- paste(blocks[[k]], collapse = "\n")
+  env <- new.env(parent = globalenv())
+  .env <- env
+  .code <- code
+  res <- tryCatch({
+    invisible(capture.output(eval(parse(text = code), envir = env)))
     checks[[k]](env)
-    TRUE
-  }, error = function(e) {
-    cat(sprintf('%s: FAIL (%s)\n', k, conditionMessage(e)))
-    FALSE
-  })
-  if (ok) cat(sprintf('%s: ok\n', k)) else failed <- failed + 1L
+  }, error = function(e) paste("R error or blank left:", conditionMessage(e)))
+  if (identical(res, "")) { n_pass <- n_pass + 1; cat(k, ": PASS\n") } else cat(k, ": FAIL -", res, "\n")
 }
-if (failed > 0L) { cat(sprintf('%d failed\n', failed)); quit(status = 1L) }
-cat('all passed\n')
+cat(n_pass, "/", length(checks), "passed\n")

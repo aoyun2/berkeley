@@ -5,53 +5,52 @@
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
-% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
 \title{STAT 20 --- Week 13}
-\subtitle{Defining causation and randomized experiments (Notes: Defining Causality, Randomized Experiments)}
+\subtitle{Defining causation and randomized experiments}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
 
 \section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
-  \ii \target{W1}\textbf{Types of claims (Week~1).} A \vocab{causal claim} states that intervening on one variable changes another; a \vocab{generalization} describes a wider population; a \vocab{prediction} guesses an unknown unit outcome.
-  \ii \target{W2}\textbf{Confounding (Week~4).} Association does not establish causation when a third variable \target{def-confounder}(\vocab{confounder}) drives both variables (e.g., hot weather drives both ice-cream sales and sunburns).
+  \ii \target{W1}\textbf{Types of claims (Week~1).} A \vocab{summary} describes the data at hand and nothing beyond it. A \vocab{generalization} says that a pattern seen in a sample also holds in a larger population. A \vocab{prediction} gives a guess for a value that has not been observed, such as one person's future grade. A \vocab{causal claim} says that changing one variable would change another.
+  \ii \target{W2}\textbf{Confounding (Week~4).} Two variables can be associated without one causing the other, because a third variable \target{def-confounder}(\vocab{confounder}) affects both of them. For example, hot weather raises both ice-cream sales and sunburns, so the two rise together even though ice cream does not cause sunburn.
   \ii \target{W3}\textbf{Sample mean and sample variance (Week~2).} For values $x_1,\dots,x_n$,
   \[
-    \bar x = \frac{1}{n}\sum_{i=1}^n x_i, \qquad \hat\sigma^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i - \bar x)^2, \qquad \hat\sigma = \sqrt{\hat\sigma^2}.
+    \bar x = \frac{1}{n}\sum_{i=1}^n x_i, \qquad s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i - \bar x)^2, \qquad s = \sqrt{s^2}.
   \]
-  \ii \target{W4}\textbf{Counting and expected value (Weeks 5--7).} For $N$ equally likely outcomes, $\mathbb P(E) = |E|/N$, and for any indicator $I$ of event $E$, $E(I) = \mathbb P(E)$. Subsets of size $k$ from $n$ units and linearity of expectation satisfy
+  \ii \target{W4}\textbf{Counting and expected value (Weeks 5--7).} When all $N$ outcomes of a chance process are equally likely, an event $E$ that contains $|E|$ of them has $\mathbb P(E) = |E|/N$. The \emph{indicator} of $E$ is the random variable $I$ that equals $1$ when $E$ happens and $0$ otherwise; its expected value is $E(I) = \mathbb P(E)$. The number of ways to choose a subset of $k$ units from $n$ units is $\binom nk$, and expected value is \emph{linear}:
   \[
     \binom{n}{k} = \frac{n!}{k!\,(n-k)!}, \qquad E(aX + bY) = aE(X) + bE(Y)
   \]
-  (even when $X$ and $Y$ are dependent).
+  for any numbers $a,b$ and random variables $X,Y$, even when $X$ and $Y$ are dependent.
   \target{proofs}\begin{proof}
   \begin{steps}
-    \ii \textbf{Subsets.} Choosing $k$ ordered units from $n$ gives $\frac{n!}{(n-k)!}$ lists; dividing by the $k!$ orderings of each set gives $\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$.
-    \ii \textbf{Linearity.} Over outcomes $\omega_j$ with probabilities $p_j$, without assuming independence,
+    \ii \textbf{Counting subsets.} Choosing $k$ units from $n$ one at a time, in order, can be done in $n(n-1)\cdots(n-k+1) = \frac{n!}{(n-k)!}$ ways. Each subset of $k$ units appears in this count once for each of its $k!$ orderings, so dividing by $k!$ gives $\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$.
+    \ii \textbf{Linearity.} Let the possible outcomes be $\omega_1,\omega_2,\dots$ with probabilities $p_1,p_2,\dots$. The expected value is the probability-weighted sum of values, and the sum splits into two sums whether or not $X$ and $Y$ are independent:
     \[
       E(aX+bY) = \sum_j \big(aX(\omega_j)+bY(\omega_j)\big)p_j = aE(X)+bE(Y).
     \]
-    \ii \textbf{Indicators.} Since $I$ equals $1$ on $E$ and $0$ off $E$, $E(I) = 1\cdot\mathbb P(E) + 0\cdot\mathbb P(E^c) = \mathbb P(E)$.
+    \ii \textbf{Expected value of an indicator.} Since $I$ equals $1$ when $E$ happens and $0$ otherwise, $E(I) = 1\cdot\mathbb P(E) + 0\cdot\mathbb P(E^c) = \mathbb P(E)$.
   \end{steps}
   \end{proof}
-  \ii \target{W5}\textbf{Permutation tests and two-sided doubling (\xweek{stat20}{review-weeks-9-12}{Bootstrapping, hypothesis tests, and regression}).} Under independence, permuting group labels builds a null distribution; a two-sided $p$-value in \cd{infer} doubles the observed-side tail proportion, capped at $1$.
+  \ii \target{W5}\textbf{Permutation tests and two-sided doubling (\xlink{stat20}{review-weeks-9-12}{sec-permutation}{Null of independence: shuffling and exact permutation}).} When the outcome is independent of the group label, shuffling (permuting) the group labels and recomputing the statistic each time builds its null distribution. For a two-sided $p$-value, the R package \cd{infer} takes the proportion of shuffles at least as extreme as the observed statistic on the side where it fell, doubles it, and caps the result at $1$.
   \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
   \begin{itemize}[itemsep=1pt,topsep=2pt]
-    \ii \textbf{$p$-value, significance level}: the $p$-value is the probability, computed assuming the null hypothesis (the chance model being tested) is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
+    \ii \textbf{$p$-value, significance level}: the $p$-value is the probability, computed assuming the null hypothesis is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
     \ii \textbf{Association, correlation}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
     \ii \xlink{stat20}{review-weeks-9-12}{def-boot}{\textbf{Bootstrap}}: a bootstrap resample draws $n$ values with replacement from the sample of size $n$; the statistic computed on many resamples forms the bootstrap distribution.
+    \ii \textbf{Categorical, numerical variables}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \textbf{Confidence interval}: a range computed from the sample by a method that captures the parameter in a stated share (the confidence level, such as $95\%$) of repeated samples.
     \ii \xlink{stat20}{review-weeks-9-12}{def-features}{\textbf{Features, target}}: a prediction model maps known features $X_1,\dots,X_q$ to an unknown target $Y$ (regression when $Y$ is numerical, classification when it is categorical).
-    \ii \textbf{Independence}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables are independent if knowing one does not change the distribution of the other.
+    \ii \textbf{Independence}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
     \ii \textbf{Linear model}: $\hat y=b_0+b_1x_1+\dots+b_px_p$; $b_0$ is the intercept, and the coefficient (slope) $b_j$ is the predicted change in $y$ per unit increase in $x_j$ with the other predictors held fixed.
-    \ii \textbf{Mean}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
     \ii \textbf{Median}: the middle value of the sorted data (the average of the two middle values when $n$ is even).
     \ii \textbf{Permutation test}: a test of the null hypothesis that group labels do not matter; it reshuffles the labels many times and recomputes the statistic to build the null distribution.
     \ii \textbf{Population, parameter}: the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.
     \ii \textbf{Random sample}: a sample drawn by chance so that every unit of the population has a known, nonzero chance of selection (in a simple random sample, every subset of size $n$ is equally likely).
     \ii \textbf{Random variable, expected value}: a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.
     \ii \textbf{Residual, least squares, $R^2$}: a residual is $y_i-\hat y_i$; least squares chooses the coefficients minimizing $\sum_i(y_i-\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\sum(y_i-\hat y_i)^2/\sum(y_i-\bar y)^2$ is the share of the variance of $y$ explained by the model.
-    \ii \textbf{Sample, statistic}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
     \ii \textbf{Test statistic, null distribution}: the test statistic is the number computed from the data to measure departure from the null hypothesis; its null distribution is the distribution of that statistic when the null hypothesis is true, built by simulation or exact counting.
     \ii \textbf{Variance, standard deviation}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
   \end{itemize}
@@ -60,25 +59,21 @@
 \Needspace{14\baselineskip}
 \section{Defining causation and randomized experiments}
 
-\subsection{Defining causation (Notes: Defining Causality)}
+\subsection{Defining causation}
 
 \begin{qbox}
-  The Reader printed the warmup sheets and placed them in a box. The Tutor hands them out to students who arrive on time. Ada arrived late, asked a staff member for a sheet, and received one (a staff member always hands one over when asked). Which actions caused Ada to hold a sheet: (A) the Reader printing them, (B) the Tutor handing them out, (C) Ada coming to class, (D) Ada arriving late, or (E) Ada asking the staff member?
+People say that an aspirin cured a headache, or that a degree got someone a job. To check claims like these, we first need to say exactly what it means for one thing to cause another.
 \end{qbox}
 
-Everyday statements such as ``aspirin cured the headache'' or ``graduating from Berkeley got her a strong job offer'' use causal language informally. Statistics needs a sharp definition of causation that does not rely on synonyms for ``cause''.
+What exactly does it mean to say that ``$A$ causes $B$''? We say ``the aspirin cured my headache'' or ``she got a good job because she graduated from Berkeley'' without stopping to define the word. To check a claim like this, we need a definition of ``$A$ causes $B$'' that does not rely on another word for ``cause''.
 
-\medskip\noindent\textbf{The conditional counterfactual.} The definition compares what happened in the actual world with what would have happened in an otherwise identical hypothetical world in which the proposed cause was absent.
+\medskip\noindent\textbf{The conditional counterfactual.} \qlink{The definition we want} compares what happened in the actual world with what would have happened in an imagined world that is the same in every way up to the proposed cause, except that the proposed cause does not happen.
 
 \begin{definition*}[Counterfactual and event causation]
   \target{def-counterfactual}A \vocab{counterfactual} is a hypothetical world in which an event that occurred did not occur (or vice versa), with all prior circumstances kept fixed. Event $A$ \vocab{causes} event $B$ if, in the counterfactual world where $A$ does not happen, $B$ does not happen either.
 \end{definition*}
 
-\noindent\textbf{Extension to random variables.} Many real-world causes alter probabilities instead of guaranteeing an outcome: studying longer raises the chance of an A without making an A certain. We extend the counterfactual definition directly to probability distributions.
-
-\begin{definition*}[Causation between variables]
-  An explanatory (treatment) variable $X$ \vocab{causes} a response variable $Y$ if, in a counterfactual world where $X$ takes a different value, the probability distribution of $Y$ is different.
-\end{definition*}
+\noindent Suppose you took an aspirin and your headache got better. What would you need to know to say that the aspirin caused it? You would need to know that, had you not taken the aspirin, your headache would not have gotten better. For ``she found a good job because she graduated from Berkeley'', we would need to know whether, had she not graduated from Berkeley, she would not have found a good job.
 
 \begin{howto}{How to decide whether an event or a variable is a cause}
 \begin{steps}
@@ -86,106 +81,253 @@ Everyday statements such as ``aspirin cured the headache'' or ``graduating from 
   \ii Build the counterfactual world: remove (or change) only the candidate cause, and keep everything that happened \emph{before} it fixed. Events after it may change as a consequence.
   \ii Follow what would happen in that world, using the stated rules of the situation.
   \ii If the outcome (or, for variables, the distribution of the outcome) is different, the candidate is a cause; if it is the same, it is not.
-  \ii Watch for backup routes. If another route would have produced the same outcome anyway, the candidate is not a cause by this definition, even though it was part of what actually happened.
+  \ii Check whether some other sequence of events would have produced the same outcome without the candidate. If one would, the candidate is not a cause by this definition, even though it was part of what actually happened.
 \end{steps}
 \end{howto}
 
-\medskip\noindent Returning to \qlink{the warmup-sheet scenario above}, apply the counterfactual definition of event causation to each candidate action while keeping every earlier circumstance fixed:
+\medskip\noindent Let's try the steps on a small case. The Reader printed warmup sheets and left them in a box, and the Tutor hands a sheet to each student who arrives on time. Ada arrived late, asked a staff member for a sheet, and got one, because staff always hand one over when asked. Which of these caused Ada to hold a sheet: (A) the Reader printing them, (B) the Tutor handing them out, (C) Ada coming to class, (D) Ada arriving late, or (E) Ada asking? We apply the steps to each action, keeping every earlier circumstance fixed:
 \begin{itemize}
-  \ii \textbf{(A) Printing, (C) Coming to class, (E) Asking the professor} are all causes: without any one of them, Ada would not hold a sheet.
+  \ii \textbf{(A) Printing, (C) coming to class, and (E) asking the staff member} are all causes: without any one of them, Ada would not hold a sheet.
   \ii \textbf{(D) Arriving late} is not a cause: had Ada arrived on time, the Tutor would have handed Ada a sheet anyway.
-  \ii \textbf{(B) The Tutor handing out sheets} is not a cause: Ada did not receive a sheet from the Tutor, so without that action Ada would still hold one from the staff member.
+  \ii \textbf{(B) The Tutor handing out sheets} is not a cause: Ada did not get her sheet from the Tutor, so without that action she would still hold the one from the staff member.
 \end{itemize}
 
-\begin{example*}[Aspirin and studying (Notes)]
+\begin{example*}[Three Tutors at the door]
+  Suppose instead that three Tutors stand at the door and each hands a sheet to any on-time student who does not have one yet. Tutor~1 hands Maya her sheet. Was Tutor~1 a cause? Had Tutor~1 not done so, Tutor~2 would have, so in that counterfactual world Maya still holds a sheet. By the definition, Tutor~1 is not a cause, and the same argument applies to Tutor~2 and to Tutor~3, even though Maya received a sheet from one of them. The Reader printing the sheets is still a cause: without printing, no Tutor has a sheet to give.
+\end{example*}
+
+\begin{caution}
+Your intuition probably says that Tutor~1, who handed over the sheet, caused Maya to hold it. By the counterfactual definition Tutor~1 did not, because another Tutor would have produced the same outcome: when several events would each have been enough, none of them counts as a cause on its own. When you answer a question about a cause, you follow the definition, so step~5 of the method above decides it.
+\end{caution}
+
+\noindent\textbf{Causation between variables.} Many causes change the chances of an outcome without making it certain: studying longer raises the chance of an A, but an A is still not guaranteed. So the definition for variables compares probability distributions instead of single events. The \vocab{treatment variable} $D$ records the possible cause (it is also called the explanatory variable), and the \vocab{outcome variable} $Y$ records the possible effect (also called the response variable).
+
+\begin{definition*}[Causation between variables]
+  The treatment variable $D$ \vocab{causes} the outcome variable $Y$ if, in a counterfactual world where $D$ takes a different value, the probability distribution of $Y$ is different.
+\end{definition*}
+
+\begin{example*}[Aspirin and studying]
   \begin{itemize}
-    \ii \textbf{Aspirin.} Take $X \in \{0,1\}$ (no aspirin vs.\ aspirin) and $Y =$ minutes until headache relief. With aspirin, $E(Y) = 43$; without aspirin, $E(Y) = 318$. Because the mean of $Y$ changes, the distribution of $Y$ differs between the two worlds, so $X$ causes $Y$.
-    \ii \textbf{Studying.} Take $X =$ daily study minutes and $Y =$ course letter grade. At $23$ minutes, $\mathbb P(Y \ge \text{A}) = 0.35$; at $38$ minutes, $\mathbb P(Y \ge \text{A}) = 0.52$. Even though an A is never guaranteed, the distribution of $Y$ shifts with $X$, so studying causes grades.
+    \ii \textbf{Aspirin.} Let $D = 1$ if a person takes aspirin and $D = 0$ if not (a binary variable), and let $Y$ be the number of minutes until the headache goes away (numerical). In the world where you take the aspirin, $Y = 43$; in the world where you do not, $Y = 318$. Since $Y$ is different in the two worlds, $D$ causes $Y$.
+    \ii \textbf{Studying.} Let $D$ be the number of minutes studied per day (numerical) and $Y$ the course letter grade (categorical and ordinal). In the world where you study $23$ minutes a day you get a B$+$, at $33$ minutes an A, and at $54$ minutes an A$-$. Since $Y$ changes with $D$, studying time causes grades. Over many students, an A is never guaranteed, but its chance changes with $D$: $\mathbb P(Y \ge \text{A}) = 0.35$ at $23$ minutes and $0.52$ at $38$ minutes.
   \end{itemize}
 \end{example*}
 
-\Needspace{14\baselineskip}
-\medskip\noindent\textbf{Potential outcomes and the fundamental problem.} Consider a binary treatment $X \in \{0,1\}$ ($1$ treated, $0$ control). \target{def-potential-outcomes}Every unit $i$ has two \vocab{potential outcomes}: $Y_{c,i} = Y_i(0)$ under control and $Y_{t,i} = Y_i(1)$ under treatment, with individual \vocab{treatment effect} $\delta_i = Y_{t,i} - Y_{c,i}$.
+\noindent In the studying example we can name a value of $Y$ for every value of $D$: one grade in the world with $23$ minutes, another with $33$, another with $54$. These alternative values are the potential outcomes.
 
-Because a single unit is observed under only one condition, the other potential outcome is permanently missing (\cd{NA}):
+\Needspace{14\baselineskip}
+\medskip\noindent\textbf{Potential outcomes.} Take a treatment variable with two values, $D \in \{0,1\}$: $D = 1$ means the unit gets the \emph{treatment} (the condition whose effect we want to know) and $D = 0$ means it gets the \emph{control} condition (the comparison). \target{def-potential-outcomes}Every unit $i$ has two \vocab{potential outcomes}: $Y_{c,i}$, the response it would have under control, and $Y_{t,i}$, the response it would have under treatment. They are also written $Y_i(0)$ and $Y_i(1)$, and in general $Y_i(d)$ is the value of $Y$ in the world where $D$ takes the value $d$. The unit's \vocab{individual treatment effect} is the difference
+\[
+  \mathrm{ITE}_i = Y_{t,i} - Y_{c,i}.
+\]
+It has the units of $Y$ (minutes, dollars, percentage points).
+
+\begin{caution}
+A treatment with more than two values has more than two potential outcomes. If $D$ is the number of minutes studied per day, anywhere from $0$ to $120$, each student has one potential outcome for every value of $D$: $Y(0)$, $Y(1.5)$, $Y(30)$, $Y(120)$, and so on, infinitely many in all. We only ever observe the one for the amount actually studied. For this reason we use a binary treatment for the rest of the week, with two potential outcomes $Y_t$ and $Y_c$.
+\end{caution}
+
+We observe each unit under only one condition, so we never record its other potential outcome; in R it appears as the missing value \cd{NA}. For Evelyn Fix, who went to Cal, with salary as the outcome:
 \nopagebreak
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.18}
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Data view (Evelyn Fix, from Notes) & $Y_t$ (went to Cal) & $Y_c$ (did not go to Cal) \\
+ & $Y_t$ (went to Cal) & $Y_c$ (did not go to Cal) \\
 \midrule
-Ideal counterfactual table & \$150{,}000 & \$112{,}000 \\
-Observed table & \$150{,}000 & \cd{NA} \\
+Both worlds, if both could be seen & \$150{,}000 & \$115{,}000 \\
+What is actually recorded & \$150{,}000 & \cd{NA} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\medskip\noindent Because only one column is ever observed for each unit, $\delta_i = Y_{t,i} - Y_{c,i}$ cannot be computed directly for any individual. Instead, population claims target the mean difference across units.
+\medskip\noindent Since only one of the two columns is ever recorded for a unit, $\mathrm{ITE}_i = Y_{t,i} - Y_{c,i}$ cannot be computed for any single unit. We can still check a claim about a whole group, because it compares averages. ``Going to Cal would make Evelyn earn more'' is an individual causal claim; ``going to Cal raises people's expected salary'' is a population-level causal claim, and it is the second kind that we can check with data.
 
+\Needspace{12\baselineskip}
 \begin{definition*}[Average treatment effect (ATE)]
   For a population of $n$ units, \target{def-ate}the \vocab{average treatment effect} is the population parameter
   \[
-    \tau = E(Y_t - Y_c) = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}) = E(Y_t) - E(Y_c).
+    \mathrm{ATE} = E(Y_t - Y_c) = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}) = E(Y_t) - E(Y_c).
   \]
+  Here $E$ is the average over the $n$ units: $E(Y_t) = \frac1n\sum_i Y_{t,i}$ is the mean of $Y_t$ over the whole population, and likewise for $Y_c$.
 \end{definition*}
 
-The last equality is linearity of expectation (\ilink{W4}{W4}) written out for averages,
+For the last equality we use linearity of expectation (\ilink{W4}{W4}) written out for averages,
 \[
   \frac1n\sum_i (Y_{t,i}-Y_{c,i}) = \frac1n\sum_i Y_{t,i} - \frac1n\sum_i Y_{c,i},
 \]
-because a sum of differences is the difference of the sums. It splits the paired difference into the difference of two group averages. We can therefore estimate $E(Y_t)$ from the observed treated group and $E(Y_c)$ from the observed control group using the difference in sample means (or proportions):
+because a sum of differences is the difference of the sums. So to find the ATE we need only the mean of $Y_t$ and the mean of $Y_c$, and never the two outcomes of the same unit. The treated units show their $Y_t$ and the control units show their $Y_c$. With $n_t$ treated units and $n_c$ control units in a sample, the natural estimate of the ATE is the \vocab{difference in sample means}
 \[
-  \hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}.
+  \bar Y_{D=1} - \bar Y_{D=0} = \frac{1}{n_t}\sum_{i:\,D_i=1} Y_i \;-\; \frac{1}{n_c}\sum_{i:\,D_i=0} Y_i,
 \]
+where $Y_i$ is the outcome actually observed for unit $i$. For a $0/1$ outcome, the two means are proportions. Is this difference a good estimate of the ATE? That depends on how the units got into the groups, which is the subject of \hyperref[sec-confounding]{the confounding problem} below.
 
-\begin{howto}{How to compute $\tau$ and $\hat\tau$}
+\begin{howto}{How to compute the ATE and the difference in sample means}
 \begin{steps}
-  \ii If the full potential-outcome table is given (a hypothetical or simulated population), compute each $\delta_i = Y_{t,i} - Y_{c,i}$ and average them; check that this equals $\bar Y_t - \bar Y_c$.
-  \ii If only observed data are given, each unit shows only one outcome. Average the outcomes of the treated units and of the control units, then subtract to get $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$. For a 0/1 outcome, the averages are proportions.
-  \ii State the subtraction order (treated minus control) and the units.
-  \ii Before reading $\hat\tau$ as a causal effect, ask how units got into the groups: self-selection allows confounding (\ilink{W2}{W2}); random assignment does not, as the next subsection proves.
+  \ii If the full potential-outcome table is given (a hypothetical or simulated population), compute each $\mathrm{ITE}_i = Y_{t,i} - Y_{c,i}$ and average them. Check that this equals $E(Y_t) - E(Y_c)$. This is a calculation, since nothing is unknown.
+  \ii If only observed data are given, each unit shows only one outcome. Average the outcomes of the treated units and of the control units, then subtract to get $\bar Y_{D=1} - \bar Y_{D=0}$. This is an estimate of the unknown ATE. For a 0/1 outcome, the averages are proportions.
+  \ii State the subtraction order (treated minus control) and the units, which are the units of $Y$.
+  \ii Before reading $\bar Y_{D=1} - \bar Y_{D=0}$ as a causal effect, ask how the units got into the groups. If the units chose their own group, a confounder (\ilink{W2}{W2}) can make the groups differ before treatment, and then the difference mixes the treatment's effect with that difference.
 \end{steps}
 \end{howto}
 
-\begin{example*}[Three salaries and observational Cal graduates (Notes)]
+\begin{example*}[Three salaries; six people who chose whether to attend Cal]
   \begin{itemize}
-    \ii \textbf{Population mean of individual effects.} Suppose ideal outcomes $(Y_t, Y_c)$ were $(150{,}000, 115{,}000)$ for Evelyn, $(135{,}000, 101{,}000)$ for Nikhil, and $(105{,}500, 100{,}000)$ for Yiwen. The individual effects are $35{,}000$, $34{,}000$, and $5{,}500$, averaging $\tau = (35{,}000 + 34{,}000 + 5{,}500)/3 \approx 24{,}833$, which matches $E(Y_t) - E(Y_c)$.
-    \ii \textbf{Observational groups.} Among six people who chose whether to attend Cal, $2/3$ of Cal graduates and $1/3$ of non-graduates hold a good job, giving $\hat\tau = 2/3 - 1/3 = 1/3$. Because units chose their own group, systematic background differences (\ilink{W2}{W2}) prevent reading $\hat\tau = 1/3$ as a causal effect.
+    \ii \textbf{The ATE from a full table of potential outcomes.} Suppose the outcomes $(Y_t, Y_c)$ in both worlds were $(150{,}000, 115{,}000)$ for Evelyn, $(135{,}000, 101{,}000)$ for Nikhil, and $(105{,}500, 100{,}000)$ for Yiwen. The individual effects are $35{,}000$, $34{,}000$, and $5{,}500$, so $\mathrm{ATE} = (35{,}000 + 34{,}000 + 5{,}500)/3 \approx 24{,}833$ dollars. This matches $E(Y_t) - E(Y_c) = 130{,}166.7 - 105{,}333.3$.
+    \ii \textbf{An estimate from people who chose their own group.} Among six people who chose whether to attend Cal, $2/3$ of the Cal graduates and $1/3$ of the others hold a good job, so $\bar Y_{D=1} - \bar Y_{D=0} = 2/3 - 1/3 = 1/3$. Because the people chose their own group, the graduates may differ from the others in background (\ilink{W2}{W2}), and $1/3$ cannot be read as the effect of attending Cal.
   \end{itemize}
 \end{example*}
 
+\begin{caution}
+Does a positive ATE mean that the treatment helps everyone? No. The ATE is an average, so from it we learn nothing certain about any one unit. A positive ATE allows some units to be harmed: in a population whose individual effects are $+1$, $+1$, $+1$ and $-0.5$ hours of sleep, the ATE is $+0.625$ hours, yet the fourth person sleeps less with the treatment. Does an ATE of exactly $0$ mean that the treatment affects no one? No: effects of $+2$ and $-2$ average to $0$.
+\end{caution}
+
 \begin{shortcuts}
   \ii \textbf{Testing an event cause:} Ask whether the outcome changes in the counterfactual world where the candidate event is removed and everything else remains fixed.
-  \ii \textbf{Estimating the ATE from group data:} Compute $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$, justified by linearity of expectation $\tau = E(Y_t) - E(Y_c)$ (\ilink{W4}{W4}).
+  \ii \textbf{Estimating the ATE from group data:} Compute $\bar Y_{D=1} - \bar Y_{D=0}$, motivated by linearity of expectation $\mathrm{ATE} = E(Y_t) - E(Y_c)$ (\ilink{W4}{W4}).
   \ii \textbf{Missing potential outcome:} Treated units have $Y_t$ observed and $Y_c$ missing; control units have $Y_c$ observed and $Y_t$ missing.
+  \ii \textbf{Calculate, estimate, or predict:} With both potential outcomes for the whole population, the ATE is \emph{calculated}. From a sample, the ATE is \emph{estimated}. A value not yet observed, such as one student's future score, is \emph{predicted}.
 \end{shortcuts}
 
-\subsection{Randomized experiments (Notes: Randomized Experiments)}
+\subsection{Confounding}\target{sec-confounding}
 
 \begin{qbox}
-  Six students split into two study formats: three read the notes as a PDF (GPAs $3.81, 3.63, 3.20$; majors \cd{Statistics, Economics, Economics}) and three read a webpage (GPAs $2.85, 3.19, 3.80$; majors \cd{Statistics, Economics, Statistics}). If students choose their own format, stronger students may cluster in one group, but even a random split of six students can leave the GPAs uneven. We want to see what random assignment buys us, and how to check whether a gap this size is just chance.
+Each unit shows us only one of its two potential outcomes, so we cannot compute the average treatment effect directly. We want to know when the difference between the treated and control means still equals it, and when the way units chose their group spoils the comparison.
 \end{qbox}
 
-\target{def-experiment}\noindent In an \vocab{experiment}, the researcher assigns units to conditions; in an \vocab{observational study}, units sort into conditions themselves and the researcher only records what occurs. A \target{def-rct}\vocab{randomized controlled trial} (RCT) breaks confounding through four core design principles:
+Four students each chose section~B or section~N of the same course. If we knew each student's score in both sections, the average effect of section~B would be simple arithmetic. In practice we see only the score in the section each student chose. Does the mean of the B students minus the mean of the N students give the same number? The table below lets us check.
+
+\begin{example*}[Four students and two sections]\target{ex-two-sections}
+  The table lists both potential scores of each student, which in practice are never both known, and the section each student chose.
+  \begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrrrc@{}}
+  \toprule
+  Student & $Y_t$ (section B) & $Y_c$ (section N) & $\mathrm{ITE}$ & Chose \\
+  \midrule
+  Maria & $73\%$ & $77\%$ & $-4$ & B ($D=1$) \\
+  Fan & $60\%$ & $64\%$ & $-4$ & N ($D=0$) \\
+  Durga & $80\%$ & $95\%$ & $-15$ & B ($D=1$) \\
+  Muhammad & $69\%$ & $70\%$ & $-1$ & N ($D=0$) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The ATE is the mean of the last-but-one column:
+  \[
+    \mathrm{ATE} = \tfrac14\big((-4) + (-4) + (-15) + (-1)\big) = -6 \text{ percentage points}.
+  \]
+  Every student does worse in section~B. The observed data show $Y_t$ for Maria and Durga and $Y_c$ for Fan and Muhammad, so
+  \[
+    \bar Y_{D=1} - \bar Y_{D=0} = \tfrac12(73 + 80) - \tfrac12(64 + 70) = 76.5 - 67 = +9.5 \text{ percentage points}.
+  \]
+\end{example*}
+
+\Needspace{11\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=10.6cm,height=4.3cm,
+    axis lines*=left,
+    axis line style={draw=black!75,line width=0.52pt},
+    tick style={draw=black!50,line width=0.45pt},
+    xmin=56,xmax=99,ymin=0.4,ymax=4.6,
+    xtick={60,65,70,75,80,85,90,95},
+    xticklabels={$60\%$,$65\%$,$70\%$,$75\%$,$80\%$,$85\%$,$90\%$,$95\%$},
+    ytick={1,2,3,4},
+    yticklabels={Muhammad (N),Durga (B),Fan (N),Maria (B)},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Potential score},
+    clip=false
+  ]
+    \InkStroke[black!45,line width=0.6pt]{(axis cs:73,4) -- (axis cs:77,4)}
+    \InkStroke[black!45,line width=0.6pt]{(axis cs:60,3) -- (axis cs:64,3)}
+    \InkStroke[black!45,line width=0.6pt]{(axis cs:80,2) -- (axis cs:95,2)}
+    \InkStroke[black!45,line width=0.6pt]{(axis cs:69,1) -- (axis cs:70,1)}
+    % observed outcomes: filled
+    \addplot[only marks,mark=inkdot,mark size=2.4pt,inkblue] coordinates {(73,4) (80,2)};
+    \addplot[only marks,mark=inkdot,mark size=2.4pt,inkred] coordinates {(64,3) (70,1)};
+    % unobserved outcomes: hollow
+    \addplot[only marks,mark=inkring,mark options={draw=inkblue,fill=white,line width=0.7pt},mark size=2.4pt] coordinates {(60,3) (69,1)};
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.7pt},mark size=2.4pt] coordinates {(77,4) (95,2)};
+    \node[font=\scriptsize,below=3pt] at (axis cs:73,4) {\InkLabel[inkblue]{$Y_t$}};
+    \node[font=\scriptsize,below=3pt] at (axis cs:77,4) {\InkLabel[inkred]{$Y_c$}};
+    \draw[ink guide,draw=inkblue] (axis cs:76.5,0.5) -- (axis cs:76.5,4.45);
+    \draw[ink guide,draw=inkred] (axis cs:67,0.5) -- (axis cs:67,4.45);
+    \node[font=\scriptsize,anchor=south] at (axis cs:76.5,4.45) {\InkLabel[inkblue]{$\bar Y_{D=1}=76.5$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:67,4.45) {\InkLabel[inkred]{$\bar Y_{D=0}=67$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Filled dots are the observed scores. Each student's $Y_t$ (blue) lies left of $Y_c$ (red), yet the observed B-scores average above the observed N-scores.}
+\end{fig}
+
+\noindent So here the difference in group means does not \qlink{equal the average effect}: the two numbers differ, even in sign. Maria and Durga, who chose section~B, have high scores in both worlds; Fan and Muhammad have lower scores in both worlds. The difference in sample means compares Maria and Durga's $Y_t$ with Fan and Muhammad's $Y_c$, which mixes the effect of the section with who chose which section. When units choose their own group in a way related to their potential outcomes, the bias is called \vocab{self-selection bias}, and it is an example of confounding (\ilink{W2}{W2}).
+
+\begin{definition*}[The confounding problem]
+  With a binary treatment $D$, suppose the potential outcomes $Y_c, Y_t$ are distributed differently in the treated part of the population and in the control part (for example, units with higher $Y_t$ tend to choose the treatment). Then
+  \[
+    \mathrm{ATE} \ne E(Y \mid D=1) - E(Y \mid D=0),
+  \]
+  and the difference in sample means $\bar Y_{D=1} - \bar Y_{D=0}$ is a poor estimate of the ATE.
+\end{definition*}
+
+\noindent The definition separates three quantities that look alike, and we need to keep them apart.
 \begin{itemize}
-  \ii \textbf{Control:} An explicit comparison condition (here, webpage vs.\ PDF) plus active control of external conditions so groups differ only by treatment.
-  \ii \textbf{Random assignment:} Assigning each unit at random with equal probability cuts all systematic links between pre-existing characteristics and group membership.
-  \ii \textbf{Replication:} Using large group sizes reduces accidental chance imbalances, and repeating studies verifies findings.
-  \ii \textbf{Blinding:} Keeping subjects unaware (\vocab{single-blind}, using a look-alike \vocab{placebo} when safe and ethical) removes expectation effects; keeping both subjects and researchers unaware (\vocab{double-blind}) also removes differences in how staff interact with treated vs.\ control units.
+  \ii $E(Y_t)$, the population mean of the treated potential outcome over \emph{everyone}. It is a parameter and it is unknown twice: we never see the whole population, and we never see $Y_t$ for the units in control.
+  \ii $E(Y \mid D=1)$, the population mean of the observed outcome over the units that \emph{took} the treatment. It is a parameter, unknown once: it would be known with the whole population.
+  \ii $\bar Y_{D=1}$, the mean observed outcome of the $n_t$ treated units in the sample. It is a statistic, computed from data.
 \end{itemize}
+$\bar Y_{D=1}$ estimates $E(Y \mid D=1)$. It estimates $E(Y_t)$ only when $E(Y \mid D=1) = E(Y_t)$, that is, when the treated units are typical of everyone in their $Y_t$. The same holds for the control quantities with $D=0$. Were the treated students typical in \hyperref[ex-two-sections]{the two-section example}? No: $E(Y_t) = 70.5\%$ over all four students, but $E(Y \mid D=1) = 76.5\%$ for the two who chose section~B.
+
+\begin{caution}
+Depending on who lands in which group, the difference in sample means can be too big, too small, or of the wrong sign, for the same ATE. In \hyperref[ex-two-sections]{the two-section example}, if Fan and Muhammad had chosen section~B instead, the observed difference would be $\tfrac12(60+69) - \tfrac12(77+95) = -21.5$, far below the true $-6$. So we cannot read an association between treatment and outcome, by itself, as the effect: correlation is not causation.
+\end{caution}
+
+\subsection{Randomized experiments}
+
+\begin{qbox}
+When units choose their own group, confounding can make the difference in means far from the average treatment effect, or even give it the wrong sign. Drug trials and website tests need groups that differ only in the treatment, and a way to tell how big a difference chance alone could produce.
+\end{qbox}
+
+If we let students pick their own study format, more of the stronger students may choose one of them, and a gap in scores is then part format and part who chose it. If we flip a coin for each student instead, the format no longer depends on the student. With six students, though, the coin flips can still assign most of the strong ones on one side, as the example below shows.
+
+\begin{example*}[Six students, two study formats]\target{ex-six-students}
+  Three students read the notes as a PDF: Evelyn (GPA $3.81$, Statistics major, native English speaker), Grace ($3.63$, Economics, not a native speaker) and Juan ($3.20$, Economics, native speaker). Three read the notes as a webpage: Alex ($2.85$, Statistics, not a native speaker), Monica ($3.19$, Economics, native speaker) and Sriya ($3.80$, Statistics, native speaker). The mean GPA is $3.55$ in the PDF group and $3.28$ in the webpage group, a gap of $0.27$ before either format has had any effect.
+\end{example*}
+
+\Needspace{10\baselineskip}
+\target{def-experiment}\noindent In an \vocab{experiment}, the researcher assigns units to conditions; in an \vocab{observational study}, units sort into conditions themselves and the researcher only records what happens. Which kind of study is a survey of students who chose their own study format? An observational study, because nobody assigned the format. In the \vocab{random assignment} of a unit, the researcher draws a random number, $1$ (treatment) with a fixed probability $p$ and $0$ (control) otherwise; $p$ is often $1/2$ but need not be. A \target{def-rct}\vocab{randomized controlled trial} (RCT) is an experiment that follows four principles of experimental design:
+\begin{itemize}
+  \ii \textbf{Control.} There is a second condition, the control, that gives a contrast with the treatment (here, the PDF is the treatment and the webpage the control). The choice of control decides the question being answered: comparing ten minutes of meditation with no break answers a different question from comparing it with ten quiet minutes. The researcher also controls the other conditions of the study, such as the time and the room, so that the groups differ only in the treatment.
+  \ii \textbf{Random assignment.} Each unit is assigned to treatment or control at random, so a unit's characteristics have no bearing on its group.
+  \ii \textbf{Replication.} Many units are assigned to each group, which makes large chance differences between the groups unlikely; repeating the whole experiment checks that the result holds up.
+  \ii \textbf{Blinding.} Some people are kept from knowing which units got the treatment. In a \vocab{single-blind} study the subjects do not know; when it is safe and ethical, the control group gets a \vocab{placebo}, a fake treatment that looks like the real one (such as a sugar pill). In medical studies the control group usually must get the current standard of care instead. A placebo removes the \vocab{placebo effect}, the real improvement some people show only because they believe they were treated. In a \vocab{double-blind} study the researchers who deal with the subjects do not know either, so they cannot treat the two groups differently.
+\end{itemize}
+
+\noindent If we assign by a rule that is not random, such as morning sections to the PDF and afternoon sections to the webpage, we let the groups differ in other ways (early risers, different instructors), and each such difference could explain a gap in the outcome.
+
+\begin{howto}{How to run a randomized experiment}
+\begin{steps}
+  \ii Formulate the causal question and name the outcome variable $Y$ and the treatment variable $D$.
+  \ii Choose treatment and control protocols that match the real-world alternatives being compared.
+  \ii Draw a representative sample from the population of interest.
+  \ii Assign each unit to treatment or control at random (the split need not be $50/50$).
+  \ii Run the experiment and record the data.
+  \ii Analyze it as in the generalization unit: estimate the ATE by $\widehat{\mathrm{ATE}} = \bar Y_{D=1} - \bar Y_{D=0}$ with a confidence interval, or test $H_0\colon \mathrm{ATE} = 0$ with the test statistic $\bar Y_{D=1} - \bar Y_{D=0}$.
+\end{steps}
+\end{howto}
 
 \begin{howto}{How to evaluate or redesign a study}
 \begin{steps}
   \ii Identify the units, the treatment and control conditions, and the outcome.
-  \ii Ask who chose each unit's condition. If the units (or anything related to them) chose, it is an observational study: name a variable that could affect both the choice and the outcome, and say in which direction it would bias $\hat\tau$.
-  \ii Redesign with the four principles: a control condition and fixed external conditions; random assignment of the units; enough units in each group; blinding of subjects and of the people who measure the outcome, where it is possible and ethical.
-  \ii Say what the design supports: random assignment supports a causal conclusion for the units studied; generalizing to a population also needs random sampling from it.
+  \ii Ask who chose each unit's condition. If the units chose (or something about the units decided it), it is an observational study. Name a variable that could affect both the choice and the outcome, and say whether it would push $\bar Y_{D=1} - \bar Y_{D=0}$ above or below the ATE.
+  \ii Redesign with the four principles: a control condition, with the other conditions of the study held fixed; random assignment of the units; enough units in each group; blinding of the subjects and of the people who measure the outcome, where that is possible and ethical.
+  \ii Say what the design supports. Random assignment supports a causal conclusion for the units studied; extending it to a larger population also needs a random sample from that population.
 \end{steps}
 \end{howto}
 
-\noindent Random assignment establishes \vocab{internal validity}, a causal conclusion for the units actually studied, such as the volunteers in an RCT. Random sampling from a population establishes \vocab{external validity}, a conclusion about that population.
+\noindent A study has \vocab{internal validity} when its causal conclusion holds for the units actually studied, such as the volunteers in an RCT; random assignment provides it. A study has \vocab{external validity} when its conclusion holds for a larger population; drawing the units as a random sample from that population provides it. If you assign twenty volunteers at random, you get an unbiased estimate of the ATE among volunteers, who may differ from everyone else, and with so few units the estimate is imprecise.
 
 
 \Needspace{16\baselineskip}
@@ -196,87 +338,95 @@ because a sum of differences is the difference of the sums. It splits the paired
     dagarr/.style={-{Stealth[length=3.8pt,width=2.2pt]},line width=0.6pt,shorten <=2pt,shorten >=2pt}
   }
   % (a) Observational study (confounded)
-  \node[dagnd] (z1) at (2.15,1.88) {\InkLabel{\shortstack[c]{Confounder $Z$\\[-1pt]{\scriptsize prior GPA}}}};
-  \node[dagnd] (x1) at (0.35,0.0)  {\InkLabel{\shortstack[c]{Group $X$\\[-1pt]{\scriptsize PDF / Web}}}};
+  \node[dagnd] (z1) at (2.15,1.88) {\InkLabel{\shortstack[c]{Confounder $X$\\[-1pt]{\scriptsize prior GPA}}}};
+  \node[dagnd] (x1) at (0.35,0.0)  {\InkLabel{\shortstack[c]{Group $D$\\[-1pt]{\scriptsize PDF / Web}}}};
   \node[dagnd] (y1) at (3.95,0.0)  {\InkLabel{\shortstack[c]{Outcome $Y$\\[-1pt]{\scriptsize understanding}}}};
   \InkStroke[dagarr,figred]{(z1) -- (x1)}
   \InkStroke[dagarr,figred]{(z1) -- (y1)}
   \InkStroke[dagarr,black!85]{(x1) -- (y1)}
-  \node[font=\footnotesize,text=black] at (2.15,-0.88) {\InkLabel{(a)}};
+  \node[font=\footnotesize,text=black] at (2.15,-0.88) {\InkLabel{(a) Self-selection}};
 
   % Subtle vertical divider
   \InkStroke[black!15,line width=0.35pt]{(6.05,-0.92) -- (6.05,2.28)}
 
   % (b) Randomized controlled trial (unconfounded)
   \node[dagnd] (r2) at (8.15,1.88)  {\InkLabel{Random assignment}};
-  \node[dagnd] (z2) at (11.75,1.88) {\InkLabel{\shortstack[c]{Pre-treatment $Z$\\[-1pt]{\scriptsize prior GPA, major}}}};
-  \node[dagnd] (x2) at (8.15,0.0)   {\InkLabel{\shortstack[c]{Group $X$\\[-1pt]{\scriptsize PDF / Web}}}};
+  \node[dagnd] (z2) at (11.75,1.88) {\InkLabel{\shortstack[c]{Covariate $X$\\[-1pt]{\scriptsize prior GPA, major}}}};
+  \node[dagnd] (x2) at (8.15,0.0)   {\InkLabel{\shortstack[c]{Group $D$\\[-1pt]{\scriptsize PDF / Web}}}};
   \node[dagnd] (y2) at (11.75,0.0)  {\InkLabel{\shortstack[c]{Outcome $Y$\\[-1pt]{\scriptsize understanding}}}};
   \InkStroke[dagarr,black!85]{(r2) -- (x2)}
   \InkStroke[dagarr,figred]{(z2) -- (y2)}
 
   \InkStroke[dagarr,black!85]{(x2) -- (y2)}
-  \node[font=\footnotesize,text=black] at (9.95,-0.88) {\InkLabel{(b)}};
+  \node[font=\footnotesize,text=black] at (9.95,-0.88) {\InkLabel{(b) Random assignment}};
 \end{tikzpicture}
-\figcap{(a) In an observational study, a confounder $Z$ (red) influences both $X$ and $Y$. (b) Random assignment sets $X$ independently of pre-treatment $Z$, though $Z$ may still influence $Y$ and chance imbalances can remain.}
+\figcap{An arrow means ``affects''. In (a) prior GPA affects both the group and the outcome; in (b) a random draw picks the group, so prior GPA no longer affects it.}
 \end{fig}
 
+\noindent Under random assignment, the difference in sample means is a random variable: it depends on which units happen to be treated. An estimate is \vocab{unbiased} for a parameter when its expected value, taken over all the possible random assignments, equals the parameter. Random assignment makes the treatment unrelated to the potential outcomes, so $E(Y\mid D=1) = E(Y_t)$ and $E(Y \mid D=0) = E(Y_c)$, and hence $\mathrm{ATE} = E(Y\mid D=1) - E(Y \mid D=0)$. We prove the sample version for a fixed group of $n$ units in \hyperref[thm-unbiased-rct]{the unbiasedness theorem} that follows.
+
 \begin{theorem*}[Random assignment gives an unbiased estimate of the ATE]\target{thm-unbiased-rct}\target{name-random-assignment-gives-an-unbiased-estimate}
-  Suppose $n$ units have fixed potential outcomes $(Y_{c,i}, Y_{t,i})$. If $m$ units are selected uniformly at random (all $\binom{n}{m}$ subsets equally likely) to receive treatment and the remaining $n-m$ receive control, then $\hat\tau = \bar y_{\text{treated}} - \bar y_{\text{control}}$ satisfies $E(\hat\tau) = \tau$.
+  Suppose $n$ units have fixed potential outcomes $(Y_{c,i}, Y_{t,i})$. If $m$ of the units are chosen at random to receive treatment, with all $\binom{n}{m}$ subsets of size $m$ equally likely, and the other $n-m$ receive control, then $\widehat{\mathrm{ATE}} = \bar Y_{D=1} - \bar Y_{D=0}$ satisfies $E(\widehat{\mathrm{ATE}}) = \mathrm{ATE}$.
   \begin{thmidea}
-  Each unit enters the treated group with the same probability $m/n$. By symmetry and linearity, the expected mean of $Y_t$ inside the random treated group equals the population mean of $Y_t$, and the expected mean of $Y_c$ inside the control group equals the population mean of $Y_c$. Subtracting yields $\tau$.
+  Every unit has the same chance, $m/n$, of being treated. So when we average over all assignments, each unit's $Y_t$ counts equally in the treated mean, and the treated mean averages out to the mean of $Y_t$ over all $n$ units. The same holds for the control mean and $Y_c$, and subtracting gives the ATE.
   \end{thmidea}
 \end{theorem*}
 
 \begin{proof}
   \begin{steps}
-    \ii Let $I_i = 1$ if unit $i$ is assigned to treatment and $0$ otherwise. Among all $\binom{n}{m}$ equally likely subsets of size $m$, the ones including unit $i$ select $m-1$ partners from the other $n-1$ units, giving $\binom{n-1}{m-1}$ assignments. By (\ilink{W4}{W4}),
+    \ii The treatment variable $D_i$ is the indicator that unit $i$ is treated: $D_i = 1$ if unit $i$ is assigned to treatment and $0$ otherwise. A subset of size $m$ that contains unit $i$ is made by choosing the other $m-1$ treated units from the remaining $n-1$, so $\binom{n-1}{m-1}$ of the $\binom{n}{m}$ equally likely subsets contain unit $i$. Since $E(D_i) = \mathbb P(D_i=1)$ and $\binom nk = \frac{n!}{k!\,(n-k)!}$ (\ilink{W4}{W4}),
     \[
-      E(I_i) = \mathbb P(I_i = 1) = \frac{\binom{n-1}{m-1}}{\binom{n}{m}} = \frac{(n-1)!}{(m-1)!\,(n-m)!}\cdot\frac{m!\,(n-m)!}{n!} = \frac{m}{n},
+      E(D_i) = \mathbb P(D_i = 1) = \frac{\binom{n-1}{m-1}}{\binom{n}{m}} = \frac{(n-1)!}{(m-1)!\,(n-m)!}\cdot\frac{m!\,(n-m)!}{n!} = \frac{m}{n},
     \]
     because $m!/(m-1)! = m$ and $(n-1)!/n! = 1/n$.
     \ii The treated units show their $Y_t$, so the treated mean is
     \[
-      \bar y_{\text{treated}} = \frac{1}{m}\sum_{i=1}^n I_i Y_{t,i},
+      \bar Y_{D=1} = \frac{1}{m}\sum_{i=1}^n D_i Y_{t,i},
     \]
-    since $I_iY_{t,i}$ is $Y_{t,i}$ for a treated unit and $0$ otherwise. Because each $Y_{t,i}$ is a fixed constant for unit $i$, linearity of expectation (\ilink{W4}{W4}) gives
+    since $D_iY_{t,i}$ is $Y_{t,i}$ for a treated unit and $0$ otherwise. Because each $Y_{t,i}$ is a fixed constant for unit $i$, linearity of expectation (\ilink{W4}{W4}) gives
     \[
-      E(\bar y_{\text{treated}}) = \frac{1}{m}\sum_{i=1}^n E(I_i) Y_{t,i} = \frac{1}{m}\sum_{i=1}^n \frac{m}{n} Y_{t,i} = \frac{1}{n}\sum_{i=1}^n Y_{t,i}.
+      E(\bar Y_{D=1}) = \frac{1}{m}\sum_{i=1}^n E(D_i) Y_{t,i} = \frac{1}{m}\sum_{i=1}^n \frac{m}{n} Y_{t,i} = \frac{1}{n}\sum_{i=1}^n Y_{t,i}.
     \]
-    \ii Similarly, by linearity $E(1 - I_i) = 1 - E(I_i) = (n-m)/n$ for every unit $i$. The control units show their $Y_c$, so the control mean and its expected value are
+    \ii Similarly, by linearity $E(1 - D_i) = 1 - E(D_i) = (n-m)/n$ for every unit $i$. The control units show their $Y_c$, so the control mean and its expected value are
     \[
-      \bar y_{\text{control}} = \frac{1}{n-m}\sum_{i=1}^n (1-I_i)Y_{c,i}, \qquad
-      E(\bar y_{\text{control}}) = \frac{1}{n-m}\sum_{i=1}^n \frac{n-m}{n} Y_{c,i} = \frac{1}{n}\sum_{i=1}^n Y_{c,i}.
+      \bar Y_{D=0} = \frac{1}{n-m}\sum_{i=1}^n (1-D_i)Y_{c,i}, \qquad
+      E(\bar Y_{D=0}) = \frac{1}{n-m}\sum_{i=1}^n \frac{n-m}{n} Y_{c,i} = \frac{1}{n}\sum_{i=1}^n Y_{c,i}.
     \]
-    \ii Subtracting and applying linearity again,
+    \ii Subtracting the expected control mean from the expected treated mean and applying linearity of expectation again gives
     \[
-      E(\hat\tau) = \frac{1}{n}\sum_{i=1}^n Y_{t,i} - \frac{1}{n}\sum_{i=1}^n Y_{c,i} = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}) = \tau.
+      E(\widehat{\mathrm{ATE}}) = \frac{1}{n}\sum_{i=1}^n Y_{t,i} - \frac{1}{n}\sum_{i=1}^n Y_{c,i} = \frac{1}{n}\sum_{i=1}^n (Y_{t,i} - Y_{c,i}) = \mathrm{ATE}.
     \]
   \end{steps}
 \end{proof}
 
-\begin{example*}[All six assignments (Notes)]
-  Four units have $(Y_c, Y_t) = (3,5), (4,4), (2,6), (5,7)$, so their individual effects are $2, 0, 4, 2$ and $\tau = 2$. Treating $m=2$ at random admits $\binom{4}{2} = 6$ subsets: $\{1,2\}, \{1,3\}, \{1,4\}, \{2,3\}, \{2,4\}, \{3,4\}$, producing estimates $\hat\tau = 1, 1, 3, 1, 3, 3$. For example, treating $\{1,2\}$ shows $Y_t$ for units 1 and 2 and $Y_c$ for units 3 and 4:
+\noindent\textbf{Coin-flip assignment.} When each unit is treated independently with probability $p$, the number treated is random. Given that exactly $m$ units were treated, each particular subset of size $m$ had probability $p^m(1-p)^{n-m}$, the same for every subset, so all $\binom nm$ subsets are equally likely and the theorem applies for that $m$. If the flips put every unit in one group ($m = 0$ or $m = n$), one of the two means does not exist and we have no estimate.
+
+\begin{example*}[All six assignments of four units]
+  Four units have $(Y_c, Y_t) = (3,5), (4,4), (2,6), (5,7)$, so their individual effects are $2, 0, 4, 2$ and $\mathrm{ATE} = 2$. Treating $m=2$ of them at random allows $\binom{4}{2} = 6$ subsets, $\{1,2\}, \{1,3\}, \{1,4\}, \{2,3\}, \{2,4\}, \{3,4\}$, and these give the estimates $1, 1, 3, 1, 3, 3$. For example, treating $\{1,2\}$ shows $Y_t$ for units 1 and 2 and $Y_c$ for units 3 and 4:
   \[
-    \hat\tau = \frac{5+4}{2} - \frac{2+5}{2} = 4.5 - 3.5 = 1.
+    \bar Y_{D=1} - \bar Y_{D=0} = \frac{5+4}{2} - \frac{2+5}{2} = 4.5 - 3.5 = 1.
   \]
-  No single assignment hits $2$, yet their average over all six randomizations is $12/6 = 2 = \tau$.
+  No single assignment gives $2$, but the average over all six assignments is $12/6 = 2 = \mathrm{ATE}$.
 \end{example*}
 
 \begin{howto}{How to check unbiasedness by listing every assignment}
 \begin{steps}
-  \ii From the potential-outcome table, compute $\tau$ as the average of the individual effects.
+  \ii From the potential-outcome table, compute the ATE as the average of the individual effects.
   \ii List all $\binom{n}{m}$ treated subsets (for $n=4$, $m=2$: six subsets).
-  \ii For each subset, take $Y_t$ of the treated units and $Y_c$ of the others, and compute $\hat\tau$.
-  \ii Average the $\binom nm$ values of $\hat\tau$; the theorem guarantees the average is $\tau$, so a different answer means an arithmetic slip.
-  \ii For one assignment, the observed data are exactly the $m$ treated $Y_t$ values and the $n-m$ control $Y_c$ values; the other $n$ numbers are missing.
+  \ii For each subset, take $Y_t$ of the treated units and $Y_c$ of the others, and compute $\bar Y_{D=1} - \bar Y_{D=0}$.
+  \ii Average the $\binom nm$ estimates. \hyperref[thm-unbiased-rct]{The unbiasedness theorem} says the average is the ATE, so a different answer means an arithmetic slip.
+  \ii For any one assignment, the observed data are exactly the $m$ treated $Y_t$ values and the $n-m$ control $Y_c$ values; the other $n$ numbers are missing.
 \end{steps}
 \end{howto}
 
-\medskip\noindent\textbf{Covariates, balance, and replication.} \target{def-covariate}A \vocab{covariate} is any variable measured or determined \emph{before} treatment is assigned (such as major, prior GPA, or native-speaker status), so treatment cannot alter it.
+\medskip\noindent\textbf{Covariates, balance, and replication.} \target{def-covariate}A \vocab{covariate} is any variable measured or determined \emph{before} treatment is assigned (such as major, prior GPA, or whether a student is a native speaker), so treatment cannot change it. If the treatment could have changed a variable, we treat it as another outcome, not a covariate. A covariate $X$ is \vocab{balanced} when it is independent of $D$; in practice we compare its means, and call it balanced when
+\[
+  E(X \mid D=1) = E(X \mid D=0),
+\]
+so that the treated units are, on average, the same kind of units as the control units. When the distributions differ, the covariate is \vocab{imbalanced}.
 \begin{itemize}
-  \ii \textbf{Balance on average:} Repeating steps 1--3 of the \hyperref[thm-unbiased-rct]{unbiasedness theorem} with $Y_{t,i} = Y_{c,i} = x_i$ gives $E(\bar x_{\text{treated}} - \bar x_{\text{control}}) = 0$, so randomization balances both observed and unobserved covariates in expectation.
-  \ii \textbf{Why replication helps:} Larger groups curb unlucky splits. With $4$ students ($2$ early risers, $2$ treated), both early risers share a group with chance $2/\binom{4}{2} = 1/3$; with $800$ students ($400$ early risers, $400$ treated), that chance falls to $2/\binom{800}{400} \approx 10^{-239}$.
+  \ii \textbf{Random assignment balances every covariate on average.} Let $X_i$ be the value of a covariate for unit $i$. Apply \hyperref[thm-unbiased-rct]{the unbiasedness theorem} with $X_i$ in place of both potential outcomes, $Y_{t,i} = Y_{c,i} = X_i$. Then every individual effect is $0$, so the ATE is $0$, and the difference in sample means becomes $\bar X_{D=1} - \bar X_{D=0}$. The theorem gives $E(\bar X_{D=1} - \bar X_{D=0}) = 0$. This holds for every covariate, including ones nobody measured.
+  \ii \textbf{Replication makes a badly unbalanced split unlikely.} With $4$ students ($2$ early risers, $2$ treated), both early risers land in the same group with probability $2/\binom{4}{2} = 1/3$. With $800$ students ($400$ early risers, $400$ treated), all $400$ early risers land in the same group with probability $2/\binom{800}{400} \approx 10^{-239}$.
 \end{itemize}
 
 \begin{howto}{How to find the probability that $k$ special units all land in the same group}
@@ -297,18 +447,18 @@ because a sum of differences is the difference of the sums. It splits the paired
 
   % ==== Panel (a): Potential outcomes & missing counterfactual ====
   \begin{scope}[shift={(0,0)}]
-    \node[pbox,minimum width=1.55cm] (ui) at (0.85,0.0) {\InkLabel{\shortstack[c]{\textbf{Unit $i$}\\[1pt]\rmfamily\footnotesize fixed $(Y_t,Y_c)$}}};
-    \node[obsbox,minimum width=2.65cm] (yt) at (4.70,1.22) {\InkLabel{\shortstack[c]{\textbf{$Y_i(1)$ observed}\\[1pt]\rmfamily\footnotesize Treatment ($X_i=1$)}}};
-    \node[missbox,minimum width=2.65cm] (yc) at (4.70,-1.22) {\InkLabel{\shortstack[c]{\textbf{$? = Y_i(0)$ missing}\\[1pt]\rmfamily\footnotesize Counterfactual ($X_i=0$)}}};
+    \node[pbox,minimum width=1.55cm] (ui) at (0.85,0.0) {\InkLabel{\shortstack[c]{\textbf{Unit $i$}\\[1pt]\rmfamily\footnotesize fixed $(Y_{t,i},Y_{c,i})$}}};
+    \node[obsbox,minimum width=2.65cm] (yt) at (4.70,1.22) {\InkLabel{\shortstack[c]{\textbf{$Y_{t,i}$ observed}\\[1pt]\rmfamily\footnotesize treated ($D_i=1$)}}};
+    \node[missbox,minimum width=2.65cm] (yc) at (4.70,-1.22) {\InkLabel{\shortstack[c]{\textbf{$Y_{c,i}$ missing}\\[1pt]\rmfamily\footnotesize counterfactual ($D_i=0$)}}};
 
     \InkStroke[->,inkblue,line width=0.75pt,shorten <=3pt,shorten >=3pt]{(ui.north east) -- (yt.west)}
     \draw[ink guide arrow,draw=inkred,line width=0.75pt,shorten <=3pt,shorten >=3pt] (ui.south east) -- (yc.west);
 
     \node[font=\rmfamily\footnotesize,above left=1pt and 0pt] at (2.52,0.88) {\InkLabel[inkblue]{assigned}};
     \node[font=\rmfamily\footnotesize,below left=1pt and 0pt] at (2.55,-0.90) {\InkLabel[inkred]{unobserved}};
-    \node[font=\rmfamily\footnotesize] at (3.05,-2.16) {\InkLabel{$\delta_i$ unobserved}};
+    \node[font=\rmfamily\footnotesize] at (3.05,-2.16) {\InkLabel{$\mathrm{ITE}_i$ unobserved}};
 
-    \node[font=\rmfamily\footnotesize] at (3.05,-2.72) {\InkLabel{(a) Potential outcomes \& missing counterfactual}};
+    \node[font=\rmfamily\footnotesize] at (3.05,-2.72) {\InkLabel{(a) One potential outcome is always missing}};
   \end{scope}
 
   % Subtle vertical divider
@@ -317,84 +467,89 @@ because a sum of differences is the difference of the sums. It splits the paired
   % ==== Panel (b): Random assignment & replication balance ====
   \begin{scope}[shift={(7.10,0)}]
     % Top tier: Small group (n = 4, 2 early risers)
-    \node[anchor=west,font=\rmfamily\footnotesize] at (0.0,2.14) {\InkLabel{\textbf{Small study ($n=4$):} chance imbalance is common}};
+    \node[anchor=west,font=\rmfamily\footnotesize] at (0.0,2.14) {\InkLabel{\textbf{Small study ($n=4$):} an uneven split is common}};
     \node[gbox,minimum width=2.25cm,minimum height=1.18cm] (sPool) at (1.15,1.12) {};
     \node[font=\rmfamily\footnotesize] at (1.15,1.48) {\InkLabel{2 early, 2 late}};
     \draw[inkblue] plot[only marks,mark=inkdot,mark size=2.1pt] coordinates {(0.55,0.92) (0.95,0.92)};
     \draw[inkred]  plot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.65pt},mark size=2.1pt] coordinates {(1.35,0.92) (1.75,0.92)};
 
-    \node[gbox,minimum width=2.45cm,minimum height=0.60cm] (sT) at (6.30,1.52) {};
-    \node[anchor=west,font=\rmfamily\footnotesize] at (5.16,1.52) {\InkLabel{T:}};
-    \draw[inkblue] plot[only marks,mark=inkdot,mark size=2.0pt] coordinates {(5.95,1.52) (6.45,1.52)};
+    \node[gbox,minimum width=3.5cm,minimum height=0.60cm] (sT) at (6.80,1.52) {};
+    \node[anchor=west,font=\rmfamily\footnotesize] at (5.16,1.52) {\InkLabel{Treated}};
+    \draw[inkblue] plot[only marks,mark=inkdot,mark size=2.0pt] coordinates {(6.95,1.52) (7.45,1.52)};
 
-    \node[gbox,minimum width=2.45cm,minimum height=0.60cm] (sC) at (6.30,0.72) {};
-    \node[anchor=west,font=\rmfamily\footnotesize] at (5.16,0.72) {\InkLabel{C:}};
-    \draw[inkred]  plot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.65pt},mark size=2.0pt] coordinates {(5.95,0.72) (6.45,0.72)};
+    \node[gbox,minimum width=3.5cm,minimum height=0.60cm] (sC) at (6.80,0.72) {};
+    \node[anchor=west,font=\rmfamily\footnotesize] at (5.16,0.72) {\InkLabel{Control}};
+    \draw[inkred]  plot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.65pt},mark size=2.0pt] coordinates {(6.95,0.72) (7.45,0.72)};
 
     \InkStroke[->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(sPool.east) -- (sT.west)}
     \InkStroke[->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(sPool.east) -- (sC.west)}
     \node[font=\rmfamily\footnotesize] at (3.65,1.62) {\InkLabel{random split}};
-    \node[font=\rmfamily\footnotesize,anchor=north] at (6.30,0.32) {\InkLabel[inkred]{prob.\ $2/\binom{4}{2}=1/3$}};
+    \node[font=\rmfamily\footnotesize,anchor=north] at (6.80,0.32) {\InkLabel[inkred]{probability $2/\binom{4}{2}=1/3$}};
 
     % Bottom tier sits below that probability label
-    \node[anchor=west,font=\rmfamily\footnotesize] at (0.0,-0.70) {\InkLabel{\textbf{Replicated study ($n=800$):} groups balance reliably}};
+    \node[anchor=west,font=\rmfamily\footnotesize] at (0.0,-0.70) {\InkLabel{\textbf{Replicated study ($n=800$):} the groups are almost always balanced}};
     \node[gbox,draw=inkblue,minimum width=2.25cm,minimum height=1.18cm] (rPool) at (1.15,-1.76) {};
     \node[font=\rmfamily\footnotesize,align=center] at (1.15,-1.76) {\InkLabel{\shortstack[c]{400 early\\[-1pt]400 late}}};
 
-    \node[gbox,draw=inkgreen,minimum width=2.45cm,minimum height=0.60cm] (rT) at (6.30,-1.30) {};
-    \node[font=\rmfamily\footnotesize] at (6.30,-1.30) {\InkLabel{T: $\approx$200 / $\approx$200}};
+    \node[gbox,draw=inkgreen,minimum width=3.5cm,minimum height=0.60cm] (rT) at (6.80,-1.30) {};
+    \node[font=\rmfamily\footnotesize] at (6.80,-1.30) {\InkLabel{Treated: $\approx$200 early}};
 
-    \node[gbox,draw=inkgreen,minimum width=2.45cm,minimum height=0.60cm] (rC) at (6.30,-2.22) {};
-    \node[font=\rmfamily\footnotesize] at (6.30,-2.22) {\InkLabel{C: $\approx$200 / $\approx$200}};
+    \node[gbox,draw=inkgreen,minimum width=3.5cm,minimum height=0.60cm] (rC) at (6.80,-2.22) {};
+    \node[font=\rmfamily\footnotesize] at (6.80,-2.22) {\InkLabel{Control: $\approx$200 early}};
 
     \InkStroke[->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(rPool.east) -- (rT.west)}
     \InkStroke[->,inkblue,line width=0.65pt,shorten <=3pt,shorten >=3pt]{(rPool.east) -- (rC.west)}
 
-    \node[font=\rmfamily\footnotesize] at (3.65,-2.78) {\InkLabel[inkgreen]{all-in-one prob.\ $\approx 10^{-239}$}};
+    \node[font=\rmfamily\footnotesize] at (3.65,-2.78) {\InkLabel[inkgreen]{all in one group: prob.\ $\approx 10^{-239}$}};
     \node[font=\rmfamily\footnotesize] at (3.85,-3.35) {\InkLabel{(b) Random assignment \& replication}};
   \end{scope}
 \end{tikzpicture}
-\figcap{(a)~Assigning unit $i$ reveals $Y_i(1)$ and leaves $Y_i(0)$ unobserved. (b)~With $n=4$, both early risers (blue) share a group with probability $1/3$; at $n=800$, that chance drops to $\approx 10^{-239}$.}
+\figcap{(a) Treating unit $i$ shows $Y_{t,i}$ and leaves $Y_{c,i}$ unobserved. (b) With $n=4$, both early risers (blue) land in one group with probability $1/3$; with $n=800$, all $400$ do with probability $\approx 10^{-239}$.}
 \end{fig}
 
 \begin{howto}{How to decide whether a variable is a covariate}
 \begin{steps}
   \ii Find the time at which treatment is assigned.
   \ii A variable whose value was fixed before that time (age, prior GPA, status at enrollment) is a covariate: treatment cannot change it.
-  \ii A variable measured after assignment that treatment could change (sessions attended, hours studied, the final score) is a post-treatment variable, not a covariate; do not balance on it or condition on it.
+  \ii A variable measured after assignment that treatment could change (sessions attended, hours studied, the final score) is a \emph{post-treatment variable}, not a covariate. Do not check balance on it, and do not compare the groups only among units that share a value of it.
+  \ii The outcome variable itself is never a covariate.
 \end{steps}
 \end{howto}
 
 \begin{caution}
-Comparing PDF and webpage only among students who later studied equal hours removes the part of the format's effect that works by changing how long students study.
+Suppose the webpage improves understanding only by making students study longer. What happens if you compare the formats only among students who studied the same number of hours? Among students who studied the same number of hours, the two formats then give the same understanding, so that comparison shows no effect even though the format has one.
 \end{caution}
 
-\begin{definition*}[Standardized mean difference (SMD)]
-  To compare imbalance across covariates measured on different scales, divide the difference in group means by the pooled standard deviation:
+\begin{definition*}[Standardized mean difference (SMD)]\target{def-smd}
+  To compare the imbalance of covariates measured on different scales, we divide the difference in group means by a standard deviation that pools the two groups. For a covariate $X$, let $\bar X_{D=1}$ and $s^2_{X,D=1}$ be the sample mean and sample variance (\ilink{W3}{W3}) of $X$ over the treatment group, and $\bar X_{D=0}$ and $s^2_{X,D=0}$ the same over the control group. Then
   \[
-    \mathrm{SMD}(x) = \frac{\bar x_{\text{treatment}} - \bar x_{\text{control}}}{\sqrt{\tfrac{1}{2}\hat\sigma^2_{\text{treatment}} + \tfrac{1}{2}\hat\sigma^2_{\text{control}}}}.
+    \mathrm{SMD}(X) = \frac{\bar X_{D=1} - \bar X_{D=0}}{\sqrt{\tfrac{1}{2}s^2_{X,D=1} + \tfrac{1}{2}s^2_{X,D=0}}}.
   \]
 \end{definition*}
 
+\noindent The numerator and the denominator both have the units of $X$, so the SMD has no units. That is what lets us compare a GPA difference and a difference in the share of Statistics majors on one scale.
+
 \begin{howto}{How to compute an SMD}
 \begin{steps}
-  \ii Fix the order of subtraction (here website minus PDF) and state it.
-  \ii For each group compute $\bar x$ and the sample variance $\hat\sigma^2$ with $n-1$ in the denominator (\ilink{W3}{W3}).
-  \ii Divide the difference of means by $\sqrt{\tfrac12\hat\sigma_1^2 + \tfrac12\hat\sigma_2^2}$.
-  \ii For a 0/1 covariate the group mean is a proportion $p$; its variance is $\frac{k}{k-1}p(1-p)$ with the sample variance ($k$ units in the group), or $p(1-p)$ in \cd{cobalt} with \cd{binary = "std"}. State which convention is in use.
-  \ii Watch for zero variance and equal means. If both groups have variance $0$, the SMD is undefined because there is no spread to compare the difference of means against; if the means are equal with positive pooled variance, the SMD is $0$ regardless of how large the variances are.
+  \ii Fix the order of subtraction and state it: treatment minus control.
+  \ii For each group compute $\bar X$ and the sample variance $s^2$ with $n-1$ in the denominator (\ilink{W3}{W3}).
+  \ii Divide the difference of means by $\sqrt{\tfrac12 s^2_{X,D=1} + \tfrac12 s^2_{X,D=0}}$.
+  \ii For a $0/1$ covariate, the group mean is the proportion $p$ of units with value $1$. With $k$ units in the group, the sample variance is $\frac{k}{k-1}p(1-p)$. The R package \cd{cobalt}, whose function \cd{bal.tab()} computes SMDs, uses $p(1-p)$ instead when given \cd{binary = "std"}. State which one is in use.
+  \ii Check for zero variance and equal means. If both groups have variance $0$, the SMD is undefined, because there is no spread to compare the difference of means with. If the means are equal and the pooled variance is positive, the SMD is $0$ however large the variances are.
 \end{steps}
 \end{howto}
 
-For our six-student dataset, PDF GPAs ($3.81, 3.63, 3.20$) have $\bar x_{\text{pdf}} = 3.5467$ and $\hat\sigma^2_{\text{pdf}} = 0.09823$ (\ilink{W3}{W3}); website GPAs ($2.85, 3.19, 3.80$) have $\bar x_{\text{web}} = 3.2800$ and $\hat\sigma^2_{\text{web}} = 0.2317$. Subtracting website minus PDF gives
+For the six students of \hyperref[ex-six-students]{the study-format example}, with the PDF as the treatment ($D=1$), the PDF GPAs ($3.81, 3.63, 3.20$) have $\bar X_{D=1} = 3.5467$ and $s^2_{X,D=1} = 0.09823$ (\ilink{W3}{W3}); the webpage GPAs ($2.85, 3.19, 3.80$) have $\bar X_{D=0} = 3.2800$ and $s^2_{X,D=0} = 0.2317$. So
 \[
-  \mathrm{SMD}(\text{GPA}) = \frac{3.2800 - 3.5467}{\sqrt{\frac{1}{2}(0.2317) + \frac{1}{2}(0.09823)}} = \frac{-0.2667}{0.4062} \approx -0.66.
+  \mathrm{SMD}(\text{GPA}) = \frac{3.5467 - 3.2800}{\sqrt{\frac{1}{2}(0.09823) + \frac{1}{2}(0.2317)}} = \frac{0.2667}{0.4062} \approx +0.66.
 \]
-For \cd{major == "Statistics"} ($2/3$ in website vs.\ $1/3$ in PDF, difference $+1/3$), sample variance $\frac{k}{k-1}p(1-p) = 1/3$ gives $+1/\sqrt{3} \approx +0.58$, while \cd{cobalt::bal.tab(..., binary = "std")} uses $p(1-p) = 2/9$ and gives $+0.71$. Native speakers are $2/3$ in both groups ($\mathrm{SMD} = 0$).
+For the $0/1$ covariate \cd{major == "Statistics"}, the proportion is $1/3$ in the PDF group and $2/3$ in the webpage group, a difference of $-1/3$. With the sample variance $\frac{k}{k-1}p(1-p) = \frac32\cdot\frac29 = \frac13$ in both groups, the SMD is $\frac{-1/3}{\sqrt{1/3}} = -1/\sqrt{3} \approx -0.58$; with \cd{cobalt}'s $p(1-p) = 2/9$ it is $\frac{-1/3}{\sqrt{2/9}} \approx -0.71$. Native speakers are $2/3$ of both groups, so their SMD is $0$.
 
 \begin{caution}
-For these GPAs, website minus PDF gives $\mathrm{SMD} \approx -0.66$, and PDF minus website gives $\approx +0.66$.
+The sign of an SMD depends on which group is the treatment. The R code below follows the course tutorial, which makes the webpage the treatment (\cd{is\_website}), so \cd{bal.tab()} reports website minus PDF: $-0.66$ for GPA and $+0.71$ for the Statistics major. These describe the same imbalance as $+0.66$ and $-0.71$ above. If you read $-0.66$ as ``the website group has the higher GPAs'', you get the comparison backwards: the website group's mean GPA ($3.28$) is below the PDF group's ($3.55$).
 \end{caution}
+
+\noindent A \vocab{Love plot} draws one dot for each covariate at its SMD on a common horizontal axis, with a vertical line at $0$ (perfect balance), so the covariates that differ most between the groups, and the direction in which they differ, can be read off at once. Which covariate in the plot below is the most imbalanced? The Statistics major, whose dot sits farthest from $0$.
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -426,29 +581,41 @@ For these GPAs, website minus PDF gives $\mathrm{SMD} \approx -0.66$, and PDF mi
     \node[font=\scriptsize,text=black,above right=2pt and 3pt] at (axis cs:0,1) {\InkLabel{$0$}};
   \end{axis}
 \end{tikzpicture}
-\figcap{Love plot of covariate SMDs (website minus PDF), using \cd{cobalt}'s pooled binary variance $p(1-p)$ for the indicator covariates (\cd{Statistics major} $+0.71$, \cd{Native speaker} $0$).}
+\figcap{Love plot of the SMDs (website minus PDF) of the three covariates of the six students, as \cd{bal.tab()} with \cd{binary = "std"} draws it.}
 \end{fig}
 
-\medskip\noindent\textbf{Why a permutation test is valid here.} The \vocab{sharp null hypothesis} asserts $Y_{t,i} = Y_{c,i}$ for every unit $i$. Under this null, each unit's outcome would match across every assignment, so only the treatment labels are random and all $\binom nm$ relabelings are equally likely.
+\medskip\noindent\textbf{Testing covariate balance.} The covariates in the Love plot are not perfectly balanced. Random assignment balances covariates only on average, so we expect some imbalance in one experiment, especially a small one. How much imbalance is too much? With a hypothesis test we can check whether the imbalance is larger than a fair random split usually produces.
 
-Computing the statistic for every relabeling gives its exact null distribution, and the $p$-value is the share of assignments at least as extreme as the observed split. For a pre-treatment covariate such as GPA, treatment cannot alter the value, so the sharp null holds automatically and the test checks whether observed imbalance is consistent with fair randomization.
+\begin{definition*}[Covariate balance test]
+  With a binary treatment $D$ and a covariate $X$, test the null hypothesis
+  \[
+    H_0\colon X \text{ is independent of } D
+  \]
+  with the test statistic $T = \bar X_{D=1} - \bar X_{D=0}$, the treated mean minus the control mean, and a permutation null distribution (\ilink{W5}{W5}). In a randomized experiment we hope \emph{not} to reject $H_0$.
+\end{definition*}
+
+\noindent\target{sec-sharp-null}\textbf{Why a permutation test is valid in a randomized experiment.} The \vocab{sharp null hypothesis} says that the treatment changes no unit's outcome: $Y_{t,i} = Y_{c,i}$ for every unit $i$. If it is true, each unit's observed outcome is the same whichever group we put the unit in. The only thing that differs between the possible assignments is which units carry the label ``treated'', and the random assignment made all $\binom nm$ ways of attaching the labels equally likely.
+
+So computing the statistic for every way of attaching the labels gives its exact null distribution, and the $p$-value is the proportion of assignments whose statistic is at least as extreme as the observed one. A covariate such as GPA is fixed before treatment, so treatment cannot change it and the sharp null hypothesis is true for it. So the test on a covariate checks whether the observed imbalance is of a size that a fair random split often produces. The same test applied to the outcome $Y$ tests $H_0\colon \mathrm{ATE} = 0$ in the strong form that no unit is affected.
 
 \begin{howto}{How to compute an exact permutation $p$-value by listing assignments}
 \begin{steps}
   \ii Compute the observed statistic (difference in means, in a stated order).
   \ii List all $\binom{n}{m}$ ways to choose the treated group, and compute the statistic for each.
-  \ii One-tail count: the number of assignments whose statistic is at least as extreme as the observed one \emph{on the observed side} (ties count as extreme).
-  \ii Two-sided $p$-value: double the one-tail proportion and cap it at $1$ (\ilink{W5}{W5}). Counting both tails directly, $|\text{stat}| \ge |\text{observed}|$, gives the same answer when the list of statistics is symmetric about $0$, as it is here.
+  \ii Count the assignments whose statistic is at least as extreme as the observed one \emph{on the side where the observed one fell}; a tie counts as extreme. Dividing by $\binom nm$ gives the one-sided $p$-value.
+  \ii For the two-sided $p$-value, double the one-sided $p$-value and cap it at $1$ (\ilink{W5}{W5}). Counting both tails at once, the assignments with $|\text{statistic}| \ge |\text{observed}|$, gives the same answer when the list of statistics is symmetric about $0$, as it is for two groups of equal size.
   \ii Because the observed assignment is itself in the list, the one-sided $p$-value is at least $1/\binom nm$, and an observed statistic of $0$ gives $p = 1$.
 \end{steps}
 \end{howto}
 
-\begin{howto}{How to compute a Monte Carlo permutation $p$-value when listing is too slow}
+\noindent When there are too many assignments to list, we use a random selection of them instead. An estimate computed from random simulation in this way is called a \vocab{Monte Carlo} estimate.
+
+\begin{howto}{How to estimate a permutation $p$-value from random shuffles}
 \begin{steps}
-  \ii Shuffle the labels $R$ times (\cd{generate(reps = R, type = "permute")}, or \cd{sample()} in base R) and compute the statistic each time.
-  \ii Count the shuffles at least as extreme as the observed statistic; the estimate is that count divided by $R$. With a fixed seed the result is reproducible.
-  \ii If the count is $0$, do not report $p = 0$: the observed assignment is itself a possible assignment. The add-one estimate $(\text{count} + 1)/(R + 1)$ includes it and is never $0$. With $R = 1000$ and count $0$ it is $1/1001$.
-  \ii The resolution of a Monte Carlo estimate is about $1/R$; it cannot distinguish a true $p$ of $0.0005$ from $0$ when $R = 1000$.
+  \ii Shuffle the labels $R$ times (\cd{generate(reps = R, type = "permute")}) and compute the statistic each time.
+  \ii Count the shuffles at least as extreme as the observed statistic. The estimate is that count divided by $R$. With a fixed seed (\cd{set.seed()}) you get the same shuffles, and so the same result, every time you run the code.
+  \ii If the count is $0$, we do not report $p = 0$: the observed assignment is itself one of the possible assignments, so the true $p$-value is at least $1/\binom nm$. The \emph{add-one estimate} $(\text{count} + 1)/(R + 1)$ counts the observed assignment as one more shuffle and is never $0$. With $R = 1000$ and count $0$ it is $1/1001$.
+  \ii With $R$ shuffles the estimate can only be a multiple of $1/R$. So with $R = 1000$ we cannot tell a true $p$-value of $0.0005$ from $0$.
 \end{steps}
 \end{howto}
 
@@ -467,7 +634,7 @@ Computing the statistic for every relabeling gives its exact null distribution, 
     ytick={0,1,2,3},
     tick label style={font=\scriptsize,text=black},
     label style={font=\footnotesize,text=black},
-    xlabel={$\bar x_{\text{web}} - \bar x_{\text{pdf}}$ (GPA)},
+    xlabel={$\bar X_{\text{web}} - \bar X_{\text{pdf}}$ (GPA)},
     ylabel={Stack count},
     ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
     clip=false
@@ -492,136 +659,165 @@ Computing the statistic for every relabeling gives its exact null distribution, 
     };
   \end{axis}
 \end{tikzpicture}
-\figcap{Exact permutation null distribution of $\bar x_{\text{web}} - \bar x_{\text{pdf}}$ across all $20$ assignments. Eight assignments (red dots) fall in the tails $|\text{diff}| \ge 0.267$, so two-sided $p = 0.4$.}
+\figcap{Exact permutation null distribution of $\bar X_{\text{web}} - \bar X_{\text{pdf}}$ across all $20$ assignments. Eight assignments (red dots) fall in the tails $|\text{diff}| \ge 0.267$, so two-sided $p = 0.4$.}
 \end{fig}
 
-
-
-\medskip\noindent\textbf{Analyzing a randomized experiment in R.} The code below shows three parts of this analysis.
+\medskip\noindent\textbf{Analyzing a randomized experiment in R.} We use the code below to compute the mean GPA of each group, the SMD of each covariate with its Love plot, and to run a permutation test of GPA balance. The data frame \rcd@format_data@ has one row per student, with columns \rcd@group@ (\rcd@"pdf"@ or \rcd@"website"@), \rcd@major@, \rcd@GPA@ and \rcd@native_speaker@ (\rcd@"Yes"@ or \rcd@"No"@).
 \begin{rcode}
-# 1. Compute group means & observed difference in R (dplyr + diff)
+# Mean GPA and number of students in each group
 format_data |>
   group_by(group) |>
   summarize(mean_gpa = mean(GPA), n = n())
+\end{rcode}
+\begin{rcode}
+# SMD of each covariate (package cobalt), then its Love plot
+library(cobalt)
+format_data <- format_data |>
+  mutate(is_website = group == "website")
 
-# 2. Standardized balance check & Love plot (cobalt)
-format_data |>
-  mutate(is_website = group == "website") |>
-  bal.tab(is_website ~ major + GPA + native_speaker, data = _,
-          s.d.denom = "pooled", binary = "std") |>
+bal.tab(is_website ~ major + GPA + native_speaker, data = format_data,
+        s.d.denom = "pooled", binary = "std") |>
   plot()
-
-# 3. Permutation balance test & p-value (infer pipeline)
+\end{rcode}
+\begin{rcode}
+# Permutation test of GPA balance (package infer)
+library(infer)
+set.seed(1996)
 obs_stat <- format_data |>
   specify(response = GPA, explanatory = group) |>
   calculate(stat = "diff in means", order = c("website", "pdf"))
 
-null_dist <- format_data |>
+null <- format_data |>
   specify(response = GPA, explanatory = group) |>
   hypothesize(null = "independence") |>
   generate(reps = 500, type = "permute") |>
   calculate(stat = "diff in means", order = c("website", "pdf"))
 
-null_dist |> get_p_value(obs_stat = obs_stat, direction = "both")
+null |>
+  visualize() +
+  shade_p_value(obs_stat, direction = "both")
+
+null |> get_p_value(obs_stat = obs_stat, direction = "both")
 \end{rcode}
 
+\Needspace{10\baselineskip}
+\noindent The functions used above, and the options they take:
+
 {\small\renewcommand{\arraystretch}{1.22}%
-\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-7pt\relax}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-7pt\relax}@{}}
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-6pt\relax}@{\hspace{12pt}}>{\raggedright\arraybackslash}p{\dimexpr0.70\linewidth-6pt\relax}@{}}
 \toprule
-\textbf{Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\textbf{Function} & \textbf{What it does} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Function / Syntax} & \textbf{Parameters \& valid options} & \textbf{General behavior \& key rules} \\
+\textbf{Function} & \textbf{What it does} \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-\rcd@group_by(col1, ...)@ & Grouping column(s); pair with \rcd@ungroup()@ afterward & Groups rows by every combination of keys (e.g., \rcd@group_by(dept, group)@) without changing values or row order. \\
+\rcd@group_by(col1, ...)@ & Marks the rows with each combination of values of the listed columns as one group, for example \rcd@group_by(dept, group)@. Values and row order do not change. The verbs that follow work one group at a time. \\
 \coderowsep
-\rcd@summarize(name = f(x), ...)@ & Named summaries: \rcd@mean()@, \rcd@median()@, \rcd@sd()@, \rcd@var()@, \rcd@sum()@, \rcd@n()@; \rcd@na.rm = TRUE@, \rcd@.groups = "drop"@ & Collapses each group to one row; without grouping, collapses the entire table to a single summary row. \\
+\rcd@summarize(name = f(x), ...)@ & Replaces each group by one row of named summaries, such as \rcd@mean()@, \rcd@median()@, \rcd@sd()@, \rcd@var()@, \rcd@sum()@ and \rcd@n()@ (the number of rows). Without groups it returns one row for the whole data frame. Inside a summary, \rcd@na.rm = TRUE@ skips missing values. \\
 \coderowsep
-\rcd@mutate(new = expr, ...)@ & Column expressions, \rcd@ifelse(cond, yes, no)@, logical comparisons & Adds or overwrites columns while keeping the same number of rows and all existing columns. \\
+\rcd@mutate(new = expr, ...)@ & Adds a column, or overwrites one, computed from the existing columns, for example with \rcd@ifelse(cond, yes, no)@ or a comparison such as \rcd@group == "website"@. The number of rows and the other columns stay the same. \\
 \coderowsep
-\rcd@bal.tab(treat ~ covs, data = _)@ & Formula (\rcd@LHS@ binary $0/1$ or logical); \rcd@data = _@ pipe target; \rcd@s.d.denom@ (\rcd@"pooled"@, \rcd@"treated"@, \rcd@"control"@, \rcd@"all"@); \rcd@binary@ (\rcd@"std"@, \rcd@"raw"@) & Computes pre-treatment covariate SMDs (\rcd@cobalt@); pipe into \rcd@plot()@ or \rcd@love.plot()@ to graph balance. \\
+\rcd@bal.tab(treat ~ covs, data)@ & From the package \rcd@cobalt@. Computes the SMD of each covariate named on the right of \rcd@~@, between the two groups given by the $0/1$ or \rcd@TRUE@/\rcd@FALSE@ variable on the left; \rcd@cobalt@ does not accept a text treatment column such as \rcd@group@, which is why the code first makes \rcd@is_website@. The option \rcd@s.d.denom = "pooled"@ uses the pooled standard deviation of the SMD definition. With \rcd@binary = "std"@ a $0/1$ covariate is standardized too, using $p(1-p)$; with \rcd@binary = "raw"@ its plain difference in proportions is reported. Piping the result into \rcd@plot()@ draws the Love plot. \\
 \coderowsep
-\rcd@specify(y ~ x, success)@\newline\rcd@specify(response, explanatory)@ & Formula or named columns; omit \rcd@explanatory@ for one-sample tasks; \rcd@success = "label"@ (\rcd@"TRUE"@ if logical) & Declares variable roles and automatically drops rows with \rcd@NA@; put a covariate in \rcd@response@ for a balance test. \\
+\rcd@specify(response, explanatory)@\newline\rcd@specify(y ~ x, success)@ & From the package \rcd@infer@, like the next four functions. Names the response and explanatory variables, by name or by a formula, and drops rows with \rcd@NA@ in either. For a response with two values, \rcd@success = "label"@ names the value counted as a success. For a balance test, put the covariate in \rcd@response@ and the treatment in \rcd@explanatory@. \\
 \coderowsep
-\rcd@hypothesize(null, ...)@ & \rcd@null = "independence"@ or \rcd@"point"@; point params: \rcd@p = ...@ (scalar or named vector), \rcd@mu@, \rcd@med@, \rcd@sigma@ & Fixes the chance null $H_0$; use \rcd@"independence"@ for two-group tests, \rcd@"point"@ for single-sample nulls, and omit for bootstrap CIs. \\
+\rcd@hypothesize(null, ...)@ & States the null hypothesis. With \rcd@null = "independence"@, the response is unrelated to the explanatory variable (used for two groups). With \rcd@null = "point"@, a parameter equals a stated value, such as \rcd@p = 0.5@ or \rcd@mu = 10@. Leave it out when bootstrapping a statistic to estimate its variability. \\
 \coderowsep
-\rcd@generate(reps, type)@ & \rcd@reps = R@; \rcd@type = "permute"@, \rcd@"draw"@, or \rcd@"bootstrap"@ & Simulates $R$ replicates: \rcd@"permute"@ shuffles labels, \rcd@"draw"@ samples from the point-null \rcd@p@ box, \rcd@"bootstrap"@ resamples with replacement. \\
+\rcd@generate(reps, type)@ & Simulates \rcd@reps = R@ new data sets. With \rcd@type = "permute"@ it shuffles the explanatory column, with \rcd@"draw"@ it draws from the value fixed by a point null hypothesis for a proportion, and with \rcd@"bootstrap"@ it resamples the rows with replacement. \\
 \coderowsep
-\rcd@calculate(stat, order)@ & \rcd@stat@: \rcd@"mean"@, \rcd@"median"@, \rcd@"prop"@, \rcd@"diff in means"@, \rcd@"diff in props"@, \rcd@"slope"@, \rcd@"Chisq"@, \rcd@"t"@, \rcd@"z"@, \rcd@"F"@; \rcd@order = c("g1", "g2")@ & Summarizes each replicate; \rcd@order@ fixes subtraction as $\bar x_{\text{g1}} - \bar x_{\text{g2}}$ (omitting it falls back to alphabetical order). \\
+\rcd@calculate(stat, order)@ & Computes the statistic for each simulated data set: \rcd@"mean"@, \rcd@"median"@, \rcd@"prop"@, \rcd@"diff in means"@, \rcd@"diff in props"@ or \rcd@"slope"@. The option \rcd@order = c("g1", "g2")@ makes a difference equal the mean of \rcd@"g1"@ minus the mean of \rcd@"g2"@; without it, \rcd@infer@ subtracts in alphabetical order of the group names. \\
 \coderowsep
-\rcd@get_p_value(obs_stat, direction)@ & Observed statistic tibble; \rcd@direction@: \mbox{\rcd@"both"@ (\rcd@"two-sided"@)}, \mbox{\rcd@"greater"@ (\rcd@"right"@)}, \mbox{\rcd@"less"@ (\rcd@"left"@)} & Returns tail proportion at or beyond \rcd@obs_stat@; \rcd@"both"@ doubles the smaller tail and caps at $1$. Pair with \mbox{\rcd@visualize() +@} \rcd@shade_p_value()@. \\
+\rcd@get_p_value(obs_stat, direction)@ & Returns the proportion of simulated statistics at or beyond the observed statistic \rcd@obs_stat@. The option \rcd@direction@ is \mbox{\rcd@"greater"@ (or \rcd@"right"@)} for the upper tail, \mbox{\rcd@"less"@ (or \rcd@"left"@)} for the lower tail, or \mbox{\rcd@"both"@ (or \rcd@"two-sided"@)}, which doubles the smaller tail and caps the result at $1$. \rcd@visualize() +@ \rcd@shade_p_value()@ draws the null distribution with that tail shaded. \\
 \end{longtable}}
 
-\medskip\noindent\textbf{Six-student randomization balance check.} Listing all $\binom{6}{3}=20$ equally likely assignments settles \qlink{whether the six-student GPA gap reflects chance}.
+\medskip\noindent\textbf{Balance check for the six students.} If we list all $\binom{6}{3}=20$ equally likely assignments, we can answer \qlink{whether a GPA gap like the six students' can come from the random split alone}.
 
-Although GPA shows sample imbalance ($\mathrm{SMD} = -0.66$, higher in the PDF group), $8$ of the $20$ splits are at least as extreme ($p$-value $= 8/20 = 0.4$). With only three students per group, an imbalance of this size happens routinely under fair randomization, showing why replication needs larger sample sizes.
+The GPAs are imbalanced ($\mathrm{SMD} = +0.66$ with the PDF as treatment, the higher mean in the PDF group), but $8$ of the $20$ possible splits give a difference at least as extreme, so the exact $p$-value is $8/20 = 0.4$. The code above, with $500$ random shuffles and seed $1996$, estimates it as $0.396$. We fail to reject $H_0$, as hoped in a randomized experiment: the imbalance is of a size a fair random split often produces with three students per group. With three students per group, even a gap of $0.27$ in mean GPA is well within what chance produces, which is why replication puts many units in each group.
+
+\begin{caution}
+If you run a balance test on each of $20$ covariates in a perfectly randomized experiment, you still get, on average, $20 \times 0.05 = 1$ test with $p < 0.05$, because each test rejects a true null with probability $0.05$. One small $p$-value out of $20$ is not by itself evidence that the randomization failed. A large imbalance in a large experiment is different: with $2000$ participants a fair split almost never gives $\mathrm{SMD}(\text{age}) = 0.8$, so that SMD points to an assignment that depended on something related to age, such as signup order or a spreadsheet sorted by age.
+\end{caution}
+
+\noindent Checking balance is how we catch mistakes in carrying out the randomization. If a spreadsheet meant to be shuffled was accidentally sorted by GPA and the top half was treated, a balance test on GPA would reject $H_0$, and the error would be found, ideally before the experiment is run.
 
 \Needspace{18\baselineskip}
 \begin{shortcuts}
-  \ii \textbf{Causal vs.\ associative reading:} A randomized controlled trial supports a causal ATE conclusion; an observational comparison alone does not (\ilink{W2}{W2}).
+  \ii \textbf{Causal effect or only an association:} A randomized controlled trial supports a conclusion about the ATE as a causal effect; an observational comparison alone does not (\ilink{W2}{W2}).
   \ii \textbf{Identifying a covariate:} Ask whether the variable was fixed before random assignment. Examples: prior GPA (covariate); hours studied \emph{after} receiving PDF vs.\ webpage (post-treatment variable, not a covariate).
-  \ii \textbf{Exact permutation tests:} With $n$ total units and $m$ treated, there are $\binom{n}{m}$ equally likely splits under $H_0$; when small enough, listing them gives an exact $p$-value without simulation noise.
+  \ii \textbf{Exact permutation tests:} With $n$ units in all and $m$ treated, there are $\binom{n}{m}$ equally likely splits under $H_0$. When that number is small, listing them gives the exact $p$-value, with none of the random error of a shuffled estimate.
   \ii \textbf{Probability $k$ special units all land in treatment:} Divide favorable assignments by total assignments: $\binom{n-k}{m-k}/\binom{n}{m}$ (\ilink{W4}{W4}). For ``all in the same group'' add the all-in-control count $\binom{n-k}{m}$.
+  \ii \textbf{Units:} The ATE and its estimate have the units of $Y$; the SMD has no units.
 \end{shortcuts}
 
-\subsection{Adjusting for confounding without randomization: stratification and difference in differences}
+\subsection{Stratification and difference in differences}
 
 \begin{qbox}
-  Without randomization the groups can differ before treatment and can drift over time. Group~B pays more in both Engineering and Operations yet averages \$31.6k less overall, and a single group's before-to-after change mixes the treatment with everything else that changed. We want comparisons that still isolate the treatment's effect.
+Often nobody decided at random who got a treatment, as with a pay gap between two groups or a program started at one campus. The groups may differ from the start and may change in different ways over time, so we want comparisons that remove those differences.
 \end{qbox}
 
-\noindent To resolve \qlink{both subgroup sign reversals and shared time trends} when randomization is impossible, two observational adjustments recover causal comparisons when their assumptions hold: \vocab{stratification} (comparing groups inside homogeneous subgroups so compositional differences vanish) and \vocab{difference in differences} (comparing before-to-after changes against an untreated comparison group).
-
-\begin{example*}[A reversal when the groups are split by department (simulated numbers)]
-Engineering has 4 people in Group A (mean \$150k) and 1 in Group B (\$152k); Operations has 1 person in Group A (\$90k) and 4 in Group B (mean \$95k). Salaries below are in thousands of dollars.
+\begin{example*}[A reversal when the groups are split by department]
+Engineering has 4 people in Group A (mean salary \$150k) and 1 in Group B (\$152k); Operations has 1 person in Group A (\$90k) and 4 in Group B (mean \$95k). In thousands of dollars,
 \[
   \bar y_A = \frac{4\cdot150 + 90}{5} = 138, \qquad \bar y_B = \frac{152 + 4\cdot 95}{5} = 106.4, \qquad \bar y_B - \bar y_A = -31.6.
 \]
-Within Engineering, B minus A is $152-150 = +2$; within Operations it is $95-90 = +5$.
+Within Engineering, B minus A is $152-150 = +2$; within Operations it is $95-90 = +5$. Group B is paid more in each department but less overall. How can that happen? The overall means weight the departments differently.
 \end{example*}
 Each group's overall mean is a weighted average of its department means, weighted by the share of the group in each department:
 \[
   \bar y_A = \frac{4}{5}\cdot 150 + \frac{1}{5}\cdot 90, \qquad \bar y_B = \frac{1}{5}\cdot 152 + \frac{4}{5}\cdot 95.
 \]
-Group A is concentrated in the high-paying department and Group B in the low-paying one, so the pooled difference mixes group pay with department composition. Department acts as a confounder (\ilink{W2}{W2}), producing this \vocab{Simpson's paradox} sign reversal.
+Group A is mostly in the high-paying department and Group B mostly in the low-paying one, so the overall difference mixes the pay difference between the groups with the difference in where they work. Department is a confounder (\ilink{W2}{W2}). A reversal like this one, where the association within every subgroup has the opposite sign from the association in the combined data, is called \vocab{Simpson's paradox}.
+
+For \qlink{groups that differ before treatment}, we compare them within subgroups. \vocab{Stratification} splits the units into subgroups, called strata, whose units share the value of a pre-treatment variable (here, the department), and compares the groups inside each stratum. Inside a stratum the groups we compare no longer differ in that variable, so it cannot produce a difference between them.
 
 \begin{howto}{How to compare groups within strata (stratification)}
 \begin{steps}
-  \ii Choose the stratifying variable: a pre-treatment variable related to both group and outcome.
+  \ii Choose the stratifying variable: a pre-treatment variable related to both the group and the outcome.
   \ii Compute the outcome mean for each group within each stratum:
 \begin{rcode}
 group_by(dept, group) |> summarize(mean = mean(y), n = n())
 \end{rcode}
-  \ii Report the within-stratum differences, and if a single number is wanted, a weighted average of them with stated weights (for example stratum sizes).
-  \ii In a regression \cd{lm(y \textasciitilde{} group + dept)}, the coefficient of \cd{group} is the difference the model predicts between the groups for two people in the same department; the model assumes that difference is the same in every department.
-  \ii State the limitation: stratifying removes confounding only by the variables used, and if the stratifying variable is itself affected by the group (a mediator), the within-stratum difference answers a different question.
+  \ii Report the differences within the strata. If a single number is wanted, report a weighted average of them and state the weights (for example, the stratum sizes).
+  \ii In the regression \cd{lm(y \textasciitilde{} group + dept)}, the coefficient of \cd{group} is the difference the model predicts between the groups for two people in the same department. The model assumes that difference is the same in every department.
+  \ii State the limitation. Stratifying removes confounding only by the variables used. If the stratifying variable is itself changed by the group (a \emph{mediator}, a variable through which the group affects the outcome), the difference within strata leaves out the part of the effect that passes through it, and so answers a different question.
 \end{steps}
 \end{howto}
 
 \Needspace{8\baselineskip}
-\noindent\textbf{Difference in differences.} Suppose the treated unit (one campus) and a comparison unit are each measured before and after the treatment starts, with means $T_0, T_1$ (treated, before and after) and $C_0, C_1$ (comparison). Let $T_1^{(0)}$ be the mean the treated campus \emph{would} have had after, without treatment; it is a counterfactual and is never observed. The effect on the treated campus is $T_1 - T_1^{(0)}$.
+\noindent\textbf{Difference in differences.} For groups that both change over time, we compare their changes. Suppose the treated unit (North campus) and a comparison unit (South campus) are each measured before and after the treatment starts. Let $N_0$ and $N_1$ be North's means before and after, and $S_0$ and $S_1$ South's means before and after. Let $N_1^{(0)}$ be the mean North \emph{would} have had after, without treatment; it is a counterfactual and we never observe it. The effect on North is $N_1 - N_1^{(0)}$. The \vocab{difference in differences} (DID) is the treated unit's before-to-after change minus the comparison unit's change.
 
 \begin{theorem*}[Difference in differences under parallel trends]\target{thm-did}
-If the treated campus would have changed by the same amount as the comparison campus without treatment, $T_1^{(0)} - T_0 = C_1 - C_0$ (the \vocab{parallel trends} assumption), then
+If North would have changed by the same amount as South without treatment, $N_1^{(0)} - N_0 = S_1 - S_0$ (the \vocab{parallel trends} assumption), then
 \[
-  T_1 - T_1^{(0)} = (T_1 - T_0) - (C_1 - C_0).
+  N_1 - N_1^{(0)} = (N_1 - N_0) - (S_1 - S_0).
 \]
 \end{theorem*}
 \begin{proof}
 \begin{steps}
-  \ii Solve the assumption for the unobserved mean: $T_1^{(0)} = T_0 + (C_1 - C_0)$.
+  \ii Solve the assumption for the unobserved mean: $N_1^{(0)} = N_0 + (S_1 - S_0)$.
   \ii Substitute it into the effect:
   \[
-    T_1 - T_1^{(0)} = T_1 - \big(T_0 + (C_1 - C_0)\big) = (T_1 - T_0) - (C_1 - C_0),
+    N_1 - N_1^{(0)} = N_1 - \big(N_0 + (S_1 - S_0)\big) = (N_1 - N_0) - (S_1 - S_0),
   \]
   which is the difference of the two before-to-after changes.
 \end{steps}
 \end{proof}
-The before-to-after change at the treated campus alone mixes the effect with whatever else changed over time (a season, a new semester); the comparison campus measures that shared change, and subtracting it removes it. Parallel trends cannot be checked from these four numbers; it is violated, for example, if only the treated campus also opened a new gym during the study.
+The before-to-after change at the treated campus alone mixes the effect with whatever else changed over the same time (a season, a new semester). The comparison campus measures that shared change, so we subtract it. Can we check parallel trends from these four numbers? No: they show only what did happen at each campus, never what North would have done without the program. It fails, for example, if the treated campus alone also opened a new gym during the study.
+
+\medskip\noindent\target{fact-did-lm}\textbf{The interaction coefficient in a regression equals the difference in differences.} Code each measurement with \cd{treated} ($1$ at the treated campus, $0$ at the comparison campus) and \cd{post} ($1$ after the start, $0$ before). In an R formula, \cd{treated * post} includes \cd{treated}, \cd{post} and their product \cd{treated:post}, so the model \cd{y \textasciitilde{} treated * post} predicts $b_0 + b_1\,\text{treated} + b_2\,\text{post} + b_3\,\text{treated}\cdot\text{post}$. This takes four values, one for each cell: $b_0$ (comparison, before), $b_0+b_2$ (comparison, after), $b_0+b_1$ (treated, before), and $b_0+b_1+b_2+b_3$ (treated, after).
+
+Why does the interaction coefficient equal the DID? The four coefficients can give the four cells any four predictions, so least squares chooses each cell's prediction to make that cell's sum of squared errors as small as possible. Take a cell with $k$ values $y_j$, mean $\bar y$, and prediction $c$. Write $y_j - c = (y_j - \bar y) + (\bar y - c)$ and square. The cross term is $2(\bar y - c)\sum_j (y_j - \bar y)$, which is $0$ because the deviations from the mean add up to $0$. So
+\[
+  \sum_{j}(y_j - c)^2 = \sum_j (y_j - \bar y)^2 + k(\bar y - c)^2,
+\]
+which is smallest at $c = \bar y$. The fitted values are therefore the four cell means, and
+\[
+  b_3 = (b_0+b_1+b_2+b_3) - (b_0+b_1) - (b_0+b_2) + b_0 = (N_1 - N_0) - (S_1 - S_0).
+\]
 
 \begin{howto}{How to compute and interpret a difference in differences}
 \begin{steps}
@@ -630,41 +826,33 @@ The before-to-after change at the treated campus alone mixes the effect with wha
 group_by(treated, post) |> summarize(mean = mean(y))
 \end{rcode}
   \ii Compute the change at each unit, after minus before, and subtract the comparison change from the treated change.
-  \ii Equivalently fit \cd{lm(y \textasciitilde{} treated * post)}: the coefficient of \cd{treated:post} equals the difference in differences (shown below).
-  \ii State the parallel-trends assumption in words for this setting and one concrete way it could fail.
-  \ii Compare with the naive estimates (treated after minus before; treated minus comparison after) and explain why each mixes in another change.
+  \ii Or fit \cd{lm(y \textasciitilde{} treated * post)}: the coefficient of \cd{treated:post} equals the difference in differences (\hyperref[fact-did-lm]{interaction coefficient equals the DID}).
+  \ii State the parallel trends assumption in words for this setting, and one concrete way it could fail.
+  \ii Compare with the naive estimates (the treated unit's after minus before, and treated minus comparison after) and explain which other change each one mixes in.
 \end{steps}
 \end{howto}
 
-\begin{example*}[Weekly gym visits at two campuses (simulated numbers)]
+\begin{example*}[Weekly gym visits at two campuses]
 A warm-up program starts at North campus. Mean weekly visits: North $3.0$ before, $2.9$ after; South (no program) $3.5$ before, $2.8$ after.
 \[
   \text{DID} = (2.9 - 3.0) - (2.8 - 3.5) = -0.1 - (-0.7) = +0.6 \text{ visits per week}.
 \]
-The naive before-and-after change at North, $-0.1$, has the wrong sign: visits fell everywhere (South fell by $0.7$), and North fell less. The after-only comparison, $2.9 - 2.8 = +0.1$, ignores that North started lower.
+If you look only at North, the before-and-after change, $-0.1$, has the wrong sign: visits fell at both campuses (South fell by $0.7$), and North fell less. If you compare only the after numbers, you get $2.9 - 2.8 = +0.1$, which ignores that North started lower.
 \end{example*}
 
-\noindent\textbf{Why the interaction coefficient is the difference in differences.} The model \cd{y \textasciitilde{} treated * post} predicts $b_0 + b_1\,\text{treated} + b_2\,\text{post} + b_3\,\text{treated}\cdot\text{post}$, taking four distinct cell values: $b_0$ (comparison, before), $b_0+b_2$ (comparison, after), $b_0+b_1$ (treated, before), and $b_0+b_1+b_2+b_3$ (treated, after).
-
-Least squares picks each cell's prediction $c$ to minimize its sum of squared errors. Expanding $y_j - c = (y_j - \bar y) + (\bar y - c)$ removes the cross term $2(\bar y - c)\sum_j (y_j - \bar y) = 0$:
-\[
-  \sum_{j}(y_j - c)^2 = \sum_j (y_j - \bar y)^2 + k(\bar y - c)^2.
-\]
-This is minimized at $c = \bar y$, and since $b_0, b_1, b_2, b_3$ set the four cell predictions independently, the fitted values equal the four cell means, giving
-\[
-  b_3 = (b_0+b_1+b_2+b_3) - (b_0+b_1) - (b_0+b_2) + b_0 = (T_1 - T_0) - (C_1 - C_0).
-\]
+\begin{caution}
+A before-and-after comparison of one unit is not an estimate of the ATE without a comparison unit. If we average a quantity after a change and subtract its average before, we treat the earlier years as the counterfactual for the later ones, which assumes that nothing else changed in between. Such a study is observational: nobody assigned the change at random.
+\end{caution}
 
 \section{Exercises}
 
 \begin{prob}
 \target{prob-P1}\textbf{P1.} Four people have potential outcomes $(Y_c, Y_t) = (1, 4)$, $(3, 3)$, $(2, 2)$, $(6, 9)$.
 \begin{enumerate}[(a)]
-  \ii Find each person's individual treatment effect $\delta_i$ and the average treatment effect $\tau$.
-  \ii Two of the four people are chosen at random for treatment. List all $6$ possible assignments with $\hat\tau$ for each, and verify that their average equals $\tau$.
+  \ii Find each person's individual treatment effect and the average treatment effect.
+  \ii Two of the four people are chosen at random for treatment. List all $6$ possible assignments with $\bar Y_{D=1} - \bar Y_{D=0}$ for each, and verify that their average equals the ATE.
   \ii For the specific assignment that treats persons $1$ and $2$, list the exact four outcome numbers observed by the researcher.
 \end{enumerate}
-\hint{\hyperref[thm-unbiased-rct]{Random assignment gives an unbiased estimate.}}
 \end{prob}
 
 \begin{prob}
@@ -674,32 +862,62 @@ This is minimized at $c = \bar y$, and since $b_0, b_1, b_2, b_3$ set the four c
   \ii Name a plausible confounder allowed by this design and explain how it operates.
   \ii Redesign the study as a randomized controlled trial and explain whether and for whom blinding is possible.
 \end{enumerate}
-\hint{Apply the four principles of experimental design: control, random assignment, replication, and blinding.}
 \end{prob}
 
 \begin{prob}
 \target{prob-P3}\textbf{P3.} In an evaluation of a semester tutoring program, classify each variable as a valid covariate or not: age, prior-semester GPA, number of tutoring sessions attended, final exam score, and employment status recorded at enrollment.
-\hint{Check whether each variable is fixed before treatment assignment.}
 \end{prob}
 
 \begin{prob}
-\target{prob-P4}\textbf{P4.} Given treatment covariate values $2, 4, 6, 8$ and control values $1, 3, 5$, compute $\mathrm{SMD}(x)$.
-\hint{Use sample variances with $n-1$ in the denominator (\ilink{W3}{W3}).}
+\target{prob-P4}\textbf{P4.} Given treatment covariate values $2, 4, 6, 8$ and control values $1, 3, 5$, compute $\mathrm{SMD}(X)$.
 \end{prob}
 
 \begin{prob}
 \target{prob-P5}\textbf{P5.} Five units have covariate values $10, 12, 14, 20, 30$. Two units are treated at random, and the units with $20$ and $30$ receive treatment. Compute the exact two-sided $p$-value of a balance test using the difference in means (treated minus control).
-\hint{List all $\binom{5}{2}=10$ splits and double the observed tail proportion (\ilink{W5}{W5}).}
 \end{prob}
 
 \begin{prob}
 \target{prob-P6}\textbf{P6.} Twenty students (four left-handed, sixteen right-handed) are randomly split into a treatment group of $10$ and a control group of $10$. What is the probability that all four left-handed students land in the same group?
-\hint{Count subsets with all four in treatment plus subsets with all four in control, and divide by $\binom{20}{10}$ (\ilink{W4}{W4}).}
 \end{prob}
 
 \begin{prob}
 \target{prob-P7}\textbf{P7.} A friend says: ``I drank coffee before the exam and got an A, so coffee caused my A.'' Using the counterfactual definition of causation, state what would have to hold for the claim to be true, and explain why the friend's data cannot verify it.
-\hint{Use potential outcomes $Y_t$ and $Y_c$.}
 \end{prob}
+
+\begin{prob}
+\target{prob-P8}\textbf{P8.} A company claims its app makes people sleep longer. Six people have these potential hours of sleep $(Y_t, Y_c)$: Kai $(7.5, 7.0)$, Lena $(6.0, 6.0)$, Omar $(8.0, 7.0)$, Priya $(5.5, 6.0)$, Rosa $(7.0, 6.0)$, Theo $(6.0, 5.0)$.
+\begin{enumerate}[(a)]
+  \ii Compute the ATE, with units.
+  \ii Kai, Omar and Rosa choose to download the app and the others do not. Compute $\bar Y_{D=1} - \bar Y_{D=0}$ from the outcomes that would be observed.
+  \ii Explain why the answers to (a) and (b) differ, using the control potential outcomes of the two groups.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}
+\target{prob-P9}\textbf{P9.} An experiment randomly assigns $8$ students to ten minutes of meditation before an exam ($D=1$) or not ($D=0$). The treated students have starting GPAs $3.0, 3.4, 3.6, 3.2$ and the control students $3.1, 3.5, 2.9, 3.3$.
+\begin{enumerate}[(a)]
+  \ii Compute $\mathrm{SMD}(\text{GPA})$.
+  \ii Is a nonzero SMD here evidence that the randomization went wrong?
+\end{enumerate}
+\end{prob}
+
+\begin{prob}
+\target{prob-P10}\textbf{P10 (Fall 2025 final, Questions 35--37).} Travis, a professional football player, has decided to retire from football to support his wife and her singing career. He tracks the average price of tickets to her concerts before and after his retirement. ``$t = 0$'' is the year Travis retired, while ``$t = -1$'' is one year before, and ``$t = 1$'' is one year after, etc. The average prices are \textdollar1{,}500 at $t=-2$, \textdollar2{,}500 at $t=-1$, \textdollar3{,}500 at $t=1$, and \textdollar2{,}500 at $t=2$.
+\begin{enumerate}[(a)]
+  \ii Consider Travis's retirement to be a ``treatment'' of sorts, and the price of his wife's concert tickets to be the ``response.'' What is the estimated Average Treatment Effect? Ignore the data at $t=0$, as Travis retired in the middle of that year. (A) \textminus\textdollar2{,}000 (B) \textminus\textdollar1{,}000 (C) \textdollar0 (D) \textdollar1{,}000 (E) \textdollar2{,}000
+  \ii What type of ``study'' is this? (A) Observational Study (B) Randomized Trial (C) Natural Experiment (D) None of these
+  \ii Travis's wife, Taylor, is grateful for his support. She tells him that because he retired to support her, she has become more successful than ever. Which of the following is an equivalent claim? (A) Taylor would not have become more successful than ever if Travis had not retired to support her. (B) Because Travis did not retire to support her, Taylor has not become more successful than ever. (C) Travis's retirement probably helped her, but it is confounded with other changes in the same time period. (D) They are never, ever, ever getting back together.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}
+\target{prob-P11}\textbf{P11 (Fall 2025 final, Question 40).} Travis gathers data at several of Taylor's concerts, recording each interviewed fan's name, gender, age, enthusiasm for Taylor's music, and the type of venue (festival or stadium). He wants to know if stadiums, being a more densely packed venue, make fans feel more enthusiastic about Taylor's music. Which of the variables are plausible confounders? Select all that apply. (A) gender (B) age (C) venue (D) enthusiasm
+\end{prob}
+
+\subsection*{Hints}
+\begin{itemize}[leftmargin=2.4em,itemsep=3pt]
+  \ii[\textbf{P5.}] List the $\binom52 = 10$ ways to choose the two treated units and compute the treated mean minus the control mean for each. Count the splits at least as extreme as the observed one on its side, then double (\ilink{W5}{W5}).
+  \ii[\textbf{P6.}] Count the splits that put all four left-handed students in treatment, add the splits that put all four in control, and divide by $\binom{20}{10}$ (\ilink{W4}{W4}).
+\end{itemize}
 
 \end{document}

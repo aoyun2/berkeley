@@ -7,20 +7,37 @@
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{P1.}
-\begin{steps}
-  \ii \textbf{(a) Unmemoized \cd{ways(3)}:} $5$ calls in depth-first order:
-  \cd{enter ways(3)} $\to$ \cd{enter ways(2)} $\to$ \cd{enter ways(1)} $\to$ \cd{exit 1} $\to$ \cd{enter ways(0)} $\to$ \cd{exit 1} $\to$ \cd{exit ways(2)=2} $\to$ \cd{enter ways(1)} $\to$ \cd{exit 1} $\to$ \cd{exit ways(3)=3}.
-  \ii \textbf{(b) Memoized \cd{ways(4)}:} Evaluating \cd{ways(4)} calls \cd{ways(3)} and \cd{ways(2)}; \cd{ways(3)} calls \cd{ways(2)} and \cd{ways(1)}; the first \cd{ways(2)} calls \cd{ways(1)} and \cd{ways(0)}, while the second \cd{ways(2)} hits the cache. That gives $7$ total wrapper invocations (\cd{calls = 7}) and $5$ distinct body executions (\cd{misses = 5}, for $n = 4, 3, 2, 1, 0$).
-\end{steps}
+\begin{prob}\textbf{P1.}\ \textbf{(a)} Without memoization, \cd{ways(3)} makes $5$ calls. Each call is entered before its first recursive call and exits after its last one returns, so the trace in depth-first order, indented by depth, is
+\begin{plain}
+enter ways(3)
+  enter ways(2)
+    enter ways(1)
+    exit ways(1) = 1
+    enter ways(0)
+    exit ways(0) = 1
+  exit ways(2) = 2
+  enter ways(1)
+  exit ways(1) = 1
+exit ways(3) = 3
+\end{plain}
+
+\textbf{(b)} \cd{calls = 7} and \cd{misses = 5}. In the order the wrapper is entered during \cd{ways(4)}:
+
+\smallskip
+\begin{tabular}{lccccccc}
+\toprule
+wrapper entry & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+\midrule
+argument & 4 & 3 & 2 & 1 & 0 & 1 & 2 \\
+result & miss & miss & miss & miss & miss & hit & hit \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+\cd{ways(4)} calls \cd{ways(3)}, which calls \cd{ways(2)}, which calls \cd{ways(1)} and \cd{ways(0)}. Back in \cd{ways(3)}, the second call \cd{ways(1)} finds its answer in the cache, and back in \cd{ways(4)}, the second call \cd{ways(2)} does too. Each of the five arguments $4, 3, 2, 1, 0$ runs the body once. The function returns \cd{5}.
 \end{prob}
 
-\begin{prob}\textbf{P2.}\ Three defects appear in \cd{broken\_trace}:
-\begin{steps}
-  \ii \cd{wrapped} omits \cd{return res}, so every decorated call returns \cd{None}.
-  \ii Decrementing \cd{depth -= 1} outside \cd{try ... finally} leaves \cd{depth} permanently too high whenever \cd{fn(*args)} raises an exception.
-  \ii The log entries omit \cd{fn.\_\_name\_\_}, making traces ambiguous when multiple functions share the same \cd{log}.
-\end{steps}
+\par\bigskip\noindent\textbf{P2.}\ First, \cd{wrapped} has no \cd{return res}, so every decorated call returns \cd{None}, and a recursive function that adds the results of its calls raises a \cd{TypeError}. Second, \cd{depth -= 1} runs only if \cd{fn(*args)} returns normally; when it raises an exception, \cd{depth} is never decremented, and every later log entry has a depth that is too high. A \cd{try ... finally} block decrements it in both cases. The corrected version below also stores \cd{fn.\_\_name\_\_} in each entry, so that a log shared by several functions says which function each entry belongs to.
 \begin{py}
 def fixed_trace(fn, log):
     depth = 0
@@ -37,9 +54,9 @@ def fixed_trace(fn, log):
         return res
     return wrapped
 \end{py}
-\end{prob}
+\par
 
-\begin{prob}\textbf{P3.}\ The first \cd{'exit'} entry is \cd{('exit', 3, 'prod\_digits', 0)} from \cd{prod\_digits(0)}. The function decremented all the way to \cd{n == 0} and returned the additive identity \cd{0} instead of using \cd{if n < 10: return n} (or returning \cd{1} at \cd{n == 0} when \cd{n} was originally positive). Multiplying by \cd{0} at depth $3$ propagated \cd{0} back to depths $2, 1, 0$. Fix:
+\begin{prob}\textbf{P3.}\ Scan the exits in log order and compare each result with the product of the digits of its argument. The exit of \cd{prod\_digits(0)} returns \cd{0}, which is the product of the digits of \cd{0}, so it does not disagree. The next exit, \cd{('exit', 2, 'prod\_digits', 0)} from \cd{prod\_digits(2)}, returns \cd{0} where the product of the digits of \cd{2} is \cd{2}: it is the first wrong exit. By \xlink{cs61a}{2026-11-30-software-tracing-ethics}{fact-first-wrong-exit}{the first wrong exit contains the bug}, its own body is wrong. A one-digit number should be a base case, yet \cd{prod\_digits(2)} recursed to \cd{prod\_digits(0)}, whose base case returns \cd{0}, and multiplying by \cd{0} sent \cd{0} back up to depths $1$ and $0$. The fix makes every one-digit number a base case:
 \begin{py}
 def prod_digits(n):
     if n < 10:
@@ -48,33 +65,45 @@ def prod_digits(n):
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P4.}\ Joint counts on \cd{(zip, age)}: \cd{("94704", 21)} appears $2$ times; \cd{("94709", 24)}, \cd{("94110", 33)}, and \cd{("94114", 38)} each appear once and therefore violate $2$-anonymity. Checking \cd{zip} alone or \cd{age} alone misses cases where two rows share a zip code at different ages (or share an age in different zip codes). After generalizing to \cd{(zip[:3] + "**", decade\_band)}:
+\begin{prob}\textbf{P4.}\ Three classes violate $2$-anonymity: \cd{("94709", 24)}, \cd{("94110", 33)} and \cd{("94114", 38)} each contain one row. The class \cd{("94704", 21)} contains two rows and is fine. After the generalization every class has at least two rows, so the generalized table is $2$-anonymous.
+
+The classes are defined by the pair of values, so checking each column alone can pass a table that fails. In a table whose rows are \cd{(A, 1)}, \cd{(A, 2)}, \cd{(B, 1)}, \cd{(B, 2)}, every zip code and every age appears twice, yet each pair appears once, and someone who knows both a person's zip code and age finds that person's row.
+
+Generalizing to \cd{(zip[:3] + "**", decade band)} gives two classes:
 \begin{itemize}
-  \ii \cd{("947**", "20-29")} contains $3$ rows (\cd{21, 21, 24}).
-  \ii \cd{("941**", "30-39")} contains $2$ rows (\cd{33, 38}).
+  \ii \cd{("947**", "20-29")} with $3$ rows (ages \cd{21}, \cd{21}, \cd{24});
+  \ii \cd{("941**", "30-39")} with $2$ rows (ages \cd{33}, \cd{38}).
 \end{itemize}
-Every equivalence class has size at least $2$, so $2$-anonymity is satisfied.
 \end{prob}
 
-\begin{prob}\textbf{P5.}\ Compute the rates directly from the confusion matrices ($N_X = N_Y = 100$):
-\begin{itemize}
-  \ii \textbf{Group X} ($p_X = 40/100 = 0.40$): $\mathrm{PPR}_X = \frac{40}{100} = 0.40$, $\mathrm{FPR}_X = \frac{10}{60} = \frac{1}{6} \approx 0.1667$, $\mathrm{FNR}_X = \frac{10}{40} = 0.25$, $\mathrm{PPV}_X = \frac{30}{40} = 0.75$.
-  \ii \textbf{Group Y} ($p_Y = 24/100 = 0.24$): $\mathrm{PPR}_Y = \frac{24}{100} = 0.24$, $\mathrm{FPR}_Y = \frac{6}{76} = \frac{3}{38} \approx 0.0789$, $\mathrm{FNR}_Y = \frac{6}{24} = 0.25$, $\mathrm{PPV}_Y = \frac{18}{24} = 0.75$.
-  \ii \textbf{Disparate impact ratio:}
+\begin{prob}\textbf{P5.}\ The disparate impact ratio is $0.60$, below the $0.80$ threshold, even though the two groups have equal false negative rates and equal positive predictive values. With $N = 100$ in each group, the rates are $\mathrm{PPR} = (\mathrm{TP}+\mathrm{FP})/N$, $\mathrm{FPR} = \mathrm{FP}/(\mathrm{FP}+\mathrm{TN})$, $\mathrm{FNR} = \mathrm{FN}/(\mathrm{TP}+\mathrm{FN})$, $\mathrm{PPV} = \mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, and the base rate is $p = (\mathrm{TP}+\mathrm{FN})/N$.
+
+\smallskip
+\begin{tabular}{lccccc}
+\toprule
+group & $p$ & $\mathrm{PPR}$ & $\mathrm{FPR}$ & $\mathrm{FNR}$ & $\mathrm{PPV}$ \\
+\midrule
+X & $40/100 = 0.40$ & $40/100 = 0.40$ & $10/60 \approx 0.1667$ & $10/40 = 0.25$ & $30/40 = 0.75$ \\
+Y & $24/100 = 0.24$ & $24/100 = 0.24$ & $6/76 \approx 0.0789$ & $6/24 = 0.25$ & $18/24 = 0.75$ \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+The disparate impact ratio is
 \[
   \frac{\mathrm{PPR}_Y}{\mathrm{PPR}_X} = \frac{0.24}{0.40} = 0.60 < 0.80.
 \]
-  \ii \textbf{Identity check for Group Y:}
-  \[
-    \frac{p_Y}{1 - p_Y} \cdot \frac{1 - \mathrm{PPV}_Y}{\mathrm{PPV}_Y} \cdot (1 - \mathrm{FNR}_Y)
-    = \frac{0.24}{0.76} \cdot \frac{0.25}{0.75} \cdot 0.75
-    = \frac{6}{19} \cdot \frac{1}{3} \cdot \frac{3}{4}
-    = \frac{3}{38} = \mathrm{FPR}_Y.
-  \]
-\end{itemize}
+For group Y the identity gives back the false positive rate from the table:
+\[
+  \frac{p_Y}{1 - p_Y} \cdot \frac{1 - \mathrm{PPV}_Y}{\mathrm{PPV}_Y} \cdot (1 - \mathrm{FNR}_Y)
+  = \frac{0.24}{0.76} \cdot \frac{0.25}{0.75} \cdot 0.75
+  = \frac{6}{19} \cdot \frac{1}{3} \cdot \frac{3}{4}
+  = \frac{3}{38} = \frac{6}{76} = \mathrm{FPR}_Y.
+\]
+The identity also shows why the groups cannot match on all three rates: with equal $\mathrm{PPV}$ and $\mathrm{FNR}$, the group with the lower base rate must have the lower $\mathrm{FPR}$.
 \end{prob}
 
-\begin{prob}\textbf{P6.}\ Place \cd{@memoize} outside \cd{@require\_nonnegative} so the non-negativity check executes only on cache misses:
+\begin{prob}\textbf{P6.}\ With \cd{@memoize} written above \cd{@require\_nonnegative}, the memoizing wrapper is the outer one, so the check for a negative result runs only when the cache does not already hold the answer.
 \begin{py}
 def require_nonnegative(fn):
     def wrapped(*args):
@@ -101,6 +130,7 @@ def climb(n):
         return 1
     return climb(n - 1) + climb(n - 2)
 \end{py}
+With this definition, \cd{climb(5)} returns \cd{8}, and the check runs once for each of the arguments \cd{5} down to \cd{-1}, seven times in all. With the two decorators in the other order, the check wraps the memoizing wrapper and runs on every call, cache hits included: $11$ times for \cd{climb(5)}.
 \end{prob}
 
 \end{document}

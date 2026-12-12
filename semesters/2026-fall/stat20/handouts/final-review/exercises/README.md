@@ -1,19 +1,9 @@
-# Final Review Exercises (STAT 20)
+# STAT 20 final review: R exercises
 
-All six datasets in `datasets/` (`course_surveys.csv`, `warranty_pmf.csv`, `battery_pairs.csv`, `battery_lot.csv`, `housing_predict.csv`, `tutoring_obs.csv`) are simulated teaching datasets created deterministically for this packet.
+The 164 R exercises from the [Stat 20 Fall 2026 extras](https://stat20.berkeley.edu/fall-2026/extras/) (CC BY 4.0), in course order. `PROMPTS.md` lists the questions; `practice.R` has the starter code, one block per exercise.
 
-## Browser vs. Local Runtime
-- `exercises.html` runs 12 live-checked tasks (`1a`–`1c`, `2a`–`2b`, `3a`–`3b`, `4a`–`4c`, `5a`–`5b`) across 5 case studies in the browser via WebR using a documented custom subset of tidy-like verbs (`filter`, `mutate`, `group_by`, `summarize`/`summarise`, `arrange`, `desc`, `select`, `count`, `pull`, `slice_head`, `slice_sample`, `|>`, `%>%`) plus base R (`lm`, `glm`, `predict`, `sample`, `replicate`, `quantile`, `sd`, `var`, `dbinom`, `pbinom`, `dhyper`, `which.min`). This subset is a teaching helper, not a full replacement for `dplyr` or `infer`.
-- Local execution uses `library(tidyverse)`:
+Check your answers (needs dplyr, ggplot2, broom, patchwork, tidyr and jsonlite):
 
     Rscript tests.R practice.R
-Download the separate R answer file from the course page when you are ready to check it. Save it alongside practice.R, then run:
 
-    Rscript tests.R solutions.R
-
-## Cell Dependencies
-- Tasks `4b` and `4c` depend on `train_df`, `test_df`, `m_lin`, `test_mse_lin`, and `p_test` created in `4a` (and `4b`).
-- Task `5b` depends on `tut_cs` and `matched_att` created in `5a`.
-- All other tasks execute independently in a clean or loaded session.
-
-See `PROMPTS.md` for all conceptual questions, expected summary outputs, and self-review criteria (synchronized with `exercises.html`).
+Blocks whose official output is fixed text are compared with it; the others only have to run. The official answers are in `../solutions/solutions.R`.

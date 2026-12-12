@@ -34,11 +34,14 @@ class SlidingLimiter:
     """
 
     def __init__(self, limit, window, clock):
-        """Initialize with positive int `limit`, positive `window`, and 0-arg callable `clock`."""
+        """Initialize with a positive int `limit` (not a bool), a positive `window`, and a
+        zero-argument callable `clock` that returns the current time.
+        Raise ValueError if limit or window is invalid.
+        """
         raise NotImplementedError("TODO: implement SlidingLimiter.__init__")
 
     def allow(self):
-        """Record request at current clock() and return True if allowed, else return False."""
+        """Record a request at clock() and return True if it is accepted, else return False."""
         raise NotImplementedError("TODO: implement SlidingLimiter.allow")
 
 
@@ -64,17 +67,23 @@ def evaluate_mutants(test_fn, mutants):
 
 
 def apply_transactions(balances, txs):
-    """Independent transfer: apply (op, account, amount) transactions to a copy of balances.
-    - op must be 'deposit' or 'withdraw'; amount must be > 0; account must exist.
-    - Withdrawals may reduce a balance to 0, but never below 0.
-    - Raise ValueError on any invalid op, unknown account, non-positive amount, or overdraft.
-    - Must not mutate the input balances dictionary.
+    """Return a new dictionary of balances after applying each (op, account, amount) in txs.
+    - op must be 'deposit' or 'withdraw'; amount must be > 0; account must be a key of balances.
+    - A withdrawal may reduce a balance to 0, but never below 0.
+    - Raise ValueError on an invalid op, unknown account, non-positive amount, or overdraft.
+    - Must not mutate the input dictionary balances.
     """
     raise NotImplementedError("TODO: implement apply_transactions")
 
 
 def test_apply_transactions_suite(fn):
-    """Independent transfer: unit test suite for apply_transactions(balances, txs).
-    Raise AssertionError if fn violates any part of the apply_transactions specification.
+    """Unit test suite for apply_transactions(balances, txs).
+    Specification of apply_transactions:
+      - Return a new dictionary of balances after applying each (op, account, amount) in txs.
+      - op must be 'deposit' or 'withdraw'; amount must be > 0; account must be a key of balances.
+      - A withdrawal may reduce a balance to 0, but never below 0.
+      - Raise ValueError on an invalid op, unknown account, non-positive amount, or overdraft.
+      - Must not mutate the input dictionary balances.
+    Raise AssertionError if fn violates any part of the specification.
     """
     raise NotImplementedError("TODO: implement test_apply_transactions_suite")

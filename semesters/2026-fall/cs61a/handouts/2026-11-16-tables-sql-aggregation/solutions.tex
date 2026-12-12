@@ -8,90 +8,131 @@
 \begin{document}
 \maketitle
 \questionlink{R1}{Music festival}
-\textbf{(a)} Match the genre inside the stored text. The two qualifying artists are Hozier and Shakey Graves.
+\textbf{(a)} An artist's genres are stored together in one text value, so the query matches \sqlcd@Folk@ anywhere inside that text with \sqlcd@LIKE@.
 \begin{sql}
 SELECT name, rec_labels FROM artists WHERE genres LIKE '%Folk%';
 \end{sql}
-\textbf{(b)} One row describes one performance. The artist key supplies the name for each row.
+The query returns two artists, Hozier with Rubyworks, Island, Columbia and Shakey Graves with Dualtone.
+
+\textbf{(b)} Joining each performance to its artist on the artist key gives one row per performance, with the artist's name in it.
 \begin{sql}
 SELECT a.name, p.stage, p.duration
 FROM performances AS p JOIN artists AS a ON p.aconst = a.aconst
 ORDER BY p.duration DESC;
 \end{sql}
-The first show is Sudan Archives on Main, at 90 minutes. The query permits either order for shows of equal length.
-\par\textbf{(c)} Group by the artist key. Compare the total duration with 120 and report the longest performance in each surviving group.
+The first row is Sudan Archives, Main, 90. Then come the four 60-minute shows (SZA, Bad Bunny, Hozier on Meadow, Hozier on Main) and the two 45-minute shows (Sudan Archives, Shakey Graves); within each length the order is not specified.
+\par\textbf{(c)} Grouping by the artist key gives one group per artist, so \sqlcd@HAVING@ can compare each artist's total duration with 120, and \sqlcd@MAX@ gives the longest performance in each group that remains.
 \begin{sql}
 SELECT a.name, MAX(p.duration) AS longest_show
 FROM performances AS p JOIN artists AS a ON p.aconst = a.aconst
 GROUP BY a.aconst, a.name HAVING SUM(p.duration) > 120;
 \end{sql}
-Sudan Archives qualifies with 135 total minutes and a 90-minute show. Hozier has exactly 120 minutes.
-\par\textbf{(d)} At each of 17:00 and 18:00, two different stages start a show. Each pair occurs in both orders. The four rows are $(17{:}00,\mathrm{Main},\mathrm{Meadow})$, $(17{:}00,\mathrm{Meadow},\mathrm{Main})$, $(18{:}00,\mathrm{Main},\mathrm{Meadow})$, and $(18{:}00,\mathrm{Meadow},\mathrm{Main})$. The query specifies no row order.
-\par\textbf{(e)} Use \sqlcd@SUM(duration) AS total_mins@ for (a). For (b), keep the qualifying shows before grouping:
+The totals are Sudan Archives $45 + 90 = 135$, Hozier $60 + 60 = 120$, SZA 60, Bad Bunny 60 and Shakey Graves 45. Only Sudan Archives passes the test \sqlcd@SUM(p.duration) > 120@, and the output is the one row (Sudan Archives, 90). Hozier, at exactly 120, is the case where \sqlcd@>=@ would give a wrong answer.
+\par\textbf{(d)} The start times 17:00 and 18:00 each occur twice, once on Main and once on Meadow; every other start time occurs once and has no partner with a different \sqlcd@pconst@. Each matching pair appears in both orders, so the result has four rows, in no specified order.
+
+\smallskip
+\begin{tabular}{lll}
+\toprule
+\cd{start\_time} & \cd{stage1} & \cd{stage2} \\
+\midrule
+17:00 & Main & Meadow \\
+17:00 & Meadow & Main \\
+18:00 & Main & Meadow \\
+18:00 & Meadow & Main \\
+\bottomrule
+\end{tabular}
+\par\textbf{(e)} Blank (a) is \sqlcd@SUM(duration) AS total_mins@. In blank (b), \sqlcd@WHERE@ removes the two 45-minute shows before the rows are grouped, which \sqlcd@HAVING@ could not do because it tests whole groups:
 \begin{sql}
 WHERE duration >= 60 GROUP BY stage ORDER BY total_mins DESC
 \end{sql}
-Main has $60+90+60+60=270$ minutes. Meadow has 60.
+Main has $60+90+60+60=270$ minutes and Meadow has 60, so the rows are (Main, 270) and (Meadow, 60).
 \questionlink{R2}{Students and discussions}
-\textbf{(a)} Use \sqlcd@COUNT(*)@ for (a). For (b), group by the keyword and keep the largest count. The prompt rules out ties.
+\textbf{(a)} Blank (a) is \sqlcd@COUNT(*)@, the number of students in each keyword's group. For blank (b), grouping by keyword and sorting by that count puts the largest group first, and \sqlcd@LIMIT 1@ keeps it; the problem rules out ties. The option with \sqlcd@HAVING COUNT(*) = MAX(COUNT(*))@ is not valid SQL, because one aggregate cannot be nested inside another.
 \begin{sql}
 GROUP BY keyword ORDER BY COUNT(*) DESC LIMIT 1
 \end{sql}
-\textbf{(b)} Blank (c) is \sqlcd@ON discussion_id = id GROUP BY id HAVING COUNT(*) > 20@. Each joined row represents one student. Each discussion ID has one TA.
+
+
+\textbf{(b)} Blank (c) is \sqlcd@ON discussion_id = id GROUP BY id HAVING COUNT(*) > 20@. Each joined row is one student in one discussion, and each discussion ID has one TA, so a discussion with more than 20 joined rows has more than 20 students.
 \questionlink{R3}{Race winners and teammates}
-\textbf{(a)} Mercedes has eight wins (six ANT and two RUS). Ferrari has two (HAM and LEC). These are the two rows in descending order of count.
-\par\textbf{(b)} The blanks, in order, are \sqlcd@a.id@, \sqlcd@a.points - b.points@, \sqlcd@drivers@, \sqlcd@drivers@, \sqlcd@a.team = b.team@, \sqlcd@a.points = b.points AND a.id < b.id@, and \sqlcd@differences DESC, a.id@. On a tie, the comparison of IDs keeps one row per team. The first row is ANT with a difference of 50. The last is BOT with a difference of zero.
-\par\textbf{(c)} Use \sqlcd@SUM(points)@ and \sqlcd@GROUP BY team HAVING SUM(points) > 100@. The totals are Mercedes 358, Ferrari 285, McLaren 195, and Red Bull Racing 151.
+\textbf{(a)} The output is (Mercedes, 8) and then (Ferrari, 2). The \sqlcd@WHERE@ clause keeps one row per race, joined to the winning driver: ANT won six races and RUS two, both for Mercedes, and HAM and LEC one each for Ferrari. No other team won a race, so no other group exists.
+\par\textbf{(b)} The blanks, in order, are \sqlcd@a.id@, \sqlcd@a.points - b.points@, \sqlcd@drivers@, \sqlcd@drivers@, \sqlcd@a.team = b.team@, \sqlcd@a.points = b.points AND a.id < b.id@, and \sqlcd@differences DESC, a.id@. The condition \sqlcd@a.points > b.points@ keeps the higher-scoring driver of each team as \cd{a}. One team has tied drivers (Cadillac, BOT and PER at 0), and there \sqlcd@a.id < b.id@ keeps BOT over PER, so there is one row per team. The eleven rows, sorted by difference and then id, are
+
+\smallskip
+\begin{tabular}{l*{11}{c}}
+\toprule
+\cd{id} & ANT & HAM & VER & GAS & LAW & BEA & NOR & BOR & ALO & SAI & BOT \\
+\cd{differences} & 50 & 33 & 31 & 23 & 17 & 15 & 11 & 10 & 1 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+ALO and SAI both have difference 1, and the second sort key puts ALO first.
+\par\textbf{(c)} Blank (a) is \sqlcd@SUM(points)@ and blank (b) is \sqlcd@GROUP BY team HAVING SUM(points) > 100@. The four teams over 100 are Mercedes $204 + 154 = 358$, Ferrari $159 + 126 = 285$, McLaren $103 + 92 = 195$ and Red Bull Racing $91 + 60 = 151$; the next team, Alpine, has $42 + 19 = 61$.
 \questionlink{R4}{Scoring by quarter and team}
-\textbf{(a)} Use \sqlcd@GROUP BY quarter HAVING SUM(points) > 10@. Quarters 1 and 4 qualify, with 14 and 17 points.
-\par\textbf{(b)} Use \sqlcd@WHERE player = name GROUP BY team@. Cal has 24 points and Stanford has 20.
+\textbf{(a)} The blank is \sqlcd@GROUP BY quarter HAVING SUM(points) > 10@. The quarter totals are $7 + 7 = 14$, $3 + 3 = 6$, $7$ and $7 + 3 + 7 = 17$, so the query returns quarters 1 and 4.
+\par\textbf{(b)} The blank is \sqlcd@WHERE player = name GROUP BY team@. Without the \sqlcd@WHERE@ clause, each of the 8 scoring rows would be paired with all 7 players. With it, each scoring play gets its scorer's team: Cal has $7 + 3 + 7 + 7 = 24$ and Stanford has $7 + 3 + 7 + 3 = 20$.
 \section*{Exercises}
 \questionlink{E1}{Sort the titles}
-Filter rows by page count. The second sort key resolves a tie in the first key. The titles are Emma, Dune, Valis, and Kindred.
+The query keeps the books with more than 260 pages and sorts them by page count, with the title as a second sort key for books of equal length.
 \begin{sql}
 select title from books where pages > 260 order by pages desc, title;
 \end{sql}
+The titles are Emma, Dune, Valis and Kindred.
 \questionlink{E2}{Totals by author}
-Count and sum within each author group. Austen has two books and 723 pages, Butler two and 512, and Dick two and 473.
+Grouping by author makes \sqlcd@count@ and \sqlcd@sum@ work within each author's books, and \sqlcd@having@ keeps the authors with at least two.
 \begin{sql}
 select author, count(*) as n, sum(pages) as total from books
     group by author having count(*) >= 2 order by author;
 \end{sql}
+Austen has two books and 723 pages, Butler two and 512, and Dick two and 473.
 \questionlink{E3}{One row per loan}
-Match the title in each loan to the book with that title. Dune appears twice because it has two loan records.
+Joining each loan to the book with the same title gives one row per loan.
 \begin{sql}
 select member, l.title, author from loans as l join books as b on l.title = b.title;
 \end{sql}
+The seven rows are (Ana, Dune, Herbert), (Ben, Emma, Austen), (Chen, Dune, Herbert), (Ana, Ubik, Dick), (Ben, Kindred, Butler), (Dev, Kindred, Butler) and (Ana, Dawn, Butler). Dune and Kindred appear twice each because each has two loan records, and Persuasion and Valis do not appear because no loan matches them.
 \questionlink{E4}{Pairs of books}
-The strict title comparison selects one order for each pair and excludes a book paired with itself. The pairs are (Dawn, Kindred), (Emma, Persuasion), and (Ubik, Valis).
+The self-join pairs books by the same author, and the strict comparison \sqlcd@a.title < b.title@ keeps one order of each pair and excludes a book paired with itself.
 \begin{sql}
 select a.title as first, b.title as second from books as a, books as b
     where a.author = b.author and a.title < b.title;
 \end{sql}
+The pairs are (Dawn, Kindred), (Emma, Persuasion) and (Ubik, Valis).
 \questionlink{E5}{Longest total borrowing time}
-Ben has 35 days, Dev 30, Ana 29, and Chen 7. If two totals agree, the member name decides. With no loans there are no groups, so the query returns no row.
+Summing the days for each member and sorting the totals in descending order, with the member name deciding between equal totals, puts the answer in the first row.
 \begin{sql}
 select member, sum(days) as total from loans group by member
 order by total desc, member limit 1;
 \end{sql}
+Ben has 35 days, Dev 30, Ana 29 and Chen 7, so the query returns Ben. With no loans there are no groups, and the query returns no row.
 \questionlink{E6}{Authors with multiple borrowers}
-Count distinct members after joining. Butler has three and Herbert has two. Borrowing a second book by the same author does not give that member a second vote.
+After the join, each row is one loan of one book, so \sqlcd@count(distinct member)@ counts each borrower of an author once, even a member who borrowed two of that author's books.
 \begin{sql}
 select author from books as b join loans as l on b.title = l.title
     group by author having count(distinct member) >= 2;
 \end{sql}
+The distinct borrowers are Austen 1 (Ben), Butler 3 (Ben, Dev, Ana), Dick 1 (Ana) and Herbert 2 (Ana, Chen), so the query returns Butler and Herbert. With \sqlcd@count(*)@ instead, a member who borrowed two books by one author would be counted twice.
 \questionlink{E7}{Publication decades}
-The years in this table are positive integers. Integer division by ten drops the final digit. Multiply by ten to recover the decade. The counts are 1810 (2), 1960 (2), 1970 (1), and 1980 (2).
+The years in this table are positive integers, so integer division by ten drops the last digit, and multiplying by ten gives the decade.
 \begin{sql}
 select year/10*10 as decade, count(*) as n from books group by decade order by decade;
 \end{sql}
+The counts are 1810 (2), 1960 (2), 1970 (1) and 1980 (2).
 \questionlink{E8}{Trace three SQL queries}
-(a) The Cartesian product has $7\cdot7=49$ rows. (b) The groups with at least two books give Austen 474, Butler 264, and Dick 271. (c) The titles with more than 20 loan days are Dune 21, Emma 21, and Kindred 44. These last two queries specify no row order.
+\textbf{(a)} \cd{49}. With no join condition, every one of the 7 books is paired with every one of the 7 loans.
+
+\textbf{(b)} Herbert has one book and is removed by \sqlcd@HAVING@. The other three authors have two each, and \sqlcd@MAX(pages)@ is the longer book: (Austen, 474), (Butler, 264), (Dick, 271).
+
+\textbf{(c)} The loan totals by title are Dawn 5, Dune $14 + 7 = 21$, Emma 21, Kindred $14 + 30 = 44$ and Ubik 10. The rows over 20 are (Dune, 21), (Emma, 21), (Kindred, 44).
+
+Queries (b) and (c) specify no row order.
 \questionlink{E9}{Find books with no loan}
-For each book, search for a loan with that title. Keep the book if the search finds no row. A loan with a missing title cannot match a book. On the supplied data the answer is Persuasion, then Valis. 
+For each book, the subquery searches for a loan with that title, and \sqlcd@not exists@ keeps the book when the search finds no row; a loan whose title is missing matches no book.
 \begin{sql}
 select b.title from books as b
 where not exists (select 1 from loans as l where l.title = b.title)
 order by b.title;
 \end{sql}
+On the supplied data the answer is Persuasion, then Valis. The same query on \sqlcd@not in (select title from loans)@ would return no rows once a loan has a \sqlcd@NULL@ title, because \sqlcd@title != NULL@ is never true; with an extra loan \sqlcd@(NULL, 'Zed', 3)@, the \sqlcd@not exists@ query still returns Persuasion and Valis.
 \end{document}

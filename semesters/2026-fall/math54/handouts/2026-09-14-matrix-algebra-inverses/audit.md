@@ -53,3 +53,43 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+What changed (handout.tex):
+- Fixed a wrong example: in "Invertibility by inspection" the matrix $P$ had third column $(2,6,-4)$, not $2\times$ column 1, and $\det P=-54$ (so $P$ was invertible, contradicting the text). $P$ now has third column $(2,0,-4)=2(1,0,-2)$; `sympy` confirms $\det P=0$.
+- The two near-identical composition figures were merged: the richer one (with the $\vv x\mapsto B\vv x\mapsto A(B\vv x)$ track) now sits right after the derivation of the column definition of $AB$; the duplicate was removed.
+- "Definition." run-in label replaced by a definition box for the main diagonal / diagonal matrix, with a one-line proof of the column/row scaling rule.
+- Idea boxes that sat outside their result (inverse properties, IMT) moved into `thmidea`; cautions moved after the proofs; inverse caution now shows $(A+B)^{-1}\ne A^{-1}+B^{-1}$ on $A=B=I_2$.
+- New corollary `cor-many-inverses` (inverse of a product of $p$ matrices, $(A^k)^{-1}=(A^{-1})^k$) with an induction proof; new target `def-elementary-matrix`.
+- Proofs expanded: transpose (a)-(c) entry by entry; $2\times2$ inverse converse (why $\widetilde A\ne0$); inverse (a); IMT (b)$\iff$(c) and a closing sentence showing all twelve statements are joined.
+- Determinant section: the qbox (a number deciding invertibility) is now resolved honestly for triangular matrices, with a proof (nonzero diagonal reduces to $I_n$; a zero diagonal entry gives $k$ dependent columns via more-vectors-than-entries). The old qlink claimed the $4\times4$ example answered it. Removed the forward reference "(Section 2.2)". Added a three-panel figure of the first-row cofactor expansion of the worked $3\times3$ matrix.
+- Shortcut on one-sided inverses now carries the non-square counterexample ($AB=I_1$, $BA\ne I_2$); method step 3 adds that $B$ is also invertible when $AB$ is.
+- W1 also links `thm-row-invariance`; P7 parts set as a list; IMT caption shortened (checker flagged 222 chars).
+
+solutions.tex: P5 claimed column 2 is $-2\times$ column 1, which is false ($(-2,-4,1)$ vs $(1,2,0)$). Rewritten via the rows (row 2 $=2\times$ row 1), IMT (e) for $A^{\mathsf T}$ and (l).
+
+All existing targets kept.
+
+Validation (2026-12-11):
+- Every numeric example and solution (products, inverses, determinants, RREFs, null spaces, Cramer, adjugate, areas) recomputed with `sympy`; the only discrepancies were the week-4 `P` example and the week-4 P5 solution reasoning, both fixed above.
+- Built with `python3 -B scripts/ink_figures.py <packet>/handout.tex` (one build at a time); solutions with `pdflatex` twice, 0 overfull boxes; scratch files removed.
+- `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings.
+- Every page viewed at 70-80 dpi; new or changed figures viewed at 240 dpi (cofactor-expansion panels, subspaces of R^3, volume panels). Fixed: cofactor panel terms touching the matrices; Rank Theorem proof head stranded at a page bottom.
+- Cold read against `standards/review-rubric.md`: items 1-5 PASS for the changed sections. Item 6: `verify_all.py` not run here (the lead regenerates term blocks; `terms-block-stale` is expected).
+
+
+## Motivation boxes and openings (2026-12-12)
+
+All four Motivation boxes rewritten (product as the matrix of a composition, with graphics use; inverse as undoing $A$; how the square-matrix conditions relate; determinants, with Seki 1683 and Leibniz 1693 checked against MacTutor). The inverse section opens with $\operatorname{diag}(2,3)$ and $\operatorname{diag}(1/2,1/3)$; its figure moved after the paragraph it illustrates (house rule: figure after the math). "really are separate" → "are separate".
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 2.3, you 0.4, questions 0.2 → we 2.2, you 0.6, questions 0.2. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
+
+Layout: `\\Needspace` before the two 2x2/row-equivalence proofs and the invertibility method list (fixes split-list findings). PDF check: 0 findings.

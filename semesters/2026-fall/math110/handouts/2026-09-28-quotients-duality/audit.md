@@ -58,3 +58,22 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+
+## Clarity pass for study (2026-12-11)
+
+- Rewrote the four Motivation resolutions with the concrete opening objects: $\RR^3/\nul T\cong\RR^2$ for $T(x,y,z)=(x+y,y+z)$; the two rules on $\RR^2/\spn((1,1))$; the dual basis $x,\,y-2x$ of $(1,2),(0,1)$ with $3x+y=5\varphi_1+\varphi_2$; and $\nul A'=\{0\}$, $\range A'=\{a_1-2a_2+a_3=0\}$ for the opening $2\times3$ matrix (new numbers checked with sympy).
+- The Second Isomorphism Theorem summary became a worked example ($\spn(e_1,e_2)/\spn(e_2)\cong\RR^3/\spn(e_2,e_3)$, dimension 1, with bases).
+- Removed forward references: Prop. 42 from the quotient-isomorphism method box (replaced by the reason), Prop. 49 from the dual-map method box (covered by the resolution after Prop. 49), and the annihilator dimension formula from "Basic properties" (the consequence now follows the formula's proof).
+- Removed the source tag "Notes Ex. 36" (surjectivity of $D$ now proved inline) and the remark about other books' notation $V^*$.
+- Solutions P1: replaced the "(Check: 4=2+2)" tag with a sentence; "well-defined" replaced by the plain statement.
+- Built with `python3 -B scripts/ink_figures.py handout.tex` and `pdflatex` twice for solutions (TEXINPUTS=.:templates//:), one build at a time; all exit 0. `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings. Every changed page rendered at 80 dpi and inspected (no overflow, split lists or stranded headings). No figure geometry changed. New numbers checked with sympy (nullspace and rank of the 2x3 matrix, inverse of the dual-basis matrix) or by hand (three-lines count 1+1-0+1-1=2; 3x+y=5(x)+(y-2x)). Cold read: every Motivation box is resolved by a \qlink sentence naming its concrete example; no forward references remain in the edited passages.
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+`solutions.tex` rewritten so each solution takes the form its problem needs (paragraph, display chain, case list, numbered steps or table); `\idea{}` lines removed or merged into the prose; every intermediate value kept; answers unchanged. Numbers recomputed with sympy. Commands: `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-09-28-quotients-duality` (0 findings in solutions.tex/solutions.pdf), `python -B scripts/check_prose.py semesters/2026-fall/math110/handouts/2026-09-28-quotients-duality/solutions.tex` (remaining candidates are triad/cadence heuristics on math lists and the one-line problem labels), build with pdflatex twice, pages inspected at 70 dpi.

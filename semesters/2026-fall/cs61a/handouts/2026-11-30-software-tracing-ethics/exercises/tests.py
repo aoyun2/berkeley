@@ -132,17 +132,29 @@ def check_e5_fairness_audit():
     assert math.isclose(audit["B"]["fnr"], 0.25, rel_tol=1e-9)
     assert math.isclose(audit["B"]["ppv"], 0.75, rel_tol=1e-9)
 
-    di = week15.disparate_impact_ratio(audit)
-    assert math.isclose(di, 1 / 3, rel_tol=1e-9), f"got di={di}"
-
     # Zero-denominator safety
     edge = week15.fairness_audit([("C", 1, 0), ("C", 1, 0)])
     assert edge["C"]["fpr"] is None and edge["C"]["ppv"] is None
     assert math.isclose(edge["C"]["fnr"], 1.0)
-    assert week15.disparate_impact_ratio(edge) is None
+    assert math.isclose(edge["C"]["ppr"], 0.0)
+    assert week15.fairness_audit([]) == {}
 
 
-def check_e6_anonymize_records():
+def check_e6_disparate_impact_ratio():
+    def g(ppr):
+        return {"n": 100, "ppr": ppr, "fpr": None, "fnr": None, "ppv": None}
+    dir_ = week15.disparate_impact_ratio
+    di = dir_({"A": g(0.60), "B": g(0.20)})
+    assert math.isclose(di, 1 / 3, rel_tol=1e-9), f"got di={di}"
+    di3 = dir_({"A": g(0.5), "B": g(0.4), "C": g(0.25)})
+    assert math.isclose(di3, 0.5, rel_tol=1e-9), f"got di={di3} for three groups"
+    assert dir_({"A": g(0.5)}) is None, "one group: expected None"
+    assert dir_({"A": g(0.0), "B": g(0.0)}) is None, "max ppr 0: expected None"
+    assert dir_({"A": g(None), "B": g(0.3)}) is None, "ppr None: expected None"
+    assert dir_({"A": g(0.0), "B": g(0.4)}) == 0, "min ppr 0: expected 0"
+
+
+def check_e7_anonymize_records():
     rows = [
         {"zip": "94704", "age": 21, "grade": "A"},
         {"zip": "94709", "age": 28, "grade": "B"},
@@ -195,8 +207,9 @@ def main():
         ("E2 count_and_memo", check_e2_count_and_memo),
         ("E3 find_first_fault", check_e3_find_first_fault),
         ("E4 k_anonymity_violations", check_e4_k_anonymity_violations),
-        ("E5 fairness_audit & DI", check_e5_fairness_audit),
-        ("E6 anonymize_records", check_e6_anonymize_records),
+        ("E5 fairness_audit", check_e5_fairness_audit),
+        ("E6 disparate_impact_ratio", check_e6_disparate_impact_ratio),
+        ("E7 anonymize_records", check_e7_anonymize_records),
     ]
     failed = 0
     for name, fn in checks:

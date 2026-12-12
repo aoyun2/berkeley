@@ -29,51 +29,20 @@
     <button id="btn-download-py">Download week15.py</button>
   </div>
   <div class="top-bar-right">
-    <span id="score" class="sub">0 / 6 ok</span>
+    <span id="score" class="sub">0 / 7 ok</span>
     <span id="engine-status" class="sub" style="margin-left: 8px;">loading Python...</span>
   </div>
 </div>
 
 <nav class="toc-bar" aria-label="Sections">
-  <a href="#code-guide">Decorator &amp; Audit Breakdown</a>
-  <a href="#exercises-start">E1&ndash;E6 Exercises</a>
+  <a href="#e1">E1&ndash;E7</a>
 </nav>
 
-<section class="code-guide" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: Tracing Decorators and Ethical Audits</h2>
-  <p>A tracing decorator wraps a function without altering its return value, using <code>try ... finally</code> so call depth stays balanced even when an inner call raises an exception.</p>
-  <pre><code class="language-python">def make_tracer():
-    log, depth = [], 0
-    def trace(fn):
-        def wrapped(*args):
-            nonlocal depth
-            my_depth = depth
-            log.append(("enter", my_depth, fn.__name__, args))
-            depth += 1
-            try:
-                result = fn(*args)
-            finally:
-                depth -= 1
-            log.append(("exit", my_depth, fn.__name__, result))
-            return result
-        return wrapped
-    return trace, log</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>Python piece</th><th>State / Value</th><th>Exact role and rule</th></tr></thead>
-    <tbody>
-      <tr><td><code>nonlocal depth</code></td><td>Shared call-depth counter</td><td>Rebinds the enclosing <code>depth</code> frame variable across recursive and cross-function calls.</td></tr>
-      <tr><td><code>try: ... finally: depth -= 1</code></td><td>Exception-safe cleanup</td><td>Restores <code>depth</code> even when <code>fn(*args)</code> raises, preventing shifted depths on later calls.</td></tr>
-      <tr><td><code>stats["calls"]</code> vs <code>stats["misses"]</code></td><td>Invocation vs body runs</td><td>Increments <code>calls</code> on every wrapper entry and <code>misses</code> only when <code>args</code> is absent from <code>cache</code>.</td></tr>
-      <tr><td><code>tuple(row[c] for c in quasi_cols)</code></td><td>Joint equivalence class</td><td>Groups rows on the combined quasi-identifier tuple; checking columns separately misses unique combinations.</td></tr>
-      <tr><td><code>fp / (fp + tn)</code> (or <code>None</code>)</td><td>Group false-positive rate</td><td>Guards against zero denominators by returning <code>None</code> when a group has no negative examples.</td></tr>
-    </tbody>
-  </table>
-</section>
-
 <!-- E1 -->
-<div class="exercise-block" id="exercises-start">
+<div class="exercise-block" id="e1">
   <h2>E1 &mdash; <code>make_tracer()</code></h2>
-  <p>Return <code>(trace, log)</code> where <code>trace</code> is a decorator and <code>log</code> is a list. Each call to a decorated <code>fn(*args)</code> appends <code>("enter", depth, fn.__name__, args)</code> (starting at <code>depth = 0</code>), runs <code>fn(*args)</code> at <code>depth + 1</code>, appends <code>("exit", depth, fn.__name__, result)</code> on normal return, and uses <code>try ... finally</code> so <code>depth</code> is restored without an exit entry if <code>fn</code> raises.</p>
+  <p>A tracer records the calls a program makes. <code>make_tracer</code> returns a pair <code>(trace, log)</code>: <code>trace</code> is a decorator and <code>log</code> is a list. Each call to a function decorated with <code>@trace</code> appends <code>("enter", depth, name, args)</code> to <code>log</code> when it starts and <code>("exit", depth, name, result)</code> when it returns, where <code>depth</code> is 0 for a call made from outside any traced call and one more for each traced call it is nested in.</p>
+  <p>If a traced call raises an exception, no exit event is recorded, but the depth must still go back to what it was (use <code>try</code>/<code>finally</code>).</p>
   <textarea class="code-editor" id="code-e1" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e1" disabled>Run</button>
@@ -108,9 +77,10 @@
 </div>
 
 <!-- E2 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e2">
   <h2>E2 &mdash; <code>count_and_memo(fn)</code></h2>
-  <p>Return <code>(wrapped, stats)</code> where <code>stats = {"calls": 0, "misses": 0}</code>. Every invocation of <code>wrapped(*args)</code> increments <code>stats["calls"]</code> by <code>1</code>; if <code>args</code> is not yet cached, increment <code>stats["misses"]</code> by <code>1</code> and compute and cache <code>fn(*args)</code>. For <code>fib, stats = count_and_memo(fib)</code>, calling <code>fib(5)</code> must give <code>{"calls": 9, "misses": 6}</code>.</p>
+  <p>Memoization stores the result of each call so that a repeated call returns the stored value instead of computing it again. Implement <code>count_and_memo</code>, which takes a function <code>fn</code> and returns a pair <code>(wrapped, stats)</code>: <code>wrapped</code> is a memoized version of <code>fn</code>, and <code>stats</code> is a dictionary whose <code>"calls"</code> entry counts every call to <code>wrapped</code> and whose <code>"misses"</code> entry counts the calls whose arguments were not stored yet.</p>
+  <p>For example, if <code>fib</code> calls itself by the name <code>fib</code>, rebinding <code>fib = wrapped</code> makes its recursive calls go through the memo too, and <code>stats["misses"]</code> then counts each distinct argument once.</p>
   <textarea class="code-editor" id="code-e2" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e2" disabled>Run</button>
@@ -137,9 +107,10 @@
 </div>
 
 <!-- E3 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e3">
   <h2>E3 &mdash; <code>find_first_fault(log, expected_fn)</code></h2>
-  <p>Scan a structured trace <code>log</code> of <code>("enter", depth, name, args)</code> and <code>("exit", depth, name, result)</code> events. Return <code>(name, args, result, expected)</code> for the first <code>"exit"</code> event (in chronological log order) where <code>result != expected_fn(*args)</code>, isolating the root-cause failing call rather than outer propagating callers. Return <code>None</code> if every exit matches.</p>
+  <p>A trace log (as built in E1) lists <code>("enter", depth, name, args)</code> and <code>("exit", depth, name, result)</code> events. Given a correct reference function <code>expected_fn</code>, a call is wrong when its result differs from <code>expected_fn</code> applied to its arguments.</p>
+  <p>Implement <code>find_first_fault</code>, which returns <code>(name, args, result, expected)</code> for the first exit event in the log that is wrong, or <code>None</code> if every exit is right. The arguments of an exit come from its matching enter event. The handout's proposition shows why the first wrong exit contains the bug.</p>
   <textarea class="code-editor" id="code-e3" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e3" disabled>Run</button>
@@ -164,9 +135,10 @@
 </div>
 
 <!-- E4 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e4">
   <h2>E4 &mdash; <code>k_anonymity_violations(rows, quasi_cols, k)</code></h2>
-  <p>Group dictionaries in <code>rows</code> jointly by <code>tuple(row[col] for col in quasi_cols)</code> and return a sorted list of <code>(key_tuple, count)</code> pairs for every equivalence class with <code>count &lt; k</code>. Raise <code>ValueError</code> if <code>k &lt; 1</code> (or <code>isinstance(k, bool)</code>) or if <code>quasi_cols</code> is empty. Do not mutate <code>rows</code>.</p>
+  <p>A table is <em>k-anonymous</em> on some quasi-identifier columns (such as zip code and age) when every combination of values in those columns is shared by at least <code>k</code> rows, so no row can be singled out by them.</p>
+  <p>Implement <code>k_anonymity_violations</code>, which takes a list of row dictionaries, a list of column names and <code>k</code>, and returns a sorted list of <code>(values, count)</code> pairs for the value combinations that appear in fewer than <code>k</code> rows. It raises <code>ValueError</code> when <code>k &lt; 1</code> (or <code>k</code> is a bool) or the column list is empty, and it must not change the rows.</p>
   <textarea class="code-editor" id="code-e4" rows="11" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e4" disabled>Run</button>
@@ -190,9 +162,11 @@
 </div>
 
 <!-- E5 -->
-<div class="exercise-block">
-  <h2>E5 &mdash; <code>fairness_audit(records)</code> &amp; <code>disparate_impact_ratio(audit)</code></h2>
-  <p>Given <code>records</code> of <code>(group, actual, predicted)</code> with labels in <code>(0, 1)</code>, return <code>{group: {"n": n, "ppr": ..., "fpr": ..., "fnr": ..., "ppv": ...}}</code> (setting any metric with a <code>0</code> denominator to <code>None</code>). Then implement <code>disparate_impact_ratio(audit)</code> returning <code>min(ppr) / max(ppr)</code> across groups (or <code>None</code> if fewer than 2 groups exist, any group has <code>ppr is None</code>, or <code>max(ppr) == 0</code>).</p>
+<div class="exercise-block" id="e5">
+  <h2>E5 &mdash; <code>fairness_audit(records)</code></h2>
+  <p>A fairness audit compares how a classifier treats different groups. Each record is <code>(group, actual, predicted)</code> with <code>actual</code> and <code>predicted</code> each 0 or 1. For each group, the audit reports</p>
+  <ul><li><code>n</code>, the number of records;</li><li><code>ppr</code>, the positive prediction rate, the fraction predicted 1;</li><li><code>fpr</code>, the false positive rate, the fraction predicted 1 among those whose actual value is 0;</li><li><code>fnr</code>, the false negative rate, the fraction predicted 0 among those whose actual value is 1;</li><li><code>ppv</code>, the positive predictive value, the fraction actually 1 among those predicted 1.</li></ul>
+  <p>Implement <code>fairness_audit</code>, which returns a dictionary from each group to a dictionary of these five values. A rate whose denominator is 0 is <code>None</code>.</p>
   <textarea class="code-editor" id="code-e5" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e5" disabled>Run</button>
@@ -224,10 +198,25 @@
         fnr = fn / (tp + fn) if (tp + fn) &gt; 0 else None
         ppv = tp / (tp + fp) if (tp + fp) &gt; 0 else None
         out[group] = {"n": n, "ppr": ppr, "fpr": fpr, "fnr": fnr, "ppv": ppv}
-    return out
+    return out</code></pre>
+  </details>
+</div>
 
-
-def disparate_impact_ratio(audit):
+<!-- E6 -->
+<div class="exercise-block" id="e6">
+  <h2>E6 &mdash; <code>disparate_impact_ratio(audit)</code></h2>
+  <p>The disparate impact ratio of a classifier is the smallest positive prediction rate of any group divided by the largest. A ratio near 1 means the groups receive positive predictions at similar rates; a common rule of thumb flags ratios below 0.8.</p>
+  <p>Implement <code>disparate_impact_ratio</code>, which takes a dictionary in the form <code>fairness_audit</code> (E5) returns and returns this ratio, or <code>None</code> when there are fewer than two groups, some group's rate is <code>None</code>, or the largest rate is 0.</p>
+  <textarea class="code-editor" id="code-e6" rows="10" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e6" disabled>Run</button>
+    <button class="btn-reset" data-target="e6">Reset</button>
+    <span class="exercise-status" id="status-e6"></span>
+  </div>
+  <div class="test-output" id="output-e6" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def disparate_impact_ratio(audit):
     if len(audit) &lt; 2:
         return None
     pprs = [metrics["ppr"] for metrics in audit.values()]
@@ -240,19 +229,20 @@ def disparate_impact_ratio(audit):
   </details>
 </div>
 
-<!-- E6 -->
-<div class="exercise-block">
-  <h2>E6 &mdash; Independent transfer: <code>anonymize_records(rows, k)</code></h2>
-  <p>Without mutating <code>rows</code> or its dictionaries, find the smallest generalization level in <code>{0, 1, 2}</code> whose equivalence classes on <code>("zip", "age")</code> all have size <code>&gt;= k</code>, returning <code>(level, new_rows)</code> while preserving <code>"grade"</code>. Level 0 keeps exact <code>zip</code> and <code>age</code>; Level 1 maps to <code>zip[:3] + "**"</code> and 10-year age band <code>"20-29"</code>; Level 2 maps to <code>zip[:2] + "***"</code> and 20-year age band <code>"20-39"</code>. Raise <code>ValueError</code> if <code>k &lt; 1</code> (or <code>bool</code>) or if Level 2 still fails <code>k</code>-anonymity.</p>
-  <textarea class="code-editor" id="code-e6" rows="16" spellcheck="false"></textarea>
+<!-- E7 -->
+<div class="exercise-block" id="e7">
+  <h2>E7 &mdash; <code>anonymize_records(rows, k)</code></h2>
+  <p>Generalization makes data k-anonymous by making values coarser. At level 0 the zip code and age are exact. At level 1 the zip code keeps its first 3 digits (<code>"94720"</code> becomes <code>"947**"</code>) and the age becomes a 10-year band (<code>"20-29"</code>). At level 2 the zip code keeps 2 digits (<code>"94***"</code>) and the age becomes a 20-year band (<code>"20-39"</code>).</p>
+  <p>Implement <code>anonymize_records</code>, which returns the smallest level that makes the rows k-anonymous on zip code and age, together with the generalized rows; the <code>"grade"</code> column is kept as it is, and the input rows must not change. It raises <code>ValueError</code> when <code>k &lt; 1</code> (or <code>k</code> is a bool) or when even level 2 is not k-anonymous.</p>
+  <textarea class="code-editor" id="code-e7" rows="16" spellcheck="false"></textarea>
   <div class="exercise-actions">
-    <button class="btn-run" data-target="e6" disabled>Run</button>
-    <button class="btn-reset" data-target="e6">Reset</button>
-    <span class="exercise-status" id="status-e6"></span>
+    <button class="btn-run" data-target="e7" disabled>Run</button>
+    <button class="btn-reset" data-target="e7">Reset</button>
+    <span class="exercise-status" id="status-e7"></span>
   </div>
-  <div class="test-output" id="output-e6" style="display: none;"></div>
+  <div class="test-output" id="output-e7" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-python">def anonymize_records(rows, k):
     if not isinstance(k, int) or isinstance(k, bool) or k &lt; 1:
         raise ValueError("k must be a positive integer")
@@ -286,29 +276,58 @@ def disparate_impact_ratio(audit):
 <script>
 const STARTER = {
   e1: `def make_tracer():
-    """Return (trace, log) where \`trace\` is a decorator and \`log\` is a list."""
-    raise NotImplementedError("TODO: implement make_tracer")`,
+    """Return (trace, log) where \`trace\` is a decorator and \`log\` is a list.
+    When a decorated function \`fn(*args)\` runs:
+      - Append ("enter", depth, fn.__name__, args) to log (top-level depth is 0).
+      - Call fn(*args) at depth + 1 for nested calls.
+      - On normal return, append ("exit", depth, fn.__name__, result) to log and return result.
+      - If fn(*args) raises an exception, restore depth via try/finally without appending an exit entry.
+    """
+    "*** YOUR CODE HERE ***"`,
   e2: `def count_and_memo(fn):
-    """Return (wrapped, stats) where stats = {"calls": 0, "misses": 0}."""
-    raise NotImplementedError("TODO: implement count_and_memo")`,
+    """Return (wrapped, stats) where stats = {"calls": 0, "misses": 0}.
+    Each call to wrapped(*args) increments stats["calls"] by 1.
+    If args is not yet cached, increment stats["misses"] by 1 and cache fn(*args).
+    wrapped(*args) returns the cached value of fn(*args).
+    """
+    "*** YOUR CODE HERE ***"`,
   e3: `def find_first_fault(log, expected_fn):
-    """Return (name, args, result, expected) for the first incorrect exit event, or None."""
-    raise NotImplementedError("TODO: implement find_first_fault")`,
+    """Scan structured trace \`log\` of ("enter"|"exit", depth, name, payload) events,
+    where an enter payload is the args tuple and an exit payload is the result.
+    Return (name, args, result, expected) for the first "exit" event (in log order)
+    where result != expected_fn(*args), or None if every exit matches expected_fn.
+    """
+    "*** YOUR CODE HERE ***"`,
   e4: `def k_anonymity_violations(rows, quasi_cols, k):
-    """Return sorted [(key_tuple, count), ...] for equivalence classes with count < k."""
-    raise NotImplementedError("TODO: implement k_anonymity_violations")`,
+    """Group the dictionaries in rows by tuple(row[col] for col in quasi_cols) and return
+    a sorted list of (key_tuple, count) pairs for the groups whose count is strictly less than k.
+    Raise ValueError if k < 1 (or k is a bool) or if quasi_cols is empty.
+    Must not mutate rows.
+    """
+    "*** YOUR CODE HERE ***"`,
   e5: `def fairness_audit(records):
-    """Return {group: {"n": n, "ppr": ..., "fpr": ..., "fnr": ..., "ppv": ...}}."""
-    raise NotImplementedError("TODO: implement fairness_audit")
-
-
-def disparate_impact_ratio(audit):
-    """Return min(ppr) / max(ppr) across groups, or None when undefined."""
-    raise NotImplementedError("TODO: implement disparate_impact_ratio")`,
-  e6: `def anonymize_records(rows, k):
-    """Independent transfer: return (level, new_rows) for smallest level in {0, 1, 2}."""
-    raise NotImplementedError("TODO: implement anonymize_records")`
+    """Given records of (group, actual, predicted) with actual, predicted in (0, 1),
+    return {group: {"n": n, "ppr": ..., "fpr": ..., "fnr": ..., "ppv": ...}}.
+    Set any metric whose denominator is 0 to None.
+    """
+    "*** YOUR CODE HERE ***"`,
+  e6: `def disparate_impact_ratio(audit):
+    """Given a dictionary {group: {"n": ..., "ppr": ..., ...}} as returned by fairness_audit,
+    return min(ppr) / max(ppr) across the groups.
+    Return None if fewer than 2 groups exist, any group has ppr None, or max(ppr) == 0.
+    """
+    "*** YOUR CODE HERE ***"`,
+  e7: `def anonymize_records(rows, k):
+    """Return (level, new_rows) for the smallest generalization level in {0, 1, 2}
+    that achieves k-anonymity on ("zip", "age") without mutating rows or its dictionaries.
+      - Level 0: exact zip and age.
+      - Level 1: zip[:3] + "**" and 10-year age band such as "20-29" (start (age // 10) * 10).
+      - Level 2: zip[:2] + "***" and 20-year age band such as "20-39" (start (age // 20) * 20).
+    Preserve "grade". Raise ValueError if k < 1 (or k is a bool) or level 2 still fails k-anonymity.
+    """
+    "*** YOUR CODE HERE ***"`
 };
+
 
 const HARNESS_PY = `
 import io
@@ -413,7 +432,6 @@ def _run_e4(ns):
 
 def _run_e5(ns):
     fairness_audit = ns["fairness_audit"]
-    disparate_impact_ratio = ns["disparate_impact_ratio"]
     records = (
         [("A", 1, 1)] * 45
         + [("A", 0, 1)] * 15
@@ -435,15 +453,28 @@ def _run_e5(ns):
     assert math.isclose(audit["B"]["fpr"], 0.0625, rel_tol=1e-9)
     assert math.isclose(audit["B"]["fnr"], 0.25, rel_tol=1e-9)
     assert math.isclose(audit["B"]["ppv"], 0.75, rel_tol=1e-9)
-    di = disparate_impact_ratio(audit)
-    assert math.isclose(di, 1 / 3, rel_tol=1e-9), f"got di={di}"
     edge = fairness_audit([("C", 1, 0), ("C", 1, 0)])
     assert edge["C"]["fpr"] is None and edge["C"]["ppv"] is None
     assert math.isclose(edge["C"]["fnr"], 1.0)
-    assert disparate_impact_ratio(edge) is None
-    return "Confusion-matrix metrics (PPR, FPR, FNR, PPV), DI ratio (0.3333), and 0-denom safety passed."
+    assert math.isclose(edge["C"]["ppr"], 0.0)
+    assert fairness_audit([]) == {}
+    return "Confusion-matrix metrics (PPR, FPR, FNR, PPV) and zero-denominator None passed."
 
 def _run_e6(ns):
+    disparate_impact_ratio = ns["disparate_impact_ratio"]
+    def g(ppr):
+        return {"n": 100, "ppr": ppr, "fpr": None, "fnr": None, "ppv": None}
+    di = disparate_impact_ratio({"A": g(0.60), "B": g(0.20)})
+    assert math.isclose(di, 1 / 3, rel_tol=1e-9), f"got di={di}"
+    di3 = disparate_impact_ratio({"A": g(0.5), "B": g(0.4), "C": g(0.25)})
+    assert math.isclose(di3, 0.5, rel_tol=1e-9), f"got di={di3} for three groups"
+    assert disparate_impact_ratio({"A": g(0.5)}) is None, "one group: expected None"
+    assert disparate_impact_ratio({"A": g(0.0), "B": g(0.0)}) is None, "max ppr 0: expected None"
+    assert disparate_impact_ratio({"A": g(None), "B": g(0.3)}) is None, "ppr None: expected None"
+    assert disparate_impact_ratio({"A": g(0.0), "B": g(0.4)}) == 0, "min ppr 0: expected 0"
+    return "Ratios for two and three groups, 0 when one group is never selected, and the three None cases passed."
+
+def _run_e7(ns):
     fn = ns["anonymize_records"]
     rows = [
         {"zip": "94704", "age": 21, "grade": "A"},
@@ -492,6 +523,7 @@ _RUNNERS = {
     "e4": _run_e4,
     "e5": _run_e5,
     "e6": _run_e6,
+    "e7": _run_e7,
 }
 
 def grade_exercise(key, code):
@@ -514,9 +546,9 @@ def grade_exercise(key, code):
 
 let pyodide = null;
 let engineBusy = false;
-let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false };
+let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false, e7: false };
 const cmInstances = {};
-const STORAGE_PREFIX = 'cs61a_w15_v1_';
+const STORAGE_PREFIX = 'cs61a_w15_v2_';
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -590,7 +622,7 @@ function loadSaved() {
 
 function updateScore() {
   const n = Object.values(passState).filter(Boolean).length;
-  document.getElementById('score').textContent = `${n} / 6 ok`;
+  document.getElementById('score').textContent = `${n} / 7 ok`;
 }
 
 function setButtonsEnabled(enabled) {

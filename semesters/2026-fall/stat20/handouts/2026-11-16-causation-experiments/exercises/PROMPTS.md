@@ -1,18 +1,39 @@
-# Week 13 Prompts, Data Notes, and Self-Review Criteria
+# STAT 20 Week 13 exercises: causation and randomized experiments: prompts
 
-1. **Case Study 1 (`salaries.csv`, simulated, n = 40):**
-   - `Q1.1`: Why can pooled Group_B salary (-31.31k) reverse within Engineering (+2.57k) and Operations (+6.12k)?
-   - `Q1.2`: Conditioning on `dept` yields a conditional association (+4.30k within department). Explain why claiming equal-pay causation requires a causal diagram/assumptions separating confounding from mediation and noting unmeasured job/tenure variables.
-   - Code `w1a`, `w1b`: assign `sal_by_group`, `sal_by_dept`, `m_sal_raw`, `m_sal_adj`.
+The questions and code tasks of `exercises.html`, in the same order. Answers are on the page.
 
-2. **Case Study 2 (`notes_study.csv`, simulated, n = 30 randomized):**
-   - `Q2.1`: Randomization guarantees comparability in expectation across observed and unobserved traits **by design**; `prior_gpa` (3.158 vs 3.353) is an observed balance check only.
-   - `Q2.2`: Sharp null $H_0: Y_i(\text{Longhand}) = Y_i(\text{Laptop})$ for every unit $i$.
-   - Code `w2a`, `w2b`: compute `notes_bal`, `obs_ate` (+5.453), and 1,000-rep `perm_ates` (`seed = 20`) reporting `exceed = 0`, `p_mc = 0`, and add-one `p_add1 = 1/1001`. Distinguish Monte Carlo sampling resolution (~0.001) from exact tail probability ($79{,}434 / \binom{30}{15} \approx 0.000512$).
+## Salary by department
+- Code `w1a` (1a. Mean salary of each group): Compute the mean salary and the number of employees in each group. Name the columns mean_sal and n.
+- Question 1.1: Which group has the higher mean salary overall?
+- Code `w1b` (1b. Mean salary of each group within each department): Compute the mean salary of each group within each department.
+- Question 1.2: Within Engineering, which group has the higher mean salary?
+- Question 1.3: Within Operations, which group has the higher mean salary?
+- Question 1.4: How do the two groups differ in the share of their employees who work in Engineering, the higher-paying department?
+- Code `w1c` (1c. Regression on group and department): Fit the linear model of salary_k on group and dept, and print its coefficients.
+- Question 1.5: What does the coefficient of groupGroup_B, about \(+4.30\), estimate?
+- Question 1.6: Suppose an employee's group affects which department the employee is placed in. What does holding dept fixed then leave out?
 
-3. **Case Study 3 (`gym_warmup.csv`, simulated, n = 80):**
-   - `Q3.1` & `Q3.2`: Naive before-and-after sign reversal (-0.206 vs DID +0.5775); state parallel trends and a concrete violation.
-   - Code `w3a`, `w3b`: compute `cells`, `did_est` (+0.5775), and `m_did`.
+## Laptop or longhand notes
+- Question 2.1: With Longhand as the treatment, what are the two potential outcomes of one student?
+- Question 2.2: Why is the difference in mean quiz scores, Longhand minus Laptop, an unbiased estimate of the ATE here?
+- Code `w2a` (2a. Mean and variance of prior GPA in each group): Compute the mean and the variance of prior_gpa in each group. Name the columns mean_gpa and var_gpa.
+- Question 2.3: Using the output of 2a, what is \(\mathrm{SMD}(\text{prior\_gpa})\) with Longhand as the treatment?
+- Question 2.4: Is an SMD of \(-0.58\) in this experiment by itself evidence that the randomization went wrong?
+- Code `w2b` (2b. Observed difference in mean quiz score): Compute the observed difference in mean quiz score, Longhand minus Laptop.
+- Question 2.5: State the sharp null hypothesis for this experiment.
+- Code `w2c` (2c. Permutation p-value): Compute the two-sided permutation \(p\)-value of the difference in 2b from \(1000\) shuffles of method.
+- Question 2.6: If none of the \(1000\) shuffles had been as extreme as the observed difference, what add-one estimate of the \(p\)-value would be reported?
 
-4. **Independent practice with the outreach data**
-   Use the 40 records in `outreach_sim.csv`. Estimate the change attributable to outreach. Explain how baseline clinic differences and a shared seasonal change affect the comparison. State the assumption your estimate needs. Give one way it could fail. Store the result in `outreach_est` and check it after you write your explanation.
+## Campus gym hours
+- Code `w3a` (3a. Mean visits in each campus and period): Compute the mean weekly visits for each combination of treated and post.
+- Question 3.1: What is the change in mean weekly visits at North Campus, later period minus earlier?
+- Question 3.2: What is the change at South Campus over the same weeks?
+- Question 3.3: What is the difference in differences?
+- Code `w3b` (3b. Interaction regression): Fit the linear model of visits_wk on treated, post and their interaction, and print the coefficient of treated:post.
+- Question 3.4: State the parallel trends assumption for this setting.
+- Question 3.5: Give one event that would make that assumption false.
+
+## Clinic weekend hours
+- Code `w4` (4. Effect of the weekend hours): Estimate the effect of the extended weekend hours on weekly checkups at Clinic A, and store the estimate in outreach_est.
+- Question 4.1: What assumption does the estimate in 4 need in order to be the effect of the weekend hours?
+- Question 4.2: Why is Clinic A's own change, \(-2.85\), not the effect of the weekend hours?

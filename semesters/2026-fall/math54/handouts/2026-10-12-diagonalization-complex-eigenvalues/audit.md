@@ -50,3 +50,15 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Plain-language rewrites of definitions (no "Definition." labels), figure panel titles that say what each panel shows, captions that state the one idea, and proofs split into named steps.
+- Cautions added beside the step that is easy to get wrong, each with a concrete matrix or vector; examples given targets so later text links to them instead of naming them.
+- Every new number was recomputed (sympy); for example the order of $P$ and $D$ for $A=\begin{psmallmatrix}7&2\\-4&1\end{psmallmatrix}$, and the parabola fit $\hat x=(\frac14,\frac14,\frac14)$ with error $\sqrt5/2$ in the least-squares packet.
+- The pass stopped when the agent hit its usage limit; the lead reviewed the diff, regenerated the term block with `scripts/terms.py`, rebuilt the PDF with `ink_figures.py`, and ran `check_handout.py` (0 findings). No problem, example, figure or target was removed.

@@ -46,3 +46,33 @@
 - Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+What changed (no problem, example, figure, target or label removed):
+- Prerequisite W1 now links to both results it restates (row-operation invariance and uniqueness of RREF).
+- Algebraic properties of R^n: no longer a one-item list; property (v) is checked entry by entry, and -u, u - v are defined.
+- Vector-equation proposition: the notation a_ij is defined before the proof uses it.
+- Span-membership example: the "row reduce" arrows replaced by the actual row operations and intermediate matrices.
+- Thm 1.4: the idea moved into the theorem box; proof of (a) => (d) split into three steps that say why the bottom row of U is zero and why undoing the row operations gives an inconsistent [A b]; the caution moved after the proof and given a concrete matrix.
+- Solution sets: the paragraph that duplicated the proof of Thm 1.6 before the definitions was folded into the theorem's idea; "parametric vector form" is now defined (`def-parametric-vector-form`) before an example title uses it; the claim that a homogeneous solution set is a span is now argued. The 3D shifted-plane figure moved after the theorem it illustrates (next to the 2D line figure), its single-panel "(a)" tag replaced by a title; the caution after Thm 1.6 has a concrete check.
+- Solutions: the row-vector rule citation is a link (fixes the checker's `vague-reference`); "basis vectors" (undefined in Week 2) replaced by "direction vectors".
+
+Verification: SymPy script as in the Week 1 audit (55/55 pass), including the new intermediate matrices of the span example.
+- The shifted-plane figure drew p and v_h almost on top of each other (both pointing toward the viewer). Redrawn with v_h = (-0.2,1.5,0) and p = (0.5,-0.5,1.65), so the parallelogram 0, v_h, p + v_h, p is visible; dotted guides drawn with \draw[ink guide] / [ink guide arrow] (not wrapped in \InkStroke).
+
+
+## Motivation boxes and openings (2026-12-12)
+
+All three Motivation boxes rewritten (reading a system by columns, with physics and mixture uses; one-equation notation for a whole system; the shape of a solution set and how it moves, with the forward pointer to linear ODEs). The matrix-equation section now opens with the system $x_1(1,3)+x_2(2,4)=(5,6)$ written as one matrix product before the definition; the solution-set section opens with $x_1-2x_2=0$ versus $x_1-2x_2=3$ (a line through $\vv 0$ and the same line through $(3,0)$) before the homogeneous definition.
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 3.0, you 0.5, questions 1.0 → we 2.4, you 0.7, questions 1.0. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
+
+Layout: Not fixed: check_handout reports label-on-ink for the p label of the shifted-plane figure (p.14); at 150 dpi the white-outlined label reads clearly.

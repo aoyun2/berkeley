@@ -1,9 +1,23 @@
-# Weeks 9-12 Prompts, Data Notes, and Self-Review Criteria
+# Weeks 9-12 exercise prompts
 
-1. **Ice Cream (`icecream.csv`, n=12 train; `new_icecream.csv`, n=4 test):** slope, extrapolation limit (`temp_f = 30`), held-out test RMSE (`1.878`). Blocks `c1a`, `c1b`.
-2. **Stopping Distance (`driving.csv`, n=18; `new_driving.csv`, n=6):** quadratic `I(speed_mph^2)` vs linear RMSE (`8.03` vs `0.99`), indicator interpretation (`+28.2 ft`). Blocks `c2a`, `c2b`.
-3. **Used Cars (`cars_train.csv`, n=24; `cars_test.csv`, n=12):** Compare additive (`test RMSE = 1.455`), interaction (`0.913`), and rank-17 polynomial (`train R^2 = 0.9963`, `train RMSE = 0.415`, `test RMSE = 0.953`). Blocks `c3a`, `c3b`.
-4. **Palmer Penguins (`penguins_sample.csv`, n=36 simulated subset):** Group stats & 1,000-replicate bootstrap (`replace = TRUE`, `seed = 20`, 95% CI `[37.058, 39.817]`). Blocks `c4a`, `c4b`.
-5. **Resume Callbacks (`resumes.csv`, n=40 simulated):** Logistic regression (`m_log`, `odds_ratios`), threshold `0.5` (`mcr = 0.275`, `precision = 0.727`, `recall = 0.762`). Blocks `c5a`, `c5b`.
-6. **Independent practice with the callback model**
-   Use the model from Case 5. Compare cutoffs 0.3, 0.5, and 0.7. Select the cutoff with the highest precision among those with recall of at least 0.85. Report the cutoff, precision, recall, and misclassification rate. Explain the cost of the cutoff you chose.
+Each block in `exercises.R` matches the exercise with the same ID in `exercises.html`.
+
+1. **Ice cream** (`icecream.csv`, 12 days; `new_icecream.csv`, 4 new days)
+   - `c1a`: Complete the summary of `icecream` and the least-squares fit of `cones` on `temp_f`.
+   - `c1b`: Compute the RMSE of `m_ice` on the four days in `new_icecream`.
+2. **Stopping distance** (`driving.csv`, 18 stops; `new_driving.csv`, 6 new stops)
+   - `c2a`: Fit `m_quad` so that predicted stopping distance can curve with speed, keeping `wet_road`.
+   - `c2b`: Compute the test RMSE of `m_lin` and of `m_quad` on `new_driving`.
+3. **Used cars** (`cars_train.csv`, 24 cars; `cars_test.csv`, 12 cars)
+   - `c3a`: Fit `m_car_add` with one age slope for all cars and `m_car_int` with a separate age slope for hybrids.
+   - `c3b`: Compute the test RMSE of `m_car_over` on `cars_test`.
+4. **Penguins** (`penguins_sample.csv`, 36 penguins)
+   - `c4a`: Compute the count, mean, and SD of `bill_length_mm` for each species.
+   - `c4b`: Compute a 95% bootstrap percentile interval for the mean Adelie bill length from 1,000 resamples.
+5. **Resume callbacks** (`resumes.csv`, 40 applicants)
+   - `c5a`: Fit `m_log` and predict the callback probability of the two applicants in `new_applicants`.
+   - `c5b`: Compute the misclassification rate, precision, and recall of `m_log` at cutoff 0.5.
+6. **Screening cutoff** (same model)
+   - `c6`: Set `th_c6` to the cutoff in {0.3, 0.5, 0.7} with the highest precision among those with recall at least 0.85.
+
+All eight datasets are simulated for these exercises.

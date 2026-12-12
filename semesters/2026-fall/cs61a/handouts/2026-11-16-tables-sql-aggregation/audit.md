@@ -73,3 +73,42 @@ The replacement key includes R1–R4 and E1–E9. Its E1 and E5 queries break ti
 - Removed the box definitions from the preamble; the packet uses the shared environments in `handout.sty`.
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- **Merge conflicts resolved.** `handout.tex`: W3 now links to the floor-division fact in the functions handout (`fact-floor`) instead of the whole week. `exercises.html`: kept Aaron's removal of the SQL clause catalog and its nav link (the 2026-12-10 decision that exercise pages open on the exercises).
+- **Handout.** `temps` is now created with a `CREATE TABLE` block before the first join (it was only shown in the figure). The `animals` table is created before the aggregation section first mentions it. Run-in headings renamed ("The clauses that build a table", "The clauses of a join", "What the five-stage order allows", "Tracing a grouped query through its stages"); proposition title no longer starts with "Rule:". The section-opening sentence of 2.2 now connects the books query to the five-clause form. E1–E9 restated as one sentence each ("Write a query that ..."); E8's three queries carry `-- (a)`, `-- (b)`, `-- (c)` labels, matching the solutions. Fixed a rendering defect: in the five-stage trace example, step 1's number overprinted step 2 (an example box that opened with a code block); the box now opens with a sentence.
+- **Exercise page.** Each prompt is one sentence ("Write a query that lists ..."); the decade definition moved to the columns section; E9 no longer says "without copying E3". Download comments, `exercises/week13.sql`, `solutions/week13.sql` and the README match the page; `exercises.zip` rebuilt.
+- **Verification.** Every SQL claim in the handout re-run in Python `sqlite3` (cities/temps/animals outputs, `0||` on empty input, `HAVING weight >= 10` returning `4|40`, NOT IN with NULL returning no rows, the four error cases). Playwright (Chromium, `python3 -m http.server`): every solution loaded into its editor passes (8/8), starter fails 8/8 with column messages, editing a passed answer clears its result. Fresh ZIP extraction: starter fails, `tests.py ../solutions` passes 3 fixtures x 8. `python3 -B scripts/ink_figures.py handout.tex` (17 pages), solutions built twice with pdflatex; `check_handout.py` 0 findings; pages viewed at 70–150 dpi.
+
+## Title fix (2026-12-11, lead)
+
+- R4's title no longer names its exam source ("Fa19 Final Q10"); it is "R4 (Big Game)". The source stays recorded here. Rebuilt with `ink_figures.py`; `check_handout.py` 0 findings.
+
+## Exercise descriptions (2026-12-11, lead)
+
+- Aaron asked for the exercises to read like the course's homework, lab and discussion questions instead of the one-sentence "Write a function/query ..." template. Each exercise now has a description in that format: the context and the terms it uses defined first, then the task, an example where the course would give one, the constraints, and a collapsible hint where one helps. Starter code, checkers and solutions are unchanged; download comments (and, for the SQL week, the handout's E1--E9 list) carry the same wording, and `exercises.zip` is rebuilt with the same members.
+
+## Challenge queries E10 and E11 (11 Dec 2026)
+Two original exam-level queries were added to the page, `week13.sql`, the reference file and the README: E10 (each member's top author by total days, ties to the alphabetically first author; needs a second aggregation over a grouped table) and E11 (pairs of members sharing at least two distinct titles; self-join, grouping by the pair and `count(distinct ...)`). A fourth fixture, `ties-and-shared-loans`, has an author tie, a repeated loan of one title (so `count(*)` wrongly pairs Omar and Quinn) and a `NULL` title; its expected rows for every query come from the reference queries, and the E10/E11 rows were checked by hand. Results: `python3 tests.py ../solutions` passes 4 fixtures and 10 queries; the starter fails E10/E11; `count(*)` for E11 and "longest single loan" for E10 fail. In Chromium the page's own solutions pass all ten, a wrong E11 and the E10 starter fail, and there are no page errors. In SQLite the bare-column form `having d = max(d)` also passes E10 because the grouped rows come in author order; this is accepted. The handout's E-list and `solutions.pdf` (no source) are unchanged, so E10 and E11 are only on the page and in the download.
+
+## Reference-aligned rewrite (2026-12-11)
+
+- Every Motivation box rewritten to Aaron's ruling of 2026-12-11: one to three sentences naming what we want to do and why, with no code, worked numbers or puzzle. The concrete case each old box held now opens the body right after the box, and each `\qlink` points from the place where the new idea meets the need. Headings renamed to topic nouns in Composing Programs' wording (standards/reference-style.md R-H1, R-H2). Bold-label list items turned into sentences or `\vocab` terms (prose-tells 16).
+- Checks: `python -B scripts/check_handout.py` on handout.tex and solutions.tex: 0 findings. `python -B scripts/check_prose.py handout.tex` rates line recorded below; candidates are mostly the linter reading inline code as repeated words, and the questions are in the Exercises section. `python -B scripts/terms.py`: no change. Rebuilt with `bash /tmp/wt/build.sh` (figure-ink handouts through `scripts/ink_figures.py`).
+- The independent reader pass required by the brief was not run: this rewrite was done by a worker that could not start another agent. A reader who has not seen the text still needs to check headings, openings, Motivation boxes and paragraph endings.
+- Section renamed SQL; Motivation boxes added to the five concept subsections (none before). Rates before 0.6/0.0/0.0, after 2.6/0.0/0.0. The SQL answers in solutions.tex were not re-run in this pass.
+
+## Brief follow-up pass (2026-12-12)
+
+- Metaphors removed ("sees", "asks for"). Boxes already met the 2026-12-11 ruling and were kept. Rates unchanged: 2.1/0.0/0.0, 15.2. Remaining check_handout finding: "sees the change" in the generated Definitions block, which comes from scripts/terms_data/cs61a.py (not editable here).
+- Checks: `python -B scripts/check_handout.py` on the folder; `python -B scripts/check_prose.py` on each .tex; `python -B scripts/terms.py`; rebuilt with `bash /tmp/wt/build.sh`. The we-rate stays below the dossier's 8 per 1000 for CS 61A (the finished final-review handout is at 4.0): most prose here is rule lists and traces stated about Python, where Composing Programs would also not use "we". Short-sentence share is inflated by the linter counting code fragments. No independent reader pass (skipped per the brief's Economy section); the author re-read headings, boxes and openings against dossier Section 7.
+
+## Solutions rewrite (2026-12-11)
+
+2026-12-11: solutions rewritten to the no-fixed-template rule. Blank labels fixed ("Part (a) uses" read as a part of the problem; now "Blank (a) is"); output rows added for R1(b), R1(d), R3(b) (all eleven rows), R4 totals, E3, E6, E8; explanation of why HAVING COUNT(*) = MAX(COUNT(*)) is invalid and of NOT IN with a NULL title. All R1-R4 and E1-E9 queries run with Python's sqlite3 module (the sqlite3 CLI is not installed); every stated row matches. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.

@@ -59,7 +59,7 @@
 
   <div class="top-bar-right">
 
-    <span id="score" class="sub">0 / 8 ok</span>
+    <span id="score" class="sub">0 / 10 ok</span>
 
     <span id="engine-status" class="sub" style="margin-left: 8px;">loading SQLite...</span>
 
@@ -71,59 +71,12 @@
 
 <nav class="toc-bar" aria-label="Sections">
 
-  <a href="#code-guide">SQL Clause Breakdown</a>
 
   <a href="#schema">Database Schema</a>
 
-  <a href="#e1">E1&ndash;E7, E9</a>
+  <a href="#e1">E1&ndash;E7, E9&ndash;E11</a>
 
 </nav>
-
-
-
-<section class="code-guide" id="code-guide">
-
-  <h2>Piece-by-Piece Breakdown: How SQLite Evaluates a Query</h2>
-
-  <p>Before solving E1&ndash;E7 and E9, trace how every clause in a grouped SQL query transforms rows and groups from top to bottom (matching the logical execution stages: <code>FROM/JOIN</code> &rarr; <code>WHERE</code> &rarr; <code>GROUP BY</code> &rarr; <code>HAVING</code> &rarr; <code>SELECT</code> &rarr; <code>ORDER BY</code> &rarr; <code>LIMIT</code>).</p>
-
-  <pre><code class="language-sql">SELECT   b.author, COUNT(*) AS loan_count, SUM(l.days) AS total_days
-
-FROM     books AS b JOIN loans AS l ON b.title = l.title
-
-WHERE    b.pages &gt;= 250
-
-GROUP BY b.author
-
-HAVING   COUNT(*) &gt;= 2
-
-ORDER BY total_days DESC, b.author ASC;</code></pre>
-
-  <table class="code-anatomy">
-
-    <thead><tr><th>SQL piece</th><th>Input &rarr; Output</th><th>Exact role and key rule</th></tr></thead>
-
-    <tbody>
-
-      <tr><td><code>FROM books AS b JOIN loans AS l ON b.title = l.title</code></td><td>7 &times; 7 = 49 raw pairs &rarr; matched rows</td><td>Stage 1: Pairs rows across both tables where titles match. Qualify any shared column name (<code>b.title</code>) using table aliases.</td></tr>
-
-      <tr><td><code>FROM books AS a, books AS b WHERE a.title &lt; b.title</code></td><td><i>n</i><sup>2</sup> pairs &rarr; unique unordered pairs</td><td>Self-join pattern: <code>a.title &lt; b.title</code> prevents self-matches and avoids listing <code>(X, Y)</code> and <code>(Y, X)</code> twice.</td></tr>
-
-      <tr><td><code>WHERE b.pages &gt;= 250</code></td><td>Matched rows &rarr; qualifying rows</td><td>Stage 2: Filters individual rows <em>before</em> grouping. Aggregate functions (<code>COUNT</code>, <code>SUM</code>, <code>MAX</code>) are illegal here.</td></tr>
-
-      <tr><td><code>GROUP BY b.author</code></td><td>Filtered rows &rarr; 1 bucket per author</td><td>Stage 3: Splits surviving rows into buckets sharing the same grouping key(s).</td></tr>
-
-      <tr><td><code>HAVING COUNT(*) &gt;= 2</code></td><td>All buckets &rarr; surviving buckets</td><td>Stage 4: Filters whole groups using aggregates computed inside each bucket.</td></tr>
-
-      <tr><td><code>SELECT b.author, ... AS total_days</code></td><td>1 row per bucket &rarr; named output columns</td><td>Stage 5: Evaluates aggregates per group and binds column aliases (<code>AS</code>). Never mix ungrouped columns with <code>SUM</code>/<code>COUNT</code>.</td></tr>
-
-      <tr><td><code>ORDER BY total_days DESC, b.author ASC</code></td><td>Output rows &rarr; sorted rows</td><td>Stage 6: Sorts final rows (ties in <code>total_days</code> break alphabetically by <code>b.author</code>).</td></tr>
-
-    </tbody>
-
-  </table>
-
-</section>
 
 
 
@@ -195,7 +148,7 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
 
 
-<section class="code-guide"><h2>Submission and checks</h2><p>Use one SELECT (or WITH query) per editor, optionally preceded by <code>CREATE TABLE eN AS</code>. Do not modify source tables. Downloads use the same format as the offline checker. Every exercise runs independently on three datasets: the displayed example, boundary/tie/repeated-member cases, and empty tables. Passing means these checks passed, not a proof for every database.</p><p>Output columns, in order: E1 title; E2 author, n, total; E3 member, title, author; E4 first, second; E5 member, total; E6 author; E7 decade, n; E9 title. Row order matters for E1, E2, E5, E7 and E9; E3, E4 and E6 may use any row order. Preserve duplicate rows unless the task asks otherwise. For E5 return one alphabetically first member when totals tie; return no rows for empty loans.</p></section>
+<section id="columns"><h2>Columns each query returns</h2><p>Each editor holds one <code>SELECT</code>, or one <code>WITH</code> query, and may begin with <code>CREATE TABLE eN AS</code>. The query leaves <code>books</code> and <code>loans</code> unchanged.</p><p>Output columns, in order: E1 title; E2 author, n, total; E3 member, title, author; E4 first, second; E5 member, total; E6 author; E7 decade, n; E9 title; E10 member, author; E11 first, second. Row order is part of the result for E1, E2, E5, E7, E9 and E10. E3, E4, E6 and E11 may return rows in any order. Duplicate rows stay unless the task says otherwise. The decade of a year is the year rounded down to a multiple of 10, so 1965 is in the decade 1960. When the E5 totals tie, the result is the alphabetically first member. An empty <code>loans</code> table makes E5 return no rows.</p></section>
 
 <!-- E1 -->
 
@@ -203,7 +156,7 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E1</h2>
 
-  <p>Titles of books with more than 260 pages, longest first; break equal-page ties by title.</p>
+  <p>List the titles of books with more than 260 pages, longest first. Books with the same number of pages are ordered by title.</p>
 
   <textarea class="code-editor" id="code-e1" rows="3" spellcheck="false"></textarea>
 
@@ -239,7 +192,8 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E2</h2>
 
-  <p>Each author with number of books and total pages (authors with at least two books), by author.</p>
+  <p>For each author with at least two books, list the author, the number of their books (<code>n</code>) and the total number of pages of those books (<code>total</code>), ordered by author.</p>
+  <details class="hint"><summary>Hint</summary><p>Group by author and use <code>HAVING</code> to keep groups with at least two rows.</p></details>
 
   <textarea class="code-editor" id="code-e2" rows="3" spellcheck="false"></textarea>
 
@@ -277,7 +231,7 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E3</h2>
 
-  <p>For each loan: member, title, author.</p>
+  <p>Each loan records a member and a title; the author is in the <code>books</code> table. List the member, title and author of every loan.</p>
 
   <textarea class="code-editor" id="code-e3" rows="3" spellcheck="false"></textarea>
 
@@ -313,7 +267,8 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E4</h2>
 
-  <p>Pairs of different books by the same author, each pair once.</p>
+  <p>Two different books are a pair when they have the same author. List every such pair once, with the alphabetically earlier title in the column <code>first</code> and the other in <code>second</code>.</p>
+  <details class="hint"><summary>Hint</summary><p>Join <code>books</code> with itself on the author and keep <code>a.title &lt; b.title</code>: this drops a book paired with itself and keeps one order of each pair.</p></details>
 
   <textarea class="code-editor" id="code-e4" rows="3" spellcheck="false"></textarea>
 
@@ -351,7 +306,8 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E5</h2>
 
-  <p>The member with the most total loan days, and the total; break ties alphabetically by member.</p>
+  <p>A member's total is the sum of the days of all their loans. Return the member with the largest total, and that total. If several members tie, return the alphabetically first one.</p>
+  <details class="hint"><summary>Hint</summary><p>Group by member, then order by the total (largest first) and by member, and keep one row with <code>LIMIT 1</code>.</p></details>
 
   <textarea class="code-editor" id="code-e5" rows="3" spellcheck="false"></textarea>
 
@@ -387,7 +343,8 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E6</h2>
 
-  <p>Authors whose books were borrowed by at least two different members.</p>
+  <p>List the authors whose books were borrowed by at least two different members (a member who borrows two books by the same author counts once).</p>
+  <details class="hint"><summary>Hint</summary><p>Count distinct members per author with <code>COUNT(DISTINCT member)</code>.</p></details>
 
   <textarea class="code-editor" id="code-e6" rows="3" spellcheck="false"></textarea>
 
@@ -425,7 +382,8 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
   <h2>E7</h2>
 
-  <p>Decade of each book with the number of books from it, oldest first.</p>
+  <p>The decade of a year is the year rounded down to a multiple of 10, so 1965 is in the decade 1960. List each decade in which some book was published, with the number of books from that decade (<code>n</code>), oldest decade first.</p>
+  <details class="hint"><summary>Hint</summary><p>Integer division rounds down: <code>year / 10 * 10</code>.</p></details>
 
   <textarea class="code-editor" id="code-e7" rows="3" spellcheck="false"></textarea>
 
@@ -457,7 +415,8 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
 <div class="exercise-block" id="e9"><h2>E9</h2>
 
-<p>Return titles of books that have never been borrowed, alphabetically. Build this query without copying E3. It must still work if a loan has a NULL title. Columns: <code>title</code>.</p>
+<p>List, alphabetically, the titles of books that were never borrowed. The query must still work when a loan has a <code>NULL</code> title.</p>
+  <details class="hint"><summary>Hint</summary><p><code>title NOT IN (SELECT title FROM loans)</code> returns no rows at all once the subquery contains <code>NULL</code>. A left join from <code>books</code> to <code>loans</code>, keeping rows with no match, avoids this.</p></details>
 
 <textarea class="code-editor" id="code-e8" rows="3" spellcheck="false"></textarea>
 
@@ -465,26 +424,65 @@ ORDER BY total_days DESC, b.author ASC;</code></pre>
 
 <div class="test-output" id="output-e8" style="display: none;"></div>
 
-<details><summary>Solution &mdash; after an independent attempt</summary><pre><code class="language-sql">create table e8 as
+<details><summary>Solution</summary><pre><code class="language-sql">create table e8 as
 
   select b.title from books as b where not exists (select 1 from loans as l where l.title = b.title) order by b.title;</code></pre></details></div>
+
+<div class="exercise-block" id="e10"><h2>E10 (challenge)</h2>
+
+<p>For each member, find the author whose books that member borrowed for the most days in total, adding up the days of all the member's loans of that author's books. If several authors tie for a member, give the alphabetically first one. List member and author, ordered by member. A member none of whose loans matches a book does not appear.</p>
+  <details class="hint"><summary>Hint</summary><p>Compute each member's total for each author first, for example in a <code>WITH</code> table. A member's best total is a second aggregation over that table. Join the two to keep the rows that reach the best total; <code>min(author)</code> then picks among ties.</p></details>
+
+<textarea class="code-editor" id="code-e10" rows="6" spellcheck="false"></textarea>
+
+<div class="exercise-actions"><button class="btn-run" data-target="e10">Run</button><button class="btn-reset" data-target="e10">Reset</button><span class="exercise-status" id="status-e10"></span></div>
+
+<div class="test-output" id="output-e10" style="display: none;"></div>
+
+<details><summary>Solution</summary><pre><code class="language-sql">create table e10 as
+  with totals as (
+    select member, author, sum(days) as d from loans, books
+      where loans.title = books.title group by member, author)
+  select t.member, min(t.author) as author
+    from totals as t,
+         (select member, max(d) as best from totals group by member) as m
+    where t.member = m.member and t.d = m.best
+    group by t.member order by t.member;</code></pre></details></div>
+
+<div class="exercise-block" id="e11"><h2>E11 (challenge)</h2>
+
+<p>Two different members are reading partners when there are at least two different titles that both of them borrowed. A member who borrowed the same title twice still shares only that one title. List every pair of reading partners once, with the alphabetically earlier member in the column first and the other in second.</p>
+  <details class="hint"><summary>Hint</summary><p>Join <code>loans</code> with itself on the title, keep each unordered pair once with <code>&lt;</code>, group by the pair, and count distinct titles.</p></details>
+
+<textarea class="code-editor" id="code-e11" rows="6" spellcheck="false"></textarea>
+
+<div class="exercise-actions"><button class="btn-run" data-target="e11">Run</button><button class="btn-reset" data-target="e11">Reset</button><span class="exercise-status" id="status-e11"></span></div>
+
+<div class="test-output" id="output-e11" style="display: none;"></div>
+
+<details><summary>Solution</summary><pre><code class="language-sql">create table e11 as
+  select a.member as first, b.member as second
+    from loans as a, loans as b
+    where a.title = b.title and a.member &lt; b.member
+    group by a.member, b.member
+    having count(distinct a.title) &gt;= 2;</code></pre></details></div>
 
 
 
 <script>
 
-const STARTER = {"e1": "create table e1 as\n  select 'YOUR QUERY HERE' as unfinished;", "e2": "create table e2 as\n  select 'YOUR QUERY HERE' as unfinished;", "e3": "create table e3 as\n  select 'YOUR QUERY HERE' as unfinished;", "e4": "create table e4 as\n  select 'YOUR QUERY HERE' as unfinished;", "e5": "create table e5 as\n  select 'YOUR QUERY HERE' as unfinished;", "e6": "create table e6 as\n  select 'YOUR QUERY HERE' as unfinished;", "e7": "create table e7 as\n  select 'YOUR QUERY HERE' as unfinished;", "e8": "create table e8 as\n  select 'YOUR QUERY HERE' as unfinished;"};
+const STARTER = {"e1": "create table e1 as\n  select 'YOUR QUERY HERE' as unfinished;", "e2": "create table e2 as\n  select 'YOUR QUERY HERE' as unfinished;", "e3": "create table e3 as\n  select 'YOUR QUERY HERE' as unfinished;", "e4": "create table e4 as\n  select 'YOUR QUERY HERE' as unfinished;", "e5": "create table e5 as\n  select 'YOUR QUERY HERE' as unfinished;", "e6": "create table e6 as\n  select 'YOUR QUERY HERE' as unfinished;", "e7": "create table e7 as\n  select 'YOUR QUERY HERE' as unfinished;", "e8": "create table e8 as\n  select 'YOUR QUERY HERE' as unfinished;", "e10": "create table e10 as\n  select 'YOUR QUERY HERE' as unfinished;", "e11": "create table e11 as\n  select 'YOUR QUERY HERE' as unfinished;"};
 
 
 
 // Generated from exercises/fixtures.json by build_package.py.
 
-const FIXTURES = [{"name": "example", "sql": "create table books as\n  select 'Dune' as title, 'Herbert' as author, 1965 as year, 412 as pages union\n  select 'Emma', 'Austen', 1815, 474 union\n  select 'Persuasion', 'Austen', 1817, 249 union\n  select 'Ubik', 'Dick', 1969, 202 union\n  select 'Valis', 'Dick', 1981, 271 union\n  select 'Kindred', 'Butler', 1979, 264 union\n  select 'Dawn', 'Butler', 1987, 248;\ncreate table loans as\n  select 'Dune' as title, 'Ana' as member, 14 as days union all\n  select 'Emma', 'Ben', 21 union all\n  select 'Dune', 'Chen', 7 union all\n  select 'Ubik', 'Ana', 10 union all\n  select 'Kindred', 'Ben', 14 union all\n  select 'Kindred', 'Dev', 30 union all\n  select 'Dawn', 'Ana', 5;\n", "expected": {"e1": {"columns": ["title"], "rows": [["Emma"], ["Dune"], ["Valis"], ["Kindred"]], "ordered": true}, "e2": {"columns": ["author", "n", "total"], "rows": [["Austen", 2, 723], ["Butler", 2, 512], ["Dick", 2, 473]], "ordered": true}, "e3": {"columns": ["member", "title", "author"], "rows": [["Ana", "Dune", "Herbert"], ["Ben", "Emma", "Austen"], ["Chen", "Dune", "Herbert"], ["Ana", "Ubik", "Dick"], ["Ben", "Kindred", "Butler"], ["Dev", "Kindred", "Butler"], ["Ana", "Dawn", "Butler"]], "ordered": false}, "e4": {"columns": ["first", "second"], "rows": [["Dawn", "Kindred"], ["Emma", "Persuasion"], ["Ubik", "Valis"]], "ordered": false}, "e5": {"columns": ["member", "total"], "rows": [["Ben", 35]], "ordered": true}, "e6": {"columns": ["author"], "rows": [["Butler"], ["Herbert"]], "ordered": false}, "e7": {"columns": ["decade", "n"], "rows": [[1810, 2], [1960, 2], [1970, 1], [1980, 2]], "ordered": true}, "e8": {"columns": ["title"], "rows": [["Persuasion"], ["Valis"]], "ordered": true}}}, {"name": "boundary-and-repeated-members", "sql": "create table books as\n  select 'Dune' as title, 'Herbert' as author, 1965 as year, 412 as pages union\n  select 'Emma', 'Austen', 1815, 474 union\n  select 'Persuasion', 'Austen', 1817, 249 union\n  select 'Ubik', 'Dick', 1969, 202 union\n  select 'Valis', 'Dick', 1981, 271 union\n  select 'Kindred', 'Butler', 1979, 264 union\n  select 'Dawn', 'Butler', 1987, 248;\ncreate table loans as\n  select 'Dune' as title, 'Ana' as member, 14 as days union all\n  select 'Emma', 'Ben', 21 union all\n  select 'Dune', 'Chen', 7 union all\n  select 'Ubik', 'Ana', 10 union all\n  select 'Kindred', 'Ben', 14 union all\n  select 'Kindred', 'Dev', 30 union all\n  select 'Dawn', 'Ana', 5;\ndelete from books; delete from loans;\ninsert into books values ('Boundary','Solo',2000,260),('Above','Solo',2009,261),('LongA','Pair',1999,500),('LongB','Pair',2010,500),('Never','Unborrowed',2020,100);\ninsert into loans values ('Boundary','Repeat',10),('Above','Repeat',10),('LongA','Zoe',30),('LongA','Amy',15),('LongB','Amy',15),(NULL,'Ghost',1);\n", "expected": {"e1": {"columns": ["title"], "rows": [["LongA"], ["LongB"], ["Above"]], "ordered": true}, "e2": {"columns": ["author", "n", "total"], "rows": [["Pair", 2, 1000], ["Solo", 2, 521]], "ordered": true}, "e3": {"columns": ["member", "title", "author"], "rows": [["Repeat", "Boundary", "Solo"], ["Repeat", "Above", "Solo"], ["Zoe", "LongA", "Pair"], ["Amy", "LongA", "Pair"], ["Amy", "LongB", "Pair"]], "ordered": false}, "e4": {"columns": ["first", "second"], "rows": [["Above", "Boundary"], ["LongA", "LongB"]], "ordered": false}, "e5": {"columns": ["member", "total"], "rows": [["Amy", 30]], "ordered": true}, "e6": {"columns": ["author"], "rows": [["Pair"]], "ordered": false}, "e7": {"columns": ["decade", "n"], "rows": [[1990, 1], [2000, 2], [2010, 1], [2020, 1]], "ordered": true}, "e8": {"columns": ["title"], "rows": [["Never"]], "ordered": true}}}, {"name": "empty", "sql": "create table books as\n  select 'Dune' as title, 'Herbert' as author, 1965 as year, 412 as pages union\n  select 'Emma', 'Austen', 1815, 474 union\n  select 'Persuasion', 'Austen', 1817, 249 union\n  select 'Ubik', 'Dick', 1969, 202 union\n  select 'Valis', 'Dick', 1981, 271 union\n  select 'Kindred', 'Butler', 1979, 264 union\n  select 'Dawn', 'Butler', 1987, 248;\ncreate table loans as\n  select 'Dune' as title, 'Ana' as member, 14 as days union all\n  select 'Emma', 'Ben', 21 union all\n  select 'Dune', 'Chen', 7 union all\n  select 'Ubik', 'Ana', 10 union all\n  select 'Kindred', 'Ben', 14 union all\n  select 'Kindred', 'Dev', 30 union all\n  select 'Dawn', 'Ana', 5;\ndelete from loans; delete from books;", "expected": {"e1": {"columns": ["title"], "rows": [], "ordered": true}, "e2": {"columns": ["author", "n", "total"], "rows": [], "ordered": true}, "e3": {"columns": ["member", "title", "author"], "rows": [], "ordered": false}, "e4": {"columns": ["first", "second"], "rows": [], "ordered": false}, "e5": {"columns": ["member", "total"], "rows": [], "ordered": true}, "e6": {"columns": ["author"], "rows": [], "ordered": false}, "e7": {"columns": ["decade", "n"], "rows": [], "ordered": true}, "e8": {"columns": ["title"], "rows": [], "ordered": true}}}];
+const FIXTURES = [{"name": "example", "sql": "create table books as\n  select 'Dune' as title, 'Herbert' as author, 1965 as year, 412 as pages union\n  select 'Emma', 'Austen', 1815, 474 union\n  select 'Persuasion', 'Austen', 1817, 249 union\n  select 'Ubik', 'Dick', 1969, 202 union\n  select 'Valis', 'Dick', 1981, 271 union\n  select 'Kindred', 'Butler', 1979, 264 union\n  select 'Dawn', 'Butler', 1987, 248;\ncreate table loans as\n  select 'Dune' as title, 'Ana' as member, 14 as days union all\n  select 'Emma', 'Ben', 21 union all\n  select 'Dune', 'Chen', 7 union all\n  select 'Ubik', 'Ana', 10 union all\n  select 'Kindred', 'Ben', 14 union all\n  select 'Kindred', 'Dev', 30 union all\n  select 'Dawn', 'Ana', 5;\n", "expected": {"e1": {"columns": ["title"], "rows": [["Emma"], ["Dune"], ["Valis"], ["Kindred"]], "ordered": true}, "e2": {"columns": ["author", "n", "total"], "rows": [["Austen", 2, 723], ["Butler", 2, 512], ["Dick", 2, 473]], "ordered": true}, "e3": {"columns": ["member", "title", "author"], "rows": [["Ana", "Dune", "Herbert"], ["Ben", "Emma", "Austen"], ["Chen", "Dune", "Herbert"], ["Ana", "Ubik", "Dick"], ["Ben", "Kindred", "Butler"], ["Dev", "Kindred", "Butler"], ["Ana", "Dawn", "Butler"]], "ordered": false}, "e4": {"columns": ["first", "second"], "rows": [["Dawn", "Kindred"], ["Emma", "Persuasion"], ["Ubik", "Valis"]], "ordered": false}, "e5": {"columns": ["member", "total"], "rows": [["Ben", 35]], "ordered": true}, "e6": {"columns": ["author"], "rows": [["Butler"], ["Herbert"]], "ordered": false}, "e7": {"columns": ["decade", "n"], "rows": [[1810, 2], [1960, 2], [1970, 1], [1980, 2]], "ordered": true}, "e8": {"columns": ["title"], "rows": [["Persuasion"], ["Valis"]], "ordered": true}, "e10": {"columns": ["member", "author"], "ordered": true, "rows": [["Ana", "Herbert"], ["Ben", "Austen"], ["Chen", "Herbert"], ["Dev", "Butler"]]}, "e11": {"columns": ["first", "second"], "ordered": false, "rows": []}}}, {"name": "boundary-and-repeated-members", "sql": "create table books as\n  select 'Dune' as title, 'Herbert' as author, 1965 as year, 412 as pages union\n  select 'Emma', 'Austen', 1815, 474 union\n  select 'Persuasion', 'Austen', 1817, 249 union\n  select 'Ubik', 'Dick', 1969, 202 union\n  select 'Valis', 'Dick', 1981, 271 union\n  select 'Kindred', 'Butler', 1979, 264 union\n  select 'Dawn', 'Butler', 1987, 248;\ncreate table loans as\n  select 'Dune' as title, 'Ana' as member, 14 as days union all\n  select 'Emma', 'Ben', 21 union all\n  select 'Dune', 'Chen', 7 union all\n  select 'Ubik', 'Ana', 10 union all\n  select 'Kindred', 'Ben', 14 union all\n  select 'Kindred', 'Dev', 30 union all\n  select 'Dawn', 'Ana', 5;\ndelete from books; delete from loans;\ninsert into books values ('Boundary','Solo',2000,260),('Above','Solo',2009,261),('LongA','Pair',1999,500),('LongB','Pair',2010,500),('Never','Unborrowed',2020,100);\ninsert into loans values ('Boundary','Repeat',10),('Above','Repeat',10),('LongA','Zoe',30),('LongA','Amy',15),('LongB','Amy',15),(NULL,'Ghost',1);\n", "expected": {"e1": {"columns": ["title"], "rows": [["LongA"], ["LongB"], ["Above"]], "ordered": true}, "e2": {"columns": ["author", "n", "total"], "rows": [["Pair", 2, 1000], ["Solo", 2, 521]], "ordered": true}, "e3": {"columns": ["member", "title", "author"], "rows": [["Repeat", "Boundary", "Solo"], ["Repeat", "Above", "Solo"], ["Zoe", "LongA", "Pair"], ["Amy", "LongA", "Pair"], ["Amy", "LongB", "Pair"]], "ordered": false}, "e4": {"columns": ["first", "second"], "rows": [["Above", "Boundary"], ["LongA", "LongB"]], "ordered": false}, "e5": {"columns": ["member", "total"], "rows": [["Amy", 30]], "ordered": true}, "e6": {"columns": ["author"], "rows": [["Pair"]], "ordered": false}, "e7": {"columns": ["decade", "n"], "rows": [[1990, 1], [2000, 2], [2010, 1], [2020, 1]], "ordered": true}, "e8": {"columns": ["title"], "rows": [["Never"]], "ordered": true}, "e10": {"columns": ["member", "author"], "ordered": true, "rows": [["Amy", "Pair"], ["Repeat", "Solo"], ["Zoe", "Pair"]]}, "e11": {"columns": ["first", "second"], "ordered": false, "rows": []}}}, {"name": "empty", "sql": "create table books as\n  select 'Dune' as title, 'Herbert' as author, 1965 as year, 412 as pages union\n  select 'Emma', 'Austen', 1815, 474 union\n  select 'Persuasion', 'Austen', 1817, 249 union\n  select 'Ubik', 'Dick', 1969, 202 union\n  select 'Valis', 'Dick', 1981, 271 union\n  select 'Kindred', 'Butler', 1979, 264 union\n  select 'Dawn', 'Butler', 1987, 248;\ncreate table loans as\n  select 'Dune' as title, 'Ana' as member, 14 as days union all\n  select 'Emma', 'Ben', 21 union all\n  select 'Dune', 'Chen', 7 union all\n  select 'Ubik', 'Ana', 10 union all\n  select 'Kindred', 'Ben', 14 union all\n  select 'Kindred', 'Dev', 30 union all\n  select 'Dawn', 'Ana', 5;\ndelete from loans; delete from books;", "expected": {"e1": {"columns": ["title"], "rows": [], "ordered": true}, "e2": {"columns": ["author", "n", "total"], "rows": [], "ordered": true}, "e3": {"columns": ["member", "title", "author"], "rows": [], "ordered": false}, "e4": {"columns": ["first", "second"], "rows": [], "ordered": false}, "e5": {"columns": ["member", "total"], "rows": [], "ordered": true}, "e6": {"columns": ["author"], "rows": [], "ordered": false}, "e7": {"columns": ["decade", "n"], "rows": [], "ordered": true}, "e8": {"columns": ["title"], "rows": [], "ordered": true}, "e10": {"columns": ["member", "author"], "ordered": true, "rows": []}, "e11": {"columns": ["first", "second"], "ordered": false, "rows": []}}}, {"name": "ties-and-shared-loans", "sql": "create table books as\n  select 'A1' as title, 'Xu' as author, 2001 as year, 300 as pages union\n  select 'A2', 'Xu', 2002, 310 union\n  select 'B1', 'Yates', 1995, 150 union\n  select 'B2', 'Yates', 1999, 400 union\n  select 'C1', 'Zola', 1885, 520;\ncreate table loans as\n  select 'A1' as title, 'Mia' as member, 5 as days union all\n  select 'B1', 'Mia', 5 union all\n  select 'A1', 'Noor', 3 union all\n  select 'A1', 'Noor', 4 union all\n  select 'B1', 'Noor', 6 union all\n  select 'A1', 'Omar', 2 union all\n  select 'B1', 'Omar', 1 union all\n  select 'C1', 'Omar', 9 union all\n  select 'A2', 'Pat', 4 union all\n  select 'C1', 'Quinn', 1 union all\n  select 'C1', 'Quinn', 2 union all\n  select NULL, 'Ghost', 1;\n", "expected": {"e1": {"columns": ["title"], "ordered": true, "rows": [["C1"], ["B2"], ["A2"], ["A1"]]}, "e2": {"columns": ["author", "n", "total"], "ordered": true, "rows": [["Xu", 2, 610], ["Yates", 2, 550]]}, "e3": {"columns": ["member", "title", "author"], "ordered": false, "rows": [["Mia", "A1", "Xu"], ["Mia", "B1", "Yates"], ["Noor", "A1", "Xu"], ["Noor", "A1", "Xu"], ["Noor", "B1", "Yates"], ["Omar", "A1", "Xu"], ["Omar", "B1", "Yates"], ["Omar", "C1", "Zola"], ["Pat", "A2", "Xu"], ["Quinn", "C1", "Zola"], ["Quinn", "C1", "Zola"]]}, "e4": {"columns": ["first", "second"], "ordered": false, "rows": [["A1", "A2"], ["B1", "B2"]]}, "e5": {"columns": ["member", "total"], "ordered": true, "rows": [["Noor", 13]]}, "e6": {"columns": ["author"], "ordered": false, "rows": [["Xu"], ["Yates"], ["Zola"]]}, "e7": {"columns": ["decade", "n"], "ordered": true, "rows": [[1880, 1], [1990, 2], [2000, 2]]}, "e8": {"columns": ["title"], "ordered": true, "rows": [["B2"]]}, "e10": {"columns": ["member", "author"], "ordered": true, "rows": [["Mia", "Xu"], ["Noor", "Xu"], ["Omar", "Zola"], ["Pat", "Xu"], ["Quinn", "Zola"]]}, "e11": {"columns": ["first", "second"], "ordered": false, "rows": [["Mia", "Noor"], ["Mia", "Omar"], ["Noor", "Omar"]]}}}];
 
 
 
 let SQL_ENGINE = null;
-let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false, e7: false, e8: false };
+let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false, e7: false, e8: false, e10: false, e11: false };
 const cmInstances = {};
 const STORAGE_PREFIX = 'cs61a_w13_v2_';
 
@@ -565,14 +563,16 @@ function normalizeCode(key, raw) {
 
 function assembleFullScript() {
   const comments = {
-    e1: 'E1. Titles of books with more than 260 pages, longest first; break equal-page ties by title.',
-    e2: 'E2. Each author with number of books and total pages (authors with at least two books), by author.',
-    e3: 'E3. For each loan: member, title, author.',
-    e4: 'E4. Pairs of different books by the same author, each pair once.',
-    e5: 'E5. The member with the most total loan days, and the total; break ties alphabetically by member.',
-    e6: 'E6. Authors whose books were borrowed by at least two different members.',
-    e7: 'E7. Decade of each book with the number of books from it, oldest first.',
-    e8: 'E8. Transfer: titles never borrowed, alphabetically (must handle NULL loan titles).'
+    e1: 'E1. List the titles of books with more than 260 pages, longest first. Books with the same number of pages are ordered by title.',
+    e2: 'E2. For each author with at least two books, list the author, the number of their books (n) and the total number of pages of those books (total), ordered by author.',
+    e3: 'E3. Each loan records a member and a title; the author is in the books table. List the member, title and author of every loan.',
+    e4: 'E4. Two different books are a pair when they have the same author. List every such pair once, with the alphabetically earlier title in the column first and the other in second.',
+    e5: 'E5. A member\'s total is the sum of the days of all their loans. Return the member with the largest total, and that total. If several members tie, return the alphabetically first one.',
+    e6: 'E6. List the authors whose books were borrowed by at least two different members (a member who borrows two books by the same author counts once).',
+    e7: 'E7. The decade of a year is the year rounded down to a multiple of 10, so 1965 is in the decade 1960. List each decade in which some book was published, with the number of books from that decade (n), oldest decade first.',
+    e8: 'E9 (table e8). List, alphabetically, the titles of books that were never borrowed. The query must still work when a loan has a NULL title.',
+    e10: 'E10 (challenge, table e10). For each member, find the author whose books that member borrowed for the most days in total, adding up the days of all the member\'s loans of that author\'s books. If several authors tie for a member, give the alphabetically first one. List member and author, ordered by member. A member none of whose loans matches a book does not appear.',
+    e11: 'E11 (challenge, table e11). Two different members are reading partners when there are at least two different titles that both of them borrowed. A member who borrowed the same title twice still shares only that one title. List every pair of reading partners once, with the alphabetically earlier member in the column first and the other in second.'
   };
   const blocks = Object.keys(STARTER).map(k => {
     const norm = normalizeCode(k, getSqlValue(k));
@@ -621,7 +621,7 @@ function readSortedTable(db, table) {
 
 function updateScore() {
   const n = Object.values(passState).filter(Boolean).length;
-  document.getElementById('score').textContent = `${n} / 8 ok`;
+  document.getElementById('score').textContent = `${n} / 10 ok`;
 }
 
 function runExercise(key) {

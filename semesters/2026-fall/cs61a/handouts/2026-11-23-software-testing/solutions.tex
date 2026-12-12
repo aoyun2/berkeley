@@ -7,26 +7,34 @@
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{P1.}
-\begin{steps}
-  \ii \textbf{(a) Tuple assertion.} \cd{assert (fn(-3) > 0, "expected positive output")} evaluates the 2-tuple \cd{(False, "expected positive output")}, which is non-empty and therefore always truthy. Even \cd{fn = lambda x: x} passes. Fix: remove parentheses, \cd{assert fn(-3) > 0, "expected positive output"}.
-  \ii \textbf{(b) \cd{==} vs.\ \cd{is} on booleans.} Because \cd{1 == True} and \cd{0 == False} in Python, \cd{fn = lambda n: 1 - (n \% 2)} returns integers \cd{1} and \cd{0} yet passes both assertions. Fix: use \cd{assert fn(4) is True} and \cd{assert fn(3) is False}.
-  \ii \textbf{(c) \cd{print} vs.\ \cd{return} in \cd{doctest}.} \cd{print("Hello, " + name)} displays \cd{Hello, Ada} without quotes and returns \cd{None}, whereas the doctest expects the string representation \cd{'Hello, Ada'} with quotes. Fix: \cd{return "Hello, " + name}.
-\end{steps}
+\begin{prob}\textbf{P1.}\ \textbf{(a)} The parentheses make the \cd{assert} statement test the 2-tuple \cd{(fn(-3) > 0, "expected positive output")}. A non-empty tuple is a true value whatever its first element is, so even \cd{fn = lambda x: x}, which returns \cd{-3}, passes. Without the parentheses the statement tests \cd{fn(-3) > 0} and uses the string as its message: \cd{assert fn(-3) > 0, "expected positive output"}.
+
+\textbf{(b)} In Python \cd{1 == True} and \cd{0 == False} are both \cd{True}, so a function that returns the integers \cd{1} and \cd{0}, such as \cd{fn = lambda n: 1 - (n \% 2)}, passes both assertions. Comparing with \cd{is} (\cd{assert fn(4) is True} and \cd{assert fn(3) is False}) requires the boolean values themselves.
+
+\textbf{(c)} The function prints instead of returning. \cd{greet('Ada')} displays \cd{Hello, Ada} without quotes and returns \cd{None}, but the doctest expects the interpreter to show the returned string, \cd{'Hello, Ada'}, with quotes. The body should be \cd{return "Hello, " + name}.
 \end{prob}
 
-\begin{prob}\textbf{P2.}\ The domain partitions into four valid grade bands plus two out-of-range regions ($< 0$ and $> 100$). Testing every boundary pair catches any strict-vs.-inclusive inequality bug:
-\begin{itemize}
-  \ii Invalid low: \cd{-1} (must raise \cd{ValueError}).
-  \ii \cd{'NP'} band $[0, 69]$: \cd{0}, \cd{69}.
-  \ii \cd{'C'} band $[70, 79]$: \cd{70}, \cd{79}.
-  \ii \cd{'B'} band $[80, 89]$: \cd{80}, \cd{89}.
-  \ii \cd{'A'} band $[90, 100]$: \cd{90}, \cd{100}.
-  \ii Invalid high: \cd{101} (must raise \cd{ValueError}).
-\end{itemize}
+\begin{prob}\textbf{P2.}\ The domain splits into six partitions: scores below $0$, the four grade bands, and scores above $100$. The test inputs are both ends of every partition that has ends.
+
+\smallskip
+\begin{tabular}{lll}
+\toprule
+partition & scores & test inputs and expected result \\
+\midrule
+invalid low & below $0$ & \cd{-1} raises \cd{ValueError} \\
+\cd{'NP'} & $0$--$69$ & \cd{0} and \cd{69} return \cd{'NP'} \\
+\cd{'C'} & $70$--$79$ & \cd{70} and \cd{79} return \cd{'C'} \\
+\cd{'B'} & $80$--$89$ & \cd{80} and \cd{89} return \cd{'B'} \\
+\cd{'A'} & $90$--$100$ & \cd{90} and \cd{100} return \cd{'A'} \\
+invalid high & above $100$ & \cd{101} raises \cd{ValueError} \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+A cutoff written with the wrong comparison moves one boundary score into the next partition, and only that score shows it. If the code tests \cd{score > 90} where \cd{score >= 90} was meant, every score except \cd{90} gets the right grade, and \cd{90} returns \cd{'B'}; if the validity check uses \cd{score < 100} where \cd{score <= 100} was meant, the input \cd{100} raises \cd{ValueError}.
 \end{prob}
 
-\begin{prob}\textbf{P3.}\ When \cd{len(nums) >= 2}, the loop reaches \cd{i = len(nums) - 1} and evaluates \cd{nums[i + 1]}, raising \cd{IndexError}. (On \cd{[]} or \cd{[5]}, \cd{range(1, len(nums))} is empty, so it accidentally returns \cd{0}.)
+\begin{prob}\textbf{P3.}\ The loop runs up to \cd{i = len(nums) - 1}, the last index. There the condition first tests \cd{nums[i] > nums[i - 1]}. When that is false, \cd{and} stops and \cd{nums[i + 1]} is never read, so \cd{[2, 1]} returns \cd{0} without an error. When the last element is larger than the one before it, \cd{and} goes on to \cd{nums[i + 1]}, one past the end, and raises \cd{IndexError}: \cd{[1, 2]}, \cd{[2, 5]} and \cd{[3, 1, 2]} all fail. On \cd{[]} or \cd{[5]}, \cd{range(1, len(nums))} is empty, so it returns \cd{0}, the right answer. The regression test needs an input whose last element is larger than the one before it, such as \cd{[2, 5]}; the fix stops the loop at \cd{len(nums) - 2}.
 \begin{py}
 def test_count_peaks_regression():
     assert count_peaks([1, 3, 2]) == 1
@@ -43,16 +51,27 @@ def count_peaks(nums):
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P4.}\ Evaluate each mutant on \cd{[1, 1, 2, 1]}:
-\begin{steps}
-  \ii \textbf{\cd{M1} (crashes on \cd{[]}):} Missed on \cd{[1, 1, 2, 1]}. Caught by \cd{assert dedupe\_adjacent([]) == []}.
-  \ii \textbf{\cd{M2} (mutates \cd{xs} in place):} Missed if the test never checks \cd{xs} afterward. Caught by snapshotting \cd{xs = [1, 1, 2]; snap = list(xs); res = fn(xs); assert xs == snap and res is not xs}.
-  \ii \textbf{\cd{M3} (global deduplication):} Caught already on \cd{[1, 1, 2, 1]}, because \cd{M3} returns \cd{[1, 2]} instead of \cd{[1, 2, 1]}.
-  \ii \textbf{\cd{M4} (starts at index 2):} On \cd{[1, 1, 2, 1]}, index \cd{1} is a duplicate \cd{1} that gets skipped anyway, so \cd{M4} accidentally returns \cd{[1, 2, 1]} and is missed. Caught by \cd{assert dedupe\_adjacent([1, 2, 2]) == [1, 2]}.
-\end{steps}
+\begin{prob}\textbf{P4.}\ The student's test catches only \cd{M3}. On \cd{[1, 1, 2, 1]} the four mutants return the following, and the last column is a test that catches each one.
+
+\smallskip
+{\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+mutant & on \cd{[1, 1, 2, 1]} & a test that catches it \\
+\midrule
+\cd{M1} & \cd{[1, 2, 1]} & \cd{assert dedupe\_adjacent([]) == []} \\
+\cd{M2} & \cd{[1, 2, 1]} & check that the input is unchanged (below) \\
+\cd{M3} & \cd{[1, 2]} & the test on \cd{[1, 1, 2, 1]} \\
+\cd{M4} & \cd{[1, 2, 1]} & \cd{assert dedupe\_adjacent([1, 2]) == [1, 2]} \\
+\bottomrule
+\end{tabular}}
+\smallskip
+
+\cd{M1} fails only on \cd{[]}, where reading \cd{xs[0]} raises \cd{IndexError}. \cd{M2} returns the right values, so a test must look at \cd{xs} after the call: \cd{xs = [1, 1, 2]; snap = list(xs); res = fn(xs); assert xs == snap and res is not xs}. \cd{M3} keeps only the first \cd{1} because the last \cd{1} is already in the result. \cd{M4} passes the test on \cd{[1, 1, 2, 1]} because the index it skips, \cd{1}, holds a repeated \cd{1} that the correct function also drops. On \cd{[1, 2]} it never reads index \cd{1} and returns \cd{[1]}. The input \cd{[1, 2, 2]} does not catch it: \cd{M4} skips the first \cd{2} but appends the second, and returns the correct \cd{[1, 2]}.
 \end{prob}
 
-\begin{prob}\textbf{P5.}\ Inject a callable \cd{roll} defaulting to \cd{lambda: random.randint(1, 6)}:
+\begin{prob}\textbf{P5.}\ Passing the die roll in as a parameter lets a test supply its own rolls in place of random ones. The parameter \cd{roll} defaults to \cd{None}, and the body replaces \cd{None} with \cd{lambda: random.randint(1, 6)}, so a call that passes nothing still rolls a real die. The function and its test are below.
+\end{prob}
 \begin{py}
 import random
 
@@ -70,9 +89,10 @@ def test_steps_to_six():
     rolls = iter([2, 5, 1, 6])
     assert steps_to_six(lambda: next(rolls)) == 4
 \end{py}
-\end{prob}
+The first test rolls \cd{6} at once and gets \cd{1}; the second rolls \cd{2}, \cd{5}, \cd{1} and \cd{6} and gets \cd{4}.
 
-\begin{prob}\textbf{P6.}\ Snapshot both the list and each inner dictionary so shallow-copy bugs are caught:
+
+\begin{prob}\textbf{P6.}\ The test copies the list and each inner dictionary before the call, so it catches a function that changes the input. It also catches a function that copies the list but changes the dictionaries inside it, because the snapshot holds separate copies of the dictionaries.
 \begin{py}
 def test_normalize_scores(fn):
     records = [{"name": "Ada", "score": 50}, {"name": "Ben", "score": 100}]
@@ -90,6 +110,7 @@ def test_normalize_scores(fn):
             raised = True
         assert raised, f"expected ValueError for {bad}"
 \end{py}
+The largest score is \cd{100}, so a correct function returns the scores \cd{0.5} and \cd{1.0}; the empty list and the two lists whose largest score is \cd{0} or \cd{-4} must each raise \cd{ValueError}.
 \end{prob}
 
 \end{document}

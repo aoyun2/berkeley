@@ -170,6 +170,8 @@ def main() -> int:
     all_findings = [f for r in results for f in r["findings"]]
     # Every handout repeats the definitions of earlier terms it uses (scripts/terms.py).
     all_findings += terms_core.check()
+    if any("stat20" in p.parts for p in tex_files):
+        all_findings += ch.check_stat20_course_r(REPO_ROOT)
 
     # Cross-repo / finals integrity check when running full suite or touching finals/reviews
     run_finals = (not args.staged and not args.paths) or any("final" in p.parts or "final-review" in p.parts or "review-" in str(p) for p in tex_files)

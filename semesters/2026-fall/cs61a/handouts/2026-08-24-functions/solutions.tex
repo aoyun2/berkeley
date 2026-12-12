@@ -7,83 +7,73 @@
 \begin{document}
 \maketitle
 
-\begin{prob}\textbf{P1.}\ The operands of \cd{sub} are evaluated left to right, each from the inside out.
-\begin{steps}
-  \ii \cd{add(1, 2)} is \cd{3}. Then \cd{pow(2, 3)} is \cd{8}.
-  \ii \cd{add(1, 1)} is \cd{2}. Then \cd{mul(2, 2)} is \cd{4}.
-  \ii \cd{sub(8, 4)} is \cd{4}.
-\end{steps}
-Order in which the calls finish: \cd{add(1, 2)}, \cd{pow}, \cd{add(1, 1)}, \cd{mul}, \cd{sub}. Value: \cd{4}.
+\begin{prob}\textbf{P1 (evaluation order).}\ The value is \cd{4}, and the calls finish in the order \cd{add(1, 2)}, \cd{pow}, \cd{add(1, 1)}, \cd{mul}, \cd{sub}.
+
+The root of the expression tree is the call to \cd{sub}. Its two operand subtrees are \cd{pow(2, add(1, 2))} and \cd{mul(2, add(1, 1))}, and each of those has one \cd{add} call below it. Python evaluates the operands of \cd{sub} from left to right, and a call cannot run until its own operands are values, so the leaves finish first. \cd{add(1, 2)} gives \cd{3} and \cd{pow(2, 3)} gives \cd{8}; then \cd{add(1, 1)} gives \cd{2} and \cd{mul(2, 2)} gives \cd{4}; last, \cd{sub(8, 4)} gives \cd{4}.
 \end{prob}
 
-\begin{prob}\textbf{P2.}
-\begin{steps}
-  \ii \cd{a = 3}. \cd{b = a * 2} binds \cd{b} to \cd{6}. \cd{a = b - 1} binds \cd{a} to \cd{5}.
-  \ii In \cd{a, b = b, a + b}, both right sides are evaluated first using the old values, giving \cd{6} and \cd{5 + 6 = 11}. Then \cd{a} is bound to \cd{6} and \cd{b} to \cd{11}.
-\end{steps}
-Displayed: \cd{6} and then \cd{11}.
+\begin{prob}\textbf{P2 (assignment).}\ Python displays \cd{6} and then \cd{11}. The names change as follows.
+
+\smallskip
+\begin{tabular}{lcc}
+\toprule
+line & \cd{a} & \cd{b} \\
+\midrule
+\cd{a = 3} & \cd{3} & \\
+\cd{b = a * 2} & \cd{3} & \cd{6} \\
+\cd{a = b - 1} & \cd{5} & \cd{6} \\
+\cd{a, b = b, a + b} & \cd{6} & \cd{11} \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+In the last line Python evaluates both expressions on the right before it binds either name, so \cd{a + b} uses the old \cd{a}: $5 + 6 = 11$. Splitting the line into \cd{a = b} and then \cd{b = a + b} would use the new \cd{a} and give \cd{12}.
 \end{prob}
 
-\begin{prob}\textbf{P3.}
-\begin{steps}
-  \ii \cd{f} is bound to the built-in minimum function.
-  \ii \cd{min = max}: the name \cd{min} is now bound to the maximum function.
-  \ii \cd{max = f}: the name \cd{max} is now bound to the minimum function.
-  \ii \cd{min(1, 2)} is the maximum, \cd{2}. \cd{max(3, 4)} is the minimum, \cd{3}.
-\end{steps}
-Displayed: \cd{5}.
+\begin{prob}\textbf{P3 (names bound to functions).}\ Python displays \cd{5}. After \cd{f = min} and \cd{min = max}, the name \cd{min} refers to the built-in maximum function, and \cd{max = f} makes \cd{max} refer to the minimum function that \cd{f} still names. So \cd{min(1, 2)} is \cd{2}, \cd{max(3, 4)} is \cd{3}, and their sum is \cd{5}.
 \end{prob}
 
-\begin{prob}\textbf{P4.}
+\begin{prob}\textbf{P4 (print and None).}\ The five lines display the following.
 \begin{steps}
-  \ii \cd{x = print(1, 2)}: displays \cd{1 2}. \cd{x} is bound to \cd{None}.
-  \ii \cd{x}: the value is \cd{None}, so the interpreter displays nothing.
-  \ii \cd{print(x)}: displays \cd{None}.
-  \ii \cd{print(print(3), 4)}: the operand \cd{print(3)} displays \cd{3} and has value \cd{None}; then the outer call displays \cd{None 4}.
-  \ii \cd{print(7) + 1}: displays \cd{7}; then \cd{None + 1} is an \cd{ERROR} (a \cd{TypeError}).
+  \ii \cd{x = print(1, 2)} displays \cd{1 2}. A call to \cd{print} returns \cd{None}, so \cd{x} is bound to \cd{None}.
+  \ii \cd{x} displays nothing, because the interactive interpreter does not display a \cd{None} value.
+  \ii \cd{print(x)} displays \cd{None}.
+  \ii \cd{print(print(3), 4)} displays \cd{3} and then \cd{None 4}. The operand \cd{print(3)} runs first, displays \cd{3} and returns \cd{None}; the outer call then displays its two arguments.
+  \ii \cd{print(7) + 1} displays \cd{7} and then \cd{ERROR}: the left operand evaluates to \cd{None}, and \cd{None + 1} raises a \cd{TypeError}.
 \end{steps}
 \end{prob}
 
-\begin{prob}\textbf{P5.}
-\begin{steps}
-  \ii \cd{loud(loud(1))}: the inner call displays \cd{got 1} and returns \cd{2}. The outer call displays \cd{got 2} and returns \cd{4}. The interpreter displays \cd{4}.
-  \ii \cd{quiet(quiet(1))}: the inner call displays \cd{2} and returns \cd{None} (no \cd{return}). The outer call evaluates \cd{2 * None}: \cd{ERROR}.
-\end{steps}
-Displayed: \cd{got 1}, \cd{got 2}, \cd{4}, then \cd{2}, then an error.
+\begin{prob}\textbf{P5 (return versus print).}\ Python displays \cd{got 1}, \cd{got 2} and \cd{4}, then \cd{2} followed by an error.
+
+In \cd{loud(loud(1))} the inner call displays \cd{got 1} and returns \cd{2}, and the outer call displays \cd{got 2} and returns \cd{4}, which the interpreter displays. In \cd{quiet(quiet(1))} the inner call displays \cd{2}, but its body has no \cd{return} statement, so it returns \cd{None}. The outer call then evaluates \cd{2 * None}, which raises a \cd{TypeError}.
 \end{prob}
 
-\begin{prob}\textbf{P6.}
+\begin{prob}\textbf{P6 (environment diagram).}\ Python displays \cd{3 7}. The diagram is built in this order.
 \begin{steps}
-  \ii Global: \cd{f} bound to \cd{func f(x, y) [parent=Global]}; \cd{x} bound to \cd{3}.
-  \ii In \cd{y = f(x, x + 1)}, both operands are evaluated in the global frame, yielding \cd{3} and \cd{4}.
-  \ii Frame \cd{f1: f [parent=Global]}: \cd{x} is \cd{3}, \cd{y} is \cd{4}.
-  \ii \cd{x = x + y}: in \cd{f1}, \cd{x} becomes \cd{7}. \cd{y = x * 2}: in \cd{f1}, \cd{y} becomes \cd{14}.
-  \ii Return value \cd{14 - 7 = 7}. Global \cd{y} is bound to \cd{7}. Global \cd{x} is still \cd{3}.
+  \ii The global frame binds \cd{f} to \cd{func f(x, y) [parent=Global]} and \cd{x} to \cd{3}.
+  \ii For \cd{y = f(x, x + 1)}, Python evaluates both operands in the global frame and gets \cd{3} and \cd{4}.
+  \ii The call opens frame \cd{f1: f [parent=Global]} with \cd{x} bound to \cd{3} and \cd{y} bound to \cd{4}.
+  \ii In \cd{f1}, \cd{x = x + y} rebinds \cd{x} to \cd{7}, and \cd{y = x * 2} rebinds \cd{y} to \cd{14}.
+  \ii The call returns $14 - 7 = 7$, so the global \cd{y} is bound to \cd{7}.
 \end{steps}
-Displayed: \cd{3 7}.
+The assignments inside \cd{f1} rebind only \cd{f1}'s names, so the global \cd{x} is still \cd{3} when \cd{print(x, y)} runs.
 \end{prob}
 
-\begin{prob}\textbf{P7.}
-\begin{steps}
-  \ii The \cd{import} binds \cd{add} to the library function; the \cd{def} then rebinds \cd{add} in the global frame to the new two-parameter function, which returns its second argument.
-  \ii \cd{x = add(1, 2)}: in \cd{f1}, the parameter \cd{add} is \cd{1} and \cd{mul} is \cd{2}. Returns \cd{2}. \cd{print(x)} displays \cd{2}.
-  \ii For \cd{add(add, x)}, the operands are evaluated in the global frame to the function and \cd{2}. Inside \cd{f2}, \cd{add} is bound to the function and \cd{mul} to \cd{2}, so the call returns \cd{2}.
-\end{steps}
-Displayed: \cd{2} and \cd{2}.
+\begin{prob}\textbf{P7 (parameter with the same name as a global).}\ Python displays \cd{2} and then \cd{2}.
+
+The \cd{import} binds the global name \cd{add} to the library function, and the \cd{def} then rebinds it to the new function, which returns its second argument. \cd{add(1, 2)} opens a frame where the parameter \cd{add} is \cd{1} and \cd{mul} is \cd{2}, so \cd{x} is \cd{2}. In \cd{add(add, x)} the operands are evaluated in the global frame, giving the function and \cd{2}; inside the new frame the parameter \cd{add} refers to that function, but the body only returns \cd{mul}, which is \cd{2}.
 \end{prob}
 
-\begin{prob}\textbf{P8.}\ The \cd{def} does not run the body, so no error there. \cd{print(z)} displays \cd{10}. The error (a \cd{NameError}) happens when \cd{h(z)} is called and the body evaluates \cd{undefined\_name}. So \cd{10} is displayed first, then the error.
+\begin{prob}\textbf{P8 (body runs only when called).}\ The last line causes the error: Python displays \cd{10} and then raises a \cd{NameError}. The \cd{def} statement binds \cd{h} without running its body, so the misspelled name is not looked up until \cd{h(z)} is called, and \cd{undefined\_name} is bound in neither the call's frame nor the global frame.
 \end{prob}
 
-\begin{prob}\textbf{P9.}
-\begin{steps}
-  \ii \cd{-9 // 4}: $-9/4 = -2.25$, rounded down (toward minus infinity) is \cd{-3}.
-  \ii \cd{-9 \% 4}: the remainder satisfies $-9 = 4 \cdot (-3) + r$, so $r = 3$. Displayed: \cd{3}.
-  \ii \cd{9 // -4}: $9/(-4) = -2.25$, rounded down is \cd{-3}.
-  \ii \cd{-307 \% 10}: $-307 = 10 \cdot (-31) + 3$, so the value is \cd{3}, which is not the last digit of \cd{307}.
-  \ii \cd{abs(-307) \% 10}: \cd{307 \% 10} is \cd{7}, the last digit.
-\end{steps}
-Displayed: \cd{-3}, \cd{3}, \cd{-3}, \cd{3}, \cd{7}.
+\begin{prob}\textbf{P9 (floor division and remainder with negative numbers).}\ Python displays \cd{-3}, \cd{3}, \cd{-3}, \cd{3} and \cd{7}.
+
+Floor division rounds the exact quotient down, toward minus infinity, and \cd{\%} gives the $r$ that makes $a = b \cdot (a \mathbin{/\!/} b) + r$ true:
+\[
+-9/4 = -2.25 \to -3, \qquad -9 = 4\cdot(-3) + 3, \qquad 9/(-4) = -2.25 \to -3, \qquad -307 = 10\cdot(-31) + 3.
+\]
+So \cd{-307 \% 10} is \cd{3}, which is not the last digit of \cd{307}. With a positive divisor, \cd{\%} always gives a value from \cd{0} up to one less than the divisor, so \cd{abs(-307) \% 10}, which is \cd{307 \% 10}, gives the last digit \cd{7}.
 \end{prob}
 
 \end{document}

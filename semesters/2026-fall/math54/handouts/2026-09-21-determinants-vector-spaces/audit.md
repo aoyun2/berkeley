@@ -49,3 +49,35 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Resolved the diff3 conflict in `handout.tex` (definition title): kept `\Needspace{20\baselineskip}` from `local` and the title without the "(Lay 4.1)" source tag from `mine`.
+- Row-operation theorem: the separate idea box moved into `thmidea`; proof of (c) now says why the cofactors along the scaled row are unchanged; the induction step says why $B_{rk}$ comes from $A_{rk}$ by the same operation; the $\det(cA)$ caution now has a concrete case and sits after the proof.
+- Removed source tags "(Thm.~9)", "(Thm.~10)", "(Thm.~3.8)" from box labels and method titles.
+- Volume figure: each panel now has a one-line title; caption rewritten (no panel-by-panel tour).
+- New example `ex-more-vector-spaces`: $M_{m\times n}$ and the function space on $D$ (P6(e) used $2\times2$ matrices as a vector space without it being defined), with continuous functions as a subspace.
+- Null/column space subsection reordered so $\Nul A$, $\Col A$ are defined before the figure uses them (the figure and a recap paragraph used them first). Removed the recap paragraph (its content is the proofs of the two theorems). Defined $\vv x+\Nul A$. Added the Nul/Col comparison table with links to the week-3 one-to-one and onto criteria. New targets `def-column-space`, `def-row-space`.
+- Motivation links: each qbox is now resolved where its question is answered (row reduction paragraph, after the vector-space axioms, after the column-space theorem) instead of at unrelated examples.
+- P6 parts set as a list.
+
+Validation (2026-12-11):
+- Every numeric example and solution (products, inverses, determinants, RREFs, null spaces, Cramer, adjugate, areas) recomputed with `sympy`; the only discrepancies were the week-4 `P` example and the week-4 P5 solution reasoning, both fixed above.
+- Built with `python3 -B scripts/ink_figures.py <packet>/handout.tex` (one build at a time); solutions with `pdflatex` twice, 0 overfull boxes; scratch files removed.
+- `python3 -B scripts/check_handout.py handout.tex solutions.tex`: 0 findings.
+- Every page viewed at 70-80 dpi; new or changed figures viewed at 240 dpi (cofactor-expansion panels, subspaces of R^3, volume panels). Fixed: cofactor panel terms touching the matrices; Rank Theorem proof head stranded at a page bottom.
+- Cold read against `standards/review-rubric.md`: items 1-5 PASS for the changed sections. Item 6: `verify_all.py` not run here (the lead regenerates term blocks; `terms-block-stale` is expected).
+
+
+## Motivation boxes and openings (2026-12-12)
+
+All four Motivation boxes rewritten (computing determinants by row reduction; Cramer 1750 and the curve-through-points problem, checked against MacTutor, plus the area factor in a change of variables; Peano 1888 axioms with functions as examples, checked against MacTutor "Abstract linear spaces"; the two subspaces behind existence and uniqueness). New concrete openings: the three row operations on $\begin{psmallmatrix}1&2\\3&4\end{psmallmatrix}$ (determinants $-2$, $2$, $-6$, $-2$); Cramer on $2x_1+x_2=5$, $x_1+3x_2=5$ (solution $(2,1)$); sums of quadratics; $\Nul$ and $\Col$ of $\begin{psmallmatrix}1&2\\2&4\end{psmallmatrix}$. qlink text updated to "Cramer's formula for one unknown". "axioms by hand" → "conditions one at a time". Term block regenerated.
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 3.9, you 0.2, questions 1.4 → we 3.5, you 0.4, questions 1.4. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.

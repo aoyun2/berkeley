@@ -56,3 +56,44 @@
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Moved formulas that no longer fit on one line, or that left a badly stretched line, into displays; a draft pdflatex pass reports no overfull line wider than 2pt.
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+- Prerequisites: the terms list had been generated inside (T2)'s nested list; (T2)'s parts are now an itemize so the list sits at the end of the T-list where `scripts/terms.py` places it. (T1) now links rank--nullity (Prop.~24, was mislabelled Prop.~20); (T3) links Props.~59 and 61 (was Prop.~60). Inner-product rules displayed; "orthogonal" defined.
+- Forward references removed: the norm-reducing idempotent result now precedes Prop.~91 (its last step cites Def.~48 directly), the caution after Prop.~91 no longer cites Prop.~92(h), projector/idempotent defined before use.
+- Pseudoinverse restructured into a proposition (restriction is a bijection), a definition, an algebraic-properties proposition and a least-squares theorem, each with numbered proof steps. New example with both obstacles at once ($b\notin\range T$ and $\nul T\ne0$), checked with numpy `pinv`: $T^\dagger(1,3)=(1,1)$. Least-squares shortcut corrected (normal equations characterize all least-squares solutions; $A^\dagger b$ is the minimum-norm one).
+- Meta/vague fixes: "Next, ..." narration, "see Exercise P1" (now a link), the Schur forward pointer, "orthonormal norm criterion", double parenthesis, unclosed caption parenthesis.
+- Solutions: P7 cited a nonexistent "Prop.~91(A)"; now cites Prop.~91 and Prop.~89 with the dimension argument written out. O3 cited Prop.~91 for $P_U^2=P_U$ (now Prop.~92(g)).
+- Verified with sympy/numpy: Ex.~70 ($\|w_3\|^2=1/180$), Ex.~71, the degree-5 $L^2$ projection of $\sin$ (coefficients 0.987862, -0.155271, 0.005643; endpoint error 0.0160 vs Taylor 0.5240), the caution sum $(7/2,3/2,2)$, Riesz example, $U^\perp$ example, both least-squares examples.
+- Build (2026-12-11): `python3 -B scripts/ink_figures.py` on the handout (pdflatex twice for solutions and plain packets), one build at a time; 0 overfull boxes in solutions; `python3 -B scripts/check_handout.py` 0 findings (terms-block-stale left for the lead). Pages rendered at 60 dpi and inspected; no collisions or cut-offs found on the changed pages.
+
+## Headings and Motivation boxes aligned to the references (2026-12-11)
+
+- Aaron's ruling: a Motivation box is one to three plain sentences on what we want to do and why (no worked numbers, no puzzle). Every existing box was rewritten that way, and each large subsection was split at its natural topics, with a topic-noun heading (3Blue1Brown/LADR names, `standards/reference-style.md` R-H1, R-H2) and its own box. The worked case that used to sit inside a box now follows it in the text; each section links back to its box with `\qlink` where the new idea meets the need. No theorem, proof, example, figure or exercise was removed.
+- The "settles/resolves \qlink{...}" closers were rewritten as plain statements of what the result gives. Prose tells removed: em dashes, "Clearly", "simply", "acts as"; bold-label steps in the solutions turned into ordinary sentences (part letters (a), (b) kept).
+- Checks: `python -B scripts/check_handout.py` on handout.tex and solutions.tex: 0 findings; `python -B scripts/terms.py`; `python -B scripts/check_prose.py` (rates line below). Built with `bash /tmp/wt/build.sh` (ink_figures.py for the handout, pdflatex twice for the solutions).
+- Not done in this pass: the voice of the exposition and proofs is still far from the 3Blue1Brown rates in dossier 7.7 ("you" about 0 per 1000 against 10–25; questions about 0 against 3–8), and the solutions still open with `\idea` (the method) and not with the answer sentence of R-S3. The independent cold read required by the brief was not run by a separate reader (the rewriting agent could not start one); it was done by the same agent.
+
+
+## Reference-alignment pass (2026-12-12)
+
+- Rewrote all six Motivation boxes (Gram's 1879 least-squares series expansions, checked against MacTutor "Jorgen Pedersen Gram"; Riesz: functional as a vector; projections: approximation problems and data fitting; pseudoinverse: data fitting).
+- Solutions: answer first for P2, P6, O1 (values taken from the existing verified steps; P2 vectors re-checked by dot product).
+
+Commands: `python -B scripts/check_prose.py handout.tex solutions.tex` (rates below; remaining candidates are proof-step cadence, triads that list real items, and cautions that correct a misconception students hold, kept per prose-tells item 1); `python -B scripts/check_handout.py <folder>`; term block regenerated for this repo's math110 files only (`terms_core.expected('math110')`), `python -B scripts/terms.py --check`: no math110 findings; built with `bash /tmp/wt/build.sh` (handout via `ink_figures.py`, solutions twice with pdflatex).
+
+Rates. The voice rates stay below dossier 7.7 for Math 110 ("you" 10-25, questions 3-8, contractions 8-20 per 1000): most prose words in this packet are proof steps, method steps and solutions in the house proof format, which 3Blue1Brown (no proofs) does not cover (dossier 7.1: the house standard governs there). The Economy rule of the brief (targeted edits, no retyping) kept the rewrite to the Motivation boxes, openings, labels and answers; raising "you" to 10 per 1000 would mean rewriting most paragraphs.
+
+Rates before -> after: handout 4928 words: we 3.9, you 0.0 -> 5069: we 3.7, you 0.2; solutions we 8.3 -> 8.2.
+
+Build: handout and solutions built, rc=0; pages viewed at 30--40 dpi. check_handout: 4 findings: blank space before Ex.~70 (p.8) and Ex.~71 (p.17), split steps p.9, caption widow p.18; three were present before this pass, and the p.8 gap comes from the longer Motivation boxes moving Ex.~70. The line-after-display at the end of the Basel proof was fixed with a local \postdisplaypenalty. Not verified: none of the existing proofs were re-derived in this pass; only changed statements were checked.
+
+
+## 2026-12-11: solutions rewritten to the no-fixed-template rule
+
+Idea lines merged or deleted; each problem now takes the form its content needs (sentences, display chains, tables, case lists, numbered steps only for multi-step proofs). Gram--Schmidt values, O1 minimum 1/180 and O2 distance sqrt5 unchanged; checks kept. Commands: `python -B scripts/check_handout.py <folder>` (0 findings on the solutions file), `python -B scripts/check_prose.py <file>` (remaining candidates are math-collapsed cadence hits and repeated theorem-name link texts), `bash /tmp/wt/build.sh <file>` (rc=0), pages inspected at 40--70 dpi.

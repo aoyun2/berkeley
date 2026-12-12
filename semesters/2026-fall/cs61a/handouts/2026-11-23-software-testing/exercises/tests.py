@@ -281,8 +281,7 @@ def check_e5_evaluate_mutants():
     assert week14.evaluate_mutants(suite, []) == ([], [])
 
 
-def check_e6_apply_transactions_and_suite():
-    # Test student's implementation
+def check_e6_apply_transactions():
     start = {"alice": 50, "bob": 10}
     snap = dict(start)
     out = week14.apply_transactions(start, [("deposit", "alice", 25), ("withdraw", "bob", 10)])
@@ -303,8 +302,10 @@ def check_e6_apply_transactions_and_suite():
         except ValueError:
             raised = True
         assert raised, f"expected ValueError for {bad}"
+        assert start == snap, "apply_transactions mutated input"
 
-    # Test student's test suite against reference and mutants
+
+def check_e7_apply_transactions_suite():
     week14.test_apply_transactions_suite(_ref_apply_tx)
     for name, mut in _tx_mutants():
         caught = False
@@ -324,7 +325,8 @@ def main():
         ("E3 SlidingLimiter", check_e3_sliding_limiter),
         ("E4 test_merge_intervals_suite", check_e4_merge_suite),
         ("E5 evaluate_mutants", check_e5_evaluate_mutants),
-        ("E6 apply_transactions & suite", check_e6_apply_transactions_and_suite),
+        ("E6 apply_transactions", check_e6_apply_transactions),
+        ("E7 test_apply_transactions_suite", check_e7_apply_transactions_suite),
     ]
     failed = 0
     for name, fn in checks:

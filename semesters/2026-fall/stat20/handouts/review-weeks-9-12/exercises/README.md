@@ -1,12 +1,12 @@
-# Weeks 9-12 Review Exercises (STAT 20)
+# Weeks 9-12 review exercises (STAT 20)
 
-All 8 CSV files in `data/` are simulated teaching datasets synchronized with `exercises.html`.
+The eight CSV files in `data/` are simulated datasets; they are the same tables that `exercises.html` loads.
 
-## Browser vs. Local Runtime
-- `exercises.html` uses WebR with a custom subset of tidy verbs (`filter`, `mutate`, `group_by`, `summarize`, `arrange`, `select`, `count`, `pull`, `|>`, `%>%`).
-- Local execution uses `library(tidyverse)`:
+Run from this folder with R, `tidyverse`, `infer`, and `broom` installed:
 
     Rscript tests.R exercises.R
     Rscript tests.R ../solutions/solutions.R
 
-See `PROMPTS.md` for all conceptual questions, expected summary values, and self-review criteria.
+The first command reports each unfinished block as a failure; the second should print `all passed`. The prompts are in `PROMPTS.md`.
+
+In the browser, `exercises.html` runs WebR with stand-ins for the parts of `dplyr`, `broom::glance`, and the `infer` bootstrap pipeline (`specify`, `generate(type = "bootstrap")`, `calculate`, `get_ci`) that these exercises use. With the same seed they give the same numbers as `infer` 1.1.0.

@@ -49,3 +49,35 @@
 - Rebuilt on the rewritten `templates/handout.sty`: evan.sty's indented paragraphs, theorem boxes, header and link colors; the 6.75in text block the figures are drawn for; every handout box in an mdframed style evan.sty defines; no line break inside inline math.
 - Moved each "The idea" box that followed a theorem, proposition or lemma into that box (`thmidea`).
 - Built with `python -B scripts/ink_figures.py`; `python -B scripts/verify_all.py semesters/2026-fall`: 132 packets, 0 findings; cutoff and box-overflow scans clean.
+
+
+## Heading citations (2026-12-10)
+
+Textbook section tags were removed from titles and section headings. A named result still carries its lookup number. Exercise pages for the weeks that had a piece-by-piece catalog now open on the exercises.
+
+## Refinement pass (2026-12-11)
+
+What changed (no problem, example, figure, target or label removed; `tab-rotation` kept):
+- Prerequisite W5 now links to `prop-nontrivial` in Week 2.
+- The two-vector test has a target (`fact-two-vectors`); the independence method links to it instead of "item (2) of the list above".
+- Thm 1.7: idea moved into the box and rewritten as the reason for choosing the last nonzero weight; final proof step says how Steps 3-4 give both claims; caution moved after the proof with the reason (0,1) is not a combination.
+- "Matrix transformation" defined; the paragraph answering the opening question states that rules (i)-(ii) are the identities of W4.
+- New example "What a linear map does to the unit square" before the shear/rotation figure, so the figure no longer uses "shear" and the square's image before they are explained.
+- Geometric table: added vertical stretch and contraction/dilation rows; the two one-item lists around the table became paragraphs.
+- Codomain/range caution and the onto/one-to-one caution (which only restated the theorem) replaced by concrete counterexamples; Thm 1.12 idea moved into the box.
+- The composite-move shortcut used exactly Exercise P4 (reflect, then rotate 90 degrees); replaced by a different composite (shear, then reflect) so the exercise is not answered in the handout.
+- The second half of the opening question (onto / one-to-one for the composite) is now answered in the "Deciding one-to-one and onto" example.
+
+Verification: SymPy script as in the Week 1 audit (55/55 pass), including the new shortcut composite [[1,1],[0,-1]].
+- The opening figure (a3 = 2a1 - a2 inside Span{a1,a2}) rendered as a flat line in every earlier build: its plane, spanned by (1,0,0.35) and (0,1.1,0.25), was edge-on to the view (normal at 90.7 degrees to the view direction of \tdplotsetmaincoords{68}{118}). Redrawn with a1 = (0,1,0.3), a2 = (1.2,0.2,-0.4) (normal at 60 degrees to the view), showing a1, a2, 2a1, -a2, the parallelogram to a3 = (-1.2,1.8,1) and the plane patch; the redundant "(a)" title of a one-panel figure dropped. Construction guides drawn with \draw[ink guide] (not wrapped in \InkStroke).
+
+
+## Motivation boxes and openings (2026-12-12)
+
+All three Motivation boxes rewritten (redundancy and why it matters; multiplication by a matrix as a motion of space, with graphics uses; matrices for maps described in words). The linear-transformations section now opens with the shear $\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$ acting on $(1,0)$, $(0,1)$ and the unit square before the definition.
+
+Commands: `python -B scripts/check_handout.py <packet>/handout.tex <packet>/solutions.tex` (0 findings after the fixes listed); `python -B scripts/check_prose.py` on both files (rates below; remaining candidates are triad/participle/one-line-paragraph hits on worked computations, `\method` titles and proof steps, kept); term blocks regenerated for this packet only with `terms_core.expected` (the repo-wide `scripts/terms.py` would also rewrite other agents' files); every new number checked with SymPy; handout built with `bash /tmp/wt/build.sh` and pages viewed at 70 dpi. Solutions file unchanged (already answer first, numbered steps with reasons, computed check; no bold-label steps).
+
+Rates (handout, check_prose): we 1.6, you 1.0, questions 1.8 → we 2.0, you 1.0, questions 1.8. Still below dossier 7.7 for Math 54 (we 7–30, you 10–25, questions 3–8): the counts include every definition, theorem statement and numbered proof, which 3Blue1Brown does not have; raising them would mean rewriting those into second person, which this pass did not do. Contractions left out: handout-standard line 80 bans them, while dossier 7.7 asks for 8–20 per 1000; the conflict is unresolved in 7.9.
+
+Layout: Transformation-table header shortened ("Standard matrix $A$", "$T(\vv e_1), T(\vv e_2)$"), fixing the right-margin overflow on p.10.

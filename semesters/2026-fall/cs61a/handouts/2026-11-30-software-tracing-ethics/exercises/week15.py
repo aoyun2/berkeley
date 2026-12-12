@@ -16,12 +16,14 @@ def count_and_memo(fn):
     """Return (wrapped, stats) where stats = {"calls": 0, "misses": 0}.
     Each call to wrapped(*args) increments stats["calls"] by 1.
     If args is not yet cached, increment stats["misses"] by 1 and cache fn(*args).
+    wrapped(*args) returns the cached value of fn(*args).
     """
     raise NotImplementedError("TODO: implement count_and_memo")
 
 
 def find_first_fault(log, expected_fn):
-    """Scan structured trace `log` of ("enter"|"exit", depth, name, payload) events.
+    """Scan structured trace `log` of ("enter"|"exit", depth, name, payload) events,
+    where an enter payload is the args tuple and an exit payload is the result.
     Return (name, args, result, expected) for the first "exit" event (in log order)
     where result != expected_fn(*args), or None if every exit matches expected_fn.
     """
@@ -29,9 +31,9 @@ def find_first_fault(log, expected_fn):
 
 
 def k_anonymity_violations(rows, quasi_cols, k):
-    """Return a sorted list of (key_tuple, count) pairs for quasi-identifier classes
-    whose count is strictly less than k.
-    Raise ValueError if k < 1 (or bool) or if quasi_cols is empty.
+    """Group the dictionaries in rows by tuple(row[col] for col in quasi_cols) and return
+    a sorted list of (key_tuple, count) pairs for the groups whose count is strictly less than k.
+    Raise ValueError if k < 1 (or k is a bool) or if quasi_cols is empty.
     Must not mutate rows.
     """
     raise NotImplementedError("TODO: implement k_anonymity_violations")
@@ -46,18 +48,19 @@ def fairness_audit(records):
 
 
 def disparate_impact_ratio(audit):
-    """Given the dictionary returned by fairness_audit, return min(ppr) / max(ppr).
-    Return None if fewer than 2 groups exist, any group has ppr is None, or max(ppr) == 0.
+    """Given a dictionary {group: {"n": ..., "ppr": ..., ...}} as returned by fairness_audit,
+    return min(ppr) / max(ppr) across the groups.
+    Return None if fewer than 2 groups exist, any group has ppr None, or max(ppr) == 0.
     """
     raise NotImplementedError("TODO: implement disparate_impact_ratio")
 
 
 def anonymize_records(rows, k):
-    """Independent transfer: return (level, new_rows) for the smallest generalization level
-    in {0, 1, 2} that achieves k-anonymity on ("zip", "age") without mutating rows.
+    """Return (level, new_rows) for the smallest generalization level in {0, 1, 2}
+    that achieves k-anonymity on ("zip", "age") without mutating rows or its dictionaries.
       - Level 0: exact zip and age.
-      - Level 1: zip[:3] + "**", 10-year age band "20-29" via (age // 10) * 10.
-      - Level 2: zip[:2] + "***", 20-year age band "20-39" via (age // 20) * 20.
-    Preserve "grade". Raise ValueError if k < 1 (or bool) or level 2 still fails k-anonymity.
+      - Level 1: zip[:3] + "**" and 10-year age band such as "20-29" (start (age // 10) * 10).
+      - Level 2: zip[:2] + "***" and 20-year age band such as "20-39" (start (age // 20) * 20).
+    Preserve "grade". Raise ValueError if k < 1 (or k is a bool) or level 2 still fails k-anonymity.
     """
     raise NotImplementedError("TODO: implement anonymize_records")

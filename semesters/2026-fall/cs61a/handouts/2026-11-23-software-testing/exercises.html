@@ -29,45 +29,21 @@
     <button id="btn-download-py">Download week14.py</button>
   </div>
   <div class="top-bar-right">
-    <span id="score" class="sub">0 / 6 ok</span>
+    <span id="score" class="sub">0 / 7 ok</span>
     <span id="engine-status" class="sub" style="margin-left: 8px;">loading Python...</span>
   </div>
 </div>
 
 <nav class="toc-bar" aria-label="Sections">
-  <a href="#code-guide">Test Harness Breakdown</a>
-  <a href="#exercises-start">E1&ndash;E6 Exercises</a>
+  <a href="#e1">E1&ndash;E7</a>
 </nav>
 
-<section class="code-guide" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: Specification Tests, Fake Clocks, and Mutation Checks</h2>
-  <p>A unit test suite verifies return values, non-mutation of inputs, boundary transitions, and required exceptions without relying on wall-clock time or implementation details.</p>
-  <pre><code class="language-python">def test_limiter_boundary():
-    now = [100.0]
-    clock = lambda: now[0]
-    lim = SlidingLimiter(2, 10.0, clock)
-    assert lim.allow() is True
-    now[0] = 109.9
-    assert lim.allow() is True
-    assert lim.allow() is False   # rejected; must not consume quota
-    now[0] = 110.0
-    assert lim.allow() is True    # t = 100.0 expired at now - t == 10.0</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>Python piece</th><th>What it controls</th><th>Exact role and bug caught</th></tr></thead>
-    <tbody>
-      <tr><td><code>now = [100.0]; clock = lambda: now[0]</code></td><td>Deterministic fake clock</td><td>Replaces <code>time.time</code> so tests step across exact timestamps instantly without sleeping.</td></tr>
-      <tr><td><code>assert res is True</code></td><td>Strict boolean identity</td><td>Catches functions returning truthy integers like <code>1</code> (since <code>1 == True</code> in Python).</td></tr>
-      <tr><td><code>snap = list(xs); fn(xs); assert xs == snap</code></td><td>Caller container immutability</td><td>Detects in-place sorting or element mutation in functions specified as pure.</td></tr>
-      <tr><td><code>try: fn(bad) ... except ValueError</code></td><td>Exception contract</td><td>Confirms invalid inputs raise <code>ValueError</code> instead of silently returning a wrong fallback.</td></tr>
-      <tr><td><code>test_fn(mutant_fn)</code></td><td>Mutation testing</td><td>Runs your test suite against injected buggy copies to verify every edge case is actually tested.</td></tr>
-    </tbody>
-  </table>
-</section>
-
 <!-- E1 -->
-<div class="exercise-block" id="exercises-start">
+<div class="exercise-block" id="e1">
   <h2>E1 &mdash; <code>binary_search_left(nums, target)</code></h2>
-  <p>Return the leftmost index <code>i</code> in sorted list <code>nums</code> where <code>target</code> can be inserted to keep <code>nums</code> sorted (all elements before <code>i</code> are <code>&lt; target</code>; all elements at or after <code>i</code> are <code>&gt;= target</code>). Handle empty lists, singletons, duplicates, negative numbers, and do not mutate <code>nums</code>.</p>
+  <p>The <em>leftmost insertion point</em> of <code>target</code> in a sorted list <code>nums</code> is the smallest index <code>i</code> at which <code>target</code> could be inserted with the list still sorted: every element before position <code>i</code> is less than <code>target</code>, and every element from position <code>i</code> on is at least <code>target</code>.</p>
+  <p>Implement <code>binary_search_left</code>, which returns this index. For example, in <code>[10, 20, 20, 35]</code> the leftmost insertion point of 20 is 1 (in front of both 20s), and that of 25 is 3. The list must not change.</p>
+  <details class="hint"><summary>Hint</summary><p>Binary search keeps a range <code>lo</code> to <code>hi</code> that always contains the answer. Compare <code>target</code> with the middle element: if the middle element is less than <code>target</code>, the answer is to its right; otherwise the answer is at the middle or to its left. The comparison must be <code>&lt;</code>, not <code>&lt;=</code>; the handout's worked example shows what <code>&lt;=</code> gets wrong.</p></details>
   <textarea class="code-editor" id="code-e1" rows="10" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e1" disabled>Run</button>
@@ -91,9 +67,12 @@
 </div>
 
 <!-- E2 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e2">
   <h2>E2 &mdash; <code>test_clamp_range_suite(fn)</code></h2>
-  <p>Write a specification-driven unit test suite for <code>clamp_range(values, low, high)</code>. Spec: raise <code>ValueError</code> if <code>low &gt; high</code>; otherwise return a <em>new</em> list clamping each element to <code>[low, high]</code> without mutating <code>values</code>. The checker runs your suite against a correct reference implementation and four buggy mutants (missing upper clamp, in-place mutation, missing <code>ValueError</code>, broken negative bounds).</p>
+  <p>A test suite is a function that calls the function under test on chosen inputs and raises <code>AssertionError</code> when an output breaks the specification. A good suite passes every correct implementation and fails every implementation with a bug.</p>
+  <p>The function <code>clamp_range(values, low, high)</code> is specified in the docstring: it raises <code>ValueError</code> when <code>low &gt; high</code>, and otherwise returns a new list in which each value is moved into the interval from <code>low</code> to <code>high</code>, without changing <code>values</code>.</p>
+  <p>Implement <code>test_clamp_range_suite</code>, which takes an implementation <code>fn</code> of <code>clamp_range</code> and raises <code>AssertionError</code> exactly when <code>fn</code> breaks the specification. The checker runs it on a correct implementation and on several buggy ones.</p>
+  <details class="hint"><summary>Hint</summary><p>Test every clause: values below, inside and above the interval, values equal to <code>low</code> or <code>high</code>, an empty list, the <code>ValueError</code> (call inside <code>try</code>/<code>except</code>), that the result is a different list object, and that the input list is unchanged afterward.</p></details>
   <textarea class="code-editor" id="code-e2" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e2" disabled>Run</button>
@@ -126,9 +105,12 @@
 </div>
 
 <!-- E3 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e3">
   <h2>E3 &mdash; <code>SlidingLimiter</code> with fake clock</h2>
-  <p>Implement <code>SlidingLimiter(limit, window, clock)</code> allowing at most <code>limit</code> accepted requests in <code>(now - window, now]</code>. Validate <code>limit &gt;= 1</code> (positive <code>int</code>, not <code>bool</code>) and <code>window &gt; 0</code> (raising <code>ValueError</code> otherwise). Requests at timestamp <code>t</code> expire once <code>now - t &gt;= window</code>, and rejected <code>allow()</code> calls return <code>False</code> without consuming quota.</p>
+  <p>A rate limiter caps how many requests are accepted in a period of time. <code>SlidingLimiter(limit, window, clock)</code> accepts at most <code>limit</code> requests in any time window of length <code>window</code> that ends now: a request accepted at time <code>t</code> stops counting once <code>now - t &gt;= window</code>. Rejected requests do not count against the limit.</p>
+  <p><code>clock</code> is a function of no arguments that returns the current time. Tests pass a fake clock that they move forward by hand, so nothing waits for real time to pass.</p>
+  <p>Implement the constructor, which raises <code>ValueError</code> unless <code>limit</code> is a positive integer (not a bool) and <code>window</code> is positive, and the method <code>allow</code>, which records a request at <code>clock()</code> and returns whether it is accepted.</p>
+  <p>For example, with <code>limit</code> 2 and <code>window</code> 10, requests at times 0 and 1 are accepted, a request at time 5 is rejected, and a request at time 10 is accepted, because the request at time 0 no longer counts.</p>
   <textarea class="code-editor" id="code-e3" rows="14" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e3" disabled>Run</button>
@@ -163,9 +145,11 @@
 </div>
 
 <!-- E4 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e4">
   <h2>E4 &mdash; <code>test_merge_intervals_suite(fn)</code></h2>
-  <p>Write a unit test suite for <code>merge_intervals(intervals)</code>. Spec: takes a list of <code>(start, end)</code> tuples with <code>start &lt;= end</code>; returns a new sorted list of merged disjoint <code>(start, end)</code> tuples; touching intervals <code>(a, b)</code> and <code>(b, c)</code> merge into <code>(a, c)</code>; must not mutate the caller&rsquo;s list. Your suite must pass the reference and catch four mutants (unsorted, strict overlap, shrunk nested end, in-place sort).</p>
+  <p>The function <code>merge_intervals(intervals)</code> takes a list of <code>(start, end)</code> pairs with <code>start &lt;= end</code> and returns a new sorted list of disjoint intervals covering the same numbers. Intervals that overlap or touch are merged, so <code>[(1, 3), (2, 4), (6, 7)]</code> gives <code>[(1, 4), (6, 7)]</code> and <code>[(1, 2), (2, 5)]</code> gives <code>[(1, 5)]</code>. The input list must not change.</p>
+  <p>Implement <code>test_merge_intervals_suite</code>, which takes an implementation <code>fn</code> of <code>merge_intervals</code> and raises <code>AssertionError</code> exactly when <code>fn</code> breaks this specification.</p>
+  <details class="hint"><summary>Hint</summary><p>Include unsorted input, touching intervals, one interval inside another, an empty list and a single interval, and check that the input list is unchanged.</p></details>
   <textarea class="code-editor" id="code-e4" rows="12" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e4" disabled>Run</button>
@@ -191,9 +175,10 @@
 </div>
 
 <!-- E5 -->
-<div class="exercise-block">
+<div class="exercise-block" id="e5">
   <h2>E5 &mdash; <code>evaluate_mutants(test_fn, mutants)</code></h2>
-  <p>Given a test suite callable <code>test_fn(fn)</code> and a list of <code>(name, mutant_fn)</code> pairs, run <code>test_fn(mutant_fn)</code> for each mutant and return <code>(caught, uncaught)</code> as two sorted lists of mutant names. A mutant is caught if <code>test_fn(mutant_fn)</code> raises any <code>Exception</code>, and uncaught if it returns normally.</p>
+  <p>Mutation testing measures how good a test suite is. Each <em>mutant</em> is a copy of a correct function with one small deliberate bug. A suite <em>catches</em> a mutant when running it on the mutant raises an exception; a mutant it does not catch points to a missing test.</p>
+  <p>Implement <code>evaluate_mutants</code>, which takes a test suite <code>test_fn</code> and a list of <code>(name, function)</code> pairs, runs <code>test_fn</code> on each function, and returns two sorted lists: the names of the caught mutants and the names of the rest.</p>
   <textarea class="code-editor" id="code-e5" rows="10" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e5" disabled>Run</button>
@@ -219,10 +204,12 @@
 </div>
 
 <!-- E6 -->
-<div class="exercise-block">
-  <h2>E6 &mdash; Independent transfer: <code>apply_transactions</code> &amp; <code>test_apply_transactions_suite</code></h2>
-  <p>Implement both <code>apply_transactions(balances, txs)</code> and a spec-driven test suite <code>test_apply_transactions_suite(fn)</code> without copying earlier test code. Spec: <code>txs</code> contains <code>(op, account, amount)</code> tuples where <code>op</code> is <code>'deposit'</code> or <code>'withdraw'</code>, <code>amount &gt; 0</code>, and <code>account</code> exists in <code>balances</code>. Withdrawals may reduce a balance to <code>0</code>, never below <code>0</code>. Raise <code>ValueError</code> on any invalid operation, unknown account, non-positive amount, or overdraft, and never mutate <code>balances</code>.</p>
-  <textarea class="code-editor" id="code-e6" rows="16" spellcheck="false"></textarea>
+<div class="exercise-block" id="e6">
+  <h2>E6 &mdash; <code>apply_transactions(balances, txs)</code></h2>
+  <p>A bank keeps account balances in a dictionary from account name to amount. A transaction is a tuple <code>(op, account, amount)</code>, where <code>op</code> is <code>'deposit'</code> or <code>'withdraw'</code>.</p>
+  <p>Implement <code>apply_transactions</code>, which applies the transactions in <code>txs</code> in order and returns a new dictionary of the final balances; the dictionary <code>balances</code> must not change. It raises <code>ValueError</code> for an unknown <code>op</code>, an account that is not in <code>balances</code>, an amount that is not positive, or a withdrawal larger than the balance. A withdrawal may bring a balance to exactly 0.</p>
+  <p>For example, <code>apply_transactions({'a': 10}, [('deposit', 'a', 5), ('withdraw', 'a', 15)])</code> is <code>{'a': 0}</code>.</p>
+  <textarea class="code-editor" id="code-e6" rows="14" spellcheck="false"></textarea>
   <div class="exercise-actions">
     <button class="btn-run" data-target="e6" disabled>Run</button>
     <button class="btn-reset" data-target="e6">Reset</button>
@@ -230,7 +217,7 @@
   </div>
   <div class="test-output" id="output-e6" style="display: none;"></div>
   <details>
-    <summary>Solution &mdash; after an independent attempt</summary>
+    <summary>Solution</summary>
     <pre><code class="language-python">def apply_transactions(balances, txs):
     updated = dict(balances)
     for op, acct, amt in txs:
@@ -246,10 +233,25 @@
             updated[acct] -= amt
         else:
             raise ValueError(f"unknown op: {op}")
-    return updated
+    return updated</code></pre>
+  </details>
+</div>
 
-
-def test_apply_transactions_suite(fn):
+<!-- E7 -->
+<div class="exercise-block" id="e7">
+  <h2>E7 &mdash; <code>test_apply_transactions_suite(fn)</code></h2>
+  <p>Implement <code>test_apply_transactions_suite</code>, which takes an implementation <code>fn</code> of <code>apply_transactions</code> (E6, specified in the docstring) and raises <code>AssertionError</code> exactly when <code>fn</code> breaks the specification.</p>
+  <details class="hint"><summary>Hint</summary><p>Each clause of the specification needs a test: both operations, a withdrawal to exactly 0, each of the four <code>ValueError</code> cases, several transactions in a row, and that <code>balances</code> is unchanged afterward.</p></details>
+  <textarea class="code-editor" id="code-e7" rows="14" spellcheck="false"></textarea>
+  <div class="exercise-actions">
+    <button class="btn-run" data-target="e7" disabled>Run</button>
+    <button class="btn-reset" data-target="e7">Reset</button>
+    <span class="exercise-status" id="status-e7"></span>
+  </div>
+  <div class="test-output" id="output-e7" style="display: none;"></div>
+  <details>
+    <summary>Solution</summary>
+    <pre><code class="language-python">def test_apply_transactions_suite(fn):
     base = {"ana": 100, "ben": 25}
     snap = dict(base)
 
@@ -284,8 +286,15 @@ const STARTER = {
     """Return the leftmost index i in sorted list nums where target can be inserted
     to keep nums sorted (all items before i are < target; all items at/after i are >= target).
     Must not mutate nums.
+
+    >>> binary_search_left([10, 20, 20, 35], 20)
+    1
+    >>> binary_search_left([10, 20, 20, 35], 25)
+    3
+    >>> binary_search_left([], 5)
+    0
     """
-    raise NotImplementedError("TODO: implement binary_search_left")`,
+    "*** YOUR CODE HERE ***"`,
   e2: `def test_clamp_range_suite(fn):
     """Unit test suite for clamp_range(values, low, high).
     Specification:
@@ -294,7 +303,7 @@ const STARTER = {
       - Must not mutate the input list values.
     Raise AssertionError if fn violates any part of the specification.
     """
-    raise NotImplementedError("TODO: implement test_clamp_range_suite")`,
+    "*** YOUR CODE HERE ***"`,
   e3: `class SlidingLimiter:
     """Rate limiter allowing at most \`limit\` requests in any half-open window (now - window, now].
     Requests made at timestamp t expire once now - t >= window.
@@ -302,10 +311,15 @@ const STARTER = {
     """
 
     def __init__(self, limit, window, clock):
-        raise NotImplementedError("TODO: implement SlidingLimiter.__init__")
+        """Initialize with a positive int \`limit\` (not a bool), a positive \`window\`, and a
+        zero-argument callable \`clock\` that returns the current time.
+        Raise ValueError if limit or window is invalid.
+        """
+        "*** YOUR CODE HERE ***"
 
     def allow(self):
-        raise NotImplementedError("TODO: implement SlidingLimiter.allow")`,
+        """Record a request at clock() and return True if it is accepted, else return False."""
+        "*** YOUR CODE HERE ***"`,
   e4: `def test_merge_intervals_suite(fn):
     """Unit test suite for merge_intervals(intervals).
     Specification:
@@ -315,22 +329,33 @@ const STARTER = {
       - Must not mutate the caller's list.
     Raise AssertionError if fn violates any part of the specification.
     """
-    raise NotImplementedError("TODO: implement test_merge_intervals_suite")`,
+    "*** YOUR CODE HERE ***"`,
   e5: `def evaluate_mutants(test_fn, mutants):
     """Run test_fn(mutant_fn) for each (name, mutant_fn) in mutants.
     Return (caught, uncaught) where both are sorted lists of mutant names:
       - caught: names for which test_fn(mutant_fn) raised an exception.
       - uncaught: names for which test_fn(mutant_fn) returned without raising.
     """
-    raise NotImplementedError("TODO: implement evaluate_mutants")`,
+    "*** YOUR CODE HERE ***"`,
   e6: `def apply_transactions(balances, txs):
-    """Independent transfer: apply (op, account, amount) transactions to a copy of balances."""
-    raise NotImplementedError("TODO: implement apply_transactions")
-
-
-def test_apply_transactions_suite(fn):
-    """Independent transfer: unit test suite for apply_transactions(balances, txs)."""
-    raise NotImplementedError("TODO: implement test_apply_transactions_suite")`
+    """Return a new dictionary of balances after applying each (op, account, amount) in txs.
+    - op must be 'deposit' or 'withdraw'; amount must be > 0; account must be a key of balances.
+    - A withdrawal may reduce a balance to 0, but never below 0.
+    - Raise ValueError on an invalid op, unknown account, non-positive amount, or overdraft.
+    - Must not mutate the input dictionary balances.
+    """
+    "*** YOUR CODE HERE ***"`,
+  e7: `def test_apply_transactions_suite(fn):
+    """Unit test suite for apply_transactions(balances, txs).
+    Specification of apply_transactions:
+      - Return a new dictionary of balances after applying each (op, account, amount) in txs.
+      - op must be 'deposit' or 'withdraw'; amount must be > 0; account must be a key of balances.
+      - A withdrawal may reduce a balance to 0, but never below 0.
+      - Raise ValueError on an invalid op, unknown account, non-positive amount, or overdraft.
+      - Must not mutate the input dictionary balances.
+    Raise AssertionError if fn violates any part of the specification.
+    """
+    "*** YOUR CODE HERE ***"`
 };
 
 const HARNESS_PY = `
@@ -595,13 +620,14 @@ def _run_e5(ns):
 
 def _run_e6(ns):
     fn = ns["apply_transactions"]
-    suite = ns["test_apply_transactions_suite"]
     start = {"alice": 50, "bob": 10}
     snap = dict(start)
     out = fn(start, [("deposit", "alice", 25), ("withdraw", "bob", 10)])
     assert out == {"alice": 75, "bob": 0}
     assert start == snap, "apply_transactions mutated input"
-    assert fn(start, []) == {"alice": 50, "bob": 10}
+    empty = fn(start, [])
+    assert empty == {"alice": 50, "bob": 10}
+    assert empty is not start, "apply_transactions returned the input dictionary"
     for bad in [
         [("withdraw", "bob", 11)],
         [("deposit", "alice", 0)],
@@ -615,6 +641,11 @@ def _run_e6(ns):
         except ValueError:
             raised = True
         assert raised, f"expected ValueError for {bad}"
+        assert start == snap, "apply_transactions mutated input"
+    return "Deposits, withdrawal to 0, empty list, five invalid transactions, and non-mutation passed."
+
+def _run_e7(ns):
+    suite = ns["test_apply_transactions_suite"]
     suite(_ref_apply_tx)
     caught_names = []
     for name, mut in _tx_mutants():
@@ -627,7 +658,7 @@ def _run_e6(ns):
             caught = True
         assert caught, f"test_apply_transactions_suite missed mutant: {name}"
         caught_names.append(name)
-    return "Implementation passed and test suite caught all 4 mutants: " + ", ".join(caught_names)
+    return "Passed the reference and caught all 4 mutants: " + ", ".join(caught_names)
 
 _RUNNERS = {
     "e1": _run_e1,
@@ -636,6 +667,7 @@ _RUNNERS = {
     "e4": _run_e4,
     "e5": _run_e5,
     "e6": _run_e6,
+    "e7": _run_e7,
 }
 
 def grade_exercise(key, code):
@@ -658,9 +690,9 @@ def grade_exercise(key, code):
 
 let pyodide = null;
 let engineBusy = false;
-let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false };
+let passState = { e1: false, e2: false, e3: false, e4: false, e5: false, e6: false, e7: false };
 const cmInstances = {};
-const STORAGE_PREFIX = 'cs61a_w14_v1_';
+const STORAGE_PREFIX = 'cs61a_w14_v2_';
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -734,7 +766,7 @@ function loadSaved() {
 
 function updateScore() {
   const n = Object.values(passState).filter(Boolean).length;
-  document.getElementById('score').textContent = `${n} / 6 ok`;
+  document.getElementById('score').textContent = `${n} / 7 ok`;
 }
 
 function setButtonsEnabled(enabled) {

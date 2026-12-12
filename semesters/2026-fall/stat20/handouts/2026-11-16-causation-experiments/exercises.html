@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Week 13 Case Studies: Causation, Experiments &amp; DID</title>
+<title>Week 13 exercises: causation and randomized experiments</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
-<link rel="stylesheet" href="../../../../../assets/exercises.css">
+<link rel="stylesheet" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
+<link rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
+<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261211s">
+<script src="../../../../../assets/exercise-blanks.js?v=20261211s"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
@@ -20,608 +22,612 @@
 <div class="top-bar">
   <div class="top-bar-left">
     <a href="../../index.html">&larr; STAT 20</a>
-    <span class="sub">Week 13 · Causation &amp; Experiments</span>
+    <span class="sub">Week 13 · Causation &amp; experiments</span>
   </div>
   <div class="top-bar-right">
-    <button id="btn-restart-r" class="btn-secondary" disabled>Restart R session</button>
+    <button id="btn-restart-r" class="btn-secondary" disabled>Restart R</button>
     <button id="btn-reset-all" class="btn-secondary">Reset all</button>
     <a class="download" href="exercises.zip" download>.zip</a>
-    <span id="score" class="sub" style="margin-left: 10px;">0 / 7 checked</span>
-    <span id="engine-status" class="sub" style="margin-left: 8px;">loading R...</span>
+    <span id="score" class="sub">0 / 0 passed</span>
+    <span id="engine-status" class="sub" aria-live="polite">loading R&hellip;</span>
   </div>
 </div>
 
-<h1>Week 13 Case Studies: Causation, Experiments &amp; DID</h1>
+<h1>Week 13 exercises: causation and randomized experiments</h1>
 
 <nav class="toc-bar" aria-label="Case studies">
-  <a href="#code-guide">R Code Breakdown</a>
-  <a href="#case-1">1. Salary Audit (Simpson&rsquo;s Paradox)</a>
-  <a href="#case-2">2. Note-Taking Experiment (Permutation)</a>
-  <a href="#case-3">3. Campus Gym Policy (DID)</a>
-  <a href="#case-4">4. Independent Transfer</a>
+  <a href="#case-1">1. Salary by department</a>
+  <a href="#case-2">2. Note-taking experiment</a>
+  <a href="#case-3">3. Campus gym hours</a>
+  <a href="#case-4">4. Clinic weekend hours</a>
 </nav>
 
-<section class="code-guide first-case" id="code-guide">
-  <h2>Piece-by-Piece Breakdown: R Pipelines for Causal Inference &amp; Permutation Tests</h2>
-  <p>Every experiment workflow combines three tools: <code>group_by()</code> + <code>summarize()</code> for group means and covariate balance, <code>lm()</code> for confounding adjustment, and <code>infer</code> (or shuffled vectors) for randomization tests.</p>
-  <pre><code class="language-r"># 1. Group summary + observed difference in means (ATE / balance check)
-obs_diff &lt;- study_df |&gt;
-  group_by(group) |&gt;
-  summarize(n = n(), mean_score = mean(score)) |&gt;
-  summarize(ate_hat = diff(mean_score))
-
-# 2. Permutation null distribution &amp; two-sided p-value (infer workflow)
-obs_stat  &lt;- study_df |&gt; specify(score ~ group) |&gt; calculate(stat = "diff in means", order = c("pdf", "website"))
-null_dist &lt;- study_df |&gt; specify(score ~ group) |&gt; hypothesize(null = "independence") |&gt;
-  generate(reps = 500, type = "permute") |&gt; calculate(stat = "diff in means", order = c("pdf", "website"))
-null_dist |&gt; get_p_value(obs_stat = obs_stat, direction = "both")</code></pre>
-  <table class="code-anatomy">
-    <thead><tr><th>R expression / argument</th><th>Input &rarr; Output shape</th><th>Exact role and key rule</th></tr></thead>
-    <tbody>
-      <tr><td><code>group_by(dept, group)</code></td><td>Raw data frame &rarr; grouped tibble</td><td>Splits rows by every distinct combination of stratification variables (essential for uncovering Simpson&rsquo;s paradox).</td></tr>
-      <tr><td><code>summarize(n = n(), mean_score = mean(score))</code></td><td>Grouped tibble &rarr; 1 row per group</td><td>Computes counts and group averages inside each bucket; removes one grouping level on output.</td></tr>
-      <tr><td><code>diff(mean_score)</code></td><td>Length-2 vector &rarr; scalar difference</td><td>Computes <code>x[2] - x[1]</code> in row order; check group order or filter/sort before calling <code>diff()</code> so the sign is known.</td></tr>
-      <tr><td><code>lm(salary_k ~ group + dept)</code></td><td>Formula + data &rarr; linear model</td><td>Adding pre-treatment <code>dept</code> holds department fixed, separating within-department pay gaps from composition confounding.</td></tr>
-      <tr><td><code>specify(score ~ group)</code></td><td>Outcome left, treatment right</td><td>Declares response and explanatory variables; drops rows with <code>NA</code> in either column before resampling.</td></tr>
-      <tr><td><code>hypothesize(null = "independence")</code></td><td>Null model specification</td><td>Fixes the sharp chance hypothesis that each unit&rsquo;s outcome would stay identical regardless of treatment label.</td></tr>
-      <tr><td><code>generate(reps = 500, type = "permute")</code></td><td>$n$ rows &rarr; $500 \times n$ rows</td><td>Shuffles the treatment column $500$ times without replacement across rows, preserving group sizes $m$ and $n-m$.</td></tr>
-      <tr><td><code>calculate(..., order = c("pdf", "website"))</code></td><td>$500 \times n$ &rarr; $500$ statistics</td><td>Evaluates $\bar y_{\text{pdf}} - \bar y_{\text{website}}$ per replicate; omitting <code>order</code> defaults to alphabetical order and can flip the sign.</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section class="case-study" id="case-1">
-  <h2>Case Study 1: Tech Company Salary Audit (Confounding &amp; Simpson&rsquo;s Paradox)</h2>
+<section class="case-study first-case" id="case-1">
+  <h2>Salary by department</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>salaries</code> (40 employees across Engineering &amp; Operations)</div>
-    <p>An audit checks salary (<code>salary_k</code>, in &#36;1000s) for <code>Group_A</code> vs. <code>Group_B</code> across two departments (<code>dept</code>). Comparing pooled averages directly can mislead when group sizes across high-paying and lower-paying departments differ sharply.</p>
+    <p>The data frame <code>salaries</code> (simulated) has one row for each of \(40\) employees: <code>dept</code> (<code>"Engineering"</code> or <code>"Operations"</code>), <code>group</code> (<code>"Group_A"</code> or <code>"Group_B"</code>) and <code>salary_k</code>, the salary in thousands of dollars. The first rows:</p>
     <div class="tablewrap"><table><thead><tr><th>dept</th><th>group</th><th>salary_k</th></tr></thead><tbody><tr><td>Engineering</td><td>Group_A</td><td>144.4</td></tr><tr><td>Operations</td><td>Group_B</td><td>87.5</td></tr><tr><td>Operations</td><td>Group_B</td><td>100.6</td></tr><tr><td>Operations</td><td>Group_B</td><td>93.5</td></tr><tr><td>Engineering</td><td>Group_A</td><td>142.7</td></tr><tr><td>Engineering</td><td>Group_B</td><td>156.3</td></tr></tbody></table></div>
-    <pre class="console-output">Pooled:      Group_A mean = 137.98k (n=22), Group_B mean = 106.67k (n=18)  -> Group_B -31.31k
-Engineering: Group_A mean = 149.16k (n=18), Group_B mean = 151.72k (n=4)   -> Group_B +2.57k
-Operations:  Group_A mean = 87.67k (n=4), Group_B mean = 93.79k (n=14)   -> Group_B +6.12k
-lm(salary_k ~ group + dept) coefficient on groupGroup_B: +4.30k</pre>
-    
-    <div class="q-block">
-      <div class="q-label">Question 1.1</div>
-      <p>Group_B earns a <em>higher</em> mean salary inside Engineering and inside Operations, yet a <em>lower</em> mean salary overall. How is that possible?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">This is <strong>Simpson&rsquo;s paradox</strong> driven by confounding by <code>dept</code>. Engineering pays ~&#36;149k vs. ~&#36;93k in Operations, and 18/22 of Group_A works in Engineering vs. only 4/18 of Group_B. The pooled average mixes department composition with within-department pay.</div>
-      </details>
-    </div>
-    
-    <div class="q-block">
-      <div class="q-label">Question 1.2</div>
-      <p>Explain the causal role of <code>dept</code> when auditing pay disparities: why does conditioning on <code>dept</code> answer a different question than the unadjusted difference?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">Conditioning on <code>dept</code> gives a <strong>within-department conditional association</strong> (+4.30k for Group_B holding <code>dept</code> fixed). Treating that regression as causal proof requires an explicit causal model: if department choice precedes group or reflects separate sorting, <code>dept</code> acts as a confounder, whereas if group status affects department placement/promotion, <code>dept</code> is a mediator on the causal pathway for total disparity. Moreover, unobserved determinants such as job level and tenure are absent here.</div>
-      </details>
-    </div>
-    
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1a. Reveal Simpson&rsquo;s paradox with tidy verbs</h3>
-      <p>Compute overall mean salary by <code>group</code>, then stratify by <code>dept</code> and <code>group</code> using <code>group_by()</code> and <code>summarize()</code>.</p>
-      <textarea class="code-editor" id="code-w1a" rows="6" spellcheck="false"></textarea>
+    <div class="exercise-block r-exercise" id="w1a">
+      <h3>1a. Mean salary of each group</h3>
+      <p>Compute the mean salary and the number of employees in each group. Name the columns <code>mean_sal</code> and <code>n</code>.</p>
+      <textarea class="code-editor" id="code-w1a" spellcheck="false" aria-label="R code for 1a. Mean salary of each group"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w1a" disabled>Run</button>
         <button class="btn-reset" data-target="w1a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w1a">Load solution</button>
-        <span class="exercise-status" id="status-w1a"></span>
+        <button class="btn-secondary btn-load" data-target="w1a">Load solution</button>
+        <span class="exercise-status" id="status-w1a" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w1a" style="display: none;"></div>
+      <div class="test-output" id="output-w1a" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">sal_by_group &lt;- salaries |&gt; group_by(group) |&gt; summarize(n = n(), mean_sal = mean(salary_k))
-sal_by_group
-
-sal_by_dept &lt;- salaries |&gt;
-  group_by(dept, group) |&gt;
-  summarize(n = n(), mean_sal = mean(salary_k))
-sal_by_dept</code></pre>
+        <pre><code class="language-r">sal_by_group &lt;- salaries |&gt;
+  group_by(group) |&gt;
+  summarize(mean_sal = mean(salary_k), n = n())
+sal_by_group</code></pre>
       </details>
     </div>
-    
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>1b. Adjusted vs. unadjusted linear model</h3>
-      <p>Fit <code>lm(salary_k ~ group)</code> and <code>lm(salary_k ~ group + dept)</code> and compare the <code>groupGroup_B</code> coefficient.</p>
-      <textarea class="code-editor" id="code-w1b" rows="4" spellcheck="false"></textarea>
+    <div class="q-block">
+      <div class="q-label">Question 1.1</div>
+      <p>Which group has the higher mean salary overall?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Group_A: \(138.0\) thousand dollars against \(106.7\) for Group_B.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w1b">
+      <h3>1b. Mean salary of each group within each department</h3>
+      <p>Compute the mean salary of each group within each department.</p>
+      <textarea class="code-editor" id="code-w1b" spellcheck="false" aria-label="R code for 1b. Mean salary of each group within each department"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w1b" disabled>Run</button>
         <button class="btn-reset" data-target="w1b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w1b">Load solution</button>
-        <span class="exercise-status" id="status-w1b"></span>
+        <button class="btn-secondary btn-load" data-target="w1b">Load solution</button>
+        <span class="exercise-status" id="status-w1b" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w1b" style="display: none;"></div>
+      <div class="test-output" id="output-w1b" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">m_sal_raw &lt;- lm(salary_k ~ group, data = salaries)
-m_sal_adj &lt;- lm(salary_k ~ group + dept, data = salaries)
-coef(m_sal_raw)
-coef(m_sal_adj)</code></pre>
+        <pre><code class="language-r">sal_by_dept &lt;- salaries |&gt;
+  group_by(dept, group) |&gt;
+  summarize(mean_sal = mean(salary_k), n = n())
+sal_by_dept</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.2</div>
+      <p>Within Engineering, which group has the higher mean salary?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Group_B: \(151.7\) against \(149.2\).</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.3</div>
+      <p>Within Operations, which group has the higher mean salary?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Group_B again: \(93.8\) against \(87.7\). Group_B is paid more in each department but less overall.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.4</div>
+      <p>How do the two groups differ in the share of their employees who work in Engineering, the higher-paying department?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(18\) of the \(22\) Group_A employees work in Engineering, against \(4\) of the \(18\) Group_B employees. Each overall mean is a weighted average of the department means, and Group_A puts most of its weight on Engineering. That difference in where the groups work, not pay within a department, makes Group_A look better paid overall.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w1c">
+      <h3>1c. Regression on group and department</h3>
+      <p>Fit the linear model of <code>salary_k</code> on <code>group</code> and <code>dept</code>, and print its coefficients.</p>
+      <textarea class="code-editor" id="code-w1c" spellcheck="false" aria-label="R code for 1c. Regression on group and department"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="w1c" disabled>Run</button>
+        <button class="btn-reset" data-target="w1c">Reset</button>
+        <button class="btn-secondary btn-load" data-target="w1c">Load solution</button>
+        <span class="exercise-status" id="status-w1c" aria-live="polite"></span>
+      </div>
+      <div class="test-output" id="output-w1c" hidden></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">m_sal &lt;- lm(salary_k ~ group + dept, data = salaries)
+coef(m_sal)</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.5</div>
+      <p>What does the coefficient of <code>groupGroup_B</code>, about \(+4.30\), estimate?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">The predicted salary difference, Group_B minus Group_A, between two employees in the same department, assuming that difference is the same in both departments.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 1.6</div>
+      <p>Suppose an employee's group affects which department the employee is placed in. What does holding <code>dept</code> fixed then leave out?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">The part of the pay gap that works through placement. <code>dept</code> is then a mediator, a variable through which group affects salary, and the within-department comparison answers a narrower question than the total difference.</div>
       </details>
     </div>
   </div>
 </section>
 <section class="case-study" id="case-2">
-  <h2>Case Study 2: Laptop vs. Longhand Note-Taking (Experiments &amp; Randomization Inference)</h2>
+  <h2>Laptop or longhand notes</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>notes_study</code> (30 randomized students)</div>
-    <p>30 students are randomly assigned to take notes by <code>method = "Longhand"</code> ($n=15$) or <code>"Laptop"</code> ($n=15$) during a recorded lecture, then take a conceptual quiz (<code>quiz_score</code>). Pre-experiment GPA (<code>prior_gpa</code>) was measured before assignment.</p>
+    <p>In <code>notes_study</code> (simulated), \(30\) students were randomly assigned to take notes by laptop or longhand (\(15\) each) during a recorded lecture, then took a quiz. Columns: <code>method</code> (<code>"Laptop"</code> or <code>"Longhand"</code>), <code>prior_gpa</code> (measured before assignment) and <code>quiz_score</code>.</p>
     <div class="tablewrap"><table><thead><tr><th>method</th><th>prior_gpa</th><th>quiz_score</th></tr></thead><tbody><tr><td>Laptop</td><td>3.21</td><td>70.8</td></tr><tr><td>Laptop</td><td>3.63</td><td>60.6</td></tr><tr><td>Laptop</td><td>3.25</td><td>68.2</td></tr><tr><td>Laptop</td><td>3.42</td><td>65.2</td></tr><tr><td>Laptop</td><td>2.66</td><td>69.6</td></tr><tr><td>Longhand</td><td>2.82</td><td>79.3</td></tr></tbody></table></div>
-    <pre class="console-output">Balance check: Longhand mean GPA = 3.158 | Laptop mean GPA = 3.353
-Observed ATE (Longhand - Laptop): +5.45 quiz points</pre>
-    
     <div class="q-block">
       <div class="q-label">Question 2.1</div>
-      <p>Define potential outcomes $(Y_i(\text{Longhand}), Y_i(\text{Laptop}))$ for student $i$. Why can we estimate the Average Treatment Effect ($\text{ATE}$) even though we never observe both outcomes for any student?</p>
+      <p>With Longhand as the treatment, what are the two potential outcomes of one student?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box">Each student has two potential quiz scores, one if assigned Longhand and one if assigned Laptop, only one of which is realized. Random assignment guarantees comparability <em>in expectation</em> across both observed and unobserved baseline traits <strong>by design</strong>, so $\bar{Y}_{\text{Longhand}} - \bar{Y}_{\text{Laptop}}$ is an unbiased estimator of $\text{ATE} = \frac{1}{n}\sum_i (Y_i(\text{Longhand}) - Y_i(\text{Laptop}))$. Comparing <code>prior_gpa</code> (3.158 vs. 3.353) is only a realized balance check on one observed variable and cannot verify balance on unobserved traits.</div>
+        <div class="ans-box">\(Y_t\), the quiz score the student would get taking notes longhand, and \(Y_c\), the score the student would get using a laptop. Only one of them is observed.</div>
       </details>
     </div>
-    
     <div class="q-block">
       <div class="q-label">Question 2.2</div>
-      <p>State the <strong>sharp null hypothesis</strong> and explain why it lets us generate the exact permutation distribution without knowing the students&rsquo; true missing potential outcomes.</p>
+      <p>Why is the difference in mean quiz scores, Longhand minus Laptop, an unbiased estimate of the ATE here?</p>
       <details>
         <summary>Show answer</summary>
-        <div class="ans-box">The sharp null states that $H_0: Y_i(\text{Longhand}) = Y_i(\text{Laptop})$ for <em>every</em> student $i$. Under $H_0$, changing a student&rsquo;s assignment leaves their quiz score unchanged, so simply shuffling <code>method</code> labels across the fixed vector of scores yields another equally likely randomization draw under the null.</div>
+        <div class="ans-box">The methods were assigned at random, so every student had the same chance of being in each group and the groups have the same potential outcomes on average. By the unbiasedness theorem, the expected value of \(\bar Y_{D=1} - \bar Y_{D=0}\) over all random assignments is the ATE.</div>
       </details>
     </div>
-    
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>2a. Check covariate balance and compute observed ATE</h3>
-      <p>Summarize <code>prior_gpa</code> and <code>quiz_score</code> by <code>method</code>, then compute <code>obs_ate</code>.</p>
-      <textarea class="code-editor" id="code-w2a" rows="7" spellcheck="false"></textarea>
+    <div class="exercise-block r-exercise" id="w2a">
+      <h3>2a. Mean and variance of prior GPA in each group</h3>
+      <p>Compute the mean and the variance of <code>prior_gpa</code> in each group. Name the columns <code>mean_gpa</code> and <code>var_gpa</code>.</p>
+      <textarea class="code-editor" id="code-w2a" spellcheck="false" aria-label="R code for 2a. Mean and variance of prior GPA in each group"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w2a" disabled>Run</button>
         <button class="btn-reset" data-target="w2a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w2a">Load solution</button>
-        <span class="exercise-status" id="status-w2a"></span>
+        <button class="btn-secondary btn-load" data-target="w2a">Load solution</button>
+        <span class="exercise-status" id="status-w2a" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w2a" style="display: none;"></div>
+      <div class="test-output" id="output-w2a" hidden></div>
       <details>
         <summary>Show solution</summary>
-        <pre><code class="language-r">notes_bal &lt;- notes_study |&gt;
+        <pre><code class="language-r">gpa_bal &lt;- notes_study |&gt;
   group_by(method) |&gt;
-  summarize(n = n(), mean_gpa = mean(prior_gpa), mean_score = mean(quiz_score))
-notes_bal
-
-obs_ate &lt;- with(notes_study, mean(quiz_score[method == &quot;Longhand&quot;]) - mean(quiz_score[method == &quot;Laptop&quot;]))
-obs_ate</code></pre>
+  summarize(mean_gpa = mean(prior_gpa), var_gpa = var(prior_gpa))
+gpa_bal</code></pre>
       </details>
     </div>
-    
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>2b. Run a 1,000-replicate permutation test (Monte Carlo vs. exact null)</h3>
-      <p>Set <code>set.seed(20)</code> and permute <code>method</code> 1,000 times. Compute both the raw Monte Carlo proportion <code>p_mc = exceed / 1000</code> and the add-one estimate <code>p_add1 = (exceed + 1) / (1000 + 1)</code>; note that seeing <code>0</code> exceedances reflects finite $B = 1000$ sampling resolution (~0.001), whereas exact dynamic-programming enumeration across all $\binom{30}{15} = 155{,}117{,}520$ splits yields $79{,}434$ extreme assignments ($p_{\text{exact}} \approx 0.000512$).</p>
-      <textarea class="code-editor" id="code-w2b" rows="7" spellcheck="false"></textarea>
+    <div class="q-block">
+      <div class="q-label">Question 2.3</div>
+      <p>Using the output of 2a, what is \(\mathrm{SMD}(\text{prior\_gpa})\) with Longhand as the treatment?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\[\mathrm{SMD} = \frac{3.158 - 3.353}{\sqrt{\tfrac12(0.1184) + \tfrac12(0.1055)}} = \frac{-0.195}{0.3346} \approx -0.58.\]</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.4</div>
+      <p>Is an SMD of \(-0.58\) in this experiment by itself evidence that the randomization went wrong?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">No. Random assignment balances covariates only on average over all possible splits; with \(15\) students per group, a gap like this can happen by chance. A balance test on <code>prior_gpa</code> would judge whether it is larger than chance usually produces.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w2b">
+      <h3>2b. Observed difference in mean quiz score</h3>
+      <p>Compute the observed difference in mean quiz score, Longhand minus Laptop.</p>
+      <textarea class="code-editor" id="code-w2b" spellcheck="false" aria-label="R code for 2b. Observed difference in mean quiz score"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w2b" disabled>Run</button>
         <button class="btn-reset" data-target="w2b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w2b">Load solution</button>
-        <span class="exercise-status" id="status-w2b"></span>
+        <button class="btn-secondary btn-load" data-target="w2b">Load solution</button>
+        <span class="exercise-status" id="status-w2b" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w2b" style="display: none;"></div>
+      <div class="test-output" id="output-w2b" hidden></div>
+      <details>
+        <summary>Show solution</summary>
+        <pre><code class="language-r">obs_stat &lt;- notes_study |&gt;
+  specify(response = quiz_score, explanatory = method) |&gt;
+  calculate(stat = &quot;diff in means&quot;, order = c(&quot;Longhand&quot;, &quot;Laptop&quot;))
+obs_stat</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.5</div>
+      <p>State the sharp null hypothesis for this experiment.</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Note-taking method changes no student's quiz score: \(Y_{t,i} = Y_{c,i}\) for every student \(i\).</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w2c">
+      <h3>2c. Permutation p-value</h3>
+      <p>Compute the two-sided permutation \(p\)-value of the difference in 2b from \(1000\) shuffles of <code>method</code>.</p>
+      <textarea class="code-editor" id="code-w2c" spellcheck="false" aria-label="R code for 2c. Permutation p-value"></textarea>
+      <div class="exercise-actions">
+        <button class="btn-run" data-target="w2c" disabled>Run</button>
+        <button class="btn-reset" data-target="w2c">Reset</button>
+        <button class="btn-secondary btn-load" data-target="w2c">Load solution</button>
+        <span class="exercise-status" id="status-w2c" aria-live="polite"></span>
+      </div>
+      <div class="test-output" id="output-w2c" hidden></div>
       <details>
         <summary>Show solution</summary>
         <pre><code class="language-r">set.seed(20)
-perm_ates &lt;- replicate(1000, {
-  shuffled &lt;- sample(notes_study$method)
-  mean(notes_study$quiz_score[shuffled == &quot;Longhand&quot;]) - mean(notes_study$quiz_score[shuffled == &quot;Laptop&quot;])
-})
-exceed &lt;- sum(abs(perm_ates) &gt;= abs(obs_ate))
-p_mc &lt;- exceed / 1000
-p_add1 &lt;- (exceed + 1) / (1000 + 1)
-c(exceed = exceed, p_mc = p_mc, p_add1 = p_add1)</code></pre>
+obs_stat &lt;- notes_study |&gt;
+  specify(response = quiz_score, explanatory = method) |&gt;
+  calculate(stat = &quot;diff in means&quot;, order = c(&quot;Longhand&quot;, &quot;Laptop&quot;))
+
+null_dist &lt;- notes_study |&gt;
+  specify(response = quiz_score, explanatory = method) |&gt;
+  hypothesize(null = &quot;independence&quot;) |&gt;
+  generate(reps = 1000, type = &quot;permute&quot;) |&gt;
+  calculate(stat = &quot;diff in means&quot;, order = c(&quot;Longhand&quot;, &quot;Laptop&quot;))
+
+p_val &lt;- null_dist |&gt;
+  get_p_value(obs_stat = obs_stat, direction = &quot;both&quot;)
+p_val</code></pre>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 2.6</div>
+      <p>If none of the \(1000\) shuffles had been as extreme as the observed difference, what add-one estimate of the \(p\)-value would be reported?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\((0 + 1)/(1000 + 1) = 1/1001 \approx 0.001\). The observed assignment is itself one of the possible assignments, so the true \(p\)-value is never \(0\).</div>
       </details>
     </div>
   </div>
 </section>
 <section class="case-study" id="case-3">
-  <h2>Case Study 3: Campus Gym Policy Change (Difference-in-Differences)</h2>
+  <h2>Campus gym hours</h2>
   <div class="case-body">
-    <div class="case-meta">Dataset: <code>gym_warmup</code> (80 observations across North/South Campus, Pre/Post)</div>
-    <p><code>North_Campus</code> (<code>treated = 1</code>) opens an hour earlier starting in the post period (<code>post = 1</code>), while <code>South_Campus</code> (<code>treated = 0</code>) keeps existing hours. Mid-semester exam workload causes overall attendance to dip in the post period.</p>
+    <p>In <code>gym_warmup</code> (simulated), North Campus opens its gym an hour earlier in the later period and South Campus keeps its old hours. Each row is one student-week: <code>campus</code>, <code>treated</code> (\(1\) at North), <code>post</code> (\(1\) in the later period) and <code>visits_wk</code>, weekly visits.</p>
     <div class="tablewrap"><table><thead><tr><th>campus</th><th>treated</th><th>post</th><th>visits_wk</th></tr></thead><tbody><tr><td>South_Campus</td><td>0</td><td>0</td><td>3.45</td></tr><tr><td>North_Campus</td><td>1</td><td>1</td><td>4.31</td></tr><tr><td>South_Campus</td><td>0</td><td>0</td><td>2.68</td></tr><tr><td>South_Campus</td><td>0</td><td>1</td><td>2.42</td></tr><tr><td>South_Campus</td><td>0</td><td>1</td><td>1.95</td></tr><tr><td>North_Campus</td><td>1</td><td>0</td><td>3.89</td></tr></tbody></table></div>
-    <pre class="console-output">Cell means (visits_wk):
-  South_Campus (treated=0): Pre = 3.173, Post = 2.389  (Post - Pre = -0.783)
-  North_Campus (treated=1): Pre = 4.560, Post = 4.354  (Post - Pre = -0.206)
-DID = (4.354 - 4.560) - (2.389 - 3.173) = +0.577 visits/wk</pre>
-    
-    <div class="q-block">
-      <div class="q-label">Question 3.1</div>
-      <p>North Campus visits fell slightly from Pre to Post (4.56 to 4.35). Why does a naive before-and-after comparison give the wrong sign?</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">Before-and-after ignores the campus-wide seasonal dip (-0.78 visits/wk at South Campus). Relative to South Campus&rsquo;s downward trend, North Campus attendance stayed higher by +0.58 visits/wk.</div>
-      </details>
-    </div>
-    
-    <div class="q-block">
-      <div class="q-label">Question 3.2</div>
-      <p>What is the <strong>parallel trends assumption</strong> here, and describe one concrete violation.</p>
-      <details>
-        <summary>Show answer</summary>
-        <div class="ans-box">Parallel trends assumes that in the absence of the extended-hours policy, North Campus would have experienced the same average Pre-to-Post change in visits as South Campus. It would be violated if North Campus opened a new dorm or canceled a competing class schedule right when <code>post = 1</code> began.</div>
-      </details>
-    </div>
-    
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>3a. Compute the 2&times;2 cell means and DID manually</h3>
-      <p>Use <code>group_by(treated, post) |&gt; summarize(...)</code> and subtract the control change from the treated change.</p>
-      <textarea class="code-editor" id="code-w3a" rows="7" spellcheck="false"></textarea>
+    <div class="exercise-block r-exercise" id="w3a">
+      <h3>3a. Mean visits in each campus and period</h3>
+      <p>Compute the mean weekly visits for each combination of <code>treated</code> and <code>post</code>.</p>
+      <textarea class="code-editor" id="code-w3a" spellcheck="false" aria-label="R code for 3a. Mean visits in each campus and period"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w3a" disabled>Run</button>
         <button class="btn-reset" data-target="w3a">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w3a">Load solution</button>
-        <span class="exercise-status" id="status-w3a"></span>
+        <button class="btn-secondary btn-load" data-target="w3a">Load solution</button>
+        <span class="exercise-status" id="status-w3a" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w3a" style="display: none;"></div>
+      <div class="test-output" id="output-w3a" hidden></div>
       <details>
         <summary>Show solution</summary>
         <pre><code class="language-r">cells &lt;- gym_warmup |&gt;
   group_by(treated, post) |&gt;
-  summarize(n = n(), mean_visits = mean(visits_wk))
-cells
-did_est &lt;- (cells$mean_visits[4] - cells$mean_visits[3]) - (cells$mean_visits[2] - cells$mean_visits[1])
-did_est</code></pre>
+  summarize(mean_visits = mean(visits_wk))
+cells</code></pre>
       </details>
     </div>
-    
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>3b. Verify with <code>lm(visits_wk ~ treated * post)</code></h3>
-      <p>Fit the interaction regression and confirm <code>treated:post</code> matches your manual DID estimate identically.</p>
-      <textarea class="code-editor" id="code-w3b" rows="4" spellcheck="false"></textarea>
+    <div class="q-block">
+      <div class="q-label">Question 3.1</div>
+      <p>What is the change in mean weekly visits at North Campus, later period minus earlier?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(4.3545 - 4.5600 = -0.2055\) visits per week.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 3.2</div>
+      <p>What is the change at South Campus over the same weeks?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\(2.3895 - 3.1725 = -0.7830\) visits per week.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 3.3</div>
+      <p>What is the difference in differences?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">\((-0.2055) - (-0.7830) = +0.5775\) visits per week. Visits fell at both campuses, and they fell \(0.58\) less at North.</div>
+      </details>
+    </div>
+    <div class="exercise-block r-exercise" id="w3b">
+      <h3>3b. Interaction regression</h3>
+      <p>Fit the linear model of <code>visits_wk</code> on <code>treated</code>, <code>post</code> and their interaction, and print the coefficient of <code>treated:post</code>.</p>
+      <textarea class="code-editor" id="code-w3b" spellcheck="false" aria-label="R code for 3b. Interaction regression"></textarea>
       <div class="exercise-actions">
         <button class="btn-run" data-target="w3b" disabled>Run</button>
         <button class="btn-reset" data-target="w3b">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w3b">Load solution</button>
-        <span class="exercise-status" id="status-w3b"></span>
+        <button class="btn-secondary btn-load" data-target="w3b">Load solution</button>
+        <span class="exercise-status" id="status-w3b" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w3b" style="display: none;"></div>
+      <div class="test-output" id="output-w3b" hidden></div>
       <details>
         <summary>Show solution</summary>
         <pre><code class="language-r">m_did &lt;- lm(visits_wk ~ treated * post, data = gym_warmup)
-coef(m_did)
 coef(m_did)[&quot;treated:post&quot;]</code></pre>
       </details>
     </div>
+    <div class="q-block">
+      <div class="q-label">Question 3.4</div>
+      <p>State the parallel trends assumption for this setting.</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Without the earlier opening hours, mean weekly visits at North would have changed by the same amount as at South (\(-0.783\)).</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 3.5</div>
+      <p>Give one event that would make that assumption false.</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">For example, North opens a new dorm next to the gym, or cancels a class that met at the same hour, at the start of the later period. North's visits would then change for a reason South does not share.</div>
+      </details>
+    </div>
   </div>
 </section>
-
 <section class="case-study" id="case-4">
-  <h2>Case Study 4: Independent Transfer &mdash; Clinic Outreach Dataset</h2>
+  <h2>Clinic weekend hours</h2>
   <div class="case-body">
-    <div class="case-meta">Simulated Dataset: <code>outreach_sim</code> (40 clinic-month observations across Clinic_A and Clinic_B, pre and post)</div>
-    <p><code>Clinic_A</code> (<code>treated = 1</code>) begins extended weekend outreach starting at <code>post = 1</code>, while <code>Clinic_B</code> (<code>treated = 0</code>) keeps baseline hours. Both clinics also experience a seasonal winter drop in <code>checkups</code> from pre to post, and started at different baseline volumes (<code>Clinic_B</code> pre = 40.65, post = 34.81; <code>Clinic_A</code> pre = 29.80, post = 26.95).</p>
-    <div class="exercise-block" style="margin-top: 14px;">
-      <h3>4. Choose an estimator and interpret the result</h3>
-      <p>Choose an appropriate estimator for the effect of extended hours on weekly checkups and assign your scalar result to <code>outreach_est</code>. Explain in your own words why comparing post-period clinics directly or taking only Clinic_A's before-and-after change gives the wrong sign.</p>
-      <textarea class="code-editor" id="code-w4" rows="6" spellcheck="false"></textarea>
+    <p>In <code>outreach_sim</code> (simulated, \(40\) clinic-weeks), Clinic A starts extended weekend hours in the later period and Clinic B does not. Columns: <code>clinic</code>, <code>treated</code> (\(1\) for Clinic A), <code>post</code> (\(1\) in the later period) and <code>checkups</code>, weekly checkups.</p>
+    <div class="tablewrap"><table><thead><tr><th>clinic</th><th>treated</th><th>post</th><th>checkups</th></tr></thead><tbody><tr><td>Clinic_B</td><td>0</td><td>0</td><td>40.6</td></tr><tr><td>Clinic_B</td><td>0</td><td>0</td><td>40.7</td></tr><tr><td>Clinic_B</td><td>0</td><td>0</td><td>39.2</td></tr><tr><td>Clinic_B</td><td>0</td><td>0</td><td>42.1</td></tr><tr><td>Clinic_B</td><td>0</td><td>0</td><td>40.5</td></tr><tr><td>Clinic_B</td><td>0</td><td>0</td><td>41.3</td></tr></tbody></table></div>
+    <div class="exercise-block r-exercise" id="w4">
+      <h3>4. Effect of the weekend hours</h3>
+      <p>Estimate the effect of the extended weekend hours on weekly checkups at Clinic A, and store the estimate in <code>outreach_est</code>.</p>
+      <textarea class="code-editor" id="code-w4" spellcheck="false" aria-label="R code for 4. Effect of the weekend hours"></textarea>
       <div class="exercise-actions">
-        <button class="btn-run" data-target="w4" disabled>Run &amp; Check</button>
+        <button class="btn-run" data-target="w4" disabled>Run</button>
         <button class="btn-reset" data-target="w4">Reset</button>
-        <button class="btn-secondary btn-copy-sol" data-target="w4">Load solution</button>
-        <span class="exercise-status" id="status-w4"></span>
+        <button class="btn-secondary btn-load" data-target="w4">Load solution</button>
+        <span class="exercise-status" id="status-w4" aria-live="polite"></span>
       </div>
-      <div class="test-output" id="output-w4" style="display: none;"></div>
+      <div class="test-output" id="output-w4" hidden></div>
       <details>
-        <summary>Show solution &amp; self-review criteria</summary>
-        <pre><code class="language-r">outreach_cells &lt;- outreach_sim |&gt;
-  group_by(treated, post) |&gt;
-  summarize(n = n(), mean_chk = mean(checkups))
-outreach_est &lt;- (outreach_cells$mean_chk[4] - outreach_cells$mean_chk[3]) -
-  (outreach_cells$mean_chk[2] - outreach_cells$mean_chk[1])
+        <summary>Show solution</summary>
+        <pre><code class="language-r">m_out &lt;- lm(checkups ~ treated * post, data = outreach_sim)
+outreach_est &lt;- coef(m_out)[&quot;treated:post&quot;]
 outreach_est</code></pre>
-        <div class="ans-box" style="margin-top:8px;"><strong>Self-review interpretation:</strong> Comparing post means alone yields -7.86 (confounded by Clinic_A's lower baseline), and before-and-after at Clinic_A alone yields -2.85 (confounded by the seasonal dip). Subtracting Clinic_B's change (-5.84) estimates +2.99 checkups, assuming parallel trends in the absence of outreach.</div>
+        <div class="ans-box" style="margin-top:8px;">The four cell means are \(40.65\) and \(34.81\) at Clinic B and \(29.80\) and \(26.95\) at Clinic A. The later-period comparison of the clinics is \(26.95 - 34.81 = -7.86\), and Clinic A's own change is \(-2.85\). Subtracting Clinic B's change, \(-5.84\), gives \(-2.85 - (-5.84) = +2.99\) checkups per week.</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 4.1</div>
+      <p>What assumption does the estimate in 4 need in order to be the effect of the weekend hours?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Parallel trends: without the weekend hours, Clinic A's weekly checkups would have changed by the same amount as Clinic B's (\(-5.84\)).</div>
+      </details>
+    </div>
+    <div class="q-block">
+      <div class="q-label">Question 4.2</div>
+      <p>Why is Clinic A's own change, \(-2.85\), not the effect of the weekend hours?</p>
+      <details>
+        <summary>Show answer</summary>
+        <div class="ans-box">Checkups fell at both clinics over the same weeks (by \(5.84\) at Clinic B), for reasons unrelated to the weekend hours. Clinic A's change mixes that shared drop with the effect.</div>
       </details>
     </div>
   </div>
 </section>
 
-<script type="module">
-import { WebR, ChannelType } from 'https://webr.r-wasm.org/latest/webr.mjs';
+<script id="exercise-config" type="application/json">{"storagePrefix": "stat20_w13_v3_", "packages": ["dplyr", "infer"], "setup": "salaries <- data.frame(\n  dept = c(\"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Engineering\", \"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Operations\", \"Operations\", \"Engineering\", \"Operations\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Operations\"),\n  group = c(\"Group_A\", \"Group_B\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\"),\n  salary_k = c(144.4, 87.5, 100.6, 93.5, 142.7, 156.3, 147.6, 85.6, 89.0, 101.4, 93.1, 142.3, 91.5, 84.6, 87.9, 146.8, 84.0, 84.6, 154.9, 93.9, 155.0, 147.7, 162.5, 153.4, 149.5, 144.4, 148.6, 153.6, 150.0, 152.6, 161.3, 97.0, 95.7, 104.2, 101.2, 133.6, 141.8, 145.1, 157.6, 88.5)\n)\nnotes_study <- data.frame(\n  method = c(\"Laptop\", \"Laptop\", \"Laptop\", \"Laptop\", \"Laptop\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Longhand\", \"Longhand\", \"Laptop\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Laptop\", \"Laptop\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Longhand\", \"Laptop\", \"Longhand\", \"Laptop\", \"Laptop\"),\n  prior_gpa = c(3.21, 3.63, 3.25, 3.42, 2.66, 2.82, 3.41, 3.38, 3.83, 3.51, 3.3, 3.13, 3.5, 2.59, 3.88, 3.26, 3.83, 2.66, 3.24, 3.05, 3.25, 3.31, 2.88, 2.71, 3.09, 3.45, 3.4, 3.1, 3.45, 3.47),\n  quiz_score = c(70.8, 60.6, 68.2, 65.2, 69.6, 79.3, 74.1, 76.3, 75.0, 70.8, 80.7, 73.1, 77.1, 72.8, 72.4, 79.3, 70.9, 69.5, 73.4, 62.3, 72.2, 67.7, 70.4, 72.0, 71.8, 75.5, 65.9, 70.8, 66.5, 72.6)\n)\ngym_warmup <- data.frame(\n  campus = c(\"South_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\"),\n  treated = c(0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1),\n  post = c(0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0),\n  visits_wk = c(3.45, 4.31, 2.68, 2.42, 1.95, 3.89, 4.98, 3.88, 3.98, 3.03, 4.87, 3.82, 3.13, 2.93, 4.32, 4.62, 4.61, 4.87, 2.66, 3.47, 4.25, 4.38, 3.51, 2.15, 2.62, 2.22, 2.8, 4.26, 4.04, 3.79, 4.09, 2.87, 2.64, 2.1, 2.4, 3.3, 2.55, 5.17, 4.95, 2.13, 2.32, 5.03, 2.45, 2.28, 4.83, 2.87, 5.4, 4.78, 3.94, 3.27, 5.51, 4.11, 3.79, 2.27, 3.59, 4.54, 2.22, 4.71, 3.76, 3.15, 4.52, 1.85, 3.96, 4.69, 2.19, 3.98, 3.95, 4.28, 3.93, 2.64, 2.48, 3.19, 3.09, 4.38, 5.09, 2.72, 4.15, 4.33, 4.29, 4.91)\n)\noutreach_sim <- data.frame(\n  clinic = c(\"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\"),\n  treated = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),\n  post = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),\n  checkups = c(40.6, 40.7, 39.2, 42.1, 40.5, 41.3, 39.8, 40.9, 41.0, 40.4, 35.2, 34.1, 36.0, 33.8, 34.7, 35.4, 34.9, 33.9, 35.5, 34.6, 29.5, 30.2, 28.9, 30.8, 29.7, 30.1, 29.3, 29.6, 30.4, 29.5, 27.2, 26.5, 27.8, 26.1, 27.0, 27.4, 26.8, 27.1, 26.9, 26.7)\n)\n", "exercises": {"w1a": {"template": "sal_by_group <- salaries |>\n  group_by({{1}}) |>\n  summarize({{2}})\nsal_by_group\n", "parts": ["group", "mean_sal = mean(salary_k), n = n()"], "check": "if (!exists('sal_by_group', envir = env, inherits = FALSE)) return('Assign sal_by_group first; the fixed lines do this once every blank is filled.')\nx <- get('sal_by_group', envir = env)\nif (!all(c('group', 'mean_sal', 'n') %in% names(x))) return('The result needs the columns group, mean_sal and n.')\nif (nrow(x) != 2) return('There should be one row per group (2 rows). Group by group only.')\nb <- x$mean_sal[x$group == 'Group_B']\nif (abs(b - 106.6667) > 0.01) return('The mean salary of Group_B should be about 106.67; check the column you average.')\n''"}, "w1b": {"template": "sal_by_dept <- salaries |>\n  group_by({{1}}) |>\n  summarize(mean_sal = {{2}}, n = n())\nsal_by_dept\n", "parts": ["dept, group", "mean(salary_k)"], "check": "if (!exists('sal_by_dept', envir = env, inherits = FALSE)) return('Assign sal_by_dept first; the fixed lines do this once every blank is filled.')\nx <- get('sal_by_dept', envir = env)\nif (nrow(x) != 4) return('There should be 4 rows, one per department and group. Group by both dept and group.')\nob <- x$mean_sal[x$dept == 'Operations' & x$group == 'Group_B']\nif (length(ob) != 1 || abs(ob - 93.7929) > 0.01) return('The mean salary of Group_B in Operations should be about 93.79.')\n''"}, "w1c": {"template": "m_sal <- lm({{1}}, data = salaries)\ncoef(m_sal)\n", "parts": ["salary_k ~ group + dept"], "check": "if (!exists('m_sal', envir = env, inherits = FALSE)) return('Assign m_sal first; the fixed lines do this once every blank is filled.')\nx <- get('m_sal', envir = env)\ncf <- coef(x)\nif (!('groupGroup_B' %in% names(cf)) || !('deptOperations' %in% names(cf))) return('The model needs both group and dept on the right of ~.')\nif (abs(cf[['groupGroup_B']] - 4.2987) > 0.01) return('The groupGroup_B coefficient should be about 4.30.')\n''"}, "w2a": {"template": "gpa_bal <- notes_study |>\n  group_by(method) |>\n  summarize({{1}})\ngpa_bal\n", "parts": ["mean_gpa = mean(prior_gpa), var_gpa = var(prior_gpa)"], "check": "if (!exists('gpa_bal', envir = env, inherits = FALSE)) return('Assign gpa_bal first; the fixed lines do this once every blank is filled.')\nx <- get('gpa_bal', envir = env)\nif (!all(c('mean_gpa', 'var_gpa') %in% names(x))) return('The result needs the columns mean_gpa and var_gpa.')\nl <- x[x$method == 'Longhand', ]\nif (abs(l$mean_gpa - 3.158) > 0.001) return('The Longhand mean prior GPA should be 3.158.')\nif (abs(l$var_gpa - 0.11842) > 0.0005) return('The Longhand variance should be about 0.1184. Use var(), which divides by n - 1.')\n''"}, "w2b": {"template": "obs_stat <- notes_study |>\n  specify({{1}}) |>\n  calculate({{2}})\nobs_stat\n", "parts": ["response = quiz_score, explanatory = method", "stat = \"diff in means\", order = c(\"Longhand\", \"Laptop\")"], "check": "if (!exists('obs_stat', envir = env, inherits = FALSE)) return('Assign obs_stat first; the fixed lines do this once every blank is filled.')\nx <- get('obs_stat', envir = env)\ns <- x$stat\nif (length(s) != 1) return('obs_stat should hold one number.')\nif (abs(s + 5.4533) < 0.01) return('The sign is reversed: order = c(\"Longhand\", \"Laptop\") subtracts Laptop from Longhand.')\nif (abs(s - 5.4533) > 0.01) return('The difference should be about 5.45 quiz points.')\n''"}, "w2c": {"template": "set.seed(20)\nobs_stat <- notes_study |>\n  specify(response = quiz_score, explanatory = method) |>\n  calculate(stat = \"diff in means\", order = c(\"Longhand\", \"Laptop\"))\n\nnull_dist <- notes_study |>\n  specify(response = quiz_score, explanatory = method) |>\n  {{1}}\n\np_val <- null_dist |>\n  get_p_value(obs_stat = obs_stat, direction = {{2}})\np_val\n", "parts": ["hypothesize(null = \"independence\") |>\n  generate(reps = 1000, type = \"permute\") |>\n  calculate(stat = \"diff in means\", order = c(\"Longhand\", \"Laptop\"))", "\"both\""], "check": "if (!exists('null_dist', envir = env, inherits = FALSE)) return('Assign null_dist first; the fixed lines do this once every blank is filled.')\nx <- get('null_dist', envir = env)\nif (nrow(x) != 1000) return('The null distribution should have 1000 statistics: generate(reps = 1000, type = \"permute\").')\nif (abs(mean(x$stat)) > 0.6 || sd(x$stat) < 1) return('The shuffled differences should center near 0 with spread above 1; shuffle method with type = \"permute\" and compute diff in means.')\npv <- get('p_val', envir = env)$p_value\nif (pv > 0.02) return('The two-sided p-value should be below 0.02; use direction = \"both\".')\n''"}, "w3a": {"template": "cells <- gym_warmup |>\n  group_by({{1}}) |>\n  summarize(mean_visits = mean(visits_wk))\ncells\n", "parts": ["treated, post"], "check": "if (!exists('cells', envir = env, inherits = FALSE)) return('Assign cells first; the fixed lines do this once every blank is filled.')\nx <- get('cells', envir = env)\nif (nrow(x) != 4) return('There should be 4 rows: group by both treated and post.')\nv <- x$mean_visits[x$treated == 1 & x$post == 1]\nif (length(v) != 1 || abs(v - 4.3545) > 0.001) return('North in the later period should have mean 4.3545.')\n''"}, "w3b": {"template": "m_did <- lm({{1}}, data = gym_warmup)\ncoef(m_did)[\"treated:post\"]\n", "parts": ["visits_wk ~ treated * post"], "check": "if (!exists('m_did', envir = env, inherits = FALSE)) return('Assign m_did first; the fixed lines do this once every blank is filled.')\nx <- get('m_did', envir = env)\ncf <- coef(x)\nif (!('treated:post' %in% names(cf))) return('The model needs the interaction: treated * post.')\nif (abs(cf[['treated:post']] - 0.5775) > 0.001) return('The interaction coefficient should be 0.5775.')\n''"}, "w4": {"template": "{{1}}\noutreach_est\n", "parts": ["m_out <- lm(checkups ~ treated * post, data = outreach_sim)\noutreach_est <- coef(m_out)[\"treated:post\"]"], "check": "if (!exists('outreach_est', envir = env, inherits = FALSE)) return('Assign outreach_est first; the fixed lines do this once every blank is filled.')\nx <- get('outreach_est', envir = env)\ne <- as.vector(x)[1]\nif (abs(e - (-7.86)) < 0.02) return('This compares the two clinics in the later period only; Clinic A had fewer checkups to begin with.')\nif (abs(e - (-2.85)) < 0.02) return('This is Clinic A\\'s own change; checkups fell at Clinic B over the same weeks too.')\nif (abs(e - 2.99) > 0.02) return('The estimate should account both for the difference between the clinics and for the change over time.')\nenv2 <- new.env(parent = globalenv())\nenv2$outreach_sim <- transform(outreach_sim, checkups = checkups + treated * post)\neval(parse(text = .code), envir = env2)\nif (abs(as.vector(env2$outreach_est)[1] - 3.99) > 0.02) return('Compute outreach_est from outreach_sim instead of typing the number: on data where the effect is one checkup larger, the code should give 3.99.')\n''"}}}</script>
+<script>
+/* Exercise page runner. Reads its tasks from #exercise-config. R runs in webR. */
+(function () {
+  const CONFIG = JSON.parse(document.getElementById('exercise-config').textContent);
+  const EX = CONFIG.exercises;
+  const KEYS = Object.keys(EX);
+  const GRADED = KEYS.filter(k => EX[k].check);
+  const SEGMENTS = {};
+  KEYS.forEach(k => { SEGMENTS[k] = BlankEditor.parseSegments(EX[k].template); });
+  const editors = {};
+  const passed = {};
+  let webR = null;
+  let busy = false;
 
-const EDITORS = {
-  "w1a": {
-    "starter": "# Save pooled summary as sal_by_group and stratified summary as sal_by_dept\nsal_by_group <- salaries |> group_by(group) |> summarize(n = n(), mean_sal = mean(salary_k))\nsal_by_group\n\nsal_by_dept <- salaries |>\n  group_by(___, ___) |>\n  summarize(n = n(), mean_sal = ___)\nsal_by_dept\n",
-    "solution": "sal_by_group <- salaries |> group_by(group) |> summarize(n = n(), mean_sal = mean(salary_k))\nsal_by_group\n\nsal_by_dept <- salaries |>\n  group_by(dept, group) |>\n  summarize(n = n(), mean_sal = mean(salary_k))\nsal_by_dept"
-  },
-  "w1b": {
-    "starter": "# Fit unadjusted m_sal_raw and department-adjusted m_sal_adj\nm_sal_raw <- lm(salary_k ~ group, data = salaries)\nm_sal_adj <- lm(___, data = salaries)\ncoef(m_sal_raw)\ncoef(m_sal_adj)\n",
-    "solution": "m_sal_raw <- lm(salary_k ~ group, data = salaries)\nm_sal_adj <- lm(salary_k ~ group + dept, data = salaries)\ncoef(m_sal_raw)\ncoef(m_sal_adj)"
-  },
-  "w2a": {
-    "starter": "# Balance diagnostic on prior_gpa and observed ATE on quiz_score\nnotes_bal <- notes_study |>\n  group_by(method) |>\n  summarize(n = n(), mean_gpa = ___, mean_score = ___)\nnotes_bal\n\nobs_ate <- with(notes_study, mean(quiz_score[method == \"Longhand\"]) - mean(quiz_score[method == \"Laptop\"]))\nobs_ate\n",
-    "solution": "notes_bal <- notes_study |>\n  group_by(method) |>\n  summarize(n = n(), mean_gpa = mean(prior_gpa), mean_score = mean(quiz_score))\nnotes_bal\n\nobs_ate <- with(notes_study, mean(quiz_score[method == \"Longhand\"]) - mean(quiz_score[method == \"Laptop\"]))\nobs_ate"
-  },
-  "w2b": {
-    "starter": "# 1000-rep permutation test under sharp null (set.seed(20))\n# Compute exceed count, Monte Carlo proportion p_mc, and add-one p_add1\nset.seed(20)\nperm_ates <- replicate(1000, {\n  shuffled <- sample(notes_study$method)\n  mean(notes_study$quiz_score[shuffled == \"Longhand\"]) - ___\n})\nexceed <- sum(abs(perm_ates) >= abs(obs_ate))\np_mc <- exceed / 1000\np_add1 <- (exceed + 1) / (1000 + 1)\nc(exceed = exceed, p_mc = p_mc, p_add1 = p_add1)\n",
-    "solution": "set.seed(20)\nperm_ates <- replicate(1000, {\n  shuffled <- sample(notes_study$method)\n  mean(notes_study$quiz_score[shuffled == \"Longhand\"]) - mean(notes_study$quiz_score[shuffled == \"Laptop\"])\n})\nexceed <- sum(abs(perm_ates) >= abs(obs_ate))\np_mc <- exceed / 1000\np_add1 <- (exceed + 1) / (1000 + 1)\nc(exceed = exceed, p_mc = p_mc, p_add1 = p_add1)"
-  },
-  "w3a": {
-    "starter": "# 2x2 cell means table and hand calculation of did_est\ncells <- gym_warmup |>\n  group_by(treated, post) |>\n  summarize(n = n(), mean_visits = mean(visits_wk))\ncells\n\n# Compute (T,Post - T,Pre) - (C,Post - C,Pre) from cells\ndid_est <- ___\ndid_est\n",
-    "solution": "cells <- gym_warmup |>\n  group_by(treated, post) |>\n  summarize(n = n(), mean_visits = mean(visits_wk))\ncells\ndid_est <- (cells$mean_visits[4] - cells$mean_visits[3]) - (cells$mean_visits[2] - cells$mean_visits[1])\ndid_est"
-  },
-  "w3b": {
-    "starter": "# Fit interaction model m_did on gym_warmup\nm_did <- lm(___, data = gym_warmup)\ncoef(m_did)\ncoef(m_did)[\"treated:post\"]\n",
-    "solution": "m_did <- lm(visits_wk ~ treated * post, data = gym_warmup)\ncoef(m_did)\ncoef(m_did)[\"treated:post\"]"
-  },
-  "w4": {
-    "starter": "# Independent transfer (outreach_sim: 40 simulated clinic records)\n# Estimate the outreach program effect outreach_est accounting for clinic differences and time trend.\noutreach_est <- ___\noutreach_est\n",
-    "solution": "outreach_cells <- outreach_sim |>\n  group_by(treated, post) |>\n  summarize(n = n(), mean_chk = mean(checkups))\noutreach_est <- (outreach_cells$mean_chk[4] - outreach_cells$mean_chk[3]) -\n  (outreach_cells$mean_chk[2] - outreach_cells$mean_chk[1])\noutreach_est"
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
-};
-const PRELUDE = "`%>%` <- function(lhs, rhs) {\n  call <- substitute(rhs)\n  if (is.name(call)) call <- as.call(list(call))\n  if (is.call(call)) {\n    call <- as.call(c(list(call[[1]], lhs), as.list(call[-1])))\n  }\n  eval(call, parent.frame())\n}\n\n.tidy_state <- new.env(parent = emptyenv())\n.tidy_state$n <- 0L\nn <- function() .tidy_state$n\n\nas_tibble <- function(x) {\n  df <- as.data.frame(x, stringsAsFactors = FALSE)\n  class(df) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  attr(df, \"row.names\") <- .set_row_names(nrow(df))\n  df\n}\n\ntibble <- function(...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  env <- new.env(parent = parent.frame())\n  cols <- list()\n  for (i in seq_along(dots)) {\n    nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n    val <- eval(dots[[i]], envir = env)\n    assign(nm, val, envir = env)\n    cols[[nm]] <- val\n  }\n  df <- as.data.frame(cols, stringsAsFactors = FALSE)\n  class(df) <- c(\"tbl_df\", \"tbl\", \"data.frame\")\n  df\n}\n\ngroup_by <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- vapply(dots, function(d) as.character(d)[1L], character(1))\n  attr(.data, \"groups\") <- gcols\n  .data\n}\n\nungroup <- function(.data) {\n  attr(.data, \"groups\") <- NULL\n  .data\n}\n\ndesc <- function(x) {\n  structure(-xtfrm(x), desc_order = TRUE)\n}\n\narrange <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) == 0) return(.data)\n  keys <- lapply(dots, function(expr) eval(expr, envir = .data, enclos = parent.frame()))\n  ord <- do.call(order, unname(keys))\n  out <- .data[ord, , drop = FALSE]\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- attr(.data, \"groups\")\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nselect <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  cols <- names(.data)\n  keep <- character(0)\n  drop <- character(0)\n  for (d in dots) {\n    if (is.call(d) && identical(d[[1L]], as.name(\"-\"))) {\n      drop <- c(drop, as.character(d[[2L]]))\n    } else if (is.call(d) && identical(d[[1L]], as.name(\":\"))) {\n      a <- match(as.character(d[[2L]]), cols)\n      b <- match(as.character(d[[3L]]), cols)\n      keep <- c(keep, cols[a:b])\n    } else {\n      keep <- c(keep, as.character(d))\n    }\n  }\n  if (length(keep) == 0 && length(drop) > 0) {\n    keep <- setdiff(cols, drop)\n  } else if (length(drop) > 0) {\n    keep <- setdiff(keep, drop)\n  }\n  out <- .data[, keep, drop = FALSE]\n  attr(out, \"groups\") <- intersect(attr(.data, \"groups\"), keep)\n  if (length(attr(out, \"groups\")) == 0) attr(out, \"groups\") <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\npull <- function(.data, var = -1) {\n  v <- substitute(var)\n  if (is.name(v)) {\n    .data[[as.character(v)]]\n  } else {\n    idx <- eval(v, parent.frame())\n    if (idx < 0) idx <- ncol(.data) + idx + 1L\n    .data[[idx]]\n  }\n}\n\nfilter <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- as.environment(as.list(sub_df))\n    parent.env(env) <- pf\n    mask <- rep(TRUE, nrow(sub_df))\n    for (expr in dots) {\n      res <- eval(expr, envir = env)\n      res[is.na(res)] <- FALSE\n      mask <- mask & res\n    }\n    sub_df[mask, , drop = FALSE]\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    sp <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    parts <- lapply(sp, function(idx) eval_sub(.data[idx, , drop = FALSE]))\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nmutate <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_sub <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    for (i in seq_along(dots)) {\n      nm <- nms[i]\n      val <- eval(dots[[i]], envir = env)\n      if (is.null(val)) {\n        sub_df[[nm]] <- NULL\n        if (exists(nm, envir = env, inherits = FALSE)) rm(list = nm, envir = env)\n      } else {\n        if (length(val) == 1L && nrow(sub_df) > 1L) val <- rep(val, nrow(sub_df))\n        assign(nm, val, envir = env)\n        sub_df[[nm]] <- val\n      }\n    }\n    sub_df\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_sub(.data)\n  } else {\n    idx_groups <- split(seq_len(nrow(.data)), .data[, gcols, drop = FALSE], drop = TRUE)\n    out <- .data\n    for (idx in idx_groups) {\n      sub_out <- eval_sub(.data[idx, , drop = FALSE])\n      for (cn in names(sub_out)) out[[cn]][idx] <- sub_out[[cn]]\n    }\n  }\n  rownames(out) <- NULL\n  attr(out, \"groups\") <- gcols\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nsummarize <- function(.data, ...) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  nms <- names(dots)\n  if (is.null(nms)) nms <- rep(\"\", length(dots))\n  gcols <- attr(.data, \"groups\")\n  pf <- parent.frame()\n  eval_grp <- function(sub_df) {\n    old_n <- .tidy_state$n\n    on.exit(.tidy_state$n <- old_n, add = TRUE)\n    .tidy_state$n <- nrow(sub_df)\n    env <- new.env(parent = pf)\n    for (cn in names(sub_df)) assign(cn, sub_df[[cn]], envir = env)\n    res <- list()\n    for (i in seq_along(dots)) {\n      nm <- if (nzchar(nms[i])) nms[i] else deparse(dots[[i]])[1L]\n      val <- eval(dots[[i]], envir = env)\n      assign(nm, val, envir = env)\n      res[[nm]] <- val\n    }\n    as.data.frame(res, stringsAsFactors = FALSE)\n  }\n  if (is.null(gcols) || length(gcols) == 0L) {\n    out <- eval_grp(.data)\n  } else {\n    key_df <- unique(.data[, gcols, drop = FALSE])\n    ord <- do.call(order, unname(as.list(key_df)))\n    key_df <- key_df[ord, , drop = FALSE]\n    parts <- vector(\"list\", nrow(key_df))\n    for (r in seq_len(nrow(key_df))) {\n      mask <- rep(TRUE, nrow(.data))\n      for (gc in gcols) mask <- mask & (.data[[gc]] == key_df[[gc]][r])\n      sub_df <- .data[mask, , drop = FALSE]\n      s_df <- eval_grp(sub_df)\n      parts[[r]] <- cbind(key_df[rep(r, nrow(s_df)), , drop = FALSE], s_df)\n    }\n    out <- do.call(rbind, parts)\n  }\n  rownames(out) <- NULL\n  if (!is.null(gcols) && length(gcols) > 1L) {\n    attr(out, \"groups\") <- gcols[-length(gcols)]\n  } else {\n    attr(out, \"groups\") <- NULL\n  }\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\nsummarise <- summarize\n\ncount <- function(.data, ..., sort = FALSE) {\n  dots <- as.list(substitute(list(...)))[-1L]\n  if (length(dots) > 0L) {\n    g <- do.call(group_by, c(list(.data), dots))\n  } else {\n    g <- .data\n  }\n  out <- summarize(g, n = n())\n  out <- ungroup(out)\n  if (sort) out <- arrange(out, desc(n))\n  out\n}\n\nslice_head <- function(.data, n = 6L) {\n  k <- min(n, nrow(.data))\n  out <- .data[seq_len(k), , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nslice_sample <- function(.data, n = 1L, replace = FALSE) {\n  idx <- sample.int(nrow(.data), size = n, replace = replace)\n  out <- .data[idx, , drop = FALSE]\n  rownames(out) <- NULL\n  class(out) <- unique(c(\"tbl_df\", \"tbl\", \"data.frame\"))\n  out\n}\n\nprint.tbl_df <- function(x, ...) {\n  print.data.frame(x, row.names = FALSE, ...)\n  invisible(x)\n}\n\nsalaries <- tibble(\n  dept = c(\"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Engineering\", \"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Operations\", \"Operations\", \"Engineering\", \"Operations\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Operations\", \"Operations\", \"Operations\", \"Operations\", \"Engineering\", \"Engineering\", \"Engineering\", \"Engineering\", \"Operations\"),\n  group = c(\"Group_A\", \"Group_B\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\", \"Group_B\", \"Group_B\", \"Group_B\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_A\", \"Group_B\"),\n  salary_k = c(144.4, 87.5, 100.6, 93.5, 142.7, 156.3, 147.6, 85.6, 89.0, 101.4, 93.1, 142.3, 91.5, 84.6, 87.9, 146.8, 84.0, 84.6, 154.9, 93.9, 155.0, 147.7, 162.5, 153.4, 149.5, 144.4, 148.6, 153.6, 150.0, 152.6, 161.3, 97.0, 95.7, 104.2, 101.2, 133.6, 141.8, 145.1, 157.6, 88.5)\n)\n\nnotes_study <- tibble(\n  method = c(\"Laptop\", \"Laptop\", \"Laptop\", \"Laptop\", \"Laptop\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Longhand\", \"Longhand\", \"Laptop\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Laptop\", \"Laptop\", \"Longhand\", \"Laptop\", \"Longhand\", \"Longhand\", \"Longhand\", \"Laptop\", \"Longhand\", \"Laptop\", \"Laptop\"),\n  prior_gpa = c(3.21, 3.63, 3.25, 3.42, 2.66, 2.82, 3.41, 3.38, 3.83, 3.51, 3.3, 3.13, 3.5, 2.59, 3.88, 3.26, 3.83, 2.66, 3.24, 3.05, 3.25, 3.31, 2.88, 2.71, 3.09, 3.45, 3.4, 3.1, 3.45, 3.47),\n  quiz_score = c(70.8, 60.6, 68.2, 65.2, 69.6, 79.3, 74.1, 76.3, 75.0, 70.8, 80.7, 73.1, 77.1, 72.8, 72.4, 79.3, 70.9, 69.5, 73.4, 62.3, 72.2, 67.7, 70.4, 72.0, 71.8, 75.5, 65.9, 70.8, 66.5, 72.6)\n)\n\ngym_warmup <- tibble(\n  campus = c(\"South_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"South_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\", \"North_Campus\"),\n  treated = c(0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1),\n  post = c(0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0),\n  visits_wk = c(3.45, 4.31, 2.68, 2.42, 1.95, 3.89, 4.98, 3.88, 3.98, 3.03, 4.87, 3.82, 3.13, 2.93, 4.32, 4.62, 4.61, 4.87, 2.66, 3.47, 4.25, 4.38, 3.51, 2.15, 2.62, 2.22, 2.8, 4.26, 4.04, 3.79, 4.09, 2.87, 2.64, 2.1, 2.4, 3.3, 2.55, 5.17, 4.95, 2.13, 2.32, 5.03, 2.45, 2.28, 4.83, 2.87, 5.4, 4.78, 3.94, 3.27, 5.51, 4.11, 3.79, 2.27, 3.59, 4.54, 2.22, 4.71, 3.76, 3.15, 4.52, 1.85, 3.96, 4.69, 2.19, 3.98, 3.95, 4.28, 3.93, 2.64, 2.48, 3.19, 3.09, 4.38, 5.09, 2.72, 4.15, 4.33, 4.29, 4.91)\n)\n\noutreach_sim <- tibble(\n  clinic = c(\"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_B\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\", \"Clinic_A\"),\n  treated = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),\n  post = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),\n  checkups = c(40.6, 40.7, 39.2, 42.1, 40.5, 41.3, 39.8, 40.9, 41.0, 40.4, 35.2, 34.1, 36.0, 33.8, 34.7, 35.4, 34.9, 33.9, 35.5, 34.6, 29.5, 30.2, 28.9, 30.8, 29.7, 30.1, 29.3, 29.6, 30.4, 29.5, 27.2, 26.5, 27.8, 26.1, 27.0, 27.4, 26.8, 27.1, 26.9, 26.7)\n)";
-const CHECKS = {
-  "w1a": "assert_true(exists('sal_by_group', envir = env), 'Assign sal_by_group')\nassert_true(exists('sal_by_dept', envir = env), 'Assign sal_by_dept')\nsg <- get('sal_by_group', envir = env)\nsd_df <- get('sal_by_dept', envir = env)\nassert_true(nrow(sg) == 2 && 'mean_sal' %in% names(sg), 'sal_by_group must have 2 rows and mean_sal column')\ngb <- sg$mean_sal[sg$group == 'Group_B']\nassert_true(length(gb) == 1 && abs(gb - 106.66667) < 0.05, 'Group_B pooled mean mismatch')\nassert_true(nrow(sd_df) == 4 && all(c('dept','group','mean_sal') %in% names(sd_df)), 'sal_by_dept must stratify by dept and group (4 rows)')\nop_b <- sd_df$mean_sal[sd_df$dept == 'Operations' & sd_df$group == 'Group_B']\nassert_true(length(op_b) == 1 && abs(op_b - 93.78571) < 0.05, 'Operations Group_B mean mismatch')",
-  "w1b": "assert_true(exists('m_sal_raw', envir = env) && exists('m_sal_adj', envir = env), 'Fit m_sal_raw and m_sal_adj')\nr <- get('m_sal_raw', envir = env); a <- get('m_sal_adj', envir = env)\nassert_true(abs(unname(coef(r)['groupGroup_B']) - (-31.31061)) < 0.05, 'm_sal_raw Group_B slope wrong')\nassert_true(abs(unname(coef(a)['groupGroup_B']) - 4.298734) < 0.05, 'm_sal_adj Group_B slope wrong')",
-  "w2a": "assert_true(exists('notes_bal', envir = env) && exists('obs_ate', envir = env), 'Assign notes_bal and obs_ate')\nnb <- get('notes_bal', envir = env)\nassert_true(nrow(nb) == 2 && all(c('mean_gpa','mean_score') %in% names(nb)), 'notes_bal missing columns')\nassert_true(abs(nb$mean_gpa[nb$method == 'Longhand'] - 3.158) < 0.01, 'Longhand mean_gpa mismatch')\noa <- get('obs_ate', envir = env)\nassert_true(is.numeric(oa) && length(oa) == 1 && abs(oa - 5.453333) < 0.02, 'obs_ate must equal Longhand - Laptop mean score (~5.453)')",
-  "w2b": "assert_true(exists('obs_ate', envir = env) && abs(get('obs_ate', envir = env) - 5.453333) < 0.02, 'Run or fix w2a so obs_ate ~ 5.453 first')\nassert_true(exists('perm_ates', envir = env) && exists('p_add1', envir = env), 'Assign perm_ates, exceed, p_mc, p_add1')\npa <- get('perm_ates', envir = env)\nassert_true(length(pa) == 1000 && sd(pa) > 1.0, 'perm_ates must have 1000 non-degenerate shuffles')\nex <- get('exceed', envir = env); pmc <- get('p_mc', envir = env); padd <- get('p_add1', envir = env)\nassert_true(ex == sum(abs(pa) >= abs(get('obs_ate', envir = env))), 'exceed count mismatch')\nassert_true(ex == 0 && pmc == 0 && abs(padd - 1/1001) < 1e-6, 'With seed 20, expect exceed=0, p_mc=0, p_add1=1/1001')",
-  "w3a": "assert_true(exists('cells', envir = env) && exists('did_est', envir = env), 'Assign cells and did_est')\ncl <- get('cells', envir = env); de <- get('did_est', envir = env)\nassert_true(nrow(cl) == 4 && 'mean_visits' %in% names(cl), 'cells must have 4 rows')\nassert_true(is.numeric(de) && length(de) == 1 && abs(de - 0.5775) < 0.02, 'did_est should be ~0.5775')",
-  "w3b": "assert_true(exists('m_did', envir = env), 'Assign m_did')\nmd <- get('m_did', envir = env)\nassert_true('treated:post' %in% names(coef(md)), 'Model must include treated:post interaction')\nassert_true(abs(unname(coef(md)['treated:post']) - 0.5775) < 0.02, 'Interaction coefficient should equal ~0.5775')",
-  "w4": "assert_true(exists('outreach_est', envir = env), 'Assign numeric scalar outreach_est')\noe <- unname(get('outreach_est', envir = env))\nassert_true(is.numeric(oe) && length(oe) == 1 && abs(oe - 2.99) < 0.05, 'outreach_est does not match valid two-group pre/post estimate (~ +2.99)')"
-};
-const STORAGE_PREFIX = "stat20_w13_v2_";
-const TOTAL_TASKS = 7;
+  function store(k, v) { try { localStorage.setItem(CONFIG.storagePrefix + k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(CONFIG.storagePrefix + k); } catch (e) { return null; } }
+  function forget(k) { try { localStorage.removeItem(CONFIG.storagePrefix + k); } catch (e) {} }
 
-let webR = null;
-let isRunning = false;
-const cmInstances = {};
-const passState = {};
-for (const k of Object.keys(EDITORS)) passState[k] = false;
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function getEditorValue(key) {
-  return cmInstances[key] ? cmInstances[key].getValue() : document.getElementById('code-' + key).value;
-}
-
-function setEditorValue(key, val) {
-  if (cmInstances[key]) {
-    cmInstances[key].setValue(val);
-  } else {
-    document.getElementById('code-' + key).value = val;
+  function emptyText(k) { return BlankEditor.compose(SEGMENTS[k], null, 'empty'); }
+  function solutionText(k) { return BlankEditor.compose(SEGMENTS[k], EX[k].parts, 'solution'); }
+  function codeOf(k) { return editors[k] ? editors[k].getValue() : document.getElementById('code-' + k).value; }
+  function ready(k) { return BlankEditor.blanksReady(codeOf(k), SEGMENTS[k]); }
+  function setCode(k, text) {
+    if (editors[k]) BlankEditor.show(editors[k], SEGMENTS[k], text);
+    else document.getElementById('code-' + k).value = text;
   }
-}
-
-function updateScore() {
-  const n = Object.values(passState).filter(Boolean).length;
-  const el = document.getElementById('score');
-  if (el) el.textContent = `${n} / ${TOTAL_TASKS} checked`;
-}
-
-function invalidateEditor(key) {
-  if (passState[key]) {
-    passState[key] = false;
-    updateScore();
+  function setStatus(k, cls, text) {
+    const st = document.getElementById('status-' + k);
+    if (!st) return;
+    st.className = 'exercise-status' + (cls ? ' ' + cls : '');
+    st.textContent = text;
   }
-  const st = document.getElementById('status-' + key);
-  if (st) {
-    st.className = 'exercise-status';
-    st.textContent = '';
+  function showOutput(k, html) {
+    const out = document.getElementById('output-' + k);
+    if (!out) return;
+    out.hidden = !html;
+    out.innerHTML = html || '';
   }
-}
+  function invalidate(k) {
+    if (passed[k]) { passed[k] = false; updateScore(); }
+    setStatus(k, '', '');
+    showOutput(k, '');
+  }
+  function updateScore() {
+    const n = GRADED.filter(k => passed[k]).length;
+    document.getElementById('score').textContent = n + ' / ' + GRADED.length + ' passed';
+  }
+  function updateButtons() {
+    KEYS.forEach(k => {
+      const btn = document.querySelector('.btn-run[data-target="' + k + '"]');
+      if (!btn) return;
+      const filled = ready(k);
+      btn.disabled = !(webR && !busy && filled);
+      btn.title = filled ? '' : 'Every blank needs code first';
+    });
+    document.getElementById('btn-restart-r').disabled = busy || !webR;
+  }
 
-function setButtonsEnabled(enabled) {
-  document.querySelectorAll('.btn-run').forEach(b => b.disabled = !enabled);
-  const rst = document.getElementById('btn-restart-r');
-  if (rst) rst.disabled = !enabled;
-}
-
-function loadEditors() {
-  for (const [key, info] of Object.entries(EDITORS)) {
-    const ta = document.getElementById('code-' + key);
-    if (!ta) continue;
-    const saved = localStorage.getItem(STORAGE_PREFIX + key);
-    ta.value = saved !== null ? saved : info.starter;
-    if (window.CodeMirror) {
-      const cm = CodeMirror.fromTextArea(ta, {
+  function makeEditors() {
+    KEYS.forEach(k => {
+      const el = document.getElementById('code-' + k);
+      const saved = load(k);
+      const initial = saved != null && BlankEditor.locateHoles(saved, SEGMENTS[k]) ? saved : emptyText(k);
+      el.value = initial;
+      if (!window.CodeMirror) {
+        el.addEventListener('input', () => { invalidate(k); store(k, el.value); updateButtons(); });
+        return;
+      }
+      const cm = CodeMirror.fromTextArea(el, {
         mode: 'r',
         lineNumbers: true,
         viewportMargin: Infinity,
         indentUnit: 2,
         tabSize: 2,
-        lineWrapping: true,
+        smartIndent: true,
+        electricChars: false,
+        lineWrapping: false,
         extraKeys: {
-          'Ctrl-Enter': () => runEditor(key),
-          'Cmd-Enter': () => runEditor(key)
+          Tab: c => c.execCommand('indentMore'),
+          'Shift-Tab': c => c.execCommand('indentLess'),
+          Enter: 'newlineAndIndent',
+          'Ctrl-Enter': () => run(k),
+          'Cmd-Enter': () => run(k)
         }
       });
-      cm.on('change', () => {
-        invalidateEditor(key);
-        localStorage.setItem(STORAGE_PREFIX + key, cm.getValue());
+      editors[k] = cm;
+      BlankEditor.bind(cm, () => SEGMENTS[k]);
+      BlankEditor.show(cm, SEGMENTS[k], initial);
+      cm.on('change', (c, change) => {
+        if (change.origin === 'setValue') return;
+        invalidate(k);
+        store(k, c.getValue());
+        updateButtons();
       });
-      cmInstances[key] = cm;
-    } else {
-      ta.addEventListener('input', () => {
-        invalidateEditor(key);
-        localStorage.setItem(STORAGE_PREFIX + key, ta.value);
-      });
-    }
+    });
   }
-  updateScore();
-}
 
-async function initSession() {
-  const statusEl = document.getElementById('engine-status');
-  statusEl.textContent = 'loading R...';
-  setButtonsEnabled(false);
-  for (const k of Object.keys(EDITORS)) {
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-  }
-  updateScore();
-
-  try {
-    webR = new WebR({ channelType: ChannelType.PostMessage });
-    await webR.init();
-    const shelter = await new webR.Shelter();
+  async function run(k) {
+    if (busy || !webR || !ready(k)) return;
+    busy = true;
+    updateButtons();
+    setStatus(k, '', 'running…');
+    showOutput(k, '');
+    let shelter = null;
     try {
-      await shelter.captureR(PRELUDE);
-    } finally {
-      await shelter.purge();
-    }
-    statusEl.textContent = 'ready';
-    setButtonsEnabled(true);
-  } catch (e) {
-    statusEl.textContent = 'WebR failed to load';
-    console.error(e);
-  }
-}
-
-async function runEditor(key) {
-  if (!webR || isRunning) return;
-  isRunning = true;
-  setButtonsEnabled(false);
-
-  const statusEl = document.getElementById('status-' + key);
-  const outEl = document.getElementById('output-' + key);
-  statusEl.className = 'exercise-status';
-  statusEl.textContent = 'running...';
-  outEl.style.display = 'block';
-
-  const code = getEditorValue(key);
-
-  try {
-    const shelter = await new webR.Shelter();
-    let capture;
-    let checkRes = null;
-    try {
-      capture = await shelter.captureR(code, {
-        withAutoprint: true,
-        captureStreams: true,
-        captureConditions: true
-      });
-      const hasUserError = capture.output.some(o => o.type === 'stderr' || o.type === 'error');
-      if (!hasUserError && CHECKS[key]) {
-        const checkWrapper = `
-          assert_true <- function(cond, msg) { if (!isTRUE(cond)) stop(msg, call. = FALSE) }
-          tryCatch({
-            (function(env) {
-              ${CHECKS[key]}
-            })(globalenv())
-            cat("__CHECK_PASS__\n")
-          }, error = function(e) {
-            cat("__CHECK_FAIL__:", conditionMessage(e), "\n")
-          })
-        `;
-        checkRes = await shelter.captureR(checkWrapper, { withAutoprint: false, captureStreams: true, captureConditions: true });
+      shelter = await new webR.Shelter();
+      const env = await shelter.evalR('new.env(parent = globalenv())');
+      let printed = '';
+      let failed = null;
+      try {
+        const res = await shelter.captureR(codeOf(k), {
+          env, withAutoprint: true, captureStreams: true, captureConditions: false
+        });
+        printed = res.output.filter(o => o.type === 'stdout' || o.type === 'stderr').map(o => o.data).join('\n');
+        const err = res.output.find(o => o.type === 'stderr' && /^Error/.test(String(o.data)));
+        if (err) failed = 'R stopped with an error; nothing was checked.';
+      } catch (e) {
+        failed = e.message || String(e);
       }
-    } finally {
-      await shelter.purge();
-    }
-
-    const lines = [];
-    let hasError = false;
-    for (const o of capture.output) {
-      if (o.type === 'stderr' || o.type === 'error') hasError = true;
-      if (o.data !== undefined && o.data !== null) {
-        const s = String(o.data);
-        if (s.trim().length > 0) lines.push(s);
+      if (failed !== null) {
+        passed[k] = false;
+        setStatus(k, 'fail', 'R error');
+        showOutput(k, '<span class="fail-text">' + escapeHtml(failed) + '</span>' +
+          (printed ? '\n' + escapeHtml(printed) : ''));
+        return;
       }
-    }
-
-    const text = lines.join('\n').trim();
-    if (hasError) {
-      passState[key] = false;
-      statusEl.className = 'exercise-status fail';
-      statusEl.textContent = 'error';
-      outEl.innerHTML = `<span class="fail-text">${escapeHtml(text || 'R error')}</span>`;
-    } else if (checkRes) {
-      const cLines = checkRes.output.filter(o => o.data).map(o => String(o.data).trim()).join('\n');
-      if (cLines.includes('__CHECK_PASS__')) {
-        passState[key] = true;
-        statusEl.className = 'exercise-status pass';
-        statusEl.textContent = 'checked: ok';
-        outEl.textContent = text || '(checked; no printed output)';
+      const shown = escapeHtml(printed || '(nothing printed)');
+      if (!EX[k].check) {
+        passed[k] = false;
+        setStatus(k, '', 'ran (not checked)');
+        showOutput(k, shown);
+        return;
+      }
+      const wrapped = 'tryCatch((function(env) {\n' + EX[k].check + '\n})(.env), error = function(e) paste("The check could not run:", conditionMessage(e)))';
+      await webR.objs.globalEnv.bind('.env', env);
+      await webR.objs.globalEnv.bind('.code', codeOf(k));
+      const msg = await shelter.evalR(wrapped);
+      const text = (await msg.toArray()).join(' ');
+      passed[k] = text === '';
+      if (passed[k]) {
+        setStatus(k, 'pass', 'checked: correct');
+        showOutput(k, '<span class="pass-text">Correct.</span>\n' + shown);
       } else {
-        passState[key] = false;
-        const failMsg = cLines.replace(/^__CHECK_FAIL__:\s*/, '') || 'Check failed.';
-        statusEl.className = 'exercise-status fail';
-        statusEl.textContent = 'checked: FAIL';
-        outEl.innerHTML = `<span class="fail-text">Check failed: ${escapeHtml(failMsg)}</span>` + (text ? '\n' + escapeHtml(text) : '');
+        setStatus(k, 'fail', 'checked: not yet');
+        showOutput(k, '<span class="fail-text">' + escapeHtml(text) + '</span>\n' + shown);
       }
-    } else {
-      passState[key] = false;
-      statusEl.className = 'exercise-status';
-      statusEl.textContent = 'ran (unverified)';
-      outEl.textContent = text || '(executed; no printed output)';
+    } catch (e) {
+      passed[k] = false;
+      setStatus(k, 'fail', 'error');
+      showOutput(k, '<span class="fail-text">' + escapeHtml(e.message || String(e)) + '</span>');
+    } finally {
+      if (shelter) await shelter.purge();
+      busy = false;
+      updateScore();
+      updateButtons();
     }
-  } catch (e) {
-    passState[key] = false;
-    statusEl.className = 'exercise-status fail';
-    statusEl.textContent = 'error';
-    outEl.innerHTML = `<span class="fail-text">error: ${escapeHtml(e.message || String(e))}</span>`;
-  } finally {
-    isRunning = false;
-    setButtonsEnabled(true);
-    updateScore();
   }
-}
 
-document.querySelectorAll('.btn-run').forEach(b => {
-  b.addEventListener('click', () => runEditor(b.dataset.target));
-});
+  async function startR() {
+    const st = document.getElementById('engine-status');
+    webR = null;
+    busy = false;
+    updateButtons();
+    st.textContent = 'loading R…';
+    try {
+      const { WebR } = await import('https://webr.r-wasm.org/v0.4.2/webr.mjs');
+      const w = new WebR();
+      await w.init();
+      st.textContent = 'installing R packages…';
+      await w.installPackages(CONFIG.packages, { quiet: true });
+      await w.evalRVoid('suppressPackageStartupMessages({' + CONFIG.packages.map(p => 'library(' + p + ')').join('; ') + '}); options(width = 80)');
+      await w.evalRVoid(CONFIG.setup);
+      webR = w;
+      st.textContent = 'R ready';
+    } catch (e) {
+      st.textContent = 'R failed to load';
+      console.error(e);
+    }
+    updateButtons();
+  }
 
-document.querySelectorAll('.btn-reset').forEach(b => {
-  b.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+    const b = event.target.closest && event.target.closest('button[data-target]');
+    if (!b) return;
     const k = b.dataset.target;
-    localStorage.removeItem(STORAGE_PREFIX + k);
-    setEditorValue(k, EDITORS[k].starter);
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-    document.getElementById('output-' + k).style.display = 'none';
-    updateScore();
+    if (b.classList.contains('btn-run')) run(k);
+    else if (b.classList.contains('btn-reset')) {
+      forget(k);
+      setCode(k, emptyText(k));
+      invalidate(k);
+      updateButtons();
+    } else if (b.classList.contains('btn-load')) {
+      setCode(k, solutionText(k));
+      store(k, codeOf(k));
+      invalidate(k);
+      updateButtons();
+    }
   });
-});
-
-document.querySelectorAll('.btn-copy-sol').forEach(b => {
-  b.addEventListener('click', () => {
-    const k = b.dataset.target;
-    setEditorValue(k, EDITORS[k].solution);
-    localStorage.setItem(STORAGE_PREFIX + k, EDITORS[k].solution);
-    invalidateEditor(k);
+  document.getElementById('btn-restart-r').addEventListener('click', async () => {
+    if (webR) { try { webR.close(); } catch (e) {} }
+    KEYS.forEach(k => invalidate(k));
+    await startR();
   });
-});
+  document.getElementById('btn-reset-all').addEventListener('click', () => {
+    if (!confirm('Clear every answer on this page?')) return;
+    KEYS.forEach(k => { forget(k); setCode(k, emptyText(k)); invalidate(k); });
+    updateButtons();
+  });
 
-document.getElementById('btn-restart-r').addEventListener('click', async () => {
-  await initSession();
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  for (const k of Object.keys(EDITORS)) {
-    localStorage.removeItem(STORAGE_PREFIX + k);
-    setEditorValue(k, EDITORS[k].starter);
-    passState[k] = false;
-    const st = document.getElementById('status-' + k);
-    if (st) { st.className = 'exercise-status'; st.textContent = ''; }
-    const out = document.getElementById('output-' + k);
-    if (out) out.style.display = 'none';
-  }
-  updateScore();
-});
-
-window.addEventListener('DOMContentLoaded', async () => {
-  loadEditors();
-  if (window.hljs) {
-    hljs.highlightAll();
-  }
-  if (window.renderMathInElement) {
+  makeEditors();
+  if (window.hljs) hljs.highlightAll();
+  function renderMath() {
+    if (!window.renderMathInElement) return;
     renderMathInElement(document.body, {
-      delimiters: [
-        {left: '$$', right: '$$', display: true},
-        {left: '$', right: '$', display: false}
-      ],
+      delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }],
       throwOnError: false
     });
   }
-  await initSession();
-});
+  if (document.readyState === 'complete') renderMath();
+  else window.addEventListener('load', renderMath);
+  updateScore();
+  updateButtons();
+  startR();
+})();
 </script>
+</body>
+</html>

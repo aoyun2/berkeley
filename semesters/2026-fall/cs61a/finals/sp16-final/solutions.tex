@@ -11,15 +11,14 @@
 \newcommand{\examsec}[1]{\Needspace{18\baselineskip}\section*{#1}}
 \newcommand{\examsub}[1]{\Needspace{12\baselineskip}\subsection*{#1}}
 
-\title{CS 61A --- Fall 2026 Practice Final Solutions (Challenge Exam)}
-\subtitle{\textbf{Older Harder Challenge Exam --- Hilfinger, Spring 2016} (Scheme converted to Fall 2026 Gleam)}
+\title{CS 61A Final, Spring 2016 (Solutions)}
+\subtitle{Structure and Interpretation of Computer Programs}
 \author{}\date{}\ihead{}
 
 \begin{document}
 \maketitle
-\begin{mdframed}\textbf{Fall 2026 scope.} Older challenge exam by Paul Hilfinger. Skip Q1 (nonlocal state), Q4(a,c) (orders of growth), and Q11 (lazy streams). Skip any part that requires changing existing Link nodes. These labels are topic matches for this older paper.\end{mdframed}
 
-\examsec{1. \textnormal{\small[Outside Fall 2026 scope]} Silence of the Lambdas}
+\examsec{1. Silence of the Lambdas}
 \textbf{Answers:} \cd{foster} $\to$ \cd{1}; \quad \cd{demme} $\to$ \cd{<Function>}; \quad \cd{tally[0]} $\to$ \cd{5}; \quad \cd{tally[1]} $\to$ \cd{6}; \quad \cd{print(levine(9))} $\to$ \cd{None}; \quad \cd{foster} $\to$ \cd{1}; \quad \cd{tally[0]} $\to$ \cd{9}; \quad \cd{tally[1]} $\to$ \cd{6}.
 
 \Needspace{16\baselineskip}
@@ -45,9 +44,9 @@
 \end{fig}
 
 \begin{steps}
-  \ii \textbf{\cd{levine, demme = f(5)}:} Opens \cd{f1} with parameter \cd{foster = 5} (shadowing \cd{Global.foster = 1}) and local \cd{hopkins = 6}. Unpacks the returned tuple to bind \cd{levine} to \cd{g [parent=f1]} and \cd{demme} to \[\cd{lambda: [foster, hopkins] [parent=f1]}.\] Global \cd{foster} remains \cd{1}.
+  \ii \textbf{\cd{levine, demme = f(5)}:} Opens \cd{f1} with parameter \cd{foster = 5} (this local \cd{foster} is found before the global \cd{foster = 1}) and local \cd{hopkins = 6}. Unpacks the returned tuple to bind \cd{levine} to \cd{g [parent=f1]} and \cd{demme} to \[\cd{lambda: [foster, hopkins] [parent=f1]}.\] Global \cd{foster} remains \cd{1}.
   \ii \textbf{First \cd{tally = demme()}:} Evaluates \cd{[foster, hopkins]} in \cd{f1}, returning \cd{[5, 6]}, so \cd{tally[0]} is \cd{5} and \cd{tally[1]} is \cd{6}.
-  \ii \textbf{\cd{print(levine(9))}:} Calls \cd{g(9)} in \cd{f2} (parent \cd{f1}). Because \pycd@nonlocal foster@ declares \cd{foster} from \cd{f1}, \cd{foster = glenn} mutates \cd{f1.foster} to \cd{9} (not \cd{Global.foster}). By contrast, \cd{hopkins} is \emph{not} declared \pycd@nonlocal@, so \cd{hopkins = 2 * glenn} binds a fresh local \cd{hopkins = 18} inside \cd{f2}. Function \cd{g} has no \cd{return}, so it returns \pycd@None@.
+  \ii \textbf{\cd{print(levine(9))}:} Calls \cd{g(9)} in \cd{f2} (parent \cd{f1}). Because \pycd@nonlocal foster@ declares \cd{foster} from \cd{f1}, \cd{foster = glenn} changes \cd{f1.foster} to \cd{9} (not \cd{Global.foster}). By contrast, \cd{hopkins} is \emph{not} declared \pycd@nonlocal@, so \cd{hopkins = 2 * glenn} binds a fresh local \cd{hopkins = 18} inside \cd{f2}. Function \cd{g} has no \cd{return}, so it returns \pycd@None@.
   \ii \textbf{Final checks:} Global \cd{foster} is still \cd{1}. Calling \cd{demme()} again reads \cd{f1.foster = 9} and \cd{f1.hopkins = 6}, giving \cd{tally[0] = 9} and \cd{tally[1] = 6}.
 \end{steps}
 
@@ -89,8 +88,8 @@ P[2] = P[1]
 \end{fig}
 
 \begin{steps}
-  \ii \textbf{2(a) Two-phase allocation:} First allocate all three mutable lists with \pycd@None@ placeholders so every list object exists in memory; then assign the three back-edges (\cd{P[0][2] = P}, \cd{P[1][2] = P[0]}, \cd{P[2] = P[1]}). Notice \cd{P[1]} and \cd{P[2]} point to the \emph{same} list \cd{[3, 4, P[0]]}.
-  \ii \textbf{2(b) Why tuples cannot represent this:} Python tuples are immutable once constructed, so every element inside a tuple must already exist when the tuple is created. Because \cd{P} contains \cd{P[0]} and \cd{P[0]} contains \cd{P}, neither tuple could be constructed first.
+  \ii \textbf{2(a) Two-phase allocation:} First allocate all three mutable lists with \pycd@None@ placeholders so every list object exists in memory; then assign the three back-edges (\cd{P[0][2] = P}, \cd{P[1][2] = P[0]}, \cd{P[2] = P[1]}). \cd{P[1]} and \cd{P[2]} point to the \emph{same} list \cd{[3, 4, P[0]]}.
+  \ii \textbf{2(b) Why tuples cannot represent this:} A tuple cannot be changed after it is created, so every element inside a tuple must already exist when the tuple is created. Because \cd{P} contains \cd{P[0]} and \cd{P[0]} contains \cd{P}, neither tuple could be constructed first.
 \end{steps}
 
 \examsub{2(c) Skip-linked \cd{Link} chain}
@@ -101,7 +100,7 @@ while N > 0:
     t = Link(p, r)
     p, r, N = r, t, N - 1
 \end{py}
-\noindent\textbf{Loop invariant and trace:} Building backwards from the tail maintains two invariants before each iteration: \cd{r} is the head of the already-built chain, and \cd{p} is the node one step after \cd{r} (namely \cd{r.rest} once \cd{r} is non-empty, or \pycd@Link.empty@ initially). Creating \cd{t = Link(p, r)} places \cd{t} directly before \cd{r} (\cd{t.rest is r}), so \cd{t.rest.rest} equals \cd{p} whenever \cd{r} is non-empty—meaning \cd{t.first} points exactly two links ahead. Simultaneous update \cd{p, r, N = r, t, N - 1} advances \cd{r} to \cd{t} and \cd{p} to \cd{t.rest}. For \cd{N = 3}: step 1 creates $L_3(\text{/}, \text{/})$; step 2 creates $L_2(\text{/}, L_3)$; step 3 creates $L_1(L_3, L_2)$.
+\noindent\textbf{What stays true in the loop, and a trace.} Building backwards from the tail keeps two facts true before each iteration: \cd{r} is the head of the already-built chain, and \cd{p} is the node one step after \cd{r} (namely \cd{r.rest} once \cd{r} is non-empty, or \pycd@Link.empty@ initially). Creating \cd{t = Link(p, r)} places \cd{t} directly before \cd{r} (\cd{t.rest is r}), so \cd{t.rest.rest} equals \cd{p} whenever \cd{r} is non-empty—meaning \cd{t.first} points exactly two links ahead. Simultaneous update \cd{p, r, N = r, t, N - 1} advances \cd{r} to \cd{t} and \cd{p} to \cd{t.rest}. For \cd{N = 3}: step 1 creates $L_3(\text{/}, \text{/})$; step 2 creates $L_2(\text{/}, L_3)$; step 3 creates $L_1(L_3, L_2)$.
 
 \examsec{3. Environmentally Sound}
 
@@ -169,7 +168,7 @@ The diagram shows two \cd{def}-created functions with \cd{parent=f1} (we name th
 
 \examsec{4. Tiptoe through the Links}
 \begin{steps}
-  \ii \textit{Outside scope.} \textbf{4(a) \mcsel $\Theta(N^2)$:} \cd{L[k]} traverses $k$ links from the front of \cd{L}. Iterating $k = 0, 1, \dots, N-1$ performs $1 + 2 + \dots + N = \frac{N(N+1)}{2} = \Theta(N^2)$ steps.
+  \ii \textbf{4(a) \mcsel $\Theta(N^2)$:} \cd{L[k]} traverses $k$ links from the front of \cd{L}. Iterating $k = 0, 1, \dots, N-1$ performs $1 + 2 + \dots + N = \frac{N(N+1)}{2} = \Theta(N^2)$ steps.
   \ii \textbf{4(b) \cd{ListIter} and \cd{Link.\_\_iter\_\_}:} Store cursor \cd{self.lst = lst} and advance it by one node per \cd{\_\_next\_\_} call:
 \begin{py}
 class ListIter:
@@ -187,8 +186,8 @@ class Link:
     def __iter__(self):
         return ListIter(self)
 \end{py}
-  \textbf{Trap:} Checking \pycd@if self is Link.empty:@ checks the \cd{ListIter} object instead of \cd{self.lst}, so \cd{StopIteration} is never raised and \cd{self.lst.first} crashes on \cd{EmptyLink}.
-  \ii \textit{Outside scope.} \textbf{4(c) \mcsel $\Theta(N)$:} Each of the $N$ calls to \cd{\_\_next\_\_} does $O(1)$ pointer/attribute work.
+  \textbf{Trap:} Checking \pycd@if self is Link.empty:@ checks the \cd{ListIter} object instead of \cd{self.lst}, so \cd{StopIteration} is never raised and \cd{self.lst.first} crashes when \cd{self.lst} is \cd{()}.
+  \ii \textbf{4(c) \mcsel $\Theta(N)$:} Each of the $N$ calls to \cd{\_\_next\_\_} does $O(1)$ pointer/attribute work.
   \ii \textbf{4(d) Generator version of \cd{Link.\_\_iter\_\_}:}
 \begin{py}
 class Link:
@@ -199,7 +198,7 @@ class Link:
             yield L.first
             L = L.rest
 \end{py}
-  Calling \cd{iter(link)} invokes \cd{\_\_iter\_\_}, returning a generator iterator that yields each \cd{L.first} lazily and stops (raising \pycd@StopIteration@) when \cd{L is Link.empty}.
+  Calling \cd{iter(link)} invokes \cd{\_\_iter\_\_}, returning a generator iterator that yields each \cd{L.first} one item at a time and stops (raising \pycd@StopIteration@) when \cd{L is Link.empty}.
 \end{steps}
 
 \examsec{5. Triangular!}
@@ -229,8 +228,8 @@ def triangle_sum(tri):
         r -= 1
     return tri[0][0]
 \end{py}
-\noindent\textbf{Invariant, trace on \cd{tri1}, and complexity (5d):}
-Row copying \pycd@[list(row) for row in tri]@ ensures the caller's list of lists is unmutated. Working upwards from \cd{r = rows - 2} to \cd{0} maintains the invariant that \cd{tri[r][k]} holds \cd{partial\_sum(r, k)}:
+\noindent\textbf{What each row holds, a trace on \cd{tri1}, and the running time (5d):}
+Row copying \pycd@[list(row) for row in tri]@ ensures the caller's list of lists is unchanged. The loop works upwards from \cd{r = rows - 2} to \cd{0}, and after row \cd{r} is processed, \cd{tri[r][k]} holds \cd{partial\_sum(r, k)}, the best sum of a path from item $k$ of row $r$ down to the bottom row. The trace on \cd{tri1}:
 \begin{itemize}
   \ii Row 3 (base): \cd{[3, 3, 1, 1]}.
   \ii Row 2: \cd{[-2 + max(3, 3), -1 + max(3, 1), 1 + max(1, 1)] = [1, 2, 2]}.
@@ -257,11 +256,11 @@ CREATE TABLE linked AS
 \noindent\textbf{Recursive CTE and deduplication trace:}
 \begin{steps}
   \ii \textbf{Base case (\sqlcd@SELECT F1, F2, 1 FROM friends@):} Seeds all 10 directed degree-1 edges, such as \cd{(Peter, Paul, 1)}, \cd{(Paul, Peter, 1)}, \cd{(Jack, Paul, 1)}, etc.
-  \ii \textbf{Recursive step (\sqlcd@WHERE degrees < N AND F2 = S1@):} Prepends one friend hop \cd{F1 -> F2} onto an existing path \cd{S1 -> S2} of length \cd{degrees < N} (stopping at \cd{degrees = N}). Using \sqlcd@UNION@ (not \sqlcd@UNION ALL@) deduplicates identical \cd{(S1, S2, degrees)} triples on cyclic graphs so paths do not explode exponentially.
+  \ii \textbf{Recursive step (\sqlcd@WHERE degrees < N AND F2 = S1@):} Puts one friendship step \cd{F1 -> F2} onto an existing path \cd{S1 -> S2} of length \cd{degrees < N} (stopping at \cd{degrees = N}). Using \sqlcd@UNION@ (not \sqlcd@UNION ALL@) deduplicates identical \cd{(S1, S2, degrees)} triples on cyclic graphs so paths do not explode exponentially.
   \ii \textbf{Outer query (\sqlcd@SELECT DISTINCT S1, S2 FROM sep WHERE S1 < S2@):} For \cd{N = 2}, \cd{sep} contains both \cd{(Peter, Paul, 1)} and \cd{(Peter, Peter, 2)} (via \cd{Paul}) as well as both \cd{(Cindy, Jack, 2)} and \cd{(Jack, Cindy, 2)}. Filtering \sqlcd@S1 < S2@ removes self-pairs (\cd{Peter = Peter}) and keeps only alphabetically ordered pairs (\cd{Cindy < Jack}), while \sqlcd@DISTINCT@ merges pairs reachable at both 1 and 2 degrees (since \cd{degrees} is omitted from the outer \sqlcd@SELECT@).
 \end{steps}
 
-\examsec{7. Tail Recursing the Dog [Converted from Scheme to Fall 2026 Gleam]}
+\examsec{7. Tail Recursing the Dog}
 \begin{gleam}
 pub fn iota(n: Int) -> List(Int) {
   add_iota([], n)
@@ -274,7 +273,7 @@ fn add_iota(lst: List(Int), m: Int) -> List(Int) {
   }
 }
 \end{gleam}
-\noindent\textbf{Tail-recursion invariant and trace on \cd{iota(5)}:}
+\noindent\textbf{What the extra arguments hold, and a trace on \cd{iota(5)}:}
 Gleam lists support $O(1)$ prepending \gleamcd@[head, ..tail]@ (whereas appending to the end would require $O(n)$ traversal or wrapping the recursive call inside \cd{list.append}, breaking tail position). Starting from \cd{m = n} and counting \emph{down} to \cd{1} prepends larger integers first so smaller integers end up at the front:
 \cd{add\_iota([], 5)} $\to$ \cd{add\_iota([5], 4)} $\to$ \cd{add\_iota([4, 5], 3)} $\to$ \cd{add\_iota([3, 4, 5], 2)} $\to$ \cd{add\_iota([2, 3, 4, 5], 1)} $\to$ \cd{add\_iota([1, 2, 3, 4, 5], 0)} $\to$ \gleamcd@[1, 2, 3, 4, 5]@. For \cd{n <= 0}, \cd{m < 1} holds immediately and returns \gleamcd@[]@.
 
@@ -293,7 +292,7 @@ def print_column(tree, col):
         print_inner(t.right, k + 1)
     print_inner(tree, 0)
 \end{py}
-\noindent\textbf{Traversal invariant and trap:} Helper \cd{print\_inner(t, k)} tracks the column \cd{k} of node \cd{t}. Both recursive calls \cd{print\_inner(t.left, k - 1)} and \cd{print\_inner(t.right, k + 1)} must execute unconditionally even when \cd{k == col}: putting them inside an \cd{else:} branch would stop traversing below a matching node, missing deeper descendants whose left/right steps cancel out back to column \cd{col} (for instance, under root \cd{6} in column \cd{0}, both \cd{1} (left-then-right) and \cd{7} (left-left-right-right) also lie in column \cd{0}).
+\noindent\textbf{What \cd{k} means, and a trap:} Helper \cd{print\_inner(t, k)} tracks the column \cd{k} of node \cd{t}. Both recursive calls \cd{print\_inner(t.left, k - 1)} and \cd{print\_inner(t.right, k + 1)} must execute unconditionally even when \cd{k == col}: putting them inside an \cd{else:} branch would stop traversing below a matching node, missing deeper descendants whose left/right steps cancel out back to column \cd{col} (for instance, under root \cd{6} in column \cd{0}, both \cd{1} (left-then-right) and \cd{7} (left-left-right-right) also lie in column \cd{0}).
 
 \examsec{10. Treebeard's Revenge}
 
@@ -305,12 +304,12 @@ def tree_search(tr, pred):
         nonlocal L
         if pred(subtr.label):
             L = Link(subtr.label, L)
-        for c in subtr.children:
+        for c in subtr.branches:
             subtree_search(c)
     subtree_search(tr)
     return L
 \end{py}
-\noindent\textbf{Why \cd{nonlocal L} is required:} Because \cd{L = Link(subtr.label, L)} assigns to \cd{L} inside \cd{subtree\_search}, omitting \pycd@nonlocal L@ makes Python treat \cd{L} as a local variable of \cd{subtree\_search}, raising \pycd@UnboundLocalError@ when reading \cd{L} on the right-hand side.
+\noindent\textbf{Why \cd{nonlocal L} is required:} Because \cd{L = Link(subtr.label, L)} assigns to \cd{L} inside \cd{subtree\_search}, omitting \pycd@nonlocal L@ makes Python treat \cd{L} as a local variable of \cd{subtree\_search}, raising \pycd@UnboundLocalError@ when reading \cd{L} on the right-hand side. Each match is put at the front of \cd{L}, so the labels come out in the reverse of the order they are visited: the doctest tree gives \cd{Link(1, Link(5, Link(5)))}, which the problem allows, since any order is accepted.
 
 \examsub{10(b) \cd{Organizer.categorize}}
 \begin{py}
@@ -329,9 +328,9 @@ class Organizer:
             result.append(tree_search(tr, take_it))
         return result
 \end{py}
-\noindent\textbf{Trace and short-circuit order:} Checking \pycd@x not in labels_seen@ \emph{before} \pycd@pred(x)@ skips duplicate label values (such as the two \cd{9}s and two \cd{4}s in the doctest) and prevents labels already claimed by an earlier predicate (such as \cd{6}, which satisfies both \cd{x > 4} and \cd{x \% 2 == 0}) from appearing in a second category. Notice also that \cd{pred} inside \cd{take\_it} is looked up dynamically in \cd{categorize}'s frame, reading the current loop predicate on each iteration.
+\noindent\textbf{Why \cd{labels\_seen} is needed, and a trace.} A predicate is a function that returns \pycd@True@ or \pycd@False@; here each category is one. The test \pycd@x not in labels_seen@ rejects a label value that has already been taken, either earlier in the same category (the second \cd{9} and the second \cd{4} in the doctest) or by an earlier category (\cd{6} satisfies both \cd{x > 4} and \cd{x \% 2 == 0}, and it is taken by the first). A label is recorded in \cd{labels\_seen} only when it is taken. With the \cd{tree\_search} above, each category lists its labels in reverse visiting order, \[\mbox{\cd{[Link(9, Link(5, Link(6))), Link(0, Link(4, Link(2)))]}},\] which has the same labels in each category as the doctest. Also, \cd{take\_it} looks up \cd{pred} in \cd{categorize}'s frame each time it is called, so it uses the predicate (the test function) of the current loop iteration.
 
-\examsec{11. \textnormal{\small[Outside Fall 2026 scope]} Exstream!}
+\examsec{11. Exstream!}
 \begin{py}
 def e2x(x):
     powers_of_x = Stream(x, lambda: mul_streams(const_stream(x), powers_of_x))

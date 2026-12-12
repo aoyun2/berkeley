@@ -1,12 +1,15 @@
-# Week 13 Exercises — Causation, Experiments & Difference-in-Differences (STAT 20)
+# STAT 20 Week 13 exercises: causation and randomized experiments
 
-All four datasets in `data/` (`salaries.csv`, `notes_study.csv`, `gym_warmup.csv`, `outreach_sim.csv`) are simulated teaching datasets created for this packet.
+Data in `data/` are simulated teaching data sets made for these exercises.
 
-## Browser vs. Local Runtime
-- `exercises.html` uses WebR with a custom documented subset of tidy verbs (`filter`, `mutate`, `group_by`, `summarize`, `arrange`, `select`, `count`, `pull`, `|>`, `%>%`), not full `dplyr` or `infer`.
-- Local execution uses `library(tidyverse)`:
+Packages: dplyr, infer. The browser page loads the same packages in webR.
+
+Fill in each `___` in `exercises.R`, then run the checks from this folder:
 
     Rscript tests.R exercises.R
-    Rscript tests.R ../solutions/solutions.R
 
-See `PROMPTS.md` for all conceptual questions, expected console outputs, and self-review criteria (kept synchronized with `exercises.html`).
+The reference answers are in `solutions/solutions.R` of the downloaded zip (`../solutions/solutions.R` in the repository folder):
+
+    Rscript tests.R solutions/solutions.R
+
+`PROMPTS.md` lists every question and code task of the page.
