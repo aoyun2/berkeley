@@ -95,3 +95,126 @@ Textbook section tags were removed from titles and section headings. A named res
 - Verified every answer with sympy; none was wrong.
 - `python -B scripts/check_handout.py`: 0 findings; `python -B scripts/check_finals.py`: D1 to D20 and the 35 T items pass.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## December 12, 2026 — Rebuilt final review
+
+This entry applies to the 72-page handout. Earlier entries describe earlier builds. The starting point was commit 429908a, the weekly course materials and the local practice final. The separate draft and its itemized gap list were unavailable. The comparisons below use the Git version.
+
+### Where to find the methods
+
+| Practice final | Pages | What to check |
+| --- | --- | --- |
+| Q1a–b | 23–26, 38–39 | Transpose an orthogonal diagonalization. Compare characteristic polynomials of a matrix and its transpose. |
+| Q1c–d | 1–4, 29–32 | Test row equivalence and see how a projection changes when its input doubles. |
+| Q1e–f | 49–50, 56 | Distinguish arbitrary vector functions from solutions of one system. Use a real root of an odd-degree polynomial. |
+| Q2 | 3, 15–20 | Read the free variables from the reduced system and construct a basis for the null space. |
+| Q3 | 23–28 | Find two independent eigenvectors for a repeated eigenvalue. Page 28 orders the diagonal entries to match the basis. |
+| Q4 | 29–36 | Project onto a span with a nonorthogonal basis. Check the residual by dot products. |
+| Q5 | 21–23, 64 | Express each input basis vector in output coordinates. Check the direction of the change of basis. |
+| Q6 | 39–41, 66 | Compute right singular vectors and complete the left orthonormal basis. |
+| Q7 | 41–47 | Use the multiplicity of a root to choose the trial. Page 47 combines polynomial and exponential forcing. |
+| Q8 | 48–56, 68–69 | Take real and imaginary parts of a complex solution and impose initial conditions. |
+| Q9 | 56–61, 69–70 | Integrate over each piece and check the midpoint value at a jump. Pages 60–61 compare half-range expansions and solve a heat problem. |
+
+### Checks and limits
+
+- Comparison with Git passed. All 20 drill statements match in order. The complete T1–T35 section matches. All 7 original TikZ figures and 20 original explicit targets remain. The revised source has 11 figures, 132 explicit targets, 63 example environments and 56 proof environments.
+- Rubric 1 and 3. The 15 opening paragraphs keep their original destinations. The opening paragraphs replace the old box format. The Fourier section separates the hypotheses for pointwise convergence, integration and differentiation.
+- Rubric 2 and 5. The minimum effective image resolution is about 600 dpi. The figure pages are 2, 19, 22, 32, 33, 40, 43, 51, 60, 69 and 70. Some intervals exceed five pages. Page previews and figure crops were checked. The build log has no overfull boxes or undefined references. A full reading at page scale remains open.
+- Rubric 4. The added proofs appear with the corresponding results. The review contrasts a dependent input to Gram–Schmidt with a valid basis, and treats repeated roots in scalar equations and systems separately. Weekly links provide further detail. No independent reader has checked every proof.
+- Rubric 6. PyMuPDF resolved all 55 internal links and all explicit destinations. All 40 links to weekly material resolve in 12 local weekly PDFs. SymPy verified the diagonal basis on page 28, the repeated-root initial conditions, the variable-coefficient solution, the combined particular solution, both half-range integrals and the heat equation with its initial and boundary values. These are selected checks.
+- Rubric 7. `python -B scripts/check_prose.py semesters/2026-fall/math54/finals/final-review/handout.tex` reported 152 entries including the rates line. The statement that roots are real is a mathematical condition. The error in the dependent-column example is a residual norm. Both triggered style warnings. The counts are advisory. A separate reader has not assessed each entry.
+- Additional SymPy checks passed for the rank-one SVD, the zero Wronskian and independence at two times, the repeated-eigenvalue system and the insulated rod. The example on page 49 uses differentiable functions as required by Q1e.
+- `python -B scripts/verify_all.py --report semesters/2026-fall/math110/finals/final-review semesters/2026-fall/math54/finals/final-review` checked 6 packets with 0 findings. The solution files were checked without edits.
+- `python -B scripts/verify_all.py --report semesters/2026-fall` passed for all 136 packets with 0 findings. All PDF bookmarks resolve. Every page has its page number, and all extracted words are within the page boundaries.
+
+## Method index for the expanded review
+
+This table replaces earlier page references. The 95-page review includes 84 indexed methods. The original problem environments and figure sources are unchanged from the preceding prose revision.
+
+| Page | Task | PDF destination |
+|---:|---|---|
+| 2 | Solve a linear system by elimination and back-substitution | method-1-1 |
+| 3 | Decide whether given lines or planes have a common point | method-1-2 |
+| 3 | Find the row operation that turns one matrix into another, and its reverse | method-1-3 |
+| 4 | Tell whether a matrix is in echelon form or reduced echelon form | method-1-6 |
+| 4 | Row reduce a matrix to reduced echelon form (the row reduction algorithm) | method-1-7 |
+| 4 | Write the general solution (parametric description) | method-1-8 |
+| 5 | Decide existence and uniqueness from an echelon form | method-1-9 |
+| 5 | Find the parameter values that make a system consistent | method-1-4 |
+| 6 | Classify a system with parameters into no, one, or infinitely many solutions | method-1-10 |
+| 6 | Set up a linear system from a steady-state temperature description | method-1-5 |
+| 6 | Find the polynomial through given points | method-1-11 |
+| 6 | Move between a linear system and a vector equation | method-2-1 |
+| 7 | Compute A x | method-2-4 |
+| 7 | Describe all b for which A x= b is consistent | method-2-6 |
+| 7 | Decide whether b is a linear combination of a_1,…, a_n (whether b is in their span) | method-2-2 |
+| 8 | Describe a span geometrically | method-2-3 |
+| 8 | Decide whether the columns of A span ℝ^m (whether A x= b is solvable for every b) | method-2-5 |
+| 9 | Decide whether A x= 0 has a nontrivial solution | method-2-7 |
+| 9 | Writing a solution set in parametric vector form | method-2-8 |
+| 9 | Test vectors for linear independence and find a dependence relation | method-3-1 |
+| 10 | Compute images and find the vectors with a given image | method-3-2 |
+| 11 | Decide whether a transformation is linear | method-3-3 |
+| 11 | Use linearity to compute T of a combination | method-3-4 |
+| 11 | Find the standard matrix of a linear transformation | method-3-5 |
+| 13 | Decide whether a linear transformation is one-to-one or onto | method-3-6 |
+| 15 | Compute a matrix product | method-4-1 |
+| 16 | Use an inverse to solve A x= b, and how to solve matrix equations | method-4-2 |
+| 17 | Find A⁻¹ by row reduction | method-4-3 |
+| 17 | Decide whether a square matrix is invertible with little computation | method-4-4 |
+| 18 | Show a linear transformation is invertible and find a formula for T⁻¹ | method-4-5 |
+| 19 | Compute a determinant by cofactor expansion | method-4-6 |
+| 20 | Compute a determinant by row reduction | method-5-1 |
+| 20 | Find the determinant of a modified matrix from a known determinant | method-5-2 |
+| 20 | Use determinant properties for products, inverses and invertibility | method-5-3 |
+| 22 | Solve a system by Cramer's rule | method-5-4 |
+| 23 | Find A⁻¹ from the adjugate | method-5-5 |
+| 23 | Repeated rows, constant entries and products that vanish | tech-584-1 |
+| 24 | Find areas and volumes with determinants | method-5-6 |
+| 26 | Decide whether a subset H is a subspace | method-5-7 |
+| 27 | Work with Nul A and Col A | method-5-8 |
+| 30 | Find bases for Nul A, Col A and Row A | method-6-1 |
+| 30 | Decide whether a set is a basis of ℝ^n | method-6-2 |
+| 30 | Find a basis and its vector count for a subspace given by a formula or by equations | method-6-3 |
+| 32 | Test polynomials and functions for linear independence | method-6-4 |
+| 32 | Answer dimension questions with the Rank Theorem | method-6-5 |
+| 32 | Extend an independent set to a basis of ℝ^n | method-6-6 |
+| 34 | Find coordinates, and how to recover a vector from its coordinates | method-7-1 |
+| 34 | Find a change-of-coordinates matrix | method-7-2 |
+| 35 | Find the matrix of a linear transformation relative to bases | method-8-2 |
+| 42 | Find complex eigenvalues, an eigenvector, and A=PCP⁻¹ for a real 2×2 matrix | method-8-3 |
+| 37 | Check eigenvectors and eigenvalues, and find an eigenspace | method-7-3 |
+| 38 | Find all eigenvalues and their multiplicities | method-7-4 |
+| 39 | Eigenvalues that depend on a parameter | tech-1002-1 |
+| 40 | Diagonalize a matrix and compute its powers | method-8-1 |
+| 42 | Choosing the real basis and checking the sign | tech-1084-1 |
+| 43 | Powers and orbits in the new coordinates | tech-1105-1 |
+| 44 | Compute lengths, distances, unit vectors and orthogonality | method-9-1 |
+| 45 | Find the orthogonal complement W⊥ | method-9-2 |
+| 47 | Find coordinates in an orthogonal basis | method-9-3 |
+| 47 | Check that a matrix has orthonormal columns, and use it | method-9-4 |
+| 47 | Project onto a line or subspace and find the distance | method-9-5 |
+| 49 | Apply the Gram–Schmidt process | method-10-1 |
+| 51 | Find a QR factorization | method-10-2 |
+| 53 | Solve a least-squares problem | method-10-3 |
+| 54 | Check that a formula is an inner product | method-10-4 |
+| 54 | Find a best approximation in an inner product space | method-10-5 |
+| 54 | Minimum length among all least-squares solutions | tech-1481-1 |
+| 57 | Orthogonally diagonalize a symmetric matrix | method-11-1 |
+| 59 | Find a singular value decomposition A=UΣ V^ T | method-11-2 |
+| 60 | Recovering a matrix and its four subspaces from a full SVD | tech-1706-1 |
+| 61 | Solve ay''+by'+cy=0 with y(t_0)=Y_0, y'(t_0)=Y_1 | method-11-3 |
+| 62 | Recovering an equation from solutions and testing boundedness | tech-1800-1 |
+| 64 | Find a particular solution by undetermined coefficients | method-12-1 |
+| 66 | Solve an IVP L[y]=f, y(t_0)=Y_0, y'(t_0)=Y_1 | method-12-2 |
+| 67 | Frequency, resonance and steady-state amplitude | tech-1961-1 |
+| 68 | Put a system in normal form | method-13-1 |
+| 70 | Decide whether vector functions are linearly independent on an interval | method-13-2 |
+| 71 | Check a fundamental set and solve an IVP with it | method-13-3 |
+| 73 | Solve x'=A x (A constant) by the eigenvalue method | method-13-4 |
+| 77 | Solve x'=A x (A real) with complex eigenvalues | method-14-1 |
+| 77 | Fundamental matrices and initial states with a prescribed limit | tech-2321-1 |
+| 79 | Fourier coefficients for a graph or a piecewise formula | tech-2399-1 |
+| 82 | Changing a waveform without new integrals | tech-2541-1 |
+| 83 | Half-range data and boundary conditions | tech-2566-1 |

@@ -75,3 +75,138 @@ The review uses Hammond's November 30 notes and the December 2 practice final an
 ## 2026-12-11: solutions rewritten to the no-fixed-template rule
 
 Idea lines merged or deleted; each problem now takes the form its content needs (sentences, display chains, tables, case lists, numbered steps only for multi-step proofs). drills-solutions.tex: D5, D6, D9, D11, D12, D16, D17, D18 rechecked with sympy; D13 converse sentence rewritten to a correct argument. Commands: `python -B scripts/check_handout.py <folder>` (0 findings on the solutions file), `python -B scripts/check_prose.py <file>` (remaining candidates are math-collapsed cadence hits and repeated theorem-name link texts), `bash /tmp/wt/build.sh <file>` (rc=0), pages inspected at 40--70 dpi.
+
+## December 12, 2026 — Rebuilt final review
+
+This entry applies to the 98-page handout. Earlier entries describe earlier builds. The starting point was commit 429908a, the weekly course materials and the local practice final and review questions. The separate draft and its itemized gap list were unavailable. The comparisons below use the Git version.
+
+### Where to find the methods
+
+| Practice final | Pages | What to check |
+| --- | --- | --- |
+| Q1 | 53–59, 74 | Construct an orthonormal basis, compute the adjoint and test the residual against the range. Page 74 uses a complex example. |
+| Q2 | 18–25 | Choose a coset representative. Invert the induced difference map and find the annihilator on page 24. |
+| Q3 | 13–14, 30–45, 59–65 | Compare the kernel and range. Factor the minimal polynomial over the specified field and test for a real eigenbasis. |
+| Q4 | 33–38 | Divide an annihilating polynomial by the minimal polynomial. Use interpolation to decompose vectors into eigenvectors. |
+| Q5 | 48 | Reverse a product of rectangular maps. Compare nonzero eigenvalues, traces and the two kernels. The link to Proposition 78 goes to this page. |
+| Q6 | 59–65, 90 | Restrict a commuting map to each eigenspace. Page 65 treats a repeated eigenvalue. |
+
+| Review questions | Pages | Method |
+| --- | --- | --- |
+| R1–R2 | 1–9, 85 | Check closure over the given field, extend a basis and compute dimensions of sums and intersections. |
+| R3–R5 | 13–16, 18–25, 53–55 | Change output coordinates, find the shortest member of a coset and construct a basis from evaluations. |
+| R6–R9 | 30–48, 81–87 | Factor over different fields, compute a polynomial inverse and use nullities to find block sizes. |
+| R10–R12 | 49–65, 89–90 | Apply Cauchy–Schwarz with weights, compute an adjoint in different metrics and use simultaneous eigenvectors. |
+| R13–R15 | 30–33, 47, 88 | Compute finite differences and powers of recurrence and transition matrices. |
+
+### Checks and limits
+
+- Comparison with Git passed. All 43 problem environments match in order. All 5 original TikZ figures and 33 original explicit targets remain. The revised source has 9 figures, 162 explicit targets, 51 example environments and 106 proof environments.
+- Rubric 1 and 3. The eight opening paragraphs keep their original destinations. Links use theorem names in place of B1 through B4. The class table identifies positive and positive semidefinite operators. The opening paragraphs replace the old box format.
+- Rubric 2 and 5. The minimum effective image resolution is about 600 dpi. The figure pages are 1, 8, 20, 24, 53, 69, 72, 88 and 93. Some intervals exceed five pages. Page previews and figure crops were checked. The build log has no overfull boxes or undefined references. A full reading at page scale remains open.
+- Rubric 4. The added proofs appear with the corresponding results. The review includes worked examples for the practice methods above. Weekly links provide further detail. No independent reader has checked every proof.
+- Rubric 6. PyMuPDF resolved all 145 internal links and all explicit destinations. All 101 links to weekly material resolve in the 14 local weekly PDFs. SymPy verified the complex least-squares residual and distance, the induced inverse and annihilator for the difference map, the interpolation derivative on a basis, the nullities for block sizes 4, 2 and 1, and the weighted adjoint in both bases. These are selected checks.
+- Rubric 7. `python -B scripts/check_prose.py semesters/2026-fall/math110/finals/final-review/handout.tex` reported 280 entries including the rates line. Its cadence and list tests replace mathematical expressions with X. Lists of vectors and hypotheses can trigger those tests. The counts are advisory. A separate reader has not assessed each entry.
+- Additional SymPy checks passed for the output coordinate matrix, the eigenvectors over different fields, the transition and Fibonacci powers through exponent 20, translations of degrees 0 through 3 for shifts 0 through 7, and the five matrix units commuting with the diagonal example.
+- `python -B scripts/verify_all.py --report semesters/2026-fall/math110/finals/final-review semesters/2026-fall/math54/finals/final-review` checked 6 packets with 0 findings. The solution files were checked without edits.
+- `python -B scripts/verify_all.py --report semesters/2026-fall` passed for all 136 packets with 0 findings. All PDF bookmarks resolve. Every page has its page number, and all extracted words are within the page boundaries.
+
+## Method index for the expanded review
+
+This table replaces earlier page references. The 123-page review includes 93 indexed methods. The original problem environments and figure sources are unchanged from the preceding prose revision.
+
+| Page | Task | PDF destination |
+|---:|---|---|
+| 2 | Verify that a set with two operations is a vector space | method-1-9 |
+| 2 | Check whether a subset is a subspace | method-1-10 |
+| 4 | Decide whether a sum of subspaces is direct | method-1-11 |
+| 5 | Write a direct proof of P⇒ Q | method-1-1 |
+| 5 | Prove P⇒ Q by contrapositive | method-1-2 |
+| 5 | Prove P⇔ Q | method-1-3 |
+| 5 | Prove a statement for all n≥ 1 by induction | method-1-4 |
+| 5 | Prove A⊆ B and A=B for sets | method-1-5 |
+| 6 | Compute an image and a preimage, and how to test injectivity and surjectivity | method-1-6 |
+| 6 | Divide by a complex number and how to compute powers | method-1-7 |
+| 6 | Compute in 𝔽_2 | method-1-8 |
+| 8 | Test whether a list is linearly independent | method-2-1 |
+| 8 | Decide whether a vector lies in a span, and whether a list spans V | method-2-2 |
+| 9 | Reduce a spanning list to a basis | method-2-3 |
+| 10 | Extend an independent list to a basis | method-2-4 |
+| 12 | Prove that a space is infinite-dimensional | method-2-5 |
+| 12 | Find a basis and the dimension of a subspace given by conditions | method-2-6 |
+| 14 | Compute U+W and U∩ W from spanning lists | method-2-7 |
+| 14 | Prove V=U⊕ W and split a vector as u+w | method-2-8 |
+| 15 | Decide whether a map is linear | method-3-1 |
+| 16 | Compute Tv from the values of T on a basis | method-3-2 |
+| 16 | Decide whether a linear map with given properties exists | method-3-4 |
+| 19 | Find null T and range T with bases | method-3-3 |
+| 19 | Compute the dimension of a subspace by rank–nullity | method-3-5 |
+| 20 | Compute the matrix of a linear map | method-3-6 |
+| 20 | Find the coordinates of a vector in a basis | method-3-7 |
+| 22 | Multiply matrices and use them to evaluate a map | method-3-8 |
+| 23 | Compute a column–row factorization | method-3-9 |
+| 23 | Solve a linear system over any field (elimination) | method-3-10 |
+| 25 | Show that a linear map is an isomorphism | method-4-1 |
+| 25 | Invert a 2×2 matrix over any field | method-4-2 |
+| 25 | Change the basis of an operator's matrix | method-4-3 |
+| 25 | Choose bases that make the matrix of T: V→ W simple | method-4-4 |
+| 26 | Right inverses and projections onto complements | tech-665-1 |
+| 29 | Work with translates | method-4-5 |
+| 29 | Find a basis of V/U and compute in it | method-5-1 |
+| 30 | Prove that a quotient V/U is isomorphic to a space X | method-5-2 |
+| 30 | Check that a formula on a quotient is well defined | method-5-3 |
+| 31 | Polynomials on a restriction and a quotient | tech-831-1 |
+| 32 | Compute a dual basis | method-5-4 |
+| 34 | Compute a dual map | method-5-5 |
+| 34 | Compute an annihilator in 𝔽^n | method-5-6 |
+| 35 | Recognizing a linear combination of functionals | tech-928-1 |
+| 36 | Annihilators of sums, intersections and quotient spaces | tech-981-1 |
+| 37 | Check that a subspace is invariant | method-6-1 |
+| 41 | Find the eigenvalues and eigenspaces of a 2×2 matrix | method-6-2 |
+| 41 | Find eigenvalues of an operator without a determinant | method-6-3 |
+| 43 | Compute a stationary distribution or a PageRank vector | method-6-4 |
+| 43 | Convergence and bounds for a transition matrix | tech-1175-1 |
+| 45 | Compute T^kv from an eigenbasis | method-7-2 |
+| 51 | Decide diagonalizability and diagonalize a matrix A | method-7-1 |
+| 51 | Write T⁻¹ as a polynomial in T | method-7-3 |
+| 51 | Write the projection onto an eigenspace as a polynomial in T | method-7-4 |
+| 52 | Test a polynomial for a repeated root without factoring it | method-7-5 |
+| 52 | Compute m_A, method 1: from the definition | method-7-6 |
+| 52 | Compute m_A, method 2: eigenvalues, then test candidates | method-7-7 |
+| 52 | Compute m_A, method 3: blocks | method-7-8 |
+| 53 | Compute m_A, method 4: follow one vector (the first linear dependence) | method-7-9 |
+| 53 | Compute m_A, method 5: spot a relation | method-7-10 |
+| 53 | Compute m_A, method 6: the 2×2 formula | method-7-11 |
+| 53 | Compute m_T, method 7: operators on function spaces | method-7-12 |
+| 53 | Compute A^k (or any p(A)) with the minimal polynomial | method-7-13 |
+| 54 | Splitting a kernel with coprime factors | tech-1422-1 |
+| 59 | Compute G(λ,A), the multiplicities and m_A | method-8-1 |
+| 60 | Show an operator is nilpotent and find its index | method-8-2 |
+| 60 | Build a matrix with prescribed multiplicities | method-8-3 |
+| 60 | Find the Jordan form from null-space dimensions | method-8-4 |
+| 61 | Recovering chains from incomplete ranks and taking powers | tech-1613-1 |
+| 62 | Find a Jordan basis | method-8-5 |
+| 64 | Compute powers of a Jordan block | method-8-6 |
+| 64 | Powers, recurrences and companion matrices | tech-1669-1 |
+| 65 | Invariant subspaces of a single chain | tech-1685-1 |
+| 66 | Operators on matrices | tech-1723-1 |
+| 68 | Test whether a formula is an inner product | method-9-1 |
+| 68 | Bound a sum or an integral with Cauchy–Schwarz | method-9-2 |
+| 72 | Run Gram–Schmidt | method-10-1 |
+| 74 | Find a basis of U⊥ | method-10-3 |
+| 74 | Compute P_Uv and the distance from v to U | method-10-4 |
+| 75 | Find the vector that represents a linear functional | method-10-2 |
+| 76 | Extremizing a functional and imposing several constraints | tech-2038-1 |
+| 79 | Compute an adjoint | method-11-1 |
+| 80 | Finding the inner products that make a matrix self-adjoint | tech-2168-1 |
+| 85 | Orthogonally diagonalize a self-adjoint matrix A | method-11-2 |
+| 86 | Testing a projection and working with a normal operator | tech-2382-1 |
+| 88 | Decide whether a matrix is positive (definite) | method-12-1 |
+| 88 | Compute √A for a positive matrix A | method-12-2 |
+| 89 | All square roots and simultaneous diagonalization | tech-2461-1 |
+| 94 | Find a polar decomposition T=SP | method-12-3 |
+| 94 | Find a singular value decomposition of an m× n matrix A | method-12-4 |
+| 98 | Using singular values to control eigenvalues | tech-2813-1 |
+| 101 | From a conjugate eigenpair to a real basis | tech-2910-1 |
+| 105 | Rotations in three dimensions and their isometric square roots | tech-3022-1 |
+| 108 | Compute a determinant | method-14-1 |
