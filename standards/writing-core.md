@@ -29,6 +29,8 @@ The voice is Aaron's own, as in his Math 110 proof that $\varphi,\psi$ form a ba
 - **Key equations are displayed and numbered when a later step refers back to them**, and an intermediate fact the argument needs is stated as a lemma at the moment it is needed.
 - **"We" and imperatives ("suppose", "choose", "write") carry the reader along.** The register is conversational and exact at once; there are no jokes or asides in the handouts.
 
+A finished proof like Aaron's leaves out the thinking that found it, and a handout is for learning, so it fills that in, in the same voice: before each move it says what we want at that point, what is in the way, and why the move it makes is the natural thing to try ("we need an operation on $f$ that returns $2$; it must remove $1$ and $-\sin 3x$ and keep $2\cos x$; multiplying by $\cos x$ and integrating does that"). When the move repeats an earlier week's idea, it says so ("we solved this problem for vectors; recall the argument"). When an argument has a gap, it names the gap and closes it ("we assumed $f$ is such a sum; for the square wave we do not know that yet, so we drop the assumption").
+
 The same voice runs through explanations that are not proofs: a section says what it wants to find, why the course needs it, what reduces the question to something known, and then does it.
 
 The full catalog of AI writing patterns is in `standards/prose/humanizer.md` and the declauding register (`standards/prose/declauding-register.md`, with `declauding-exceptions.md` for the cases a shape is earned); every handout must be free of them. Also:
