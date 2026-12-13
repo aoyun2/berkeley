@@ -95,3 +95,10 @@ Textbook section tags were removed from titles and section headings. A named res
 - Verified every answer with sympy; none was wrong.
 - `python -B scripts/check_handout.py`: 0 findings; `python -B scripts/check_finals.py`: D1 to D20 and the 35 T items pass.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## Completeness rewrite (2026-12-13)
+
+- Rewritten against the gap audit (74 missing, 54 partial items; 13 practice questions): nine content sections (linear systems; matrix algebra and determinants; vector spaces; eigenvalues; orthogonality and least squares; symmetric matrices and the SVD; second-order equations; systems; Fourier series), each opening with the course problem that needs its idea, with theorems proved or their proof idea given, a how-to per procedure, and edge cases beside the steps. Motivation boxes removed; all earlier examples, figures, T1--T35, worked examples and D1--D20 kept; D21--D27 added with solutions in `drills-solutions.tex`.
+- Story line, Fourier section: linear equations are solved one sine at a time (spring $y''+2y=f$); coefficients are coordinates in the orthogonal system $1,\cos,\sin$; $S_N=\proj_{W_N}f$ is the best mean-square approximation; follows the week-15 handout and links to it.
+- Included at the caller's request although outside the announced sections: variation of parameters (Nagle 4.6), cosine/sine series (Nagle 10.4) and separation of variables for the heat equation. Defective systems, uniform convergence and Gibbs are named in one sentence each and not taught.
+- New computations checked with sympy. Built with `scripts/ink_figures.py`; `python -B scripts/check_handout.py` on the folder: 0 findings; pages viewed at 80 dpi and changed figures at 110 dpi.
