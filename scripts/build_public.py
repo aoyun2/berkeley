@@ -5,6 +5,7 @@ import re
 import shutil
 import sys
 import pymupdf
+from assemble_review import assemble
 
 TERM = Path("semesters/2026-fall")
 FOURIER = TERM / "math54/handouts/2026-11-30-fourier-series"
@@ -63,7 +64,10 @@ def build(out):
     files = set(public_files())
     for path in files:
         (out / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, out / path)
+        if path.as_posix().endswith("/finals/final-review/handout.pdf"):
+            assemble(path.parent.parent, out / path)
+        else:
+            shutil.copyfile(path, out / path)
         if path.name == "exercises.html":
             text = (out / path).read_text(encoding="utf8")
             (out / path).write_text(text.replace("final-review/handout.pdf", "final-review/review.pdf"), encoding="utf8")
