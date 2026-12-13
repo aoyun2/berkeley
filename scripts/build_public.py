@@ -39,9 +39,7 @@ def public_files():
     yield FOURIER / "solutions.pdf"
     for course in ("math54", "math110", "cs61a", "stat20"):
         folder = TERM / course
-        for name in ["index.html", "practice.html"]:
-            if (folder / name).is_file():
-                yield folder / name
+        yield folder / "index.html"
         for exam in (folder / "finals").glob("*/*.pdf"):
             if course == "stat20" and exam.parent.name in {"fa25-final", "sp26-final"}:
                 continue
