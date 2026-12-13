@@ -9,17 +9,11 @@
 \begin{document}
 \maketitle
 
-\section{Environments}
+\section{Expressions and control}
 
-\subsection{Call expressions}
+\subsection{Call expressions}\target{sec-calls}
 
-\begin{qbox}
-Before we can say what a line of code does, we need to know the order in which Python works through it.
-\end{qbox}
-
-In a \vocab{call expression} such as \cd{f(a, b)}, \cd{f} is the operator and \cd{a} and \cd{b} are the operands. The rule for \qlink{the order of evaluation} is: Python evaluates the operator, then the operands from left to right, and then applies the function to the argument values. Applying a user-defined function opens a new frame, binds each \vocab{formal parameter} (a name in the \cd{def} header) to its argument, and runs the body in that frame. A body that ends without reaching a \pycd@return@ statement returns \pycd@None@.
-
-The function \cd{add\_one} below prints its argument and returns one more than it. The last line passes \cd{add\_one(3) * 2} to \cd{print}.
+The line \pycd@print(add_one(3) * 2)@ below contains two calls and a multiplication, and what it displays depends on the order in which Python does them. The order is fixed by one rule.
 \begin{py}
 def add_one(x):
     print(x)
@@ -27,21 +21,283 @@ def add_one(x):
 
 print(add_one(3) * 2)
 \end{py}
-Python evaluates the operand \cd{add\_one(3) * 2} before it calls the outer \cd{print}. The call \cd{add\_one(3)} prints \cd{3} and returns \cd{4}, and then the outer \cd{print} displays \cd{8}. Printing is a \vocab{side effect}, a change that can be seen outside the call. A \vocab{pure function} has no side effects and only returns a value.
+In a \vocab{call expression} such as \cd{f(a, b)}, \cd{f} is the operator and \cd{a} and \cd{b} are the operands. Python evaluates the operator, then the operands from left to right, and then applies the function to the argument values. Applying a user-defined function opens a new frame, binds each \vocab{formal parameter} (a name in the \cd{def} header) to its argument, and runs the body in that frame. A body that ends without reaching a \pycd@return@ statement returns \pycd@None@.
 
-A conditional expression evaluates only the branch it selects, and the operators \cd{and} and \cd{or} evaluate their second operand only when the first does not decide the result. The test uses \vocab{false values}: \pycd@False@, \cd{0}, \pycd@None@, the empty string and empty containers. Every other value is a true value. The expression \pycd@a or b@ evaluates to \cd{a} when \cd{a} is a true value and to \cd{b} otherwise, and \pycd@a and b@ evaluates to \cd{a} when \cd{a} is a false value and to \cd{b} otherwise.
+By this rule, Python evaluates the operand \cd{add\_one(3) * 2} before it calls the outer \cd{print}. The call \cd{add\_one(3)} prints \cd{3} and returns \cd{4}, and then the outer \cd{print} displays \cd{8}. Printing is a \vocab{side effect}, a change that can be seen outside the call. A \vocab{pure function} has no side effects and only returns a value.
+
+Calls to built-in functions follow the same rule. In \pycd@print(1, print(2))@ the operand \pycd@print(2)@ is evaluated first: it displays \cd{2} and returns \pycd@None@, and then the outer call displays \cd{1 None}.
+
+\subsection{What the interpreter displays}\target{sec-display}
+
+A question that asks what Python displays shows lines typed at the prompt \cd{>>>}. Four rules decide the output of each line.
+\begin{py}
+>>> 'hi'              # the value of an expression is displayed; a string keeps its quotes
+'hi'
+>>> print('hi')       # print displays a string without quotes
+hi
+>>> x = 3             # an assignment displays nothing
+>>> None              # the value None is not displayed
+>>> print(None)       # print displays None like any other value
+None
+>>> print(1) or 1/0   # output printed before an error stays; then write ERROR
+1
+ZeroDivisionError
+\end{py}
+A line whose value is \pycd@None@ displays nothing, so a call to a function without a \pycd@return@ statement displays only what its body prints.
+
+\subsection{Arithmetic}\target{sec-arith}
+
+The digit loops and digit recursions of this course read a number with \cd{n \% 10} and \cd{n // 10}, so the exact value of each operator matters, including for negative numbers and floats.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.64\linewidth}@{}}
+\toprule
+\textbf{Expression and value} & \textbf{Rule} \\
+\midrule
+\pycd@6 / 3 == 2.0@ & \cd{/} always returns a float. \\
+\coderowsep
+\pycd@17 // 5 == 3@, \pycd@-7 // 2 == -4@ & \cd{//} rounds down, toward $-\infty$. \\
+\coderowsep
+\pycd@17 % 5 == 2@, \pycd@-7 % 2 == 1@ & \cd{a \% b} has the sign of \cd{b}, and \cd{a == (a // b) * b + a \% b}. For $n\ge 0$, \cd{n \% 10} is the last digit and \cd{n // 10} is the rest; for $n<0$, apply them to \cd{abs(n)}. \\
+\coderowsep
+\pycd@2 ** 3 ** 2 == 512@ & \cd{**} groups from the right: $2^{(3^2)}$. \\
+\coderowsep
+\pycd@-2 ** 2 == -4@ & \cd{**} binds more tightly than unary minus: $-(2^2)$. \\
+\coderowsep
+\pycd@7 // 2.0 == 3.0@, \pycd@7 % 2.0 == 1.0@ & A float operand makes the result a float. \\
+\coderowsep
+\pycd@1 / 0@, \pycd@1 // 0@, \pycd@1 % 0@ & Each raises \pycd@ZeroDivisionError@. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+The order of binding, from tightest, is \cd{**}, then unary minus, then \cd{*}, \cd{/}, \cd{//} and \cd{\%}, then \cd{+} and \cd{-}, then comparisons, then \cd{not}, \cd{and}, \cd{or}, and last the conditional expression.
+
+\begin{example*}[Floor division of a negative number inside a lazy \cd{map}]
+\pycd@next(map(lambda x: 6 // (x - 2), range(5)))@ evaluates to \cd{-3}. The call to \cd{next} asks \cd{map} for one value, so the lambda runs on \cd{x = 0} only and returns \pycd@6 // -2@, which is $-3$. The value \cd{x = 2}, which would divide by zero, is never reached.
+\end{example*}
+
+\subsection{Multiple assignment}\target{sec-multassign}
+
+To compute the Fibonacci numbers $0, 1, 1, 2, 3, 5, \dots$ a loop keeps the last two, \cd{pred} and \cd{curr}, and replaces them by \cd{curr} and \cd{pred + curr}. Written as two statements, \pycd@pred = curr@ followed by \pycd@curr = pred + curr@, the second statement reads the new \cd{pred} and doubles \cd{curr}. A multiple assignment avoids this.
+
+In \pycd@a, b = e1, e2@ Python evaluates every expression on the right first, with the old bindings, and only then binds the names from left to right. Hence \pycd@pred, curr = curr, pred + curr@ uses the old \cd{pred} in the sum, and \pycd@x, y = y, x@ swaps two values. The targets can be attributes or list items: \pycd@s.first, t.first = t.first, s.first@ swaps the first items of two linked lists.
+\begin{py}
+def fib(n):
+    """Return the nth Fibonacci number, for n >= 1."""
+    pred, curr = 0, 1      # the 0th and the 1st Fibonacci numbers
+    k = 1                  # curr is the kth Fibonacci number
+    while k < n:
+        pred, curr = curr, pred + curr
+        k = k + 1
+    return curr
+\end{py}
+\begin{caution}
+When the targets depend on each other, the left-to-right binding order matters. In \pycd@s, s.rest = s.rest, s@ the name \cd{s} is rebound first, so \cd{s.rest} on the left is an attribute of the new \cd{s}. Writing the attribute targets before the name, as in \pycd@s.rest, s = prev, s.rest@, makes every target refer to the old node.
+\end{caution}
+
+\subsection{Boolean operators, comparisons and conditional expressions}\target{sec-bool}
+
+A condition such as \pycd@if not self.group:@ or \pycd@while s and s[0] > 0:@ tests a value that is not \pycd@True@ or \pycd@False@, and the second one reads \cd{s[0]} only when \cd{s} is not empty. The two conditions depend on which values count as false and on which operands are evaluated.
+
+The \vocab{false values} are \pycd@False@, \cd{0}, \cd{0.0}, \pycd@None@, the empty string \pycd@''@ and the empty containers \cd{[]}, \cd{()} and \cd{\{\}}. Every other value is a true value, including \pycd@'0'@ and \cd{[0]}, and \cd{bool(x)} converts \cd{x} to \pycd@True@ or \pycd@False@.
+
+The operators \cd{and} and \cd{or} evaluate their second operand only when the first does not decide the result, and their value is the last operand evaluated:
+\[
+  \text{\pycd@a or b@} = \begin{cases} \cd{a} & \text{if \cd{a} is a true value,}\\ \cd{b} & \text{otherwise,}\end{cases}
+  \qquad
+  \text{\pycd@a and b@} = \begin{cases} \cd{a} & \text{if \cd{a} is a false value,}\\ \cd{b} & \text{otherwise.}\end{cases}
+\]
+So \pycd@0 or 5 and 3@ is \cd{3}, \pycd@2 or 1 / 0@ is \cd{2} with no error, and \pycd@not 0 and None@ is \pycd@None@.
 
 \begin{caution}
-\pycd@print(1) or 2@ prints \cd{1} and evaluates to \cd{2}. The call to \cd{print} returns \pycd@None@, a false value, so \cd{or} evaluates and returns its second operand.
+\pycd@print(1) or 2@ prints \cd{1} and evaluates to \cd{2}. The call to \cd{print} returns \pycd@None@, a false value, so \cd{or} evaluates and returns its second operand. \pycd@print(1) and 2@ prints \cd{1} and evaluates to \pycd@None@, which the interpreter does not display.
 \end{caution}
+
+\cd{not} binds more tightly than \cd{and}, which binds more tightly than \cd{or}, and comparisons bind more tightly than all three. A chain \pycd@1 < x < 5@ means \pycd@1 < x and x < 5@.
+
+\begin{caution}
+\pycd@x == 1 or 2@ groups as \pycd@(x == 1) or 2@. When \cd{x} is \cd{5} its value is \cd{2}, a true value, so the test passes for every \cd{x}. The test for ``\cd{x} is \cd{1} or \cd{2}'' is \pycd@x == 1 or x == 2@. In the same way \pycd@i == t or u@ is a true value whenever \cd{u} is.
+\par\medskip\noindent \pycd@True == 1@ and \pycd@False == 0@, so \pycd@(3 > 2) > 1@ is \pycd@True > 1@, which is \pycd@False@. \pycd@None == False@ is \pycd@False@ although \pycd@None@ is a false value, so \pycd@if x == False:@ skips \cd{x = None}, \cd{x = []} and \cd{x = ''}, while \pycd@if not x:@ accepts all of them.
+\end{caution}
+
+A conditional statement runs the suite of the first clause whose condition is a true value and skips the rest. Two \cd{if} statements in a row are both tested, while \cd{if} followed by \cd{elif} tests the second only when the first fails.
+
+The \vocab{conditional expression} \pycd@a if c else b@ evaluates \cd{c}, and then evaluates \cd{a} when \cd{c} is a true value and \cd{b} otherwise; the branch not chosen is not evaluated. A conditional expression binds more loosely than every operator, so \pycd@1 + 2 if False else 3@ is \cd{3}. A chain \pycd@a if c1 else b if c2 else d@ groups as \pycd@a if c1 else (b if c2 else d)@.
+
+\begin{caution}
+\pycd@c and a or b@ agrees with \pycd@a if c else b@ only when \cd{a} is a true value. With
+\begin{py}
+half = lambda n: n % 2 == 0 and n // 2 or 'odd'
+\end{py}
+\cd{half(4)} is \cd{2} but \cd{half(0)} is \pycd@'odd'@, because \pycd@0 // 2@ is the false value \cd{0}.
+\end{caution}
+
+\subsection{While loops}\target{sec-while}
+
+Counting the digits of \cd{n}, finding its smallest factor, or checking that every digit is even all repeat one step an unknown number of times. A \cd{while} statement does this: Python evaluates the condition; if it is a true value it runs the whole suite and evaluates the condition again; if it is a false value the loop ends. The condition is checked only before each pass, so a pass that makes it false still runs to its end.
+
+\begin{howto}{How to write a loop}
+\begin{steps}
+  \ii \target{how-write-loop}Choose the names the loop needs and state what each one equals after any number of passes (\cd{total} is the sum of the items read so far).
+  \ii Choose starting values that make those statements true before the first pass: \cd{0} for a sum or a count, \cd{1} for a product, the first item for a maximum.
+  \ii Write the condition so that the loop continues exactly while an item is left to process, and check the last value of the loop variable to decide between \cd{<} and \cd{<=}.
+  \ii Write the suite so that one pass processes one item, keeps every statement from step 1 true, and updates the name in the condition.
+  \ii Return the answer after the loop. For ``find the first value such that \dots'', return from inside the loop when the value is found.
+  \ii Check the smallest allowed input, an input for which the loop runs zero times, and one for which it runs once.
+\end{steps}
+\end{howto}
+
+\begin{example*}[Counting digits, and the input for which the loop runs zero times]
+\begin{py}
+def num_digits(n):
+    count = 0                       # count digits have been removed from n
+    while n > 0:
+        count, n = count + 1, n // 10
+    return count
+\end{py}
+\cd{num\_digits(907)} returns \cd{3}. For \cd{n = 0} the loop runs zero times and the function returns \cd{0}, although \cd{0} has one digit. Starting with \cd{count = 1} and looping \pycd@while n >= 10@ returns \cd{1} for \cd{0}, \cd{2} for \cd{10} and \cd{3} for \cd{907}.
+\end{example*}
+
+To trace a loop, write a \vocab{trace table}: one column for each name the suite changes and one row for each check of the condition. \target{how-trace-table}The table of \cd{fib(5)} from \ilink{sec-multassign}{the Fibonacci loop} is
+\begin{center}\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+\cd{k} & \cd{pred} & \cd{curr} & \cd{k < 5} \\\midrule
+1 & 0 & 1 & \cd{True} \\
+2 & 1 & 1 & \cd{True} \\
+3 & 1 & 2 & \cd{True} \\
+4 & 2 & 3 & \cd{True} \\
+5 & 3 & 5 & \cd{False} \\\bottomrule
+\end{tabular}
+\end{center}
+and the last row holds the returned value \cd{curr = 5}.
+
+Three loop shapes cover most code with blanks: \cd{first\_factor} returns from inside the loop at the first value that works, \cd{all\_even\_digits} returns \pycd@False@ inside the loop and \pycd@True@ after the loop to check that every item passes, and \cd{largest\_digit} accumulates with \cd{max}.
+\begin{py}
+def first_factor(n):              # find the first: return inside the loop
+    k = 2
+    while k < n:
+        if n % k == 0:
+            return k
+        k += 1
+    return n
+
+def all_even_digits(n):           # for every: False inside, True after
+    while n > 0:
+        if n % 2 == 1:
+            return False
+        n = n // 10
+    return True
+
+def largest_digit(n):             # accumulate a maximum without an if
+    largest = 0
+    while n > 0:
+        largest, n = max(largest, n % 10), n // 10
+    return largest
+\end{py}
+\cd{first\_factor(91)} is \cd{7}, \cd{all\_even\_digits(2148)} is \pycd@False@, and \cd{largest\_digit(3927)} is \cd{9}.
+
+\begin{caution}
+In the ``for every'' shape, \pycd@return True@ inside the loop ends the function after the first item. \pycd@all_even_digits(2148)@ would return \pycd@True@ after reading only the digit \cd{8}.
+\end{caution}
+
+A \cd{for} statement \pycd@for x in s:@ binds \cd{x} to each item of \cd{s} in turn and runs its suite once per item. The two examples below are loops whose state is more than a running total.
+
+\begin{example*}[A running total that restarts]
+\cd{fills(s, cap)} counts how many times the running total of \cd{s} becomes at least \cd{cap}, where the total restarts from \cd{0} after each such time.
+\begin{py}
+def fills(s, cap):
+    count, total = 0, 0           # total: sum since the last restart
+    for x in s:
+        total = total + x
+        if total >= cap:
+            count, total = count + 1, 0
+    return count
+\end{py}
+On \cd{fills([4, 7, 2, 3, 5, 9, 1], 10)} the totals are \cd{4}, \cd{11} (count 1, restart), \cd{2}, \cd{5}, \cd{10} (count 2, restart), \cd{9}, \cd{10} (count 3), so the result is \cd{3}. The empty list gives \cd{0}.
+\end{example*}
+
+\begin{example*}[A flag that alternates]
+\cd{alternates(s)} returns whether \cd{s} is a number, then \pycd@'+'@ or \pycd@'-'@, then a number, and so on, ending with a number. The flag \cd{want\_number} states which kind the next item must be.
+\begin{py}
+def alternates(s):
+    want_number = True
+    for x in s:
+        if want_number != isinstance(x, int):
+            return False
+        if not want_number and x not in ['+', '-']:
+            return False
+        want_number = not want_number
+    return not want_number
+\end{py}
+\pycd@alternates([3, '+', 4, '-', 1])@ is \pycd@True@. \pycd@alternates([3, '+'])@ is \pycd@False@ because after the last item the flag is \pycd@True@: a number was still expected. The empty list also gives \pycd@False@.
+\end{example*}
+
+\subsection{Assertions and errors}\target{sec-errors}
+
+A question can ask which error a line raises, and a traced program stops at its first error, so the kind of error and the moment it happens both matter.
+
+The statement \pycd@assert cond, msg@ evaluates \cd{cond} and raises \pycd@AssertionError@ with the message \cd{msg} when \cd{cond} is a false value; otherwise it does nothing. A blank inside an \cd{assert} is therefore a condition that holds for every valid input, such as \pycd@assert isinstance(s, Link)@ or \pycd@assert i >= 0 and i < j@.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.72\linewidth}@{}}
+\toprule
+\textbf{Error} & \textbf{Raised by} \\
+\midrule
+\pycd@NameError@ & A name bound in no frame on the lookup path: \cd{adder(k)} written where the name \cd{adder} is not visible. \\
+\coderowsep
+\pycd@UnboundLocalError@ & Reading a local name before its assignment has run (\ilink{sec-state}{local state}). \\
+\coderowsep
+\pycd@TypeError@ & A wrong number of arguments: \cd{g(1, 2)} for \pycd@def g(x)@ stops before the body runs. Calling a value that is not a function: \cd{5()} or \pycd@x * 2 (4)@. An operator on the wrong types: \pycd@None + 1@, \pycd@'a' + 1@. A list used as a dictionary key. \\
+\coderowsep
+\pycd@ZeroDivisionError@ & \cd{/}, \cd{//} or \cd{\%} by zero. \\
+\coderowsep
+\pycd@IndexError@ & \cd{s[i]} with \cd{i} outside the list; \cd{[].pop()}. A slice never raises it. \\
+\coderowsep
+\pycd@KeyError@ & \cd{d[k]} when \cd{k} is not a key of \cd{d}. \\
+\coderowsep
+\pycd@ValueError@ & An argument of the right type and a wrong value: \cd{sqrt(-4)}, \cd{s.index(v)} or \cd{s.remove(v)} when \cd{v} is not in \cd{s}. \\
+\coderowsep
+\pycd@AttributeError@ & An attribute the object lacks: \pycd@(1, 2).append(3)@, or \cd{s.first} when \cd{s} is the empty list \cd{()}. \\
+\coderowsep
+\pycd@StopIteration@ & \cd{next(it)} on an iterator with no values left. \\
+\coderowsep
+\pycd@RecursionError@ & About $1000$ frames open at once: a recursion that never reaches a base case. \\
+\coderowsep
+\pycd@AssertionError@ & An \cd{assert} whose condition is a false value. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+An error happens when the offending expression is evaluated. Defining \pycd@def f(): return 1 / 0@ raises nothing; calling \cd{f()} does. A \cd{def} with a misspelled name in its body is accepted, and the \pycd@NameError@ comes when the body runs.
+
+\subsection{A function and a call to it}\target{sec-fn-vs-call}
+
+A name such as \cd{cube} is bound to a function, and \cd{cube(2)} is the number that function returns. Higher-order functions, bound methods and zero-argument functions are all tested on this difference.
+\begin{py}
+def summation(n, term):
+    """Return term(1) + ... + term(n)."""
+    total, k = 0, 1
+    while k <= n:
+        total, k = total + term(k), k + 1
+    return total
+
+cube = lambda x: x ** 3
+\end{py}
+\cd{summation(5, cube)} passes the function and returns $1 + 8 + 27 + 64 + 125 = 225$. \cd{summation(5, cube(2))} passes the number \cd{8}, and the call \cd{term(k)} raises \pycd@TypeError@, since an \cd{int} is not callable. Each pair of parentheses after an expression is one call, so the number of pairs is the number of calls: \cd{f(1)(2)} calls \cd{f} and then calls the value it returned.
+
+\begin{caution}
+Inside a function that should return another function, \pycd@return adder@ returns the function, while \pycd@return adder(k)@ calls it and raises \pycd@NameError@ when no \cd{k} is bound. For an object \cd{p} with a method \cd{say}, \cd{p.say} is a bound method and \cd{p.say()} is the string it returns; a \pycd@__str__@ that returns \cd{self.say} raises \pycd@TypeError@ because its result is not a string.
+\end{caution}
+
+\section{Environments and higher-order functions}
 
 \subsection{Environment diagrams}\target{sec-scope}
 
-\begin{qbox}
-We want some way to represent what Python is actually doing on the inside, so that we can map out the process of a program step by step.
-\end{qbox}
-
-An \vocab{environment diagram} is that representation. It draws each frame as a box of name bindings, each function value with a link to its parent frame, and each call as a new frame. In the program below, \cd{state} is bound in three frames, and the diagram shows which binding \cd{gate} changes.
+In the program below the name \cd{state} is bound in three frames, and the last line changes one of the three lists. To say which, we need a picture of every frame and of where each function was defined.
 \begin{py}
 state = [99]
 def make_gate(n):
@@ -56,9 +312,9 @@ def run_later(gate):
 gate = make_gate(2)
 run_later(gate)
 \end{py}
-Every function value has a \vocab{parent frame}: the frame that was current when its \cd{def} statement or \vocab{lambda expression} was evaluated. (A lambda expression such as \pycd@lambda x: x + 1@ evaluates to a function with no name whose body is a single expression.) Calling a function creates a new frame whose parent is the parent of the function being called. To look up a name, Python checks the new frame, then its parent, then that frame's parent, and so on to the global frame and then the built-in names. This rule is called \emph{lexical scope}, because the parent depends on where the function is defined in the program text.
+An \vocab{environment diagram} is that picture: the diagram draws each frame as a box of name bindings, each function value with a link to its parent frame, and each call as a new frame. Every function value has a \vocab{parent frame}: the frame that was current when its \cd{def} statement or lambda expression was evaluated. Calling a function creates a new frame whose parent is the parent of the function being called. To look up a name, Python checks the new frame, then its parent, then that frame's parent, and so on to the global frame and then the built-in names. The lookup rule is called \vocab{lexical scope}, because the parent depends on where the function is defined in the program text.
 
-Let's \qlink{map out} the program above. The call \cd{make\_gate(2)} creates frame \cd{f1}, binds \cd{n} to \cd{2} and \cd{state} to the list \cd{[2]}, and then evaluates the \cd{def} statement for \cd{gate}, so the parent of \cd{gate} is \cd{f1}. The call \cd{run\_later(gate)} creates frame \cd{f2}, which binds its own \cd{state} to \cd{[500]}. Inside \cd{f2}, the call \cd{gate()} creates frame \cd{f3}. Its parent is \cd{f1}, the parent of \cd{gate}, and not \cd{f2}, the frame that made the call. The name \cd{state} is not bound in \cd{f3}, so Python finds it in \cd{f1}, and \pycd@state[0] -= 1@ changes that list to \cd{[1]}. The call returns \pycd@True@, and the lists \cd{[99]} and \cd{[500]} do not change.
+In the \cd{gate} program, the call \cd{make\_gate(2)} creates frame \cd{f1}, binds \cd{n} to \cd{2} and \cd{state} to the list \cd{[2]}, and then evaluates the \cd{def} statement for \cd{gate}, so the parent of \cd{gate} is \cd{f1}. The call \cd{run\_later(gate)} creates frame \cd{f2}, which binds its own \cd{state} to \cd{[500]}. Inside \cd{f2}, the call \cd{gate()} creates frame \cd{f3}. The parent of \cd{f3} is \cd{f1}, the parent of \cd{gate}; the frame \cd{f2} that made the call is not on the lookup path. The name \cd{state} is not bound in \cd{f3}, so Python finds it in \cd{f1}, and \pycd@state[0] -= 1@ changes that list to \cd{[1]}. The call returns \pycd@True@, and the lists \cd{[99]} and \cd{[500]} do not change.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -81,27 +337,110 @@ Let's \qlink{map out} the program above. The call \cd{make\_gate(2)} creates fra
 
 \begin{howto}{How to draw an environment diagram}
 \begin{steps}
-  \ii When a \cd{def} statement or a lambda expression is evaluated, draw the function and write \cd{[parent=fN]}, where \cd{fN} is the current frame.
-  \ii When a function is called, draw a new frame, give it the same parent as the function, bind the formal parameters to the arguments, and run the body in the new frame.
+  \ii When a \cd{def} statement or a lambda expression is evaluated, draw the function as \cd{func name(params)} with \cd{[parent=fN]}, where \cd{fN} is the current frame. A \cd{def} also binds the name in the current frame; the body does not run.
+  \ii When a user-defined function is called, evaluate the operator and the operands first, then draw a new frame. Label it with the next number and the name in the function's \cd{def} line, give it the same parent as the function, bind the formal parameters to the arguments, and run the body in the new frame.
+  \ii A call to a built-in function such as \cd{print}, \cd{max} or \cd{len}, or to an imported function, gets no frame.
   \ii An assignment \cd{x = ...} binds \cd{x} in the current frame. A statement such as \pycd@state[0] -= 1@ changes the list that \cd{state} refers to and binds no name.
   \ii Look up a name when the expression that uses it is evaluated, using the bindings at that moment.
+  \ii When the body returns, write \cd{Return value} in the frame. A body that ends without \pycd@return@ has return value \pycd@None@.
 \end{steps}
 \end{howto}
 
+\begin{example*}[A function called through a second name]
+After \pycd@def square(x): return x * x@ and \pycd@sq = square@, the names \cd{square} and \cd{sq} are bound to one function, \cd{func square(x)} with \cd{[parent=Global]}. The call \cd{sq(4)} opens a frame labeled \cd{f1: square}: the label is the name in the \cd{def} line, whichever name the call used.
+\end{example*}
+
+\subsection{Lambda expressions}\target{sec-lambda}
+
+Passing \cd{cube} to \cd{summation} required a \cd{def} statement and a name for a function used once. A \vocab{lambda expression} \pycd@lambda x: x ** 3@ evaluates to the same kind of function value with no \cd{def} statement and no name: its parameters come before the colon, and its body is one expression whose value is returned.
+
+\begin{itemize}
+  \ii A lambda function has no intrinsic name. In a diagram it is drawn as \cd{func $\lambda$(x) <line N> [parent=fK]}, where \cd{N} is the line of the lambda expression and \cd{fK} is the frame current when the expression was evaluated, and a call to it opens a frame labeled \cd{$\lambda$ <line N>}. Assigning it, as in \pycd@cube = lambda x: x ** 3@, binds a name to it and leaves the function drawn as $\lambda$.
+  \ii The body is a single expression with no \pycd@return@. \pycd@lambda x: return x@ is a syntax error, and so is an assignment or a loop in the body.
+  \ii The body extends as far to the right as it can. An immediate call needs parentheses around the lambda: \pycd@(lambda x: x * 2)(4)@ is \cd{8}, while \pycd@lambda x: x * 2 (4)@ is a function whose body calls the integer \cd{2} and raises \pycd@TypeError@ when run.
+\end{itemize}
+
+\begin{howto}{How to rewrite between lambda and def}
+\begin{steps}
+  \ii Each \pycd@lambda p: body@ becomes \pycd@def name(p): return body@, and the reverse holds when the \cd{def} body is a single \pycd@return@.
+  \ii A lambda whose body is a lambda becomes a \cd{def} that defines an inner \cd{def} and returns it. The inner function's parent is the frame of the outer call in both forms.
+\end{steps}
+\end{howto}
+\begin{py}
+compose1 = lambda f, g: lambda x: f(g(x))
+
+def compose1(f, g):
+    def h(x):
+        return f(g(x))
+    return h
+\end{py}
+The lambda version and the \cd{def} version both give \pycd@compose1(square, lambda x: x + 1)(3) == 16@: the inner function adds one to get \cd{4}, and \cd{square} returns \cd{16}.
+
+\subsection{Names are looked up when the body runs}\target{sec-late}
+
+A function body can use a name that is rebound after the function is created. Since a function value stores its parent frame and its body, and stores no values of the names in the body, the result of a call uses the binding at the time of the call.
+\begin{py}
+n = 1
+f = lambda: n
+n = 2
+f()                # 2
+\end{py}
+A value passed as an argument is different: it is bound to a parameter in a new frame, and later rebinding of the original name does not reach that frame.
+\begin{example*}[One late lookup and one frozen value]
+\begin{py}
+def scale(a, b, c):
+    x = a
+    f = lambda y: x * y
+    x = b
+    g = (lambda q: lambda r: q * r)(x)
+    x = c
+    return f(1), g(1)
+\end{py}
+\cd{scale(2, 3, 10)} returns \cd{(10, 3)}. The body of \cd{f} looks up \cd{x} when \cd{f(1)} runs, after \cd{x = c}, and finds \cd{10}. The immediately called lambda bound \cd{q} to the value \cd{3} that \cd{x} had at that line, in its own frame, which is the parent of \cd{g}; so \cd{g(1)} is \cd{3}.
+\end{example*}
+
+\begin{example*}[Variations on \cd{make\_adder}]
+\begin{py}
+def make_adder(n):
+    def adder(k):
+        return k + n
+    return adder
+
+add_three = make_adder(3)
+print(add_three(4))
+\end{py}
+The program prints \cd{7}. Let \cd{f1} be the frame of \cd{make\_adder(3)} and \cd{f2} the frame of \cd{add\_three(4)}. Each change below is made alone.
+\begin{itemize}
+  \ii Add \cd{k = 5} inside \cd{make\_adder}, before the inner \cd{def}: prints \cd{7}. The \cd{k} in the body of \cd{adder} is its parameter, bound in \cd{f2}, and lookup stops there.
+  \ii Add \cd{n = 5} inside \cd{make\_adder}, after the inner \cd{def} and before \pycd@return@: prints \cd{9}. The body of \cd{adder} runs later, and by then \cd{f1} binds \cd{n} to \cd{5}.
+  \ii Add \cd{k = 5} as the first statement of \cd{adder}: prints \cd{8}, because the parameter \cd{k} is rebound in \cd{f2}.
+  \ii Add \pycd@add_five = make_adder(5)@ after \cd{add\_three} is created: prints \cd{7}. The second call of \cd{make\_adder} has its own frame and leaves \cd{f1} unchanged.
+  \ii Add \cd{n = 5} in the global frame: prints \cd{7}, because lookup finds \cd{n} in \cd{f1} before it reaches the global frame.
+\end{itemize}
+\end{example*}
+
 \begin{caution}
-The fourth step applies to a function defined in a loop. \pycd@[lambda: i for i in range(3)]@ makes three functions that all look up the same \cd{i} when they are called, after the loop has finished, so each returns \cd{2}. A default argument is evaluated when the lambda expression is evaluated, so \pycd@lambda i=i: i@ keeps the value of \cd{i} from its own iteration.
+\pycd@[lambda: i for i in range(3)]@ makes three functions that all look up the same \cd{i} when they are called, after the loop has finished, so each returns \cd{2}. A default argument is evaluated when the lambda expression is evaluated, so \pycd@lambda i=i: i@ keeps the value of \cd{i} from its own iteration.
 \end{caution}
+
+\subsection{Reading scope from the source text}\target{sec-lexical}
+
+Because a function's parent is the frame of the enclosing call, the lookup path of a name can be read from the text without drawing frames: list the \cd{def} and lambda that enclose the use, from the innermost outward, and take the first one that has the name as a parameter or assigns it; if none does, the name is global, and after that built-in. For a question that shows a finished diagram and asks for the program, apply the rule backwards: a function drawn with \cd{[parent=f1]} was defined inside the body of the function whose call made \cd{f1}.
+
+A parameter can have the name of a built-in function and then hides it inside that body:
+\begin{py}
+def make_shout(print):
+    return lambda s: print(s)
+
+make_shout(len)('hi')      # 2, and nothing is displayed
+\end{py}
+Here \cd{print} in the lambda is the parameter of \cd{make\_shout}, bound to \cd{len}. A global assignment such as \pycd@print = new_print(print)@ evaluates the right side with the built-in \cd{print} and then binds a global name \cd{print} that hides the built-in for the rest of the program.
 
 \subsection{Local state}\target{sec-state}
 
-\begin{qbox}
-Some functions need to remember things between calls, like a bank account remembering its balance.
-\end{qbox}
+A rate limiter accepts at most \cd{limit} requests in any window of \cd{window} time units, so it has to keep the requests it has accepted between calls. With \cd{allow = make\_rate\_limiter(2, 10)}, the calls \cd{allow(0)}, \cd{allow(3)}, \cd{allow(5)}, \cd{allow(10)} should return \pycd@True@, \pycd@True@, \pycd@False@, \pycd@True@.
 
-A rate limiter accepts at most \cd{limit} requests in any window of \cd{window} time units, so it has to remember the requests it has accepted. With \cd{allow = make\_rate\_limiter(2, 10)}, the calls \cd{allow(0)}, \cd{allow(3)}, \cd{allow(5)}, \cd{allow(10)} should return \pycd@True@, \pycd@True@, \pycd@False@, \pycd@True@.
-
-
-Each call to \cd{make\_rate\_limiter} creates a frame in which \cd{accepted} is bound to a new empty list, and the function \cd{allow} defined in that frame \qlink{keeps the list between calls}.
+Each call to \cd{make\_rate\_limiter} creates a frame in which \cd{accepted} is bound to a new empty list, and the function \cd{allow} defined in that frame has that frame as its parent, so every call of \cd{allow} finds the same list.
 \begin{py}
 def make_rate_limiter(limit, window):
     accepted = []
@@ -114,7 +453,7 @@ def make_rate_limiter(limit, window):
         return False
     return allow
 \end{py}
-The slice assignment \pycd@accepted[:] = [...]@ replaces the contents of the list in the parent frame. It does not bind the name \cd{accepted}, so \cd{allow} needs no \cd{nonlocal} statement. In the four calls, the list after each call is \cd{[0]}, \cd{[0, 3]}, \cd{[0, 3]} and \cd{[3, 10]}. The third call is refused because two requests are already in the window; at time \cd{10} the request from time \cd{0} has left the window, which leaves room for one more.
+The slice assignment \pycd@accepted[:] = [...]@ replaces the contents of the list in the parent frame. The slice assignment does not bind the name \cd{accepted}, so \cd{allow} needs no \cd{nonlocal} statement. In the four calls, the list after each call is \cd{[0]}, \cd{[0, 3]}, \cd{[0, 3]} and \cd{[3, 10]}. The third call is refused because two requests are already in the window; at time \cd{10} the request from time \cd{0} has left the window, which leaves room for one more.
 
 An assignment to a name is different. Inside a function, any assignment to \cd{x} makes \cd{x} a local name throughout the body. The statement \vocab{nonlocal} \cd{x} changes that: assignments to \cd{x} then rebind \cd{x} in the nearest enclosing function frame that binds it.
 
@@ -122,18 +461,124 @@ An assignment to a name is different. Inside a function, any assignment to \cd{x
 Without \cd{nonlocal}, \pycd@x = x + 1@ inside an inner function raises \pycd@UnboundLocalError@. The assignment makes \cd{x} local, so the \cd{x} on the right is looked up in the local frame, where it has no value yet.
 \end{caution}
 
+\subsection{Currying}\target{sec-curry}
+
+\cd{map} and the other higher-order functions call their function argument with one argument, while a function such as \cd{pow} or \cd{sub} takes two. \vocab{Currying} turns a function of two arguments into a function of the first argument that returns a function of the second, so that one argument can be fixed in advance.
+\begin{py}
+curry   = lambda f: lambda x: lambda y: f(x, y)
+uncurry = lambda g: lambda x, y: g(x)(y)
+reverse = lambda f: lambda x, y: f(y, x)
+\end{py}
+A chain of calls is evaluated from left to right, one call per pair of parentheses. With \cd{sub(a, b)} equal to \cd{a - b}:
+\begin{itemize}
+  \ii \cd{curry(sub)(10)(3)}: \cd{curry(sub)} returns \pycd@lambda x: ...@ with \cd{f = sub}; calling it on \cd{10} returns \pycd@lambda y: f(x, y)@ with \cd{x = 10}; calling that on \cd{3} returns \cd{sub(10, 3)}, which is \cd{7}.
+  \ii \cd{curry(sub)(10)} fixes the first argument. To fix the second argument, reverse first: \cd{curry(reverse(sub))(3)} is the function $x \mapsto x - 3$, the same as \pycd@lambda x: sub(x, 3)@.
+  \ii \cd{curry} and \cd{uncurry} undo each other: \cd{uncurry(curry(f))(x, y)} equals \cd{f(x, y)}, and \cd{curry(uncurry(g))(x)(y)} equals \cd{g(x)(y)}.
+\end{itemize}
+For example \cd{curry(pow)(2)(5)} is $2^5 = 32$ and \cd{curry(reverse(pow))(2)(5)} is $5^2 = 25$.
+
+\subsection{Zero-argument functions}\target{sec-thunk}
+
+An argument is evaluated once, before the call. A function that must run a computation again each time it needs a value, or that may never need it, takes a function of no arguments and calls it. Such a function \pycd@lambda: expr@ holds \cd{expr} unevaluated, and each call \cd{f()} evaluates it then.
+\begin{py}
+from random import randint
+
+def roll_twice(die):
+    return die(), die()
+
+roll_twice(lambda: randint(1, 6))   # two rolls: randint runs at each die()
+roll_twice(randint(1, 6))           # TypeError: die is an int, and die() calls it
+\end{py}
+With \pycd@one = randint(1, 6)@ and \pycd@roll_twice(lambda: one)@, both results are equal, because \cd{randint} ran once. \ilink{sec-gleam-closures}{The Gleam section} builds an unending sequence from the same idea: each cell holds a first item and a zero-argument function that computes the next cell when it is called.
+
+\subsection{Decorators}\target{sec-decorators}
+
+To print every call of a function, or to cache its results, we want to replace the function by a version that does extra work around each call, without editing its body. A higher-order function that takes the function and returns the new version does this, and the \vocab{decorator} syntax applies it at the \cd{def}:
+\[
+  \text{\cd{@dec} on the line above \pycd@def f(...):@} \quad\text{means}\quad \text{\pycd@f = dec(f)@ after the \cd{def} runs.}
+\]
+The returned function takes \pycd@*args@, which collects all positional arguments in a tuple, and \pycd@f(*args)@ passes them on, so one decorator fits functions of any number of arguments.
+\begin{py}
+def trace(f):
+    def traced(*args):
+        print('call', f.__name__, args)
+        return f(*args)
+    return traced
+
+@trace
+def add(a, b):
+    return a + b
+
+add(1, 2)        # prints: call add (1, 2)   and returns 3
+\end{py}
+Stacked decorators apply from the bottom up: with \cd{@outer} above \cd{@inner} above \pycd@def f@, the binding is \pycd@f = outer(inner(f))@. For \pycd@double = lambda f: lambda *args: 2 * f(*args)@ and \pycd@inc = lambda f: lambda *args: f(*args) + 1@, and a function that returns \cd{3}:
+\begin{center}
+\cd{@double} above \cd{@inc} gives $2\,(3 + 1) = 8$, \qquad \cd{@inc} above \cd{@double} gives $2\cdot 3 + 1 = 7$.
+\end{center}
+\ilink{sec-memo}{Memoization} is the decorator \cd{memo}, and it shows why rebinding the name matters.
+
 \Needspace{18\baselineskip}
-\section{Mutation}
+\section{Mutation and built-in data}
 
 \subsection{Sharing and identity}\target{sec-sharing}
 
-\begin{qbox}
-Two names can refer to the same list, so a change made through one name changes the list that both names refer to. We need a way to keep track of which names share a list.
-\end{qbox}
+After \pycd@t = s@ the names \cd{s} and \cd{t} refer to one list, so \pycd@t.append(3)@ changes what \cd{s} shows. After \pycd@t = s[:]@ they refer to two lists with equal items. To predict the output of a program with lists, we need to know which names and which list positions refer to the same object.
 
 A \vocab{list} \cd{[a, b, c]} is an ordered sequence: \cd{s[i]} counts from $0$, the slice \cd{s[i:j]} is a new list of the items at positions $i$ through $j-1$, and the list comprehension \pycd@[f(x) for x in s if c(x)]@ builds a new list. A \vocab{dictionary} \cd{\{key: value\}} maps distinct keys to values, and \cd{d[k]} is the value for the key \cd{k}. Lists and dictionaries are \vocab{mutable}: their contents can change after they are created, and every name bound to the same object refers to the changed object. A \vocab{tuple} \cd{(a, b)}, a number and a string are immutable.
 
-To \qlink{keep track of which names share a list}, draw one box for each list or dictionary and one arrow for each name. A \vocab{mutation} changes a box: \pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s[i] = v@, \pycd@s[:] = t@ and \pycd@d[k] = v@ all do, and every arrow into that box points to the changed box. An assignment such as \pycd@s = s + [v]@ or \pycd@s = s[:]@ builds a new box and moves only the arrow for \cd{s}.
+In a \vocab{box-and-pointer diagram} each list or dictionary is one box and each name, and each list position that holds a list, is one arrow to a box. A \vocab{mutation} changes a box: \pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s[i] = v@, \pycd@s[:] = t@ and \pycd@d[k] = v@ all do, and every arrow into that box points to the changed box. An assignment such as \pycd@s = s + [v]@ or \pycd@s = s[:]@ builds a new box and moves only the arrow for \cd{s}.
+
+Two operators compare lists: \pycd@a == b@ is true when the two have equal items in the same order, and \pycd@a is b@ is true only when \cd{a} and \cd{b} are the same box. So \pycd@[1, 2] == [1, 2]@ is \pycd@True@ and \pycd@[1, 2] is [1, 2]@ is \pycd@False@.
+
+\begin{example*}[Aliases, a shallow copy, and \cd{is}]
+\begin{py}
+s = [2, 4]
+t = [1, s]
+u = t[:]            # a new outer list; u[1] and t[1] are the same list s
+v = t[1]
+t[1] = [6, 7]       # changes t's box only: u[1] and v still point to s
+u[1].append(8)
+\end{py}
+Now \cd{s} is \cd{[2, 4, 8]}, \cd{t} is \cd{[1, [6, 7]]} and \cd{u} is \cd{[1, [2, 4, 8]]}. \pycd@s is v@ and \pycd@s is u[1]@ are \pycd@True@, and \pycd@s is t[1]@ is \pycd@False@. A further \pycd@u[1].extend(s)@ extends the list with itself and makes \cd{s} equal to \cd{[2, 4, 8, 2, 4, 8]}.
+\end{example*}
+
+\Needspace{12\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize,
+  cell/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,minimum width=7mm,minimum height=6mm},
+  shared/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,line width=0.7pt,inner sep=4.5pt,minimum width=7mm,minimum height=6mm},
+  nm/.style={font=\ttfamily\footnotesize}]
+  % t
+  \node[nm] (tn) at (0,1.5) {\InkLabel{t}};
+  \node[cell] (t0) at (1.3,1.5) {\InkLabel{1}};
+  \node[cell] (t1) at (2.0,1.5) {};
+  % u
+  \node[nm] (un) at (0,0) {\InkLabel{u}};
+  \node[cell] (u0) at (1.3,0) {\InkLabel{1}};
+  \node[cell] (u1) at (2.0,0) {};
+  % [6,7]
+  \node[cell] (a0) at (4.6,1.5) {\InkLabel{6}};
+  \node[cell] (a1) at (5.3,1.5) {\InkLabel{7}};
+  % s box
+  \node[shared] (s0) at (4.6,0) {\InkLabel[inkblue]{2}};
+  \node[shared] (s1) at (5.3,0) {\InkLabel[inkblue]{4}};
+  \node[shared] (s2) at (6.0,0) {\InkLabel[inkblue]{8}};
+  \node[nm] (sn) at (8.2,0.45) {\InkLabel{s}};
+  \node[nm] (vn) at (8.2,-0.45) {\InkLabel{v}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (tn.east) -- (t0.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (un.east) -- (u0.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=0pt,shorten >=3pt] (t1.center) -- (a0.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=0pt,shorten >=3pt] (u1.center) -- (s0.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (sn.west) -- (s2.north east);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (vn.west) -- (s2.south east);
+\end{tikzpicture}
+\figcap{The lists after the six statements. Three arrows reach the blue list (\cd{s}, \cd{v} and \cd{u[1]}), so the \cd{8} appended through \cd{u[1]} appears under all three.}
+\end{fig}
+
+\begin{caution}
+\pycd@s[:]@ and \pycd@list(s)@ copy only the outer list. When \cd{s} contains lists, the copy points to the same inner lists, so after \pycd@t = s[:]@ the statement \pycd@t[0].append(9)@ also changes \cd{s[0]}.
+\par\medskip\noindent \pycd@s += t@ on a list changes the box of \cd{s} in place, like \pycd@s.extend(t)@, so every alias of \cd{s} shows the new items. \pycd@s = s + t@ builds a new list and moves only the name \cd{s}. After \pycd@s = [1, 2]@ and \pycd@t = s@, the statement \pycd@s += [3]@ leaves \cd{t} equal to \cd{[1, 2, 3]}, while \pycd@s = s + [3]@ would leave \cd{t} equal to \cd{[1, 2]}.
+\end{caution}
 
 A default argument value is one more arrow into a box. Python evaluates the default \pycd@log=[]@ once, when the \cd{def} statement runs, and stores that list with the function.
 \begin{py}
@@ -148,20 +593,146 @@ print(a, b, c)
 \end{py}
 The calls \cd{tricky(1)} and \cd{tricky(3)} append to the stored list, and \cd{tricky(2, [])} appends to a new list. The names \cd{a} and \cd{c} refer to the same list, \cd{[1, 3]}, so the last line prints \cd{[1, 3] [2] [1, 3]}. To give each call its own list, write \pycd@def f(x, log=None):@ and begin the body with \pycd@if log is None: log = []@.
 
+\begin{example*}[Building a structure that contains itself]
+To build a list \cd{s} whose third item is \cd{s}, the list has to exist before the arrow back to it is stored, so it takes two statements: \pycd@s = [1, 2]@ and then \pycd@s.append(s)@. Afterwards \pycd@s[2] is s@ is \pycd@True@, \pycd@s[2][2][0]@ is \cd{1}, and \cd{print(s)} shows \cd{[1, 2, [...]]}. A tuple cannot be built this way: every item of a tuple is fixed in the expression that creates it, when the tuple does not exist yet, and no item can be changed afterwards.
+\end{example*}
+
+\subsection{List operations}\target{sec-listops}
+
+A blank that must change a list in place and a blank that must produce a new list take different operations, and several operations that look alike return different values.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.61\linewidth}@{}}
+\toprule
+\textbf{Operation} & \textbf{Effect and value} \\
+\midrule
+\pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s.insert(i, v)@, \pycd@s.remove(v)@, \pycd@s.sort()@ & Change \cd{s} and return \pycd@None@. \cd{append} adds one item, even when \cd{v} is a list; \cd{extend} adds each item of \cd{t}; \cd{remove} deletes the first item equal to \cd{v}. \\
+\coderowsep
+\pycd@s.pop()@, \pycd@s.pop(i)@ & Remove the last item, or the item at index \cd{i}, and return it. \\
+\coderowsep
+\pycd@s[i] = v@, \pycd@s[i:j] = t@ & Change \cd{s}. A slice assignment replaces the slice by the items of \cd{t}: \pycd@s[1:1] = [9]@ inserts \cd{9} at index \cd{1} and removes nothing, and \pycd@s[0:2] = []@ deletes two items. \\
+\coderowsep
+\pycd@s + t@, \pycd@s[i:j]@, \pycd@list(s)@, \pycd@sorted(s)@, a comprehension & Build a new list and leave \cd{s} unchanged. \\
+\coderowsep
+\pycd@s[-1]@, \pycd@s[::-1]@ & The last item; a new reversed list. \\
+\coderowsep
+\pycd@s.index(v)@, \pycd@s.count(v)@, \pycd@v in s@ & The index of the first item equal to \cd{v} (\pycd@ValueError@ if none); the number of items equal to \cd{v}; whether one exists. \\
+\coderowsep
+\pycd@reversed(s)@ & An iterator over \cd{s} from the last item to the first. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
 \begin{caution}
-\pycd@s[:]@ and \pycd@list(s)@ copy only the outer list. When \cd{s} contains lists, the copy points to the same inner lists, so after \pycd@t = s[:]@ the statement \pycd@t[0].append(9)@ also changes \cd{s[0]}.
+\pycd@s[j:j+1]@ and \pycd@[s[j]]@ are both a new one-item list, and a slice past the end, \pycd@s[len(s):]@, is \cd{[]} with no error. \pycd@list(s[j])@ is different: it iterates over the item, so it raises \pycd@TypeError@ when \cd{s[j]} is a number and gives \cd{['a', 'b']} when \cd{s[j]} is \pycd@'ab'@.
+\par\medskip\noindent \pycd@s = s.append(3)@ binds \cd{s} to \pycd@None@, because \cd{append} returns \pycd@None@. With \pycd@s = [5, 6, 7, 8]@, the calls \pycd@s.pop()@ and \pycd@s.pop(0)@ return \cd{8} and \cd{5} and leave \cd{[6, 7]}.
+\end{caution}
+
+\subsection{Dictionaries and tuples}\target{sec-dict}
+
+Counting how often each word occurs, storing a computed value for each label of a tree, or recording which object owns which resource all need a lookup by key, which a list indexed by position does not give.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.61\linewidth}@{}}
+\toprule
+\textbf{Operation} & \textbf{Effect and value} \\
+\midrule
+\pycd@d[k]@, \pycd@d[k] = v@ & The value for \cd{k} (\pycd@KeyError@ if \cd{k} is not a key); bind \cd{k} to \cd{v}, replacing any earlier value. \\
+\coderowsep
+\pycd@d.get(k, default)@ & \cd{d[k]} when \cd{k} is a key and \cd{default} otherwise; \pycd@d.get(k)@ gives \pycd@None@ for a missing key. No error. \\
+\coderowsep
+\pycd@d.pop(k)@ & Remove the key \cd{k} and return its value. \\
+\coderowsep
+\pycd@k in d@, \pycd@for k in d@, \pycd@list(d)@ & Membership and iteration go through the keys, in the order they were added. \\
+\coderowsep
+\pycd@d.keys()@, \pycd@d.values()@, \pycd@d.items()@ & The keys, the values, and the pairs \cd{(key, value)}. \\
+\coderowsep
+\pycd@{x: x * x for x in range(3)}@ & A dictionary comprehension: \cd{\{0: 0, 1: 1, 2: 4\}}. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+A key must be an immutable value: a number, a string, a tuple of these, or an instance of a class. A list as a key raises \pycd@TypeError@. Two instances of a class are different keys even when their attributes are equal, since instances are compared by identity unless the class defines otherwise.
+
+\begin{example*}[Three uses of \cd{get} and of a literal dictionary]
+\begin{py}
+counts = {}
+for w in ['a', 'b', 'a']:
+    counts[w] = counts.get(w, 0) + 1          # {'a': 2, 'b': 1}
+
+sign = {'+': 1, '-': -1}[op]                   # a dictionary in place of if/elif
+
+swapped = [{t: u, u: t}.get(x, x) for x in s]  # exchange the values t and u in s
+\end{py}
+With \cd{t = 3}, \cd{u = 5} and \cd{s = [1, 3, 5, 7]}, the last line gives \cd{[1, 5, 3, 7]}: the dictionary maps \cd{3} to \cd{5} and \cd{5} to \cd{3}, and \cd{get(x, x)} returns every other \cd{x} unchanged.
+\end{example*}
+
+A tuple is an immutable sequence written with commas. Indexing, slicing, \cd{len}, \cd{in}, \cd{+} and iteration work as for lists; assignment to an item raises \pycd@TypeError@, and a tuple has no \cd{append}.
+\begin{itemize}
+  \ii \pycd@(5,)@ is a tuple of one item; \pycd@(5)@ is the number \cd{5}.
+  \ii \pycd@tuple([1, 2])@ converts one iterable; \pycd@tuple(1, 2)@ raises \pycd@TypeError@. A pair is written \cd{(a, b)}.
+  \ii \pycd@type(x) == tuple@ and \pycd@isinstance(x, tuple)@ both test for a tuple; \cd{isinstance} also accepts instances of subclasses.
+  \ii A tuple can hold a mutable item: with \pycd@t = ([1], 2)@, \pycd@t[0].append(9)@ changes the inner list, and \cd{t} is then \cd{([1, 9], 2)}.
+\end{itemize}
+
+\begin{caution}
+With a list of pairs, \pycd@s.append((1, 2))@ adds the pair as one item, and \pycd@s.extend((3, 4))@ adds the two numbers \cd{3} and \cd{4} as separate items, giving \cd{[(1, 2), 3, 4]}. To add one pair with \cd{extend}, wrap it in a list: \pycd@s.extend([(3, 4)])@.
+\end{caution}
+
+\subsection{Comprehensions and built-in functions}\target{sec-builtins}
+
+Many one-line blanks are an aggregate of a sequence: the largest branch height, whether any split works, the longest of several lists. Each is a built-in function applied to a comprehension.
+
+A comprehension \pycd@[expr for x in s if cond]@ evaluates \cd{s} once, binds \cd{x} to each item, keeps the items for which \cd{cond} is a true value, and collects \cd{expr}. The name \cd{x} belongs to the comprehension: a global \cd{x} is unchanged afterwards.
+\begin{itemize}
+  \ii Two \cd{for} clauses nest from left to right, the second clause running inside the first clause. The value of \pycd@[(x, y) for x in range(3) for y in range(x)]@ is the list \cd{[(1, 0), (2, 0), (2, 1)]}.
+  \ii A comprehension inside the expression builds a nested list, and the outer \cd{for} runs first. In \pycd@[[[x, y] for x in range(y, 3)] for y in range(1, 3)]@, \cd{y = 1} gives \cd{[[1, 1], [2, 1]]} and \cd{y = 2} gives \cd{[[2, 2]]}, so the value is \cd{[[[1, 1], [2, 1]], [[2, 2]]]}.
+  \ii A \vocab{generator expression} is a comprehension in parentheses; it computes its items one at a time when asked. The functions below accept one directly: \pycd@sum(x * x for x in range(4))@ is \cd{14}.
+\end{itemize}
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.63\linewidth}@{}}
+\toprule
+\textbf{Function} & \textbf{Value} \\
+\midrule
+\pycd@sum(s)@, \pycd@sum(s, start)@ & The sum of the items, starting from \cd{0} or \cd{start}; \pycd@sum([])@ is \cd{0}. \\
+\coderowsep
+\pycd@max(s)@, \pycd@min(s)@, \pycd@max(a, b)@ & The largest or smallest item; an empty \cd{s} raises \pycd@ValueError@. \\
+\coderowsep
+\pycd@max(s, key=f)@, \pycd@min(s, key=f)@ & The item \cd{x} of \cd{s} with the largest or smallest \cd{f(x)}; the item itself is returned, and of several tied items the first. \pycd@max(['aa', 'b', 'cc'], key=len)@ is \pycd@'aa'@. \\
+\coderowsep
+\pycd@any(s)@ & \pycd@True@ when some item is a true value; \pycd@any([])@ is \pycd@False@. \\
+\coderowsep
+\pycd@all(s)@ & \pycd@True@ when every item is a true value; \pycd@all([])@ is \pycd@True@. \\
+\coderowsep
+\pycd@sorted(s)@, \pycd@sorted(s, key=f)@ & A new sorted list, by \cd{f(x)} when a key is given. \\
+\coderowsep
+\pycd@range(a, b)@, \pycd@range(n)@ & The integers $a, \dots, b-1$, or $0, \dots, n-1$; empty when $b \le a$. \\
+\coderowsep
+\pycd@isinstance(x, C)@, \pycd@type(x)@ & Whether \cd{x} is an instance of \cd{C} or of a subclass; the exact class of \cd{x}. \pycd@isinstance(True, int)@ is \pycd@True@ and \pycd@type(True) == int@ is \pycd@False@. \\
+\coderowsep
+\pycd@str(x)@, \pycd@repr(x)@ & The string \cd{print} would display; the string the interpreter would display. \pycd@str(12) + '3'@ is \pycd@'123'@. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+For example \pycd@all(map(lambda p: len(p) == 2, s))@ tests that every item of \cd{s} has length two, and for a dictionary \cd{d} the key whose value is nearest to \cd{4} is \pycd@min(d.keys(), key=lambda k: abs(d[k] - 4))@.
+
+\begin{caution}
+\cd{any} and \cd{all} stop at the first item that decides the result, but only a generator expression lets them skip work: \pycd@any([f(x) for x in s])@ builds the whole list, calling \cd{f} on every item, before \cd{any} starts, while \pycd@any(f(x) for x in s)@ stops calling \cd{f} after the first true value.
 \end{caution}
 
 \Needspace{18\baselineskip}
 \section{Recursion}
 
-\subsection{The anatomy of recursive functions}
+\subsection{The anatomy of recursive functions}\target{sec-recursion}
 
-\begin{qbox}
-Many problems contain a smaller version of themselves. If we can solve the smaller version, we can often build the full answer from it.
-\end{qbox}
+The even items of \cd{[4, 3, 2]} are \cd{4} followed by the even items of \cd{[3, 2]}: the problem contains a smaller copy of itself, and the answer to the copy gives the answer to the whole.
 
-A function that \qlink{solves the smaller copy first} is \vocab{recursive}: its body calls the function itself. The body begins with a \vocab{base case}, which answers the simplest inputs directly, and the recursive calls work on smaller inputs. To collect the even elements of a list in order, the empty list gives \cd{[]}, the recursive call collects the even elements of everything after \cd{s[0]}, and the current call puts \cd{s[0]} in front if it is even.
+A function that solves the smaller copy by calling itself is \vocab{recursive}. The body of a recursive function begins with a \vocab{base case}, which answers the simplest inputs directly, and the recursive calls work on smaller inputs. To collect the even elements of a list in order, the empty list gives \cd{[]}, the recursive call collects the even elements of everything after \cd{s[0]}, and the current call puts \cd{s[0]} in front if it is even.
 \begin{py}
 def evens(s):
     if not s:
@@ -173,44 +744,275 @@ def evens(s):
 \end{py}
 On \pycd@evens([4, 3, 2])@, the calls return \cd{[]}, \cd{[2]}, \cd{[2]} and finally \cd{[4, 2]}, from the innermost call outward.
 
-\subsection{Tree recursion}
+The body is correct for the same reason an induction proof is: if \cd{evens} returns the right list for every shorter list, then the last four lines return the right list for \cd{s}. Trusting the recursive call in this way, without tracing it, is called the \vocab{recursive leap of faith}.
 
-\begin{qbox}
-Some problems split into several smaller problems at each step. We solve each smaller problem and combine the answers.
-\end{qbox}
+\begin{howto}{How to write a recursive function}
+\begin{steps}
+  \ii State in one sentence what the function returns for its arguments; the docstring is that sentence.
+  \ii Write the recursive case first. Assume a call on a smaller input returns what the sentence says, and combine that value with the part of the input the call did not see.
+  \ii Read the base cases off the recursive calls: an input for which the recursive case would call on an invalid argument (\cd{s[0]} of an empty list, a negative amount) is a base case, answered directly.
+  \ii Check that every recursive call is on an input closer to a base case, and that every path through the body returns a value.
+\end{steps}
+\end{howto}
 
-A function that \qlink{solves several smaller problems and combines them} makes more than one recursive call in its body. It is \vocab{tree recursive}: its calls form a tree, each call combines the results of its branches, and the leaves are base cases. The function \cd{ways} below counts the ways to climb \cd{n} steps taking one or two steps at a time:
+\begin{caution}
+A recursive line without \pycd@return@ computes the answer and discards it. When the recursive case is written \pycd@f(n - 1)@ in place of \pycd@return f(n - 1)@, every call that is not a base case returns \pycd@None@.
+\par\medskip\noindent A recursive call on the same argument, \cd{f(n)} inside \cd{f(n)}, or a call that steps past the base case, such as \cd{fact(-1)} with base case \pycd@n == 0@, opens frames until Python raises \pycd@RecursionError@.
+\end{caution}
+
+\subsection{Recursion on digits}\target{sec-digits}
+
+A number has no \cd{s[0]} and \cd{s[1:]}, but \cd{n \% 10} is its last digit and \cd{n // 10} is the number without it, and these two play the same parts. The base case is a one-digit number, \pycd@n < 10@.
+\begin{py}
+def sum_digits(n):
+    if n < 10:
+        return n
+    return sum_digits(n // 10) + n % 10
+
+def streak(n):
+    """Return whether all digits of n are equal."""
+    return n < 10 or (n % 10 == n // 10 % 10 and streak(n // 10))
+\end{py}
+\cd{sum\_digits(2026)} is \cd{10}. \cd{streak} is the one-line form \emph{base} \cd{or} (\emph{check} \cd{and} \emph{recursive call}): \cd{or} returns at once for a base case, and \cd{and} makes the recursive call only when the last two digits agree. \cd{streak(777)} is \pycd@True@ and \cd{streak(727)} is \pycd@False@.
+
+\begin{caution}
+With the base case \pycd@n == 0@ in \cd{streak}, the call \cd{streak(7)} compares the digit \cd{7} with \pycd@7 // 10 % 10@, which is \cd{0}, and returns \pycd@False@. A base case of \pycd@n == 0@ treats \cd{0} as a number with no digits; \pycd@n < 10@ stops while one digit is left.
+\end{caution}
+
+\subsection{Iteration and recursion}\target{sec-iter-rec}
+
+A loop and a recursive function can compute the same value, and a question may give one and ask for the other. The translation is fixed: the names the loop changes become the parameters of a helper function, the starting values become the arguments of the first call, the negated loop condition is the base case, and one pass of the suite becomes one recursive call with the updated values.
+\begin{py}
+def fact_iter(n):
+    total, k = 1, 1
+    while k <= n:
+        total, k = total * k, k + 1
+    return total
+
+def fact_tail(n):
+    def go(total, k):
+        if k > n:                     # the negated loop condition
+            return total
+        return go(total * k, k + 1)   # one pass of the loop
+    return go(1, 1)                   # the starting values
+\end{py}
+The helper \cd{go} does its work before the recursive call and passes the result so far as the argument \cd{total}; nothing is left to do after the call returns. The plain version \pycd@return n * fact(n - 1)@ does its work after the call returns: the multiplication by \cd{n} waits for \cd{fact(n - 1)}.
+
+The same split decides the order of output. A line printed before the recursive call appears in the order of the calls, and a line printed after it appears in the reverse order, as each call finishes.
+\begin{py}
+def cascade(n):
+    print(n)
+    if n >= 10:
+        cascade(n // 10)
+        print(n)
+\end{py}
+\cd{cascade(123)} prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}, one per line: three lines on the way in and two on the way out.
+
+Two functions that call each other are \vocab{mutually recursive}, and each of the two is written assuming that its partner is correct on smaller inputs.
+\begin{py}
+def is_even(n):
+    return True if n == 0 else is_odd(n - 1)
+
+def is_odd(n):
+    return False if n == 0 else is_even(n - 1)
+
+def luhn_sum(n):                 # the last digit counts once
+    if n < 10:
+        return n
+    return luhn_sum_double(n // 10) + n % 10
+
+def luhn_sum_double(n):          # the last digit is doubled, then its digits summed
+    d = 2 * (n % 10)
+    d = d // 10 + d % 10
+    if n < 10:
+        return d
+    return luhn_sum(n // 10) + d
+\end{py}
+\cd{is\_even(4)} calls \cd{is\_odd(3)}, \cd{is\_even(2)}, \cd{is\_odd(1)} and \cd{is\_even(0)}, which returns \pycd@True@. \cd{luhn\_sum(32)} is $2\cdot 3 + 2 = 8$. The functions \cd{eval} and \cd{apply} of \ilink{sec-evaluation}{the evaluator} are mutually recursive in the same way.
+
+\subsection{Tree recursion}\target{sec-tree-recursion}
+
+Counting the ways to climb \cd{n} steps taking one or two at a time has no single smaller copy: after a first step of one, \cd{n - 1} steps are left, and after a first step of two, \cd{n - 2}. The problem splits into two smaller problems, and the answers add.
+
+A function that makes more than one recursive call in its body is \vocab{tree recursive}: its calls form a tree, each call combines the results of its branches, and the leaves are base cases.
 \begin{py}
 def ways(n):
     if n <= 1:
         return 1
     return ways(n - 1) + ways(n - 2)
 \end{py}
-A climb of \cd{n} steps starts with a step of one, which leaves \cd{n - 1} steps, or a step of two, which leaves \cd{n - 2}, so the two counts add. \cd{ways(4)} returns \cd{5}.
+\cd{ways(4)} returns \cd{5}. The two cases are counted without overlap and without a gap, because every climb starts with exactly one of the two first steps.
+
+\begin{howto}{How to count with tree recursion}
+\begin{steps}
+  \ii Choose one decision that every arrangement makes exactly once: the first step, or whether the largest allowed part is used.
+  \ii Make one recursive call for each outcome of that decision, on the problem that remains.
+  \ii Check that the outcomes do not overlap and together cover every arrangement, and add the counts.
+  \ii Write the base cases, with success tested before failure.
+\end{steps}
+\end{howto}
+
+\begin{example*}[Counting partitions]\target{ex-partitions}
+\cd{count\_partitions(n, m)} is the number of ways to write \cd{n} as a sum of positive integers at most \cd{m}, in non-increasing order. Each partition uses at least one \cd{m}, or uses none.
+\begin{py}
+def count_partitions(n, m):
+    if n == 0:
+        return 1
+    elif n < 0:
+        return 0
+    elif m == 0:
+        return 0
+    with_m = count_partitions(n - m, m)        # at least one m: remove it; m may be used again
+    without_m = count_partitions(n, m - 1)     # no m: the parts are at most m - 1
+    return with_m + without_m
+\end{py}
+\cd{count\_partitions(6, 4)} is \cd{9} and \cd{count\_partitions(5, 3)} is \cd{5}: $3+2$, $3+1+1$, $2+2+1$, $2+1+1+1$, $1+1+1+1+1$.
+\end{example*}
+
+\begin{caution}
+\target{base-order}The test for success comes before the test for failure. \cd{count\_partitions(0, 0)} must be \cd{1}, the empty sum, and with \pycd@m == 0@ tested first it is \cd{0}. The order changes every count when one call lowers both arguments: the distinct-parts recursion \pycd@f(n - m, m - 1) + f(n, m - 1)@ gives \cd{f(6, 3) == 1}, from $3 + 2 + 1$, and with \pycd@m == 0@ tested first it gives \cd{0}, because that partition ends at the call \cd{f(0, 0)}. In the same way a test that an index or amount is in range (\pycd@i >= len(nums)@, \pycd@rem < 0@) comes before any line that reads \cd{nums[i]}.
+\par\medskip\noindent In the branch that uses \cd{m}, the second argument stays \cd{m}. Writing \pycd@count_partitions(n - m, m - 1)@ counts only partitions with distinct parts, and gives \cd{2} for \cd{(6, 4)}: $4+2$ and $3+2+1$.
+\end{caution}
+
+\subsection{Building every solution}\target{sec-all-solutions}
+
+A count answers how many arrangements exist; a second kind of question asks for the arrangements themselves, as a list of lists or from a generator. The recursion is the same split, with the counts replaced by lists:
+\[
+  1 \;\longrightarrow\; \cd{[[]]}\ \text{(one solution, the empty one)}, \qquad
+  0 \;\longrightarrow\; \cd{[]}\ \text{(no solutions)}, \qquad
+  + \;\longrightarrow\; \text{list concatenation},
+\]
+and the choice just made is put in front of each solution of the smaller problem with \pycd@[[x] + r for r in sub]@.
+\begin{py}
+def partitions(n, m):
+    if n == 0:
+        return [[]]
+    if n < 0 or m == 0:
+        return []
+    with_m = [[m] + p for p in partitions(n - m, m)]
+    return with_m + partitions(n, m - 1)
+\end{py}
+\cd{partitions(5, 3)} is \cd{[[3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1], [1, 1, 1, 1, 1]]}, and its length is \cd{count\_partitions(5, 3)}.
+
+\begin{caution}
+Returning \cd{[]} for success loses every solution: \pycd@[[m] + p for p in []]@ is empty, so no list is ever built. The successful base case holds one solution, the empty list, and is written \cd{[[]]}.
+\end{caution}
+
+The generator form yields each solution in place of collecting them: the successful base case yields once, the failing one yields nothing, and \pycd@yield from@ passes on the solutions of a recursive call unchanged.
+\begin{py}
+def gen_partitions(n, m):
+    if n == 0:
+        yield []
+    elif n > 0 and m > 0:
+        for p in gen_partitions(n - m, m):
+            yield [m] + p
+        yield from gen_partitions(n, m - 1)
+\end{py}
+\cd{list(gen\_partitions(5, 3))} equals \cd{partitions(5, 3)}. The call \pycd@next(gen_partitions(50, 7))@ returns the first partition, \cd{[7, 7, 7, 7, 7, 7, 7, 1]}, without computing any other partition. The subsets of a list come from the same split, on whether the first item is used: \cd{subsets([])} is \cd{[[]]}, and otherwise, with \cd{rest = subsets(s[1:])}, the result is \pycd@[[s[0]] + r for r in rest] + rest@.
+
+\subsection{Recursion over the splits of a sequence}\target{sec-splits}
+
+To decide whether \cd{+} signs can be placed between the digits of \pycd@'1234'@ to reach a target, the first decision is where the first number ends: after one digit, two, three or four. Each choice of a split point \cd{k} leaves the same question about \cd{digits[k:]} with a smaller target.
+\begin{py}
+def can_make(digits, target):
+    if digits == '':
+        return target == 0
+    return any([can_make(digits[k:], target - int(digits[:k]))
+                for k in range(1, len(digits) + 1)])
+\end{py}
+\pycd@can_make('1234', 37)@ is \pycd@True@ through $1 + 2 + 34$, \pycd@can_make('1234', 46)@ is \pycd@True@ through $12 + 34$, and \pycd@can_make('1234', 11)@ is \pycd@False@. The range ends at \cd{len(digits) + 1} so that \cd{k} can take the whole string; then \cd{digits[k:]} is empty, and the call on the empty string is the base case. When the items consumed at each step have a fixed size, the slice is fixed too: a function that matches a list three items at a time recurses on \cd{s[3:]}.
+
+\subsection{Code with blanks}\target{sec-blanks}
+
+Most questions give a function with blanks. The blanks are constrained by the code around them before any thought about the algorithm.
+\begin{howto}{How to fill in a partly written function}
+\begin{steps}
+  \ii Run the doctest example on paper and write beside each given name its value at that point.
+  \ii Read the type of each blank from its position. \pycd@if ___:@ and \pycd@while ___:@ need a condition, usually a base-case test. \pycd@for x in ___:@ needs an iterable: \cd{t.branches}, a \cd{range}, or a recursive call that returns a list or a generator. \pycd@yield from ___@ needs an iterable and never a single number. The second argument of \pycd@Link(v, ___)@ is a \cd{Link} or \cd{Link.empty}, and the second argument of \pycd@Tree(v, ___)@ is a list of trees. The operand of \cd{sum}, \cd{max}, \cd{any} or \cd{all} is a sequence, usually a comprehension over recursive calls.
+  \ii Match the return type across branches: when the base case returns a list, every other \pycd@return@ returns a list.
+  \ii Trace a base case (\cd{[]}, \cd{Link.empty}, the leaf \cd{Tree(5)}, \cd{n = 0}) and an input one step larger through the finished code.
+\end{steps}
+\end{howto}
 
 \Needspace{18\baselineskip}
 \section{Efficiency}
 
-\subsection{Measuring efficiency}\target{sec-measuring}
+\subsection{Counting calls}\target{sec-measuring}
 
-\begin{qbox}
-We want to know how much work a program does, in a way that does not depend on how fast the computer is.
-\end{qbox}
+\cd{ways(19)} returns \cd{6765} after far more than \cd{6765} additions, and the time it takes depends on the machine. A count of events, such as function calls or passes of a loop, depends only on the program and its input.
 
-The time a program takes depends on the machine, so \qlink{a measure that does not depend on the computer} counts how many times some event occurs, such as a function call or a loop iteration. To count the calls a recursive function makes, draw its call tree for the given input, with one node per call. \cd{ways(4)} calls \cd{ways(3)} and \cd{ways(2)}; \cd{ways(3)} calls \cd{ways(2)} and \cd{ways(1)}; each \cd{ways(2)} calls \cd{ways(1)} and \cd{ways(0)}. The tree has $9$ nodes, so evaluating \cd{ways(4)} makes $9$ calls, and \cd{ways(19)} makes $13{,}529$ calls to return \cd{6765}.
+To count the calls a recursive function makes, draw its call tree for the given input, with one node per call. \cd{ways(4)} calls \cd{ways(3)} and \cd{ways(2)}; \cd{ways(3)} calls \cd{ways(2)} and \cd{ways(1)}; each \cd{ways(2)} calls \cd{ways(1)} and \cd{ways(0)}. The tree has $9$ nodes, so evaluating \cd{ways(4)} makes $9$ calls.
+
+For larger inputs, let $C(n)$ be the number of calls made by \cd{f(n)}, counting the call \cd{f(n)} itself. A call that is a base case makes $1$ call, and any other call makes $1$ plus the calls of each recursive call in its body. These two rules give a recurrence for $C$, and the recurrence is then solved or tabulated.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.30\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.28\linewidth}@{}}
+\toprule
+\textbf{How \cd{f(n)} calls itself} & \textbf{Recurrence} & \textbf{$C(n)$} \\
+\midrule
+One call \cd{f(n - 1)}, base case $n = 0$ & $C(n) = 1 + C(n-1)$ & $n + 1$ \\
+\coderowsep
+Two calls \cd{f(n - 1)}, base case $n = 0$ & $C(n) = 1 + 2C(n-1)$ & $2^{n+1} - 1$ \\
+\coderowsep
+\cd{f(n - 1)} and \cd{f(n - 2)}, base cases $n \le 1$ & $C(n) = 1 + C(n-1) + C(n-2)$ & $2F_{n+1} - 1$ \\
+\coderowsep
+One call \cd{f(n // 2)}, base case $n \le 1$ & $C(n) = 1 + C(\lfloor n/2\rfloor)$ & $\lfloor \log_2 n\rfloor + 1$ for $n \ge 1$ \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+Here $F_k$ is the $k$th Fibonacci number, with $F_1 = F_2 = 1$. The third row is \cd{ways} and \cd{fib}, and its closed form comes from a substitution. Let $D(n) = C(n) + 1$. Then
+\[
+  D(n) = C(n-1) + C(n-2) + 2 = D(n-1) + D(n-2), \qquad D(0) = D(1) = 2,
+\]
+so $D$ satisfies the Fibonacci recurrence with starting values $2 = 2F_1 = 2F_2$, hence $D(n) = 2F_{n+1}$ and $C(n) = 2F_{n+1} - 1$. The values for $n = 0, \dots, 5$ are $1, 1, 3, 5, 9, 15$, and $C(19) = 2F_{20} - 1 = 2\cdot 6765 - 1 = 13{,}529$. The same substitution solves the second row: $D(n) = 2D(n-1)$ with $D(0) = 2$ gives $D(n) = 2^{n+1}$.
+
+The count grows exponentially: $C(n) \ge 2C(n-2)$, since $C(n-1) \ge C(n-2)$, and so $C(n) \ge 2^{\lfloor n/2\rfloor}$.
+
+\begin{caution}
+\target{short-circuit-count}A recurrence adds both branches only when both calls happen. In \pycd@return f(n - 1) or f(n - 2)@, a true value from \cd{f(n - 1)} ends the expression and \cd{f(n - 2)} is not called. For \pycd@def has(n)@ with body \pycd@if n <= 1: return n == 1@ and then \pycd@return has(n - 1) or has(n - 2)@, the call \cd{has(6)} makes $6$ calls, one down each level to \cd{has(1)}, where $1 + C(5) + C(4)$ would give $25$.
+\end{caution}
+
+\subsection{Orders of growth}\target{sec-growth}
+
+Exact counts are needed for small inputs. For a large input of size $n$ the useful statement is how the count grows with $n$, ignoring constant factors and smaller terms: the \vocab{order of growth}, written $\Theta(f(n))$.
 
 For a loop, count how many times the body runs. An outer loop over $i = 0, \dots, n-1$ with an inner loop of $n-1-i$ steps runs the inner body
 \[
   \sum_{i=0}^{n-1}(n-1-i) = \frac{n(n-1)}{2}
 \]
-times, which is $10$ times when $n = 5$. The \vocab{order of growth} of a process is how the count grows with the size $n$ of the input, ignoring constant factors, and it is written $\Theta(f(n))$. The nested loop is $\Theta(n^2)$, and \cd{ways(n)} makes exponentially many calls.
+times, which is $10$ times when $n = 5$, so the nested loop is $\Theta(n^2)$.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.74\linewidth}@{}}
+\toprule
+\textbf{Growth} & \textbf{How to recognize it} \\
+\midrule
+Constant, $\Theta(1)$ & The number of steps does not depend on $n$: reading \cd{s[i]}, \cd{s.first}, \cd{len(s)}, \cd{d[k]}; building \cd{Link(v, s)}. \\
+\coderowsep
+Logarithmic, $\Theta(\log n)$ & Each step divides the remaining input by a constant: \pycd@while n > 1: n = n // 2@, or one recursive call on \cd{n // 2}. \\
+\coderowsep
+Linear, $\Theta(n)$ & A constant amount of work per item: one loop over a list, one recursive call on \cd{n - 1} or \cd{s.rest}, one visit to each node of a tree. \\
+\coderowsep
+Quadratic, $\Theta(n^2)$ & A linear amount of work per item: a loop inside a loop over the same input, or a linear recursion that also does linear work in each call. \\
+\coderowsep
+Exponential & Two or more recursive calls on inputs smaller by a constant: \cd{f(n - 1)} and \cd{f(n - 2)}. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+Three cases need care.
+\begin{itemize}
+  \ii A slice copies. \cd{s[1:]} takes time proportional to its length, so \pycd@def total(s): return 0 if not s else s[0] + total(s[1:])@ makes $n + 1$ calls that copy $n - 1, n - 2, \dots, 0$ items, which is $\Theta(n^2)$ in all. The same holds for \cd{s + t} and for \cd{x in s} inside a loop. Passing an index, or recursing on \cd{s.rest} of a linked list, keeps each call constant.
+  \ii A constructor copies only what it is given. \cd{Tree(1, [t])} runs \pycd@list([t])@ on a one-item list and takes constant time, whatever the size of \cd{t}; the nodes of \cd{t} are not copied.
+  \ii A recurrence with a gap is still exponential. For \pycd@return f(n - 2) + f(n - 3)@ with base cases $n \le 0$, $C(n) = 1 + C(n-2) + C(n-3)$ takes the values $1, 3, 3, 5, 7, 9, 13, 17, 23$ for $n = 0, \dots, 8$, and the ratio $C(n+1)/C(n)$ tends to about $1.325$, so $C(n)$ grows like $1.325^n$.
+\end{itemize}
 
 \subsection{Memoization}\target{sec-memo}
 
-\begin{qbox}
-In 1968 the AI researcher Donald Michie proposed ``memo functions'': functions that remember every answer they have computed, so that a question asked a second time is answered at once. Recursive functions that solve the same small problem over and over are where this saves the most work.
-\end{qbox}
-
+The call tree of \cd{ways(19)} has $13{,}529$ nodes but only $20$ different arguments, $0$ through $19$: the same small problems are solved again and again. Donald Michie proposed ``memo functions'' in 1968 for this situation: a function that keeps every answer it has computed and returns the stored answer when the same question comes again.
 
 A \vocab{memoized} function stores the return value for each argument it has received, in a dictionary called a \emph{cache}, and returns the stored value when the same argument comes again. \vocab{Memoization} can be written as a \vocab{higher-order function}, a function that takes a function as an argument or returns one:
 \begin{py}
@@ -224,9 +1026,13 @@ def memo(f):
 
 ways = memo(ways)
 \end{py}
-After \cd{ways = memo(ways)}, the recursive calls in the body of \cd{ways} look up the global name \cd{ways} and so go through \cd{memoized} too. The original body then runs once for each distinct argument, \qlink{computing each value once}: $5$ times for \cd{ways(4)} and $20$ times for \cd{ways(19)}.
+After \cd{ways = memo(ways)}, the recursive calls in the body of \cd{ways} look up the global name \cd{ways} and so go through \cd{memoized} too. The original body then runs once for each distinct argument: $5$ times for \cd{ways(4)} and $20$ times for \cd{ways(19)}. Writing \cd{@memo} above \pycd@def ways@ is \ilink{sec-decorators}{the decorator form} of the same rebinding.
 
-To count the calls to \cd{memoized} itself, classify each call. It is a \vocab{miss} when its argument is not yet in the cache and the original body runs, and a \vocab{hit} when the stored value is returned. Python evaluates \cd{ways(n - 1)} before \cd{ways(n - 2)}, so the misses come first, down the left side of the call tree, and the later calls \cd{ways(2)} and \cd{ways(1)} on the right find their values stored. For \cd{ways(4)} that is $5$ misses and $2$ hits, $7$ calls in all. With the cache, \cd{ways(n)} makes at most two calls for each distinct argument, so its order of growth is $\Theta(n)$.
+\begin{caution}
+\pycd@g = memo(ways)@, with \cd{ways} left as it was, caches only the calls made through \cd{g}. The recursive calls in the body still look up the global name \cd{ways}, which is the original function, so \cd{g(19)} runs the full $13{,}529$-call tree once, and only a second \cd{g(19)} is answered from the cache.
+\end{caution}
+
+To count the calls to \cd{memoized} itself, classify each call: a call is a \vocab{miss} when its argument is not yet in the cache and the original body runs, and a call is a \vocab{hit} when the stored value is returned. Python evaluates \cd{ways(n - 1)} before \cd{ways(n - 2)}, so the misses come first, down the left side of the call tree, and the later calls \cd{ways(2)} and \cd{ways(1)} on the right find their values stored. For \cd{ways(4)} that is $5$ misses and $2$ hits, $7$ calls in all.
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -253,6 +1059,18 @@ To count the calls to \cd{memoized} itself, classify each call. It is a \vocab{m
 \figcap{Calls of the memoized \cd{ways(4)}: $5$ misses (blue and gray) and $2$ hits (green), $7$ calls in place of $9$.}
 \end{fig}
 
+The picture gives the counts for every $n \ge 2$. There is one miss for each argument $n, n-1, \dots, 0$: the calls down the left side to \cd{f(1)}, and \cd{f(0)}, the second call made by \cd{f(2)}. Each miss with argument $k \ge 2$ makes two calls, and every call other than these misses is a hit. Hence
+\[
+  \text{misses} = n + 1, \qquad \text{calls} = 1 + 2(n - 1) = 2n - 1, \qquad \text{hits} = (2n-1) - (n+1) = n - 2 .
+\]
+For $n = 4$ this is $5$, $7$ and $2$; for $n = 19$ it is $20$ misses, $37$ calls and $17$ hits; for $n = 5$, $6$ misses and $9$ calls. For $n \le 1$ there is $1$ call, $1$ miss and no hit. With the cache, \cd{ways(n)} is $\Theta(n)$.
+
+In general a memoized function costs
+\[
+  (\text{number of distinct argument tuples}) \times (\text{work per call, not counting recursive calls}),
+\]
+and it saves nothing when no argument is ever repeated.
+
 The cache in \cd{memo} is keyed by \cd{n}, the only argument. When a function has several arguments, the key holds every argument that can change the result. The function below counts paths in a graph with no cycles, and all calls of \cd{count\_paths(start, target)} share one dictionary, so the key is the pair \pycd@(node, target)@. With \cd{node} alone as the key, \cd{count\_paths("A", "B")} on the graph with edges \cd{A -> B}, \cd{A -> C} and \cd{B -> C} would store $1$ under \cd{"A"}, and a later \cd{count\_paths("A", "C")} would return that $1$, although there are two paths from \cd{A} to \cd{C}.
 \begin{py}
 def make_dag_counter(adj):
@@ -269,13 +1087,13 @@ def make_dag_counter(adj):
         return helper(start)
     return count_paths
 \end{py}
-Take a start node with edges to both nodes of a layer of two, then $24$ more such layers, each node with edges to both nodes of the next layer, and a target with edges from both nodes of the last layer. There are $2^{25} = 33{,}554{,}432$ paths from the start to the target, and the counter computes the count for each node once per target.
+Take a start node with edges to both nodes of a layer of two, then $24$ more such layers, each node with edges to both nodes of the next layer, and a target with edges from both nodes of the last layer. There are $2^{25} = 33{,}554{,}432$ paths from the start to the target, and the counter computes the count for each node once per target. A key must be a value a dictionary accepts: the tuple \cd{(node, target)} works, and a list \cd{[node, target]} raises \pycd@TypeError@.
 
 A recursion with a rule about earlier choices carries the state of that rule in its parameters, and the same values form its cache key.
 
 \begin{howto}{How to write a memoized recursion with a restriction}
 \begin{steps}
-  \ii List everything a later choice depends on, such as the position \cd{i} and the number of picks left \cd{rem}, or the amount left and the previous step. Those values are the helper's parameters and its cache key.
+  \ii List everything a later choice depends on, such as the position \cd{i} and the number of picks left \cd{rem}, or the amount left and the previous step. The listed values are the helper's parameters and its cache key.
   \ii Put the base cases first, with the ones that stop an index past the end before anything reads \cd{nums[i]}.
   \ii To count calls, add \cd{calls[0] += 1} at the top of the helper and \cd{misses[0] += 1} inside \cd{if key not in memo:}; the number of hits is \cd{calls[0] - misses[0]}.
 \end{steps}
@@ -299,26 +1117,283 @@ def max_non_adj(nums, k):
 On \cd{nums = [5, 1, 9, 4]} with \cd{k = 2}, \cd{f(0, 2)} compares skipping \cd{5}, which gives \cd{f(1, 2) = 9}, with taking \cd{5}, which gives \cd{5 + f(2, 1) = 5 + 9 = 14}, and stores \cd{(0, 2) -> 14}. The base case tests \cd{i >= len(nums)} and not \cd{i == len(nums)}, because taking the last element calls \cd{f(i + 2, ...)}, two positions past the end.
 \end{example*}
 
+\subsection{Filling a table from the bottom}\target{sec-bottom-up}
+
+A memoized recursion starts at the full problem and reaches the small ones through calls. When the small problems can be listed in an order in which each depends only on earlier ones, a loop can compute them in that order with no recursion and no dictionary.
+
+In a triangle of numbers, a path starts at the top and moves at each row to one of the two entries below. Let $B(r, c)$ be the largest sum of a path from row $r$, column $c$ to the bottom. Then
+\[
+  B(r, c) = \cd{tri[r][c]} + \max\bigl(B(r+1, c),\; B(r+1, c+1)\bigr),
+\]
+with $B = 0$ below the last row. The recursion from this formula makes $2^{R+1} - 1$ calls on a triangle of $R$ rows, so it is $\Theta(2^R)$. Each $B(r, \cdot)$ depends only on row $r + 1$, so the rows can be filled from the last one upward.
+\begin{py}
+def best_path(tri):
+    tri = [list(row) for row in tri]            # copy, so the argument is not changed
+    for r in range(len(tri) - 2, -1, -1):       # from the second-to-last row up to row 0
+        for c in range(r + 1):
+            tri[r][c] += max(tri[r + 1][c], tri[r + 1][c + 1])
+    return tri[0][0]
+\end{py}
+On \cd{[[3], [7, 4], [2, 4, 6], [8, 5, 9, 3]]} the result is \cd{23}, from $3 + 7 + 4 + 9$. The loop does constant work for each of the $R(R+1)/2$ entries, which is $\Theta(R^2)$, the same as the memoized recursion: one distinct argument pair per entry, with constant work for each.
+
 \Needspace{18\baselineskip}
 \section{Linked lists and trees}
 
 \subsection{Linked lists}\target{sec-linked}
 
-\begin{qbox}
-Allen Newell, Cliff Shaw and Herbert Simon invented linked lists in 1955--56 for programs whose lists grew and shrank while they ran. A list stored as a first item followed by the rest of the list can grow at the front, and recursion can process it one item at a time.
-\end{qbox}
+Putting an item at the front of a Python list with \pycd@[x] + s@ copies every item of \cd{s}. Allen Newell, Cliff Shaw and Herbert Simon introduced the linked list in 1955--56 for programs whose lists grew and shrank as they ran: a list stored as a first item together with the rest of the list gains a new front item in constant time, and recursion processes it one item at a time.
 
-A \vocab{linked list} \cd{Link(first, rest)} \qlink{stores a list that way}: it holds one element and the rest of the list, which is another \cd{Link} or \cd{Link.empty}. The test \pycd@s is not Link.empty@ tells whether a list has a first element. A function that must not mutate its input never assigns to \cd{s.first} or \cd{s.rest}; it builds new \cd{Link} objects. To keep the elements that satisfy \cd{pred}, \cd{filter\_link(s, pred)} returns \cd{Link.empty} for the empty list. Otherwise it filters \cd{s.rest} to get \cd{rest}, and returns \pycd@Link(s.first, rest)@ if \cd{pred(s.first)} is a true value and \cd{rest} if it is not.
+A \vocab{linked list} \cd{Link(first, rest)} holds one element and the rest of the list, which is another \cd{Link} or the empty list \cd{Link.empty}.
+\begin{py}
+class Link:
+    empty = ()
+    def __init__(self, first, rest=empty):
+        assert rest is Link.empty or isinstance(rest, Link)
+        self.first = first
+        self.rest = rest
+\end{py}
+\begin{itemize}
+  \ii The empty list is the empty tuple \cd{()}. The tests \pycd@s is Link.empty@, \pycd@s == ()@ and \pycd@not isinstance(s, Link)@ all detect it, and \pycd@isinstance(s, Link)@ tests that \cd{s} has a first item. \pycd@s == None@ is always \pycd@False@ here.
+  \ii The \cd{assert} rejects a \cd{rest} that is not a linked list: \cd{Link(1, 2)} raises \pycd@AssertionError@. A call with three arguments, \cd{Link(1, Link(2), Link(3))}, raises \pycd@TypeError@.
+  \ii \cd{print(s)} displays the items between angle brackets, and the interpreter displays the constructor expression:
+\end{itemize}
+\begin{py}
+>>> s = Link(3, Link(5, Link(7)))
+>>> print(s)
+<3 5 7>
+>>> s
+Link(3, Link(5, Link(7)))
+\end{py}
 
-In code with blanks, the surrounding expression determines what a blank must be. The second argument of \pycd@Link(v, rest)@ is a \cd{Link} or \cd{Link.empty}, and the second argument of \pycd@Tree(v, branches)@ is a list of trees.
+A function that must not mutate its input never assigns to \cd{s.first} or \cd{s.rest}; it builds new \cd{Link} objects. The recursion follows the definition: the empty list is the base case, and otherwise the call on \cd{s.rest} is combined with \cd{s.first}.
+\begin{py}
+def map_link(f, s):
+    if s is Link.empty:
+        return Link.empty
+    return Link(f(s.first), map_link(f, s.rest))
+
+def filter_link(s, pred):
+    if s is Link.empty:
+        return Link.empty
+    rest = filter_link(s.rest, pred)
+    return Link(s.first, rest) if pred(s.first) else rest
+
+def join_link(s, sep):
+    if s is Link.empty:
+        return ''
+    if s.rest is Link.empty:
+        return str(s.first)
+    return str(s.first) + sep + join_link(s.rest, sep)
+\end{py}
+With \cd{s} the list \cd{<3 5 7>}, \pycd@map_link(lambda x: x * x, s)@ is \cd{<9 25 49>}, \pycd@filter_link(s, lambda x: x > 3)@ is \cd{<5 7>}, \pycd@join_link(s, '-')@ is \pycd@'3-5-7'@, and \cd{s} is unchanged. \cd{join\_link} has two base cases because a separator goes between items only, so a one-item list is answered without a recursive call.
+
+A function that looks at two neighbors reads \cd{s.rest.first}, so its base case is a list with too few items for one more step:
+\begin{py}
+def max_pair_sum(s):
+    """Return the largest sum of two adjacent items; s has at least two items."""
+    here = s.first + s.rest.first
+    if s.rest.rest is Link.empty:
+        return here
+    return max(here, max_pair_sum(s.rest))
+\end{py}
+On \cd{<1 9 2 8 3>} the sums are $10, 11, 10, 11$ and the result is \cd{11}.
+
+A loop that only reads the list moves a name along it with \pycd@s = s.rest@. Two names kept \cd{k} nodes apart compare each item with the item \cd{k} places later, or find the \cd{k}th item from the end, in one pass:
+\begin{py}
+def kth_from_end(s, k):
+    lead = s
+    for _ in range(k):
+        lead = lead.rest
+    while lead is not Link.empty:       # lead is always k nodes ahead of s
+        s, lead = s.rest, lead.rest
+    return s.first
+\end{py}
+On \cd{<3 5 7 9>}, \cd{kth\_from\_end(s, 1)} is \cd{9} and \cd{kth\_from\_end(s, 2)} is \cd{7}. The assignment \pycd@s = s.rest@ rebinds a local name and changes no node.
+
+An iterator supplies the items of a linked list in order, so the list is built by recursion on the iterator. \cd{next} must run before the recursive call, and its \pycd@StopIteration@ is the base case (\ilink{sec-try}{the \cd{try} statement}):
+\begin{py}
+def to_link(it):
+    try:
+        first = next(it)
+    except StopIteration:
+        return Link.empty
+    return Link(first, to_link(it))
+\end{py}
+\pycd@to_link(iter([1, 2, 3]))@ is \cd{<1 2 3>}.
+
+\subsection{Mutating linked lists}\target{sec-link-mutation}
+
+A linked list can be rotated or reversed with no new \cd{Link}, by assigning to the attributes of the existing nodes. Assigning to \cd{first} and assigning to \cd{rest} differ in what the other names bound to those nodes show afterwards.
+\begin{itemize}
+  \ii \textbf{Changing values:} assign to \cd{s.first}. Every node stays where it is in the chain.
+  \ii \textbf{Relinking:} assign to \cd{s.rest}. The nodes keep their values and the chain changes. \pycd@s.rest = Link(v, s.rest)@ inserts \cd{v} after the first node, and \pycd@s.rest = s.rest.rest@ removes the second node.
+\end{itemize}
+\begin{py}
+def cycle(s):
+    """Move the first node of s to the end and return the new first node."""
+    assert isinstance(s, Link)
+    if s.rest is Link.empty:
+        return s
+    last = s
+    while last.rest is not Link.empty:
+        last = last.rest
+    s.rest, last.rest, result = Link.empty, s, s.rest
+    return result
+\end{py}
+The multiple assignment evaluates \cd{Link.empty}, \cd{s} and the old \cd{s.rest} first, and then stores them, so \cd{result} is the old second node even though \cd{s.rest} is overwritten in the same line. With \cd{a} bound to \cd{<3 5 7 9>}, \cd{cycle(a)} returns \cd{<5 7 9 3>}, and \cd{a} still names the node holding \cd{3}, which is now last, so \cd{print(a)} shows \cd{<3>}.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize,
+  nd/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,minimum width=8mm,minimum height=6mm},
+  hl/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,line width=0.7pt,inner sep=4.5pt,minimum width=8mm,minimum height=6mm},
+  nm/.style={font=\ttfamily\footnotesize}]
+  % before
+  \node[font=\rmfamily\footnotesize] at (-2.3,1.6) {\InkLabel{before}};
+  \node[nm] (a1) at (-0.9,1.6) {\InkLabel{a}};
+  \node[hl] (b3) at (0.6,1.6) {\InkLabel[inkblue]{3}};
+  \node[nd] (b5) at (2.9,1.6) {\InkLabel{5}};
+  \node[nd] (b7) at (5.2,1.6) {\InkLabel{7}};
+  \node[nd] (b9) at (7.5,1.6) {\InkLabel{9}};
+  \node[nm] (be) at (9.4,1.6) {\InkLabel{()}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a1.east) -- (b3.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b3.east) -- (b5.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b5.east) -- (b7.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b7.east) -- (b9.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b9.east) -- (be.west);
+  % after
+  \node[font=\rmfamily\footnotesize] at (-2.3,0) {\InkLabel{after}};
+  \node[nm] (res) at (-0.9,0) {\InkLabel{result}};
+  \node[nd] (c5) at (0.6,0) {\InkLabel{5}};
+  \node[nd] (c7) at (2.9,0) {\InkLabel{7}};
+  \node[nd] (c9) at (5.2,0) {\InkLabel{9}};
+  \node[hl] (c3) at (7.5,0) {\InkLabel[inkblue]{3}};
+  \node[nm] (ce) at (9.4,0) {\InkLabel{()}};
+  \node[nm] (a2) at (7.5,-1.5) {\InkLabel{a}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (res.east) -- (c5.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c5.east) -- (c7.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c7.east) -- (c9.west);
+  \draw[ink v3 arrow,->,inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt] (c9.east) -- (c3.west);
+  \draw[ink v3 arrow,->,inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt] (c3.east) -- (ce.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a2.north) -- (c3.south);
+\end{tikzpicture}
+\figcap{\cd{cycle(a)} on \cd{<3 5 7 9>} changes two \cd{rest} attributes (red). The node holding \cd{3} is the same object before and after, and \cd{a} still names it.}
+\end{fig}
+
+The same result for the caller's name comes from moving values. The loop below carries one value forward: each pass stores the carried value in a node and picks up the value that was there.
+\begin{py}
+def rotate_values(s):
+    """Move the last value of s to the front; every node keeps its place."""
+    carry, t = s.first, s.rest
+    while t is not Link.empty:
+        carry, t.first = t.first, carry
+        t = t.rest
+    s.first = carry
+    return s
+\end{py}
+On \cd{<3 5 7 9>} the passes leave \cd{carry} equal to \cd{5}, \cd{7}, \cd{9}, and the list becomes \cd{<9 3 5 7>}. The function returns the node it was given, so a name bound to that node shows the whole rotated list.
+
+\begin{caution}
+A recursive function that mutates and returns its argument recurses without \pycd@return@ on the inner call. In \cd{promote(s, i, j)}, which works on the sublist starting at index \cd{i}, the line \pycd@promote(s.rest, i - 1, j - 1)@ changes the rest of the list, and the function then ends with \pycd@return s@. Writing \pycd@return promote(s.rest, i - 1, j - 1)@ would return a later node and lose the front of the list.
+\end{caution}
+
+A generator can mutate as it runs. \pycd@def repeat(s)@ with body \pycd@while True:@ \pycd@yield s.first@ then \pycd@s = cycle(s)@ yields $1, 2, 3, 1, 2, \dots$ on \cd{<1 2 3>}, relinking the list once between consecutive values, and each relinking happens only when the next value is requested.
 
 \subsection{Trees}\target{sec-trees}
 
-\begin{qbox}
-A lot of data branches: folders inside folders, or the calls a recursive function makes. We need a way to store data like that.
-\end{qbox}
+The folders inside a folder, or the calls made by a recursive call, form data in which each item has any number of items below it. A list or a linked list has one successor per item, so it cannot store this shape directly.
 
-A tree \cd{Tree(label, branches)} \qlink{represents branching data}: it has a label and a list of branches, each of which is a tree. A \vocab{leaf} is a tree with no branches, and \cd{is\_leaf(t)} tests for one. Tree-recursive functions on trees answer for a leaf directly and combine the answers of the branches otherwise. Two examples follow, and neither assigns to \cd{t.label} or \cd{t.branches}.
+A tree \cd{Tree(label, branches)} has a label and a list of branches, each of which is a tree. A \vocab{leaf} is a tree with no branches, and \cd{is\_leaf(t)} tests for one.
+\begin{py}
+class Tree:
+    def __init__(self, label, branches=()):
+        for b in branches:
+            assert isinstance(b, Tree)
+        self.label = label
+        self.branches = list(branches)
+
+def is_leaf(t):
+    return not t.branches
+\end{py}
+\begin{itemize}
+  \ii The constructor stores \pycd@list(branches)@, a new list. Appending afterwards to the list that was passed in does not change the tree, and two trees never share a list of branches.
+  \ii The leaf test is the function \cd{is\_leaf(t)}. Older papers write it as a method call on \cd{t}; the meaning is the same.
+  \ii The interpreter displays the constructor expression, and \cd{print} displays one label per line, indented two spaces for each level:
+\end{itemize}
+\begin{py}
+>>> t = Tree(1, [Tree(2, [Tree(4)]), Tree(3)])
+>>> t
+Tree(1, [Tree(2, [Tree(4)]), Tree(3)])
+>>> print(t)
+1
+  2
+    4
+  3
+\end{py}
+
+A function on a tree answers for a leaf directly and otherwise combines the answers of the branches, with one recursive call per branch inside a comprehension or a loop. Often the leaf needs no separate case, because a comprehension over an empty list of branches is empty. The examples use the tree
+\begin{py}
+t = Tree(1, [Tree(2, [Tree(4), Tree(5)]), Tree(3, [Tree(6)])])
+\end{py}
+\begin{py}
+def height(t):
+    if is_leaf(t):
+        return 0
+    return 1 + max([height(b) for b in t.branches])
+
+def map_tree(f, t):
+    return Tree(f(t.label), [map_tree(f, b) for b in t.branches])
+
+def paths(t):
+    if is_leaf(t):
+        return [[t.label]]
+    return [[t.label] + p for b in t.branches for p in paths(b)]
+
+def count_if(t, pred):
+    return sum([count_if(b, pred) for b in t.branches]) + (1 if pred(t.label) else 0)
+\end{py}
+\cd{height(t)} is \cd{2}; \cd{paths(t)} is \cd{[[1, 2, 4], [1, 2, 5], [1, 3, 6]]}; \pycd@count_if(t, lambda x: x % 2 == 0)@ is \cd{3}. \cd{height} needs its base case because \cd{max} of an empty list raises \pycd@ValueError@, while \cd{sum} of an empty list is \cd{0}.
+
+Four further patterns recur.
+\begin{itemize}
+  \ii \textbf{Collecting into a list with \cd{extend}.} Each branch returns a list, and \cd{extend} adds its items to one flat result; \cd{append} would add the list itself as one item.
+  \ii \textbf{Recording a value for every node.} An inner function returns the value for its subtree and also stores it in a dictionary of the outer function.
+  \ii \textbf{A requirement that shifts down a path.} When a condition concerns the sum of a root-to-leaf path, each call subtracts its label and passes the remaining requirement to its branches.
+  \ii \textbf{A product down a path.} Test divisibility with \pycd@n % t.label == 0@ before dividing with \pycd@n // t.label@; without the test, floor division turns a non-factor into a wrong smaller target.
+\end{itemize}
+\begin{py}
+def all_labels(t):
+    result = [t.label]
+    for b in t.branches:
+        result.extend(all_labels(b))
+    return result
+
+def subtree_sums(t):
+    sums = {}
+    def total(t):
+        sums[t.label] = t.label + sum([total(b) for b in t.branches])
+        return sums[t.label]
+    total(t)
+    return sums
+\end{py}
+\begin{py}
+def count_paths_between(t, low, high):
+    """Count root-to-leaf paths whose label sum is at least low and at most high."""
+    if is_leaf(t):
+        return 1 if low <= t.label <= high else 0
+    return sum([count_paths_between(b, low - t.label, high - t.label)
+                for b in t.branches])
+
+def product_paths(t, n):
+    """Count the paths from the root down to any node whose labels multiply to n."""
+    if n % t.label != 0:
+        return 0
+    rest = n // t.label
+    return (1 if rest == 1 else 0) + sum([product_paths(b, rest) for b in t.branches])
+\end{py}
+\cd{all\_labels(t)} is \cd{[1, 2, 4, 5, 3, 6]}. \cd{subtree\_sums(t)} is \cd{\{4: 4, 5: 5, 2: 11, 6: 6, 3: 9, 1: 21\}}: a branch is finished before its parent is stored. \cd{count\_paths\_between(t, 7, 8)} is \cd{2}, since the path sums are $7$, $8$ and $10$. On \cd{u = Tree(2, [Tree(3, [Tree(2)]), Tree(6), Tree(5)])}, \cd{product\_paths(u, 12)} is \cd{2}, from $2\cdot 6$ and $2 \cdot 3 \cdot 2$.
+
+Two non-mutating examples build new trees and new linked lists; neither assigns to \cd{t.label} or \cd{t.branches}.
 
 To keep only the root-to-leaf paths whose labels sum to at least \cd{min\_sum}, a leaf returns \pycd@Tree(t.label)@ if \cd{t.label >= min\_sum} and \pycd@None@ otherwise. An internal node prunes each branch with the smaller requirement \cd{min\_sum - t.label}, keeps the results that are not \pycd@None@ in a list \cd{kept}, and returns \pycd@Tree(t.label, kept)@, or \pycd@None@ if \cd{kept} is empty.
 
@@ -328,28 +1403,198 @@ To list all root-to-leaf paths as linked lists, a leaf returns \pycd@[Link(t.lab
 When every branch of an internal node prunes to \pycd@None@, the node must return \pycd@None@. Returning \pycd@Tree(t.label, [])@ would make it a new leaf, and a path that does not reach \cd{min\_sum} would be kept.
 \end{caution}
 
+\subsection{Mutating trees}\target{sec-tree-mutation}
+
+Replacing one subtree, adding a branch, or removing a level can be done on the existing tree by changing the list \cd{t.branches} or rebinding the attribute, and then no new \cd{Tree} is built for the unchanged parts.
+\begin{py}
+def add_leaf_everywhere(t, v):       # grow: append to the list of branches
+    for b in t.branches:
+        add_leaf_everywhere(b, v)
+    t.branches.append(Tree(v))
+\end{py}
+\begin{py}
+def graft(t, u, x):                  # replace: assign to one position of the list
+    """Replace the first subtree with label x, searching level by level down each branch."""
+    labels = [b.label for b in t.branches]
+    if x in labels:
+        t.branches[labels.index(x)] = u
+    else:
+        for b in t.branches:
+            graft(b, u, x)
+\end{py}
+\begin{py}
+def shorten(t):                      # remove a level: rebind the attribute
+    """Remove every node that is an only child, keeping its branches."""
+    while len(t.branches) == 1:
+        t.branches = t.branches[0].branches
+    for b in t.branches:
+        shorten(b)
+    return t
+\end{py}
+\begin{itemize}
+  \ii \cd{add\_leaf\_everywhere} recurses before it appends. Appending first would make the loop visit the new leaf and give that leaf a leaf of its own.
+  \ii In \cd{graft}, \cd{labels} has the same order as \cd{t.branches}, so \cd{labels.index(x)} is the position of the branch to replace. When \cd{x = 5} labels the second branch of the first branch of \cd{t}, that position of the list is rebound to \cd{u}, and \pycd@t.branches[0].branches[1] is u@ is \pycd@True@ afterwards: the tree holds \cd{u} itself and no copy.
+  \ii \cd{shorten} on \cd{Tree(1, [Tree(2, [Tree(3, [Tree(4)])])])} returns \cd{Tree(1)}: the loop replaces the branches of \cd{1} by those of \cd{2}, then of \cd{3}, then of \cd{4}, which are none.
+\end{itemize}
+
+\begin{caution}
+With \cd{if} in place of \cd{while}, \cd{shorten} on that chain removes \cd{2}, recurses into \cd{3}, removes \cd{4}, and returns \cd{Tree(1, [Tree(3)])}: the node \cd{3} has become an only child after the test for \cd{1} was made. The loop repeats the test on the same node until it fails.
+\par\medskip\noindent In \cd{graft}, writing \pycd@return graft(b, u, x)@ inside the loop ends the search after the first branch, so a label that occurs only under the second branch is never found.
+\end{caution}
+
+\subsection{Binary trees}\target{sec-bintree}
+
+Some older papers use a tree in which every node has exactly two positions for subtrees, left and right, either of which can be empty. \cd{BinTree(label, left, right)} has the attributes \cd{label}, \cd{left} and \cd{right}, and the empty tree is \cd{BinTree.empty}. A recursion on a \cd{BinTree} has the empty tree as the base case and one call for each side.
+\begin{py}
+def size(t):
+    if t is BinTree.empty:
+        return 0
+    return 1 + size(t.left) + size(t.right)
+
+def print_column(tree, col):
+    """Print the labels in column col: the root is in column 0, a left
+    child is one column to the left of its parent, a right child one to the right."""
+    def inner(t, k):                 # k is the column of t
+        if t is BinTree.empty:
+            return
+        if k == col:
+            print(t.label)
+        inner(t.left, k - 1)
+        inner(t.right, k + 1)
+    inner(tree, 0)
+\end{py}
+For \cd{BinTree(1, BinTree(2, BinTree(4), BinTree(5)), BinTree(3, BinTree(6)))}, the nodes \cd{1}, \cd{5} and \cd{6} are in column \cd{0}, and \cd{print\_column} prints them in that order. The helper carries the column as an extra argument, and both recursive calls run whether or not the label was printed, because a node in column \cd{col} can have descendants in column \cd{col} again.
+
 \Needspace{18\baselineskip}
 \section{Object-oriented programming}
 
-\subsection{Inheritance}
+\subsection{Classes and attributes}\target{sec-classes}
 
-\begin{qbox}
-Classes and inheritance first appeared in Simula 67, a language for simulating systems full of similar objects, such as ships in a harbor. Many kinds of objects are small variations of each other, and we want to write the shared parts once and write only what is different.
-\end{qbox}
+A bank account, a counter or a playing card combines some data with the operations on it, and a program has many of each kind. A \vocab{class} describes one kind of object once, and calling the class creates an instance.
 
-A \vocab{class} describes a kind of object, and calling the class creates an instance of it. Attributes are names stored in an object, written \cd{obj.name}; a method is a function stored in the class, and calling it through an instance passes the instance as \cd{self}. The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A}, which \qlink{shares the code of \cd{A}}: an attribute that is not found in \cd{B} is looked up in \cd{A}. Python looks up \cd{obj.attr} in the instance first and then in its class and the classes it inherits from.
+The body of a \cd{class} statement runs once, when the statement is executed, and the names it binds are \vocab{class attributes}. Calling \cd{C(a, b)} creates a new instance \cd{obj} and calls \pycd@C.__init__(obj, a, b)@. Attributes are names stored in an object, written \cd{obj.name}. A method is a function stored in the class.
+
+To evaluate \cd{obj.name}, Python looks among the instance attributes of \cd{obj}, then in its class, then in the classes that class inherits from. An assignment \pycd@obj.name = v@ always binds an instance attribute of \cd{obj}, even when the class has an attribute of the same name.
 
 \begin{caution}
 \pycd@self.step = 5@ creates an attribute of that one instance, which hides the class attribute \cd{step} for that instance only. \pycd@Class.log.append(x)@ changes a list stored in the class, and the change appears in every instance.
 \end{caution}
 
+A class attribute is one value shared by all instances, which makes it the place for state that belongs to the class as a whole: a registry of every instance, or a running count.
+\begin{py}
+class Group:
+    groups = []                          # one list, shared by every instance
+    def __init__(self, name):
+        self.name = name
+        self.id = len(Group.groups)      # 0 for the first group, 1 for the second
+        Group.groups.append(self)
+    def __str__(self):
+        return f'Group {self.id}: {self.name}'
+\end{py}
+After \pycd@a, b = Group('lab'), Group('disc')@, \cd{print(b)} displays \cd{Group 1: disc} and \cd{len(Group.groups)} is \cd{2}. The same shape stores ownership in a class-level dictionary, as in \pycd@Captain.claimed[boat] = self@.
+
+\begin{caution}
+\pycd@Ticket.sold += 1@ rebinds the class attribute. \pycd@self.sold += 1@ reads the class attribute and then binds an instance attribute: with \pycd@sold = 0@ in the class, every instance gets its own \cd{sold} equal to \cd{1}, and \cd{Ticket.sold} stays \cd{0}. A count per instance is created in \pycd@__init__@ with \pycd@self.count = 0@, and a count for the whole class is updated through the class name.
+\end{caution}
+
+\subsection{Methods}\target{sec-methods}
+
+The expression \cd{b.sit} and the call \cd{b.sit('Ann')} are different values, and a method can be called through the instance, through the class, or through \cd{super()}. Each form passes \cd{self} in its own way.
+\begin{py}
+class Seat:
+    def __init__(self):
+        self.who = None
+    def sit(self, who):
+        self.who = who
+        return 'seated ' + who
+
+class Bench(Seat):
+    def sit(self, who):
+        return super().sit(who) + ' on a bench'
+
+b = Bench()
+\end{py}
+\begin{itemize}
+  \ii \cd{b.sit} is a \vocab{bound method}: the function \cd{Bench.sit} with \cd{self} already set to \cd{b}. Evaluating it calls nothing.
+  \ii \pycd@b.sit('Ann')@ calls it: \cd{self} is \cd{b} and \cd{who} is \pycd@'Ann'@. The value is \pycd@'seated Ann on a bench'@.
+  \ii \pycd@Seat.sit(b, 'Bo')@ looks the function up in the class and passes \cd{self} explicitly; the call runs the method of \cd{Seat} and returns \pycd@'seated Bo'@.
+  \ii \pycd@super().sit(who)@ inside a method of \cd{Bench} calls the method of the next class with the same \cd{self}, passed automatically.
+\end{itemize}
+
+\begin{caution}
+\pycd@super().sit(self, who)@ passes \cd{self} twice and raises \pycd@TypeError@: \cd{sit} takes $2$ arguments and receives $3$. \pycd@super(self).sit(who)@ raises \pycd@TypeError@ because the argument of \cd{super} must be a class, and \pycd@Seat.sit(who)@ raises \pycd@TypeError@ for the missing argument, since \cd{who} is taken as \cd{self}.
+\end{caution}
+
+\subsection{String representations}\target{sec-str}
+
+\cd{print} of a \cd{Link} displays \cd{<3 5 7>} and the interpreter displays \cd{Link(3, Link(5, Link(7)))} for the same object, because Python asks an object for two different strings.
+\begin{py}
+class Card:
+    def __init__(self, rank, suit):
+        self.rank, self.suit = rank, suit
+    def __repr__(self):
+        return 'Card(' + repr(self.rank) + ', ' + repr(self.suit) + ')'
+    def __str__(self):
+        return str(self.rank) + ' of ' + self.suit
+
+c = Card(7, 'hearts')
+\end{py}
+\begin{itemize}
+  \ii \cd{print(c)}, \cd{str(c)} and \pycd@f'{c}'@ use \pycd@__str__@: \cd{7 of hearts}.
+  \ii The interpreter, \cd{repr(c)}, and the display of \cd{c} inside a list or other container use \pycd@__repr__@: \cd{print([c, c])} shows \cd{[Card(7, 'hearts'), Card(7, 'hearts')]}.
+  \ii A class with \pycd@__repr__@ and no \pycd@__str__@ uses \pycd@__repr__@ for both.
+  \ii An \vocab{f-string} \pycd@f'...{expr}...'@ evaluates each expression in braces and inserts \cd{str} of its value: \pycd@f'{c.rank + 1} beats {c}'@ is \pycd@'8 beats 7 of hearts'@.
+  \ii String concatenation needs strings on both sides: \pycd@'rank ' + c.rank@ raises \pycd@TypeError@, and \pycd@'rank ' + str(c.rank)@ is correct. A string of two numbers with a dash is \pycd@str(a) + '-' + str(b)@ or \pycd@f'{a}-{b}'@.
+\end{itemize}
+\pycd@__str__@ and \pycd@__repr__@ must each return a string, and neither prints.
+
+\subsection{Objects that refer to objects}\target{sec-object-links}
+
+An attribute can hold another object, and chains of such attributes are the same structure as a linked list, traversed with a loop or with recursion.
+\begin{py}
+class Counter:
+    def __init__(self, parent=None):
+        self.parent, self.count = parent, 0
+    def inc(self):
+        p = self
+        while p is not None:           # this counter and every ancestor
+            p.count += 1
+            p = p.parent
+    def spawn(self):
+        return Counter(self)           # a new counter whose parent is this one
+\end{py}
+\begin{py}
+class Word:
+    def __init__(self, text, then=None):
+        self.text, self.then = text, then
+    def __str__(self):
+        if self.then is None:
+            return self.text
+        return self.text + ' ' + str(self.then)
+
+class Path:
+    def __init__(self):
+        self.steps = []
+    def go(self, d):
+        self.steps.append(d)
+        return self                    # returning self allows a chain of calls
+\end{py}
+\begin{itemize}
+  \ii With \pycd@total = Counter()@, \pycd@x, y = total.spawn(), total.spawn()@ and \pycd@z = x.spawn()@, the calls \cd{z.inc()}, \cd{z.inc()}, \cd{y.inc()} leave the counts \cd{total: 3}, \cd{x: 2}, \cd{y: 1}, \cd{z: 2}.
+  \ii \pycd@print(Word('yo', Word('ho', Word('ho'))))@ displays \cd{yo ho ho}: \pycd@__str__@ calls \cd{str} on the next word, which is a recursive call on a shorter chain.
+  \ii \pycd@Path().go('N').go('E').steps@ is \cd{['N', 'E']}, because each call returns the object the next call needs.
+  \ii An instance can be a dictionary key, as in \pycd@owner = {boat: captain}@, and two instances are the same key only when they are the same object, so \pycd@Boat() in owner@ is \pycd@False@ for a newly created boat.
+\end{itemize}
+
+\subsection{Inheritance}\target{sec-inheritance}
+
+Classes and inheritance first appeared in Simula 67, a language for simulating systems of many similar objects. A savings account and a checking account differ from a plain account in one or two methods, and writing each class in full would repeat the rest.
+
+The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A}: an attribute that is not found in \cd{B} is looked up in \cd{A}, so \cd{B} states only what differs. Inside a method inherited from \cd{A}, \cd{self.attr} still starts its search at the instance and then at the class of \cd{self}, so a subclass can change the behavior of an inherited method by overriding an attribute that the method reads.
+
 \subsection{Multiple inheritance}\target{sec-multiple}
 
-\begin{qbox}
-Sometimes an object should combine the behavior of several kinds of objects. Then we need a rule for which version of a method runs first.
-\end{qbox}
-
-The classes below build a checking account that records every withdrawal and charges a fee of \cd{1} on each one. \cd{AuditedMixin} and \cd{FeeMixin} each extend \cd{withdraw} and pass the request on with \pycd@super().withdraw(...)@.
+The classes below build a checking account that records every withdrawal and charges a fee of \cd{1} on each one. \cd{AuditedMixin} and \cd{FeeMixin} each extend \cd{withdraw} and pass the request on with \pycd@super().withdraw(...)@, and \cd{CheckingAccount} inherits from both, so a rule is needed for which \cd{withdraw} runs first and which one each \cd{super()} reaches.
 \begin{py}
 class Account:
     min_balance = 0
@@ -381,9 +1626,9 @@ class CheckingAccount(AuditedMixin, FeeMixin):
     withdraw_fee = 1
     min_balance = 10
 \end{py}
-When a class has several base classes, \qlink{the order} in which Python looks up an attribute is the list \cd{type(obj).\_\_mro\_\_}, the \emph{method resolution order}, read from left to right. The MRO lists every class once, each class before its bases, and the bases in the order the class header lists them. For \cd{CheckingAccount} it is \cd{CheckingAccount}, \cd{AuditedMixin}, \cd{FeeMixin}, \cd{Account}, \cd{object}.
+When a class has several base classes, the order in which Python looks up an attribute is the list \cd{type(obj).\_\_mro\_\_}, the \emph{method resolution order}, read from left to right. The MRO lists every class once, each class before its bases, and the bases in the order the class header lists them. For \cd{CheckingAccount} it is \cd{CheckingAccount}, \cd{AuditedMixin}, \cd{FeeMixin}, \cd{Account}, \cd{object}.
 
-The call \pycd@super().m()@ looks up \cd{m} in the MRO of \cd{type(self)}, starting at the class after the one whose method is running. For a \cd{CheckingAccount}, the class after \cd{AuditedMixin} is \cd{FeeMixin}, although \cd{FeeMixin} is not a base of \cd{AuditedMixin}. When a \cd{CheckingAccount} with balance \cd{100} withdraws \cd{20}, \cd{AuditedMixin.withdraw} records \cd{20} and calls \cd{FeeMixin.withdraw}, which adds \pycd@self.withdraw_fee@. That lookup starts at \cd{CheckingAccount} and finds \cd{1} there, before the \cd{2} in \cd{FeeMixin}. The \cd{super()} call in \cd{FeeMixin} then calls \cd{Account.withdraw(21)}, which leaves a balance of \cd{79}.
+The call \pycd@super().m()@ looks up \cd{m} in the MRO of \cd{type(self)}, starting at the class after the one whose method is running. For a \cd{CheckingAccount}, the class after \cd{AuditedMixin} is \cd{FeeMixin}, although \cd{FeeMixin} is not a base of \cd{AuditedMixin}. When a \cd{CheckingAccount} with balance \cd{100} withdraws \cd{20}, \cd{AuditedMixin.withdraw} records \cd{20} and calls \cd{FeeMixin.withdraw}, which adds \pycd@self.withdraw_fee@. The lookup of \cd{withdraw\_fee} starts at \cd{CheckingAccount} and finds \cd{1} there, before the \cd{2} in \cd{FeeMixin}. The \cd{super()} call in \cd{FeeMixin} then calls \cd{Account.withdraw(21)}, which leaves a balance of \cd{79}.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -424,26 +1669,83 @@ The call \pycd@super().m()@ looks up \cd{m} in the MRO of \cd{type(self)}, start
 \bottomrule
 \end{tabular}}
 
+\subsection{Properties}\target{sec-property}
+
+The area of a circle is determined by its radius. Stored as a second attribute it would have to be updated at every change of the radius; computed by a method it would be written \cd{c.area()} where the other attributes are written without parentheses. The decorator \cd{@property} above \pycd@def area(self):@ makes the attribute access \cd{c.area}, with no parentheses, call the method and give its return value.
+\begin{py}
+class Circle:
+    pi = 3                           # runs once, when the class statement runs
+    def __init__(self, r):
+        self.r = r
+    @property
+    def area(self):
+        return Circle.pi * self.r * self.r
+
+c = Circle(2)
+\end{py}
+\cd{c.area} is \cd{12}; after \pycd@c.r = 3@ it is \cd{27}, computed again at each access. \cd{c.area()} raises \pycd@TypeError@, because it calls the integer \cd{12}. A statement in the class body, such as a \cd{print}, runs once when the class is defined and not when an instance is created.
+
 \Needspace{18\baselineskip}
 \section{Iterators and generators}
 
-\subsection{Iterators}
+\subsection{Iterators}\target{sec-iterators}
 
-\begin{qbox}
-Barbara Liskov's language CLU introduced iterators in the 1970s so that one kind of loop could go through the values of any collection without knowing how the collection stores them. Python's lists, strings and dictionaries all work this way.
-\end{qbox}
+A \cd{for} loop runs over a list, a string, a dictionary, a \cd{range} and the result of \cd{map} with the same syntax, although these store or compute their values in different ways. Barbara Liskov's language CLU introduced iterators in the 1970s for this purpose: the loop asks an object for the next value and does not need to know how the collection is stored.
 
-An \vocab{iterator} is an object that provides \qlink{the values of a container one at a time}: \pycd@iter(s)@ returns an iterator over \cd{s}, and each call \pycd@next(it)@ returns the next value or raises \pycd@StopIteration@ when there are none left. Calling \pycd@iter(s)@ on a list twice gives two iterators that advance independently, while two names bound to the same iterator share its position and advance together.
+An \vocab{iterable} is a value that \cd{iter} accepts. An \vocab{iterator} is an object that provides the values of a container one at a time: \pycd@iter(s)@ returns an iterator over \cd{s}, and each call \pycd@next(it)@ returns the next value or raises \pycd@StopIteration@ when there are none left. The statement \pycd@for x in s:@ calls \cd{iter(s)} once, then calls \cd{next} before each pass, and ends when \pycd@StopIteration@ is raised.
+
+Calling \pycd@iter(s)@ on a list twice gives two iterators that advance independently, while two names bound to the same iterator share its position and advance together.
+\begin{itemize}
+  \ii \pycd@iter(it) is it@ for every iterator \cd{it}, so a \cd{for} loop over an iterator advances that iterator. After \pycd@it = iter([1, 2, 3])@ and a loop \pycd@for x in it:@ that breaks at \cd{x == 2}, \cd{list(it)} is \cd{[3]}.
+  \ii An iterator is used up after one pass: a second \cd{list(it)} is \cd{[]}.
+  \ii \pycd@a = b = iter([1, 2, 3, 4])@ binds two names to one iterator: \cd{next(a)}, \cd{next(b)}, \cd{next(a)} return \cd{1}, \cd{2}, \cd{3}.
+  \ii An iterator over a list reads the list as it is at each step. After \pycd@s = [1, 2, 3]@, \pycd@it = iter(s)@, \pycd@next(it)@ and \pycd@s.append(4)@, \cd{list(it)} is \cd{[2, 3, 4]}. A loop \pycd@for x in s:@ whose body appends \cd{x * 10} when \cd{x < 3} visits \cd{1}, \cd{2}, \cd{3}, \cd{10}, \cd{20}.
+  \ii \pycd@reversed(s)@ is an iterator from the last item to the first.
+\end{itemize}
+
+\begin{example*}[One iterator shared by two calls]
+\pycd@def take_sum(it, k)@ returns \pycd@sum(next(it) for _ in range(k))@. With \pycd@it = iter([1, 2, 3, 4, 5, 6])@, the expression \pycd@take_sum(it, 2) == take_sum(it, 2)@ is \pycd@False@: the operands of \cd{==} are evaluated from left to right, the left call takes \cd{1} and \cd{2} and returns \cd{3}, and the right call continues with \cd{3} and \cd{4} and returns \cd{7}. For the same reason, with \pycd@it = iter([5, 1])@, \pycd@next(it) - next(it)@ is \cd{4}.
+\end{example*}
 
 The call \pycd@next(it, d)@ returns \cd{d} instead of raising \pycd@StopIteration@ when \cd{it} has no values left. A buffered \cd{peek()} uses this with a unique marker \pycd@_EMPTY = object()@: \pycd@self._buf = next(self._it, _EMPTY)@ never raises, and \pycd@self._buf is _EMPTY@ is true exactly when the iterator is used up.
 
+\target{sec-try}The other way to handle the end is to catch the error. A \pycd@try@ statement runs its suite; if a \pycd@StopIteration@ is raised inside it, the rest of the suite is skipped and the \pycd@except StopIteration:@ suite runs.
+\begin{py}
+def first_or(it, default):
+    try:
+        return next(it)
+    except StopIteration:
+        return default
+\end{py}
+\pycd@first_or(iter([]), 'none')@ is \pycd@'none'@ and \pycd@first_or(iter([4]), 'none')@ is \cd{4}.
+
+A class makes its instances iterators by defining \pycd@__next__@, which returns the next value or raises \pycd@StopIteration@, and \pycd@__iter__@, which returns the iterator. \cd{next(obj)} calls \pycd@obj.__next__()@ and \cd{iter(obj)} calls \pycd@obj.__iter__()@.
+\begin{py}
+class LinkIter:
+    def __init__(self, s):
+        self.s = s
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.s is Link.empty:
+            raise StopIteration
+        v, self.s = self.s.first, self.s.rest
+        return v
+
+class Bag:
+    def __init__(self, items):
+        self.items = items
+    def __iter__(self):              # written as a generator: each call returns a new iterator
+        for x in self.items:
+            yield x
+\end{py}
+\pycd@list(LinkIter(Link(1, Link(2))))@ is \cd{[1, 2]}. \cd{Bag} is iterable without being an iterator: each \cd{for} loop over a \cd{Bag} starts from the first item, so two nested loops over the same \cd{Bag} work, which they would not over one \cd{LinkIter}.
+
 \subsection{Built-in iterators}\target{sec-builtin}
 
-\begin{qbox}
-Sometimes we need only the first few results of a long computation. It saves work to compute each result only when we ask for it.
-\end{qbox}
+Applying a function to every line of a long file and then keeping the first match needs only the first few results. \cd{map}, \cd{filter} and \cd{zip} return iterators and compute each value only when it is requested, so the work for the unused values is never done.
 
-\cd{map}, \cd{filter} and \cd{zip} return iterators and compute each value \qlink{only when it is requested}. In the program below, \cd{echo(prefix)} returns a function that prints its argument after \cd{prefix} and returns the argument, and the last line builds \cd{g} from two calls to \cd{map} and the generator \cd{odds}. Building \cd{g} prints nothing.
+In the program below, \cd{echo(prefix)} returns a function that prints its argument after \cd{prefix} and returns the argument, and the last line builds \cd{g} from two calls to \cd{map} and the generator \cd{odds}. Building \cd{g} prints nothing.
 \begin{py}
 def echo(prefix):
     def mark(x):
@@ -459,17 +1761,28 @@ def odds(it):
 nums = [1, 2, 3]
 g = map(echo("out"), odds(map(echo("in"), nums)))
 \end{py}
-The call \pycd@echo("out")@ fixes \cd{prefix} and returns \cd{mark}, a function of one argument. Turning a function of two arguments into a function of the first argument that returns a function of the second is called \vocab{currying}.
+The call \pycd@echo("out")@ fixes \cd{prefix} and returns \cd{mark}, a function of one argument, which is the \ilink{sec-curry}{curried} shape.
 
 The first call \pycd@next(g)@ requests a value from the outer \cd{map}, which requests one from \cd{odds}, which requests one from the inner \cd{map}. The inner \cd{map} calls its \cd{mark} on \cd{1}, which prints \cd{in 1}. Since \cd{1} is odd, \cd{odds} yields it, and the outer \cd{map} calls its \cd{mark}, which prints \cd{out 1}; the call returns \cd{1}. The second call \pycd@next(g)@ prints \cd{in 2}, which \cd{odds} skips, then \cd{in 3} and \cd{out 3}, and returns \cd{3}. Each \cd{mark} returns its argument, so the outer \cd{map} receives the number; a \cd{mark} that returned the value of \cd{print} would pass on \pycd@None@.
 
+\cd{zip(s, t)} yields pairs and stops at the end of the shorter input, and \pycd@next(filter(pred, it))@ is the first value of \cd{it} that satisfies \cd{pred}, computed without looking at later values.
+
+\begin{example*}[A lazy \cd{map}, a \cd{for} loop, and \cd{return}]
+\begin{py}
+def delay(it):
+    for x in it:
+        return x
+
+print(delay(map(print, [1, 2, 3])))
+\end{py}
+The \cd{for} loop requests one value from the \cd{map}, which calls \cd{print(1)}; that displays \cd{1} and returns \pycd@None@, so \cd{x} is \pycd@None@. The \pycd@return@ ends the function during the first pass, and the outer \cd{print} displays \cd{None}. The output is two lines, \cd{1} and \cd{None}; \cd{2} and \cd{3} are never printed.
+\end{example*}
+
 \subsection{Generators and yield statements}\target{sec-generators}
 
-\begin{qbox}
-We want an easy way to produce values one at a time, pausing between them.
-\end{qbox}
+Writing an iterator class takes a constructor, two methods and an attribute for the current position. A \vocab{generator} function states the same thing as an ordinary function body: it contains a \pycd@yield@ statement, and Python keeps the paused frame between requests.
 
-A \vocab{generator} function is a function whose body contains a \pycd@yield@ statement, and Python \qlink{saves the point where the body paused} between requests. Calling it returns an iterator, called a generator, and runs none of the body. Each call to \cd{next} runs the body until the next \pycd@yield@, returns the yielded value, and pauses there. When the body finishes, the generator is used up, and later requests get no values.
+Calling a generator function returns an iterator, called a generator, and runs none of the body. Each call to \cd{next} runs the body until the next \pycd@yield@, returns the yielded value, and pauses there. When the body finishes or reaches a \pycd@return@, \pycd@StopIteration@ is raised, the generator is used up, and later requests get no values.
 \begin{py}
 def gen_mix(seq):
     for item in seq:
@@ -480,13 +1793,73 @@ print(next(g), list(g), list(g))
 \end{py}
 The last line prints \cd{2 [4, 6] []}: \cd{next(g)} takes the first value, the first \cd{list(g)} takes the rest, and the second \cd{list(g)} finds the generator used up. The statement \pycd@yield from g@ yields every value of \cd{g} in order, requesting each one from \cd{g} only when its own next value is requested.
 
+Since the body runs only on request, a generator can describe a sequence with no end, and a consumer takes as many values as it needs:
+\begin{py}
+def naturals(k=0):
+    while True:
+        yield k
+        k += 1
+
+def paste(n):                        # recursion with no base case, evaluated lazily
+    yield n
+    for x in paste(n + 1):
+        yield 2 * x
+\end{py}
+\pycd@next(filter(lambda x: x % 7 == 0, naturals(1)))@ is \cd{7}. The first four values of \cd{paste(1)} are \cd{1}, \cd{4}, \cd{12}, \cd{32}: the first value is \cd{n}, and each later value is twice a value of \cd{paste(n + 1)}, so the $k$th value is $2^{k-1}(n + k - 1)$. Each request opens one more level of the recursion, so the recursion is as deep as the number of values taken.
+
+\ilink{sec-iter-rec}{The order rule for recursive printing} holds for recursive generators: a \pycd@yield@ before the recursive \pycd@yield from@ produces its value on the way in, and a \pycd@yield@ after it on the way out.
+\begin{py}
+def rev(s):
+    if s:
+        yield from rev(s[1:])
+        yield s[0]
+\end{py}
+\pycd@list(rev([3, 4, 5]))@ is \cd{[5, 4, 3]}.
+
+\begin{caution}
+Inside a generator, \pycd@return gen(n - 1)@ ends the generator and yields none of the values of that call; \pycd@yield from gen(n - 1)@ yields each of them. A countdown written with \pycd@yield n@ followed by \pycd@return count(n - 1)@ gives \cd{[3]} for \cd{list(count(3))}, and with \pycd@yield from count(n - 1)@ it gives \cd{[3, 2, 1]}. For the same reason a base case inside a generator is a bare \pycd@return@ or the end of the body; \pycd@return []@ yields nothing.
+\par\medskip\noindent A generator expression evaluates the iterable of its first \cd{for} clause at once, when the expression is evaluated, and everything else on request. After \pycd@x = [1, 2]@, \pycd@g = (y * 10 for y in x)@ and \pycd@x = [7]@, \cd{list(g)} is \cd{[10, 20]}, since \cd{g} already holds an iterator over the first list. After \pycd@k = 2@, \pycd@g = (y * k for y in [1, 2])@ and \pycd@k = 5@, \cd{list(g)} is \cd{[5, 10]}, since \cd{k} is looked up when each value is computed.
+\end{caution}
+
+When \cd{map} is given a generator, it requests values from it one at a time: for a generator whose body prints between its yields, the printed lines appear as each mapped value is requested, as in \ilink{sec-builtin}{the \cd{echo} program}.
+
 \Needspace{20\baselineskip}
 \section{Gleam}
 
-\subsection{Gleam syntax}
+\subsection{Gleam syntax}\target{sec-gleam-syntax}
 
-Gleam has no assignment: once a name is bound, its value does not change, so repetition is written with recursion. A loop becomes a helper function with an accumulator parameter that holds the result so far. When the recursive call is the last thing a branch does, the function is \vocab{tail recursive}. Exported functions are declared with \gleamcd@pub fn@, type parameters appear as in \gleamcd@List(a)@, an anonymous function is \gleamcd@fn(x) { ... }@, and the operators are \gleamcd@+ - * / % == != < <= > >= && || ! <>@.
+A Python function can be called with an argument of the wrong type, can change a list that its caller still uses, and can fail on an input that no branch handles; each of these errors appears only when the program runs. Gleam removes all three before the program runs: every expression has a type that the compiler checks, no value can be changed after it is created, and a \cd{case} expression must handle every possible value.
 
+Gleam has no assignment: once a name is bound, the value of that name does not change, so repetition is written with recursion. A loop becomes a helper function with an accumulator parameter that holds the result so far. When the recursive call is the last thing a branch does, the function is \vocab{tail recursive}. Exported functions are declared with \gleamcd@pub fn@, type parameters appear as in \gleamcd@List(a)@, an anonymous function is \gleamcd@fn(x) { ... }@, and the operators are \gleamcd@+ - * / % == != < <= > >= && || ! <>@.
+
+\begin{itemize}
+  \ii Gleam has no \cd{return} keyword and no \cd{while} or \cd{for}. The value of a function body, and of any block \gleamcd@{ ... }@, is the value of the last expression in the block.
+  \ii \gleamcd@let x = 5@ binds a name. A second \gleamcd@let x = x + 1@ in the same block binds a new \cd{x} that hides the earlier \cd{x} for the rest of the block; no value is changed. Writing \gleamcd@x = 2@ without \cd{let} is a syntax error.
+  \ii Types are checked before the program runs. All items of a \gleamcd@List(a)@ have the same type \cd{a}, and both arms of a \cd{case} have the same type.
+  \ii A function type is written \gleamcd@fn(a, b) -> c@, and a function with no arguments has type \gleamcd@fn() -> c@.
+\end{itemize}
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.61\linewidth}@{}}
+\toprule
+\textbf{Expression and value} & \textbf{Rule} \\
+\midrule
+\gleamcd@7 / 2 == 3@, \gleamcd@-7 / 2 == -3@ & Integer \cd{/} truncates toward $0$. Python's \cd{//} rounds down, so \pycd@-7 // 2 == -4@. \\
+\coderowsep
+\gleamcd@-7 % 2 == -1@ & \cd{\%} has the sign of the left operand. In Python \pycd@-7 % 2 == 1@. \\
+\coderowsep
+\gleamcd@10 / 0 == 0@, \gleamcd@7 % 0 == 0@ & Division by zero gives \cd{0} and no error. \\
+\coderowsep
+\gleamcd@7.0 /. 2.0 == 3.5@ & Floats have their own operators \gleamcd@+. -. *. /.@; an \cd{Int} and a \cd{Float} cannot be mixed. \\
+\coderowsep
+\gleamcd@"ab" <> "cd" == "abcd"@ & \cd{<>} joins strings. \cd{+} on strings is a type error. \\
+\coderowsep
+\gleamcd@[1, 2] == [1, 2]@ & \cd{==} compares values of the same type by structure. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
 \begin{caution}
 Gleam's integer division \gleamcd@10 / 0@ evaluates to \cd{0}. A division that should fail on a zero divisor tests \gleamcd@divisor == 0@ and returns \gleamcd@Error(...)@.
 \end{caution}
@@ -500,9 +1873,244 @@ Gleam's integer division \gleamcd@10 / 0@ evaluates to \cd{0}. A division that s
 \end{steps}
 \end{howto}
 
-\subsection{The standard library}
+\subsection{Case expressions}\target{sec-case}
 
-The standard library functions and types used on the final behave as follows.
+A Python function on a list begins with \pycd@if not s:@ and then reads \cd{s[0]} and \cd{s[1:]}, three separate steps of which the first protects the other two. Gleam has no indexing on lists, and a \cd{case} expression does all three steps at once: a pattern states a shape, and matching the pattern binds names to the parts.
+
+A \cd{case} expression compares a value with each pattern in turn and evaluates the arm of the first pattern that matches.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.61\linewidth}@{}}
+\toprule
+\textbf{Pattern} & \textbf{Matches} \\
+\midrule
+\gleamcd@[]@, \gleamcd@[x]@, \gleamcd@[a, b]@ & A list of exactly $0$, $1$ or $2$ items. \\
+\coderowsep
+\gleamcd@[first, ..rest]@ & A list of at least one item; \cd{rest} is the list of the remaining items. \\
+\coderowsep
+\gleamcd@[first, ..]@ & The same, with the remaining items not named. \\
+\coderowsep
+\gleamcd@0@, \gleamcd@"yes"@, \gleamcd@True@ & A literal matches only that value. \\
+\coderowsep
+\gleamcd@Leaf(8)@, \gleamcd@[Leaf(8), ..rest]@ & Patterns nest: a constructor around a literal, inside a list pattern. \\
+\coderowsep
+\gleamcd@[] | [_]@ & Alternatives: the arm runs when either pattern matches. Alternatives that bind names must bind the same names. \\
+\coderowsep
+\gleamcd@n if n < 0@ & A guard: the pattern matches and the condition is \cd{True}. \\
+\coderowsep
+\gleamcd@_@ & Any value, bound to no name. \\
+\bottomrule
+\end{tabular}}
+
+\medskip
+\begin{gleam}
+pub fn except_last(xs: List(a)) -> List(a) {
+  case xs {
+    [] | [_] -> []
+    [first, ..rest] -> [first, ..except_last(rest)]
+  }
+}
+
+pub type Nest {
+  Leaf(Int)
+  Nested(List(Nest))
+}
+
+pub fn eights(items: List(Nest)) -> Int {
+  case items {
+    [] -> 0
+    [Leaf(8), ..rest] -> 1 + eights(rest)
+    [Leaf(_), ..rest] -> eights(rest)
+    [Nested(sub), ..rest] -> eights(sub) + eights(rest)
+  }
+}
+\end{gleam}
+\gleamcd@except_last([1, 2, 3])@ is \cd{[1, 2]}. \cd{eights} counts every \cd{Leaf(8)} at any depth, so
+\begin{gleam}
+eights([Leaf(8), Nested([Leaf(8), Leaf(1), Nested([Leaf(8)])]), Leaf(2)])    // 3
+\end{gleam}
+The arm \gleamcd@[Leaf(8), ..rest]@ comes before the arm \gleamcd@[Leaf(_), ..rest]@, because the arms are tried in order and the pattern \gleamcd@Leaf(_)@ also matches \cd{Leaf(8)}. In \gleamcd@[first, ..except_last(rest)]@ the \cd{..} puts the items of \gleamcd@except_last(rest)@ after \cd{first}; without \cd{..} the whole list would be one item, which is a type error.
+
+\begin{caution}
+\target{exhaustive}A \cd{case} must have a matching arm for every possible value, or the program is rejected before it runs. With two subjects, the arms \gleamcd@[x, ..xt], [y, ..yt]@ and \gleamcd@[], []@ leave out the pairs in which exactly one list is empty, and the compiler reports the missing patterns \gleamcd@[], [_, ..]@ and \gleamcd@[_, ..], []@. The last arm that covers all remaining pairs is \gleamcd@_, _@, with one \cd{\_} for each subject.
+\end{caution}
+\begin{gleam}
+pub fn pair_sums(xs: List(Int), ys: List(Int)) -> List(Int) {
+  case xs, ys {
+    [x, ..xt], [y, ..yt] -> [x + y, ..pair_sums(xt, yt)]
+    _, _ -> []
+  }
+}
+\end{gleam}
+\gleamcd@pair_sums([1, 2, 3], [10, 20])@ is \cd{[11, 22]}: the recursion stops when either list is empty.
+
+A lowercase name in a pattern binds a new name to the value in that position and compares the value with nothing. To replace every \cd{Var} named \cd{key} with the number \cd{n}, the arm \gleamcd@Var(key) -> Number(n)@ is wrong: the new \cd{key} hides the parameter \cd{key}, so the arm matches every \cd{Var}, including \cd{Var("y")} when \cd{key} is \cd{"x"}. To compare, bind a new name and test the new name in a guard, as the arm \gleamcd@Var(s) if s == key@ does below.
+\begin{gleam}
+pub type Term {
+  Number(Int)
+  Var(String)
+  Let(String, Term, Term)
+}
+
+pub fn replace_free(term: Term, key: String, n: Int) -> Term {
+  case term {
+    Number(_) -> term
+    Var(s) if s == key -> Number(n)
+    Var(_) -> term
+    Let(s, value, body) -> {
+      let value = replace_free(value, key, n)
+      case s == key {
+        True -> Let(s, value, body)
+        False -> Let(s, value, replace_free(body, key, n))
+      }
+    }
+  }
+}
+\end{gleam}
+The \cd{Let} arm needs care for a different reason. When \cd{s == key}, the \cd{Let} binds a new \cd{key} for its body, so a \cd{Var(key)} inside that body refers to the inner binding and must stay. Only \cd{value} is rewritten. The line \gleamcd@let value = replace_free(value, key, n)@ binds a new \cd{value} that hides the \cd{value} of the pattern; the right side is evaluated with the old binding.
+
+\subsection{Tuples}\target{sec-gleam-tuples}
+
+A function that returns two results, or a list of pairs such as the output of \gleamcd@list.zip@, needs a value with a fixed number of parts of possibly different types. A Gleam \vocab{tuple} is written \gleamcd@#(x, y)@ and has a type such as \gleamcd@#(Int, String)@; a list of pairs of one type is \gleamcd@List(#(a, a))@.
+\begin{gleam}
+pub fn swap(p: #(a, b)) -> #(b, a) {
+  let #(x, y) = p            // a let pattern takes the tuple apart
+  #(y, x)
+}
+
+pub fn adjacent(xs: List(a)) -> List(#(a, a)) {
+  case xs {
+    [a, b, ..rest] -> [#(a, b), ..adjacent([b, ..rest])]
+    _ -> []
+  }
+}
+
+pub fn show_pairs(ps: List(#(Int, Int))) -> String {
+  case ps {
+    [] -> ""
+    [p] -> int.to_string(p.0) <> "-" <> int.to_string(p.1)
+    [p, ..rest] -> int.to_string(p.0) <> "-" <> int.to_string(p.1) <> " " <> show_pairs(rest)
+  }
+}
+\end{gleam}
+\gleamcd@adjacent([1, 2, 3, 4])@ is \gleamcd@[#(1, 2), #(2, 3), #(3, 4)]@, and \gleamcd@show_pairs([#(1, 2), #(3, 4)])@ is \cd{"1-2 3-4"}. The parts of a tuple \cd{p} are \cd{p.0} and \cd{p.1}, and a pattern \gleamcd@#(x, y)@ names both at once in a \cd{let}, a \cd{case} arm or a \cd{use}.
+
+\subsection{Function values}\target{sec-gleam-closures}
+
+The Python sections passed functions to \cd{map}, returned functions from functions, and delayed work with zero-argument functions. Gleam has the same three uses, and the types record each one.
+
+A function can return a function. The type after \cd{->} is then a function type, and the result is called by a second pair of parentheses.
+\begin{gleam}
+pub fn make_adder(n: Int) -> fn(Int) -> Int {
+  fn(k) { k + n }
+}
+
+pub fn keep_from(k: Int) -> fn(List(Int)) -> List(Int) {
+  fn(s) {
+    case s {
+      [] -> []
+      [first, ..rest] ->
+        case first >= k {
+          True -> [first, ..keep_from(first)(rest)]
+          False -> keep_from(k)(rest)
+        }
+    }
+  }
+}
+\end{gleam}
+\gleamcd@make_adder(3)(4)@ is \cd{7}. \gleamcd@keep_from(0)([3, 1, 4, 1, 5, 2, 6])@ is \cd{[3, 4, 5, 6]}: each kept item becomes the new bound, and \gleamcd@keep_from(first)(rest)@ first builds the function for the new bound and then calls that function on \cd{rest}. One call of the returned function does constant work per item, so the run time is linear in the length of the list.
+
+A constructor is a function, so a constructor can be passed wherever a function is expected: \gleamcd@list.map([1, 2], Some)@ is \gleamcd@[Some(1), Some(2)]@. A pipe chain reads from left to right, each stage receiving the previous value as its first argument:
+\begin{gleam}
+[1, 2, 3] |> list.map(fn(x) { x * x }) |> int.sum     // 14
+[1, 2] |> list.map(Some) |> list.length               // 2
+\end{gleam}
+A stage that is a bare constructor or function name, as in \gleamcd@xs |> And@, is called with the piped value as its only argument.
+
+A zero-argument function \gleamcd@fn() { ... }@ of type \gleamcd@fn() -> T@ holds a computation that runs only when the function is called. \Needspace{24\baselineskip}A sequence with no end is stored as a first item and a zero-argument function for the rest:
+\begin{gleam}
+pub type Stream {
+  Done
+  More(Int, fn() -> Stream)
+}
+
+pub fn from(n: Int) -> Stream {
+  More(n, fn() { from(n + 1) })
+}
+
+pub fn take(s: Stream, k: Int) -> List(Int) {
+  case k == 0, s {
+    True, _ | _, Done -> []
+    False, More(first, rest) -> [first, ..take(rest(), k - 1)]
+  }
+}
+
+pub fn scale(s: Stream, c: Int) -> Stream {
+  case s {
+    Done -> Done
+    More(first, rest) -> More(c * first, fn() { scale(rest(), c) })
+  }
+}
+\end{gleam}
+\gleamcd@from(5)@ returns at once, because the recursive call \gleamcd@from(n + 1)@ is inside a function body that has not been called. \gleamcd@take(from(5), 3)@ is \cd{[5, 6, 7]}, and \gleamcd@take(scale(from(1), 10), 4)@ is \cd{[10, 20, 30, 40]}.
+
+\begin{caution}
+In \gleamcd@More(first, rest)@ the name \cd{rest} is a function, of type \gleamcd@fn() -> Stream@, and \cd{rest()} is the stream. An expression is well typed only when each call matches these types: for a stream \cd{s} with a function \gleamcd@tail(s)@ that returns the stored function, the second item is \gleamcd@head(tail(s)())@, and both \gleamcd@head(tail(s))@ and \gleamcd@head(tail(s))()@ are type errors. In \cd{scale}, writing \gleamcd@More(c * first, scale(rest(), c))@ without the \gleamcd@fn() { ... }@ is also a type error, and with the types changed to allow such an expression the recursion would never end.
+\end{caution}
+
+\subsection{The \cd{use} expression}\target{sec-use}
+
+A function that takes a callback as its last argument forces the rest of the computation into that callback, and several such calls in a row nest deeper at each step. The line \gleamcd@use x <- f(a)@ is another way to write the same call: everything after the line, to the end of the block, becomes the body of the callback \gleamcd@fn(x) { ... }@, passed as the last argument of \cd{f}.
+\begin{center}
+\gleamcd@use x <- f(a)@ followed by \emph{rest} \quad means \quad \gleamcd@f(a, fn(x) { rest })@
+\end{center}
+The function \cd{f} decides whether and how often the rest runs. \Needspace{22\baselineskip}\gleamcd@result.try(r, g)@ calls \cd{g(v)} when \cd{r} is \gleamcd@Ok(v)@ and returns \cd{r} unchanged when \cd{r} is an \gleamcd@Error@, so a chain of \gleamcd@use ... <- result.try(...)@ lines stops at the first error:
+\begin{gleam}
+pub fn safe_div(a: Int, b: Int) -> Result(Int, String) {
+  case b {
+    0 -> Error("division by zero")
+    _ -> Ok(a / b)
+  }
+}
+
+pub fn div_both(a: Int, b: Int, c: Int) -> Result(#(Int, Int), String) {
+  use x <- result.try(safe_div(a, c))
+  use y <- result.try(safe_div(b, c))
+  Ok(#(x, y))
+}
+
+pub fn sum_quotients(a: Int, b: Int, c: Int) -> Result(Int, String) {
+  use #(x, y) <- result.try(div_both(a, b, c))     // a tuple pattern after use
+  Ok(x + y)
+}
+\end{gleam}
+\gleamcd@sum_quotients(7, 9, 2)@ is \cd{Ok(7)}, from $3 + 4$, and \gleamcd@sum_quotients(7, 9, 0)@ is \cd{Error("division by zero")}.
+
+\cd{use} works with any function whose last parameter is a function. With \gleamcd@list.map@ the rest of the block runs once for each item, and with a function written for the purpose the rest runs as that function says:
+\begin{gleam}
+pub fn squares(xs: List(Int)) -> List(Int) {
+  use x <- list.map(xs)
+  x * x
+}
+
+pub fn each_twice(xs: List(a), f: fn(a) -> b) -> List(b) {
+  case xs {
+    [] -> []
+    [x, ..rest] -> [f(x), f(x), ..each_twice(rest, f)]
+  }
+}
+
+pub fn shout(words: List(String)) -> List(String) {
+  use w <- each_twice(words)
+  w <> "!"
+}
+\end{gleam}
+\gleamcd@squares([1, 2, 3])@ is \cd{[1, 4, 9]}, and \gleamcd@shout(["a", "b"])@ is \cd{["a!", "a!", "b!", "b!"]}.
+
+\subsection{The standard library}\target{sec-stdlib}
+
+Gleam has no loops, so every operation that Python writes as a \cd{for} loop over a list is a recursive function or a call to a library function that takes a function argument. The library functions and types of the course behave as follows.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -517,19 +2125,69 @@ The standard library functions and types used on the final behave as follows.
 \endhead
 \gleamcd@gleam/list@ & \gleamcd@append@, \gleamcd@map@, \gleamcd@filter@, \gleamcd@length@, \gleamcd@zip@, \gleamcd@fold@, \gleamcd@flatten@, \gleamcd@reverse@ & \gleamcd@list.fold@ takes the accumulator first. \gleamcd@list.zip@ stops at the shorter list. \\
 \coderowsep
-\gleamcd@gleam/int@ & \gleamcd@sum, absolute_value, to_string@ & \gleamcd@int.sum@ adds a \gleamcd@List(Int)@. A product is a recursive \gleamcd@case@. \\
+\gleamcd@gleam/list@ & \gleamcd@drop@, \gleamcd@contains@, \gleamcd@flat_map@ & \gleamcd@list.drop(xs, n)@ is \cd{xs} without its first \cd{n} items, and \cd{[]} when \cd{xs} is shorter. \gleamcd@list.contains(xs, x)@ is a \cd{Bool}. \gleamcd@list.flat_map(xs, f)@ joins the lists \cd{f(x)}. The module has no \cd{range} function. \\
 \coderowsep
-\gleamcd@Option(a)@ & \gleamcd@Some(a) | None@ & Represents optional presence without sentinel integers like \cd{-1}. \\
+\gleamcd@gleam/int@ & \gleamcd@sum, absolute_value, to_string@ & \gleamcd@int.sum@ adds a \gleamcd@List(Int)@. A product is a recursive \gleamcd@case@ or a \gleamcd@list.fold@. \\
 \coderowsep
-\gleamcd@Result(v, e)@ & \gleamcd@Ok(v) | Error(e)@ & Success or failure; failed \gleamcd@dict.get@ returns \gleamcd@Error(Nil)@. \\
+\gleamcd@Option(a)@ & \gleamcd@Some(a) | None@ & Represents optional presence without sentinel integers like \cd{-1}. \gleamcd@option.unwrap(o, d)@ is \cd{v} for \gleamcd@Some(v)@ and \cd{d} for \gleamcd@None@. \\
+\coderowsep
+\gleamcd@Result(v, e)@ & \gleamcd@Ok(v) | Error(e)@ & Success or failure; failed \gleamcd@dict.get@ returns \gleamcd@Error(Nil)@. \gleamcd@result.unwrap(r, d)@ is \cd{v} for \gleamcd@Ok(v)@ and \cd{d} for an error. \\
+\coderowsep
+\gleamcd@gleam/result@ & \gleamcd@result.all@ & Turns a list of results into the result of a list: \gleamcd@Ok@ of all the values, or the first \gleamcd@Error@ in the list. \\
 \coderowsep
 \gleamcd@Dict(k, v)@ & \gleamcd@dict.new, dict.insert, dict.get@ & \gleamcd@dict.insert(d, k, v)@ returns a new \cd{Dict}; \cd{d} is unchanged. \\
+\coderowsep
+\gleamcd@Dict(k, v)@ & \gleamcd@dict.from_list, dict.fold@ & \gleamcd@dict.from_list@ takes a list of pairs \gleamcd@#(k, v)@. \gleamcd@dict.fold(d, init, f)@ calls \cd{f(acc, key, value)} for each entry. \\
 \bottomrule
 \end{longtable}}
 
+\begin{gleam}
+list.fold([1, 2, 3], [], fn(acc, x) { [x, ..acc] })     // [3, 2, 1]
+list.flat_map([1, 2], fn(x) { [x, x * 10] })            // [1, 10, 2, 20]
+list.drop([1, 2, 3, 4], 2)                              // [3, 4]
+result.all([Ok(1), Ok(2)])                              // Ok([1, 2])
+result.all([Ok(1), Error("a"), Error("b")])             // Error("a")
+\end{gleam}
+
+A predicate is negated inside an anonymous function. Moving the items that satisfy \cd{f} to the front, with both groups in their original order, takes two filters:
+\begin{gleam}
+pub fn promote(s: List(a), f: fn(a) -> Bool) -> List(a) {
+  list.append(list.filter(s, f), list.filter(s, fn(x) { !f(x) }))
+}
+\end{gleam}
+\gleamcd@promote([1, 2, 3, 4, 5], fn(x) { x % 2 == 0 })@ is \cd{[2, 4, 1, 3, 5]}.
+
+\subsection{Building lists recursively}\target{sec-gleam-acc}
+
+The pattern \gleamcd@[x, ..rest]@ and the expression \gleamcd@[x, ..acc]@ both work at the front of a list, in constant time. A tail-recursive helper therefore adds each new item at the front of its accumulator, and the order of the result follows from the order in which the items are added.
+\begin{gleam}
+pub fn iota(n: Int) -> List(Int) {
+  iota_help(n, [])
+}
+
+fn iota_help(k: Int, acc: List(Int)) -> List(Int) {
+  case k {
+    0 -> acc
+    _ -> iota_help(k - 1, [k, ..acc])       // counts down, so the list comes out ascending
+  }
+}
+
+pub fn doubled_rev(xs: List(Int), acc: List(Int)) -> List(Int) {
+  case xs {
+    [] -> acc
+    [x, ..rest] -> doubled_rev(rest, [2 * x, ..acc])
+  }
+}
+\end{gleam}
+\gleamcd@iota(4)@ is \cd{[1, 2, 3, 4]}. \gleamcd@doubled_rev([1, 2, 3], [])@ is \cd{[6, 4, 2]}: reading a list from the front and adding at the front reverses the order, so a helper of this shape ends with \gleamcd@[] -> list.reverse(acc)@ when the original order is wanted.
+
+\begin{caution}
+\gleamcd@list.append(xs, ys)@ copies \cd{xs}, so its time is linear in the length of \cd{xs}. Adding each item at the end with \gleamcd@list.append(acc, [x])@ in a recursion over $n$ items copies $0 + 1 + \dots + (n-1)$ items, which is $\Theta(n^2)$; adding at the front and reversing once is $\Theta(n)$.
+\end{caution}
+
 \subsection{Example: longest increasing subsequence}
 
-The function below returns the longest strictly increasing subsequence of the values in \cd{xs} that are at least \cd{min\_val}. Its helper carries \cd{prev: Option(Int)}, the last value chosen: \cd{None} before any choice and \cd{Some(p)} after choosing \cd{p}. At each element it compares skipping the element with taking it, and when the two are equally long it keeps the one that takes the earlier element (\cd{>=}).
+The function below returns the longest strictly increasing subsequence of the values in \cd{xs} that are at least \cd{min\_val}. The helper \cd{longest\_helper} carries \cd{prev: Option(Int)}, the last value chosen: \cd{None} before any choice and \cd{Some(p)} after choosing \cd{p}. At each element the helper compares skipping the element with taking the element, and when the two results are equally long the helper keeps the result that takes the earlier element (\cd{>=}).
 \begin{gleam}
 pub fn longest_filtered_increasing(xs: List(Int), min_val: Int) -> List(Int) {
   longest_helper(xs, None, min_val)
@@ -553,48 +2211,18 @@ fn longest_helper(xs: List(Int), prev: Option(Int), min_val: Int) -> List(Int) {
 }
 \end{gleam}
 
-\subsection{Case expressions}\target{sec-case}
-
-\begin{qbox}
-Often what we do with a value depends on its form: is this list empty or not? We want a clear way to check the form of a value and pull out its parts in one step.
-\end{qbox}
-
-
-A \cd{case} expression \qlink{checks the form of a value}: it compares a value with each pattern in turn and evaluates the arm of the first pattern that matches. A lowercase name in a pattern binds a new name to the value in that position, and it does not compare the value with anything. To replace every \cd{Var} named \cd{key} with the number \cd{n}, the arm \gleamcd@Var(key) -> Number(n)@ is wrong: the new \cd{key} hides the parameter \cd{key}, so the arm matches every \cd{Var}, including \cd{Var("y")} when \cd{key} is \cd{"x"}. To compare, bind a new name and test it in a guard, as the arm \gleamcd@Var(s) if s == key@ does below.
-\begin{gleam}
-pub type Term {
-  Number(Int)
-  Var(String)
-  Let(String, Term, Term)
-}
-
-pub fn replace_free(term: Term, key: String, n: Int) -> Term {
-  case term {
-    Number(_) -> term
-    Var(s) if s == key -> Number(n)
-    Var(_) -> term
-    Let(s, value, body) -> {
-      let value = replace_free(value, key, n)
-      case s == key {
-        True -> Let(s, value, body)
-        False -> Let(s, value, replace_free(body, key, n))
-      }
-    }
-  }
-}
-\end{gleam}
-The \cd{Let} arm needs care for a different reason. When \cd{s == key}, the \cd{Let} binds a new \cd{key} for its body, so a \cd{Var(key)} inside that body refers to the inner binding and must stay. Only \cd{value} is rewritten.
-
 \Needspace{18\baselineskip}
 \section{Interpreters}
 
-\subsection{Expressions and values}
+\subsection{Expressions and values}\target{sec-expr}
 
-\begin{qbox}
-In 1960 John McCarthy described the language Lisp with a short function, \emph{eval}, that runs any Lisp program stored as data. To run a program written in our own language, we do the same: store the program as data, then write a function that runs it.
-\end{qbox}
+Every program so far was run by Python or by the Gleam compiler. To run a program written in a language of our own, we need a program that does what those do. John McCarthy's 1960 description of Lisp gave the method: store the program as data, and write a function, \emph{eval}, that computes the value of that data.
 
-The Animator reads a program into a syntax tree, which \qlink{stores the program as data}, and then evaluates the tree. Each node of the tree is an \cd{Expr}:
+An \vocab{interpreter} is a program that runs programs. The Animator, written in Gleam, works in three stages:
+\[
+  \text{source text} \xrightarrow{\ \text{tokenize}\ } \text{tokens} \xrightarrow{\ \text{parse}\ } \text{syntax tree (\cd{Expr})} \xrightarrow{\ \cd{eval(expr, env)}\ } \cd{Value}.
+\]
+The tokenizer splits the text into numbers, names and symbols. The parser builds the syntax tree, which stores the structure of the program as data. Each node of the tree is an \cd{Expr}:
 \begin{gleam}
 pub type Expr {
   Var(String)
@@ -608,6 +2236,31 @@ pub type Expr {
   FieldAccess(record: Expr, field: String)
 }
 \end{gleam}
+The type has no node for arithmetic. A binary operator is a call whose function expression is a \cd{Var} named after the operator, so \cd{3 + 5} is \gleamcd@Call(Var("+"), [LiteralInt(3), LiteralInt(5)])@, and
+\[
+  \cd{square(3 + 5)} \quad\text{is}\quad \text{\gleamcd@Call(Var("square"), [Call(Var("+"), [LiteralInt(3), LiteralInt(5)])])@.}
+\]
+
+\Needspace{12\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize,
+  nd/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,align=center},
+  hl/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,line width=0.7pt,inner sep=4.5pt,align=center}]
+  \node[hl] (c1) at (0,0) {\InkLabel[inkblue]{Call}};
+  \node[nd] (sq) at (-2.6,-1.4) {\InkLabel{Var("square")}};
+  \node[hl] (c2) at (2.6,-1.4) {\InkLabel[inkblue]{Call}};
+  \node[nd] (pl) at (0.2,-2.8) {\InkLabel{Var("+")}};
+  \node[nd] (l3) at (2.6,-2.8) {\InkLabel{LiteralInt(3)}};
+  \node[nd] (l5) at (5.4,-2.8) {\InkLabel{LiteralInt(5)}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c1.south west) -- node[above left=1pt and 6pt,pos=0.45,font=\rmfamily\scriptsize]{\InkLabel{fn\_expr}} (sq.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c1.south east) -- node[above right=1pt and 6pt,pos=0.45,font=\rmfamily\scriptsize]{\InkLabel{operand}} (c2.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c2.south west) -- node[above left=1pt and 6pt,pos=0.45,font=\rmfamily\scriptsize]{\InkLabel{fn\_expr}} (pl.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c2.south) -- (l3.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c2.south east) -- node[above right=1pt and 6pt,pos=0.45,font=\rmfamily\scriptsize]{\InkLabel{operands}} (l5.north);
+\end{tikzpicture}
+\figcap{The syntax tree of \cd{square(3 + 5)}. Each \cd{Call} node has a function expression and a list of operand expressions, and the operator \cd{+} is a \cd{Var}.}
+\end{fig}
+
 \Needspace{18\baselineskip}
 Evaluating an expression produces a \cd{Value}:
 \begin{gleam}
@@ -619,13 +2272,14 @@ pub type Value {
   VFunc(Callable)
 }
 \end{gleam}
+With \cd{square} bound to a function that multiplies its argument by itself, the tree of \cd{square(3 + 5)} evaluates to \cd{VInt(64)}: the operand gives \cd{VInt(8)}, and applying \cd{square} evaluates \cd{x * x} in a frame where \cd{x} is \cd{VInt(8)}.
 \begin{caution}
 In \gleamcd@VData("Point", [VInt(0), VInt(0)])@, the field list is the evaluator's own Gleam \gleamcd@List(Value)@. A \gleamcd@VList@ is a list value in the program being evaluated, which is a different constructor.
 \end{caution}
 
-\subsection{Environments}
+\subsection{Environments}\target{sec-env}
 
-A function value keeps the environment it was created in, and each frame keeps its parent:
+Evaluating \cd{Var("x")} needs the value bound to \cd{x}, and evaluating a function body needs the bindings that were visible where the function was created. The evaluator therefore passes an environment to every call of \cd{eval}, and a function value keeps the environment of its creation:
 \begin{gleam}
 pub type Callable {
   Builtin(name: String, num_args: Int, run: fn(List(Value)) -> Result(Value, EvalError))
@@ -637,34 +2291,37 @@ pub type Env {
   Local(bindings: Dict(String, Value), parent: Env)
 }
 \end{gleam}
-An \cd{Env} is a chain of frames. Each \cd{Local(bindings, parent)} points to its parent, and the chain ends at \cd{Global(bindings)}. Evaluating \cd{Lambda(params, body)} stores the current \cd{env} in the function value, and when \cd{apply} calls a \cd{UserFn}, it creates a new \cd{Local} frame whose parent is that stored \cd{env}. Python follows the same rule (\secref{sec-scope}): a call frame's parent is the frame where the function was defined.
+An \cd{Env} is a chain of frames. Each \cd{Local(bindings, parent)} points to its parent, and the chain ends at \cd{Global(bindings)}. Evaluating \cd{Lambda(params, body)} stores the current \cd{env} in the function value, and when \cd{apply} calls a \cd{UserFn}, \cd{apply} creates a new \cd{Local} frame whose parent is that stored \cd{env}. Python follows the same rule, \ilink{sec-scope}{lexical scope}: a call frame's parent is the frame where the function was defined.
 
 \subsection{Evaluation}\target{sec-evaluation}
 
-\begin{qbox}
-Once a program is stored as data, we need a function that works through it and produces its result.
-\end{qbox}
-
+With the program stored as an \cd{Expr} and the bindings stored as an \cd{Env}, the value of each kind of node is determined by the values of some of its parts. \cd{eval} is a \cd{case} on the node, and \cd{apply} calls a function value on argument values; \cd{eval} calls \cd{apply} for a \cd{Call}, and \cd{apply} calls \cd{eval} on the body of a user function, so the two are mutually recursive.
 
 \begin{howto}{How \cd{eval(expr, env)} and \cd{apply(f, args)} handle each node}
 \begin{steps}
-  \ii \textbf{\cd{Var(name)}:} look in the frame's \cd{bindings}; if \cd{name} is missing in \cd{Local(b, parent)}, look in \cd{parent}; if it is missing in \cd{Global(b)}, return \gleamcd@Error(UnboundVar(name))@.
+  \ii \textbf{\cd{Var(name)}:} look in the frame's \cd{bindings}; if \cd{name} is missing in \cd{Local(b, parent)}, look in \cd{parent}; if \cd{name} is missing in \cd{Global(b)}, return \gleamcd@Error(UnboundVar(name))@.
   \ii \textbf{\cd{LiteralBool(b)}, \cd{LiteralInt(n)}:} return \gleamcd@Ok(VBool(b))@ or \gleamcd@Ok(VInt(n))@.
-  \ii \textbf{\cd{LiteralList(elems, rest)}:} evaluate the elements from left to right. If \cd{rest} is \cd{None}, return the list of their values. If it is \cd{Some(r)}, evaluate \cd{r}; it must give \cd{VList(tail)}, and the result is the values followed by \cd{tail}.
+  \ii \textbf{\cd{LiteralList(elems, rest)}:} evaluate the elements from left to right. If \cd{rest} is \cd{None}, return the list of their values. If \cd{rest} is \cd{Some(r)}, evaluate \cd{r}, which must give \cd{VList(tail)}; the result is the values followed by \cd{tail}.
   \ii \textbf{\cd{Let(name, value, body)}:} evaluate \cd{value} in \cd{env} to get \cd{v}, then evaluate \cd{body} in a new frame \cd{Local(\{name: v\}, env)}.
   \ii \textbf{\cd{Lambda(params, body)}:} do not evaluate \cd{body}; return \gleamcd@Ok(VFunc(UserFn("", params, body, env)))@.
-  \ii \textbf{\cd{Call(fn\_expr, operands)}:} evaluate \cd{fn\_expr} in \cd{env} (it must give \cd{VFunc(f)}), evaluate the operands from left to right in \cd{env}, and return \gleamcd@apply(f, args)@.
+  \ii \textbf{\cd{Call(fn\_expr, operands)}:} evaluate \cd{fn\_expr} in \cd{env}, which must give \cd{VFunc(f)}; evaluate the operands from left to right in \cd{env}; and return \gleamcd@apply(f, args)@.
   \ii \textbf{\cd{apply(f, args)}:} a \cd{Builtin(\_, n, run)} checks that there are \cd{n} arguments and calls \cd{run(args)}. A \cd{UserFn(name, params, body, fn\_env)} checks the number of arguments, binds \cd{params} to \cd{args} (and \cd{name} to the function itself when \cd{name} is not \cd{""}) in a new \cd{Local(..., fn\_env)}, and evaluates \cd{body} there.
   \ii \textbf{\cd{FieldAccess(record, field)}:} evaluate \cd{record} to \cd{VData(tag, fields)} and take the value at the position of \cd{field} in that tag's field names.
-  \ii \textbf{\cd{Case(subject, arms)}:} evaluate \cd{subject} and evaluate the body of the first arm whose pattern matches and whose guard, if it has one, gives \cd{VBool(True)}.
+  \ii \textbf{\cd{Case(subject, arms)}:} evaluate \cd{subject} and evaluate the body of the first arm whose pattern matches and whose guard, if the arm has one, gives \cd{VBool(True)}.
 \end{steps}
 \end{howto}
 
+A \cd{Call} evaluates its function expression and every operand before \cd{apply} runs. \cd{Let}, \cd{Lambda} and \cd{Case} are \vocab{special forms}: nodes that do not evaluate all of their parts. \cd{Lambda} evaluates no part. \cd{Let} evaluates \cd{value} and then \cd{body}, in two different frames. \cd{Case} evaluates the subject and then only the body of the chosen arm, so an \cd{if} written as a \cd{Case} on a boolean never evaluates the branch that is not taken, and an error in that branch does not occur.
+
 \begin{caution}
-\cd{eval} of a \cd{Call} returns the first \gleamcd@Error@ it meets and does not reach \cd{apply}. In \gleamcd@square(3 + does_not_exist(5))@, looking up \cd{does\_not\_exist} fails before \cd{5} is evaluated, so neither \cd{square} nor \cd{+} is applied.
+\target{eval-error}The operands of a \cd{Call} are evaluated with \gleamcd@result.all@, which stops at the first \gleamcd@Error@, and \cd{eval} then returns that \gleamcd@Error@ without reaching \cd{apply}. In \gleamcd@square(3 + does_not_exist(5))@ the expressions passed to \cd{eval} are, in order, the whole call, \cd{square}, \cd{3 + does\_not\_exist(5)}, \cd{+}, \cd{3}, \cd{does\_not\_exist(5)} and \cd{does\_not\_exist}. The lookup of \cd{does\_not\_exist} fails, so \cd{5} is never evaluated, the body \cd{x * x} is never evaluated, and none of \cd{does\_not\_exist}, \cd{+} and \cd{square} is passed to \cd{apply}.
 \end{caution}
 
-For example, in \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5)}, two frames bind \cd{x} when \cd{f(5)} runs: the frame where \cd{f} was created and the frame where it is called. Evaluating the \cd{Lambda} stored frame \cd{e1}, where \cd{x} is \cd{10}, in the value of \cd{f}. The call \cd{f(5)} goes through \cd{apply}, which creates the call frame with parent \cd{e1}, so \cd{Var("x")} finds \cd{10} and the result is \cd{Ok(VInt(15))}, \qlink{as Python's scope rule gives}. An evaluator that used the caller's frame as the parent would find \cd{99} and return \cd{104}.
+Lexical scope appears in the evaluator as one argument. Consider the program
+\begin{plain}
+let x = 10 in let f = fn(y) { x + y } in let x = 99 in f(5)
+\end{plain}
+Two frames bind \cd{x} when \cd{f(5)} runs: the frame where \cd{f} was created and the frame where \cd{f} is called. Evaluating the \cd{Lambda} stored frame \cd{e1}, where \cd{x} is \cd{10}, in the value of \cd{f}. The call \cd{f(5)} goes through \cd{apply}, which creates the call frame with parent \cd{e1}, so \cd{Var("x")} finds \cd{10} and the result is \cd{Ok(VInt(15))}, the value that Python's scope rule gives for the same program. An evaluator that used the caller's frame as the parent would find \cd{99} and return \cd{104}.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -688,17 +2345,75 @@ For example, in \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5
 \figcap{Frames for \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5)}. The call frame's parent is \cd{e1}, where \cd{f} was created, so \cd{Var("x")} finds \cd{10} and the result is \cd{Ok(VInt(15))}.}
 \end{fig}
 
+\subsection{The order of errors, and rewriting a tree}\target{sec-eval-order}
+
+A question can give a small evaluator and ask for the value of a tree that contains an error, or of a tree that a function has changed before evaluation. Each such question is answered by following the \cd{use} lines in order. The evaluator below is complete.
+\begin{gleam}
+pub type Ex {
+  Lit(Int)
+  Add(Ex, Ex)
+  Div(Ex, Ex)
+  If(Ex, Ex, Ex)
+}
+
+pub fn patch(e: Ex, other: Ex) -> Ex {
+  case e {
+    Add(a, _) -> Add(a, other)
+    Div(a, _) -> Div(a, other)
+    _ -> e
+  }
+}
+\end{gleam}
+\begin{gleam}
+pub fn ev(e: Ex) -> Result(Int, String) {
+  case e {
+    Lit(n) -> Ok(n)
+    Add(a, b) -> {
+      use x <- result.try(ev(a))
+      use y <- result.try(ev(b))
+      Ok(x + y)
+    }
+\end{gleam}
+\begin{gleam}
+    Div(a, b) -> {
+      use x <- result.try(ev(a))
+      use y <- result.try(ev(b))
+      case y {
+        0 -> Error("division by zero")
+        _ -> Ok(x / y)
+      }
+    }
+    If(c, t, f) -> {
+      use v <- result.try(ev(c))
+      case v {
+        0 -> ev(f)
+        _ -> ev(t)
+      }
+    }
+  }
+}
+\end{gleam}
+\begin{itemize}
+  \ii \gleamcd@ev(Add(Lit(1), Div(Lit(4), Lit(0))))@ is \cd{Error("division by zero")}: the left operand gives \cd{Ok(1)}, and the error of the right operand ends the block at the second \cd{use} line.
+  \ii \gleamcd@ev(Add(Div(Lit(1), Lit(0)), Div(Lit(8), Lit(2))))@ returns the error of the left operand, and the right operand is never evaluated. When the two operands would give different errors, the result is the error of the operand that a \cd{use} line evaluates first.
+  \ii \gleamcd@ev(If(Lit(0), Div(Lit(1), Lit(0)), Lit(7)))@ is \cd{Ok(7)}. \cd{If} is a special form: only the chosen branch is evaluated, and the division by zero in the other branch never runs. A different design, \gleamcd@case ev(t), ev(f) { ... }@, would evaluate both branches before choosing, since both subjects of a \cd{case} are evaluated before any pattern is tried.
+  \ii \cd{patch} builds a new tree before any evaluation. With \cd{e} equal to \gleamcd@Add(Lit(1), Div(Lit(4), Lit(0)))@, \gleamcd@patch(e, Lit(14))@ is \gleamcd@Add(Lit(1), Lit(14))@, and \cd{ev} of the patched tree is \cd{Ok(15)}. The division by zero was part of the data that \cd{patch} discarded, and data that is never passed to \cd{ev} raises no error.
+\end{itemize}
+
 \Needspace{18\baselineskip}
 \section{Browsers and web applications}\target{sec-browser}
 
-\begin{qbox}
-An interactive page changes every time the user clicks, and it must always show what is actually in the data.
-\end{qbox}
+The Animator runs once and prints a result. A page in a browser has no single result: the page changes at every click, and after each change the page must show what is in the data. Keeping the display and the data in agreement is the problem of this section.
 
-A web browser is an interpreter. It reads HTML text into a tree of page elements, styles them with CSS rules, and runs event handlers for clicks, keystrokes, timers and replies from the network. A script runs from top to bottom and exits, while an interactive page draws itself once and then waits, handling one event at a time.
+A web browser is an interpreter. The browser parses HTML text into the \vocab{Document Object Model} (DOM), a tree of page elements, styles the elements with CSS rules, and runs event handlers for clicks, keystrokes, timers and replies from the network. A script runs from top to bottom and exits, while an interactive page draws itself once and then waits, handling one event at a time.
 
-
-In the \vocab{Model--View--Update} pattern, all of an application's state is in one immutable \cd{Model}. The function \cd{view(model)} turns the model into page elements and does nothing else. An event produces a \cd{Msg} value, and \cd{update(model, msg)} returns a new model, as in \gleamcd@Model(..model, score: model.score + pts)@, from which the page is drawn again.
+In the \vocab{Model--View--Update} pattern, all of an application's state is in one immutable \cd{Model}.
+\begin{itemize}
+  \ii \cd{Msg} is a custom type with one constructor for each event the application handles: a user action, a timer, a reply from the server.
+  \ii \gleamcd@view(model) -> Element(Msg)@ turns the model into page elements and does nothing else; buttons and inputs in the result produce \cd{Msg} values when used.
+  \ii \gleamcd@update(model, msg) -> Model@ returns a new model, as in \gleamcd@Model(..model, score: model.score + pts)@, from which the page is drawn again.
+\end{itemize}
+\cd{view} and \cd{update} are pure: the result of each depends only on its arguments, and neither changes anything. The page shown is therefore a function of the model alone.
 
 \Needspace{15\baselineskip}
 \begin{fig}
@@ -719,20 +2434,46 @@ In the \vocab{Model--View--Update} pattern, all of an application's state is in 
 \figcap{The Model--View--Update loop. \cd{view} draws the current \cd{Model}, an event produces a \cd{Msg}, and \cd{update} returns a new \cd{Model}, which is drawn again.}
 \end{fig}
 
-A model should store each fact in exactly one place, its \vocab{single source of truth}. Anything that follows from the stored facts, such as a count, a total, or whether a game is over, is computed in \cd{view} when the page is drawn. A shopping-list page that stores \gleamcd@items: List(Item)@ and also \gleamcd@item_count: Int@ breaks this: a Delete handler that removes an item and forgets \cd{item\_count} leaves a header that says three items above a list of two. Removing \cd{item\_count} from the model and writing \gleamcd@list.length(model.items)@ in \cd{view} makes \qlink{the header agree with the list} after every update.
+A model should store each fact in exactly one place, its \vocab{single source of truth}. Anything that follows from the stored facts, such as a count, a total, or whether a game is over, is computed in \cd{view} when the page is drawn. A shopping-list page that stores \gleamcd@items: List(Item)@ and also \gleamcd@item_count: Int@ breaks this: a Delete handler that removes an item and forgets \cd{item\_count} leaves a header that says three items above a list of two. Removing \cd{item\_count} from the model and writing \gleamcd@list.length(model.items)@ in \cd{view} makes the header agree with the list after every update.
 
-An application is often split between a client and a server. The client is the browser: it draws the page and sends the user's actions. The server keeps the rules, the random dice rolls and the saved state, and sends back the new state, so a player cannot change the rules of a game by editing the code that runs in the browser.
+An application is often split between a client and a server. The client is the browser: the client draws the page, keeps the state that affects only what is displayed, and sends the user's actions. The server keeps the database, the logins, the secret keys, the rules, the random dice rolls and the saved state, and sends back the new state. A user can change any code and any message on the client, so a rule enforced only in the browser can be broken by editing the code that runs there.
 
 \Needspace{18\baselineskip}
 \section{SQL}
 
+\subsection{Tables}\target{sec-tables}
+
+A Python program that answers ``which kind of pet is most common'' spells out a loop, a dictionary of counts and a search for the maximum. Edgar Codd's relational model of 1970 separates the question from the search: the data is a set of tables, a query describes the table that answers the question, and the database decides how to compute that table.
+
+A \vocab{table} has named columns, and each row holds one value for each column. The examples of this section use two tables, created from literal rows:
+\begin{sql}
+CREATE TABLE pets AS
+  SELECT 'Abe' AS name, 'dog' AS kind, 30 AS weight UNION
+  SELECT 'Bea', 'cat', 9 UNION
+  SELECT 'Cal', 'dog', 12 UNION
+  SELECT 'Dot', 'cat', 11 UNION
+  SELECT 'Eve', 'bird', 1;
+
+CREATE TABLE owners AS
+  SELECT 'Ann' AS owner, 'Abe' AS pet UNION
+  SELECT 'Ann', 'Bea' UNION
+  SELECT 'Raj', 'Cal';
+\end{sql}
+\begin{itemize}
+  \ii A \cd{SELECT} with no \cd{FROM} is a table of one row. \cd{UNION} stacks the rows of two \cd{SELECT} statements, which must have the same number of columns.
+  \ii The column names come from the first \cd{SELECT}; an \cd{AS} in a later branch has no effect.
+  \ii \cd{UNION} removes duplicate rows and \cd{UNION ALL} keeps them: \sqlcd@SELECT 1 UNION SELECT 1@ has one row.
+  \ii \sqlcd@CREATE TABLE big AS SELECT ...@ stores the result of any query under a name.
+  \ii A table can also be declared empty and then changed: \sqlcd@CREATE TABLE t(a, b)@, \sqlcd@INSERT INTO t VALUES (1, 'x'), (2, 'y')@, \sqlcd@UPDATE t SET b = 'z' WHERE a >= 2@, \sqlcd@DELETE FROM t WHERE a = 1@ and \sqlcd@DROP TABLE t@. \cd{UPDATE} and \cd{DELETE} act on every row when the \cd{WHERE} is left out.
+\end{itemize}
+
+\begin{caution}
+\target{sql-quotes}A text value is written in single quotes: \sqlcd@kind = 'dog'@. A bare word is a column name, so \sqlcd@kind = dog@ is the error \cd{no such column: dog}. Double quotes also name a column: \sqlcd@name = "kind"@ compares the columns \cd{name} and \cd{kind} and matches no pet. SQLite falls back to reading \sqlcd@"dog"@ as text only because no column is called \cd{dog}.
+\end{caution}
+
 \subsection{Select statements}\target{sec-select}
 
-\begin{qbox}
-Before relational databases, a program had to spell out how to step through stored records to find an answer. Edgar Codd's relational model of 1970 lets us describe the answer we want, as a new table, and leaves the search to the database.
-\end{qbox}
-
-A \vocab{table} has named columns, and each row holds one value for each column. A \cd{SELECT} statement \qlink{answers such a question}: it describes a new table built from the rows of existing tables. SQLite evaluates its clauses in a fixed order, which is not the order in which they are written.
+A \cd{SELECT} statement describes a new table built from the rows of existing tables. The clauses of a \cd{SELECT} are written in one order and evaluated in another, and the evaluation order decides which names and which rows each clause can use.
 
 \Needspace{20\baselineskip}
 \begin{fig}
@@ -756,27 +2497,93 @@ A \vocab{table} has named columns, and each row holds one value for each column.
 \figcap{The order in which SQLite evaluates a \cd{SELECT}. \cd{WHERE} filters rows before grouping, \cd{GROUP BY} and \cd{HAVING} form and filter groups (blue), and \cd{SELECT} names the output columns before \cd{ORDER BY} sorts.}
 \end{fig}
 
-\cd{WHERE} is evaluated at stage 2, before the rows are grouped and before \cd{SELECT} defines its column names. So the condition in
+\cd{WHERE} is evaluated at stage 2, on single rows, before any group exists. The condition in
 \begin{sql}
-SELECT name, SUM(score) AS total FROM ... WHERE total > 100
+SELECT kind, SUM(weight) AS total FROM pets WHERE total > 20 GROUP BY kind;
 \end{sql}
-refers to a name that does not exist yet, and SQLite reports that there is no column \cd{total}.
+stands for \sqlcd@SUM(weight) > 20@, an aggregate over a group, and SQLite rejects the statement with the error \cd{misuse of aggregate: SUM()}. A condition on an aggregate belongs in \cd{HAVING}: with \sqlcd@GROUP BY kind HAVING SUM(weight) > 20@ the result is the one row \cd{dog|42}.
 
-\subsection{Joins}
+SQLite does accept an alias of a non-aggregate expression in \cd{WHERE}, by substituting the expression:
+\begin{sql}
+SELECT name, 2 * weight AS double FROM pets WHERE double > 20;
+\end{sql}
+returns \cd{Abe|60}, \cd{Cal|24} and \cd{Dot|22}. Standard SQL does not, so the portable form repeats the expression, \sqlcd@WHERE 2 * weight > 20@.
 
-\begin{qbox}
-Some questions need information from two tables at once, like matching each student with the name of their mentor.
-\end{qbox}
+\cd{ORDER BY} sorts the output rows, and \sqlcd@LIMIT k@ keeps the first $k$ of the sorted rows.
+\begin{itemize}
+  \ii The order is ascending (\cd{ASC}) unless \cd{DESC} follows the key. A second key decides between rows equal on the first: \sqlcd@ORDER BY kind, weight DESC@ lists \cd{Eve}, \cd{Dot}, \cd{Bea}, \cd{Abe}, \cd{Cal}.
+  \ii \cd{ORDER BY} can use a column that is not selected, an alias, or an aggregate.
+  \ii Without \cd{ORDER BY} the order of the rows is not specified. With \sqlcd@LIMIT 1@ and several rows tied on the sort key, which of the tied rows is returned is not specified either; a second key removes the tie.
+\end{itemize}
 
-A join \qlink{combines the tables}: it pairs each row of the first table with each row of the second, and the \cd{ON} or \cd{WHERE} condition keeps the pairs that belong together. A \vocab{self-join} lists one table twice under two names. In \sqlcd@FROM students AS m JOIN students AS r ON m.mentor_sid = r.sid@, each row \cd{m} is a student and the matching row \cd{r} is that student's mentor. To list pairs of different students once each, require \sqlcd@a.sid < b.sid@, which removes each student paired with themselves and keeps one of the pairs $(a, b)$ and $(b, a)$.
+Scalar functions and arithmetic act on one row at a time.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
+\toprule
+\textbf{Expression and value} & \textbf{Rule} \\
+\midrule
+\sqlcd@7 / 2@ is \cd{3}, \sqlcd@-7 / 2@ is \cd{-3} & Integer division truncates toward $0$; Python's \pycd@-7 // 2@ is \cd{-4}. \\
+\coderowsep
+\sqlcd@-7 % 2@ is \cd{-1} & The remainder has the sign of the left operand; Python's \pycd@-7 % 2@ is \cd{1}. \\
+\coderowsep
+\sqlcd@7 / 2.0@ is \cd{3.5} & A real operand gives real division. \sqlcd@1 / 0@ is \cd{NULL}. \\
+\coderowsep
+\sqlcd@'a' || 'b'@ is \cd{ab} & \cd{||} joins text. \\
+\coderowsep
+\sqlcd@SUBSTR('berkeley', 2, 3)@ is \cd{erk} & Three characters starting at position $2$; positions count from $1$. \\
+\coderowsep
+\sqlcd@INSTR('berkeley', 'ke')@ is \cd{4} & The position of the first occurrence, or \cd{0}. \\
+\coderowsep
+\sqlcd@ABS(-4)@ is \cd{4}, \sqlcd@ROUND(2.567, 1)@ is \cd{2.6} & Absolute value; rounding to a number of decimal places. \\
+\coderowsep
+\sqlcd@MIN(weight, 10)@, \sqlcd@MAX(a, b)@ & With two or more arguments, \cd{MIN} and \cd{MAX} compare values within one row and are not aggregates. For \cd{Abe}, \sqlcd@MIN(weight, 10)@ is \cd{10}. \\
+\coderowsep
+\sqlcd@SELECT DISTINCT kind@ & Removes repeated output rows. \\
+\bottomrule
+\end{tabular}}
+
+\subsection{Joins}\target{sec-joins}
+
+Finding the total weight of each owner's pets needs the \cd{owner} column of one table and the \cd{weight} column of the other, for rows that belong together. A join combines the tables: \sqlcd@FROM a, b@ forms every pair of one row of \cd{a} with one row of \cd{b}, and a condition keeps the pairs that belong together.
+
+For tables of $m$ and $n$ rows, \sqlcd@FROM a, b@ has $mn$ rows, and three tables of $m$, $n$ and $p$ rows give $mnp$: \sqlcd@FROM pets, owners@ has $5 \cdot 3 = 15$ rows. The two spellings
+\begin{sql}
+SELECT owner, name, weight FROM pets, owners WHERE name = pet;
+SELECT owner, name, weight FROM pets JOIN owners ON name = pet;
+\end{sql}
+mean the same and return \cd{Ann|Abe|30}, \cd{Ann|Bea|9} and \cd{Raj|Cal|12}. \cd{Dot} and \cd{Eve} match no row of \cd{owners} and do not appear. A column name that occurs in both tables must be qualified, as in \cd{pets.name}.
+
+A \vocab{self-join} lists one table twice under two names. In \sqlcd@FROM students AS m JOIN students AS r ON m.mentor_sid = r.sid@, each row \cd{m} is a student and the matching row \cd{r} is that student's mentor. For pairs of different rows of one table, two conditions are in use, and the choice changes every count made afterwards:
+\begin{itemize}
+  \ii \sqlcd@a.name < b.name@ removes each row paired with itself and keeps one of the two orders of each pair. Same-kind pets: \cd{Abe|Cal} and \cd{Bea|Dot}.
+  \ii \sqlcd@a.name != b.name@ removes only the self-pairs and keeps both orders: \cd{Abe|Cal}, \cd{Cal|Abe}, \cd{Bea|Dot}, \cd{Dot|Bea}.
+\end{itemize}
+To count, for each row, the other rows related to it, self-join with \cd{!=} and group by the first copy:
+\begin{sql}
+SELECT a.name, COUNT(*) FROM pets AS a, pets AS b
+WHERE a.name != b.name AND b.weight > a.weight
+GROUP BY a.name;
+\end{sql}
+The result is \cd{Bea|3}, \cd{Cal|1}, \cd{Dot|2}, \cd{Eve|4}: the number of heavier pets. \cd{Abe} has no heavier pet, hence no pair and no row; a count of \cd{0} never comes out of an inner join. A condition with \cd{OR}, such as \sqlcd@a.n = b.m OR a.n = b.n@, counts a pair once even when both parts hold, because the pair is one row.
+
+\cd{LEFT JOIN} keeps every row of the left table: a left row with no match appears once, with \cd{NULL} in the columns of the right table. \sqlcd@FROM pets LEFT JOIN owners ON name = pet@ has the three matched rows and also \cd{Dot} and \cd{Eve} with a \cd{NULL} owner. \Needspace{6\baselineskip}Keeping only the rows with a \cd{NULL} owner gives the pets with no match:
+\begin{sql}
+SELECT name FROM pets LEFT JOIN owners ON name = pet WHERE owner IS NULL;
+\end{sql}
+returns \cd{Dot} and \cd{Eve}.
 
 \subsection{Aggregation and grouping}\target{sec-aggregation}
 
-\begin{qbox}
-We often want one summary number per group, like each student's total score.
-\end{qbox}
+The questions ``how many pets of each kind'' and ``which owners have more than one pet'' ask for one row per group of input rows, computed from all the rows of the group.
 
-An \vocab{aggregate function} (\cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, \cd{COUNT}) \qlink{combines the values} in one column of a group of rows into a single value. \cd{GROUP BY} at stage 3 forms the groups, and \cd{HAVING} at stage 4 keeps the groups whose aggregates satisfy a condition. An aggregate can appear in \cd{SELECT}, \cd{HAVING} and \cd{ORDER BY}, but not in \cd{WHERE}, which runs before the groups exist. The query in \secref{sec-select} needs \sqlcd@HAVING SUM(score) > 100@ in place of its \cd{WHERE} condition.
+An \vocab{aggregate function} (\cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, \cd{COUNT}) combines the values in one column of a group of rows into a single value. \cd{GROUP BY} at stage 3 forms the groups, and \cd{HAVING} at stage 4 keeps the groups whose aggregates satisfy a condition. An aggregate can appear in \cd{SELECT}, \cd{HAVING} and \cd{ORDER BY}, but not in \cd{WHERE}, which runs before the groups exist. Without \cd{GROUP BY}, all rows that pass \cd{WHERE} form one group.
+\begin{sql}
+SELECT owner, COUNT(*), SUM(weight) FROM owners, pets
+WHERE pet = name GROUP BY owner HAVING COUNT(*) > 1;
+\end{sql}
+returns the one row \cd{Ann|2|39}.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -790,48 +2597,80 @@ An \vocab{aggregate function} (\cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, \cd{COUNT
 \coderowsep
 \sqlcd@COUNT(*)@ vs.\ \sqlcd@COUNT(col)@ & Group rows $\to$ integer count & \sqlcd@COUNT(*)@ counts rows even if \sqlcd@col@ is \sqlcd@NULL@; \sqlcd@COUNT(col)@ skips \sqlcd@NULL@ values. \\
 \coderowsep
+\sqlcd@COUNT(DISTINCT col)@ & Group rows $\to$ integer count & Counts the different non-\sqlcd@NULL@ values: \sqlcd@COUNT(DISTINCT kind)@ over \cd{pets} is \cd{3}. \\
+\coderowsep
 \sqlcd@GROUP BY st.sid, st.name@ & Rows $\to$ one bucket per key & Grouping only by \sqlcd@name@ merges distinct students sharing a name; include the primary key \sqlcd@sid@. \\
 \coderowsep
 \sqlcd@HAVING COUNT(score) >= 2@ & Buckets $\to$ surviving buckets & Filters whole groups using aggregates; \sqlcd@WHERE@ cannot use \sqlcd@COUNT@/\sqlcd@SUM@/\sqlcd@MAX@. \\
 \bottomrule
 \end{tabular}}
 
+\medskip
+\Needspace{8\baselineskip}
+The value with the most rows comes from sorting the groups by their count:
+\begin{sql}
+SELECT kind FROM pets GROUP BY kind ORDER BY COUNT(*) DESC LIMIT 1;
+\end{sql}
+An aggregate cannot be applied to an aggregate. Each of
+\begin{sql}
+SELECT kind, MAX(COUNT(*)) FROM pets GROUP BY kind;
+SELECT kind FROM pets GROUP BY kind HAVING COUNT(*) = MAX(COUNT(*));
+\end{sql}
+is the error \cd{misuse of aggregate function COUNT()}: the counts exist one per group, and no clause of the same statement sees all the groups at once. Here \cd{cat} and \cd{dog} tie with two rows each, so the \sqlcd@LIMIT 1@ query returns one of the two; listing every most common kind needs the largest count from a subquery.
+
+\Needspace{9\baselineskip}A group that produces a row can also show a column that is neither grouped nor aggregated, called a bare column. SQLite takes the value of a bare column from one row of the group:
+\begin{itemize}
+  \ii With exactly one \cd{MAX} or \cd{MIN} in the statement, the row is one that has that extreme value. Selecting \sqlcd@kind, name, MAX(weight)@ from \cd{pets} grouped by \cd{kind} returns \cd{bird|Eve|1}, \cd{cat|Dot|11}, \cd{dog|Abe|30}: each name belongs to the heaviest pet of the kind.
+  \ii With any other aggregate, or none, the row is arbitrary. \sqlcd@SELECT kind, name, COUNT(*)@ shows some name from each group.
+  \ii A bare column is safe when its value is the same in every row of the group. The grouping column is one case. A second case is a group of one row: after \sqlcd@GROUP BY kind HAVING COUNT(*) = 1@, which keeps the kinds that occur once, \cd{name} is the name of that single pet, and the query returns \cd{bird|Eve}. An expression of grouped values and aggregates, such as \sqlcd@MIN(weight) * 2@, is also determined by the group.
+\end{itemize}
+
+\begin{caution}
+\cd{HAVING} with a bare column tests one arbitrary row of each group. The query
+\begin{sql}
+SELECT kind, COUNT(*) FROM pets GROUP BY kind HAVING weight >= 10;
+\end{sql}
+returns only \cd{dog|2}, although the cat \cd{Dot} weighs \cd{11}: the row SQLite used for the cats was \cd{Bea}. A condition on single rows goes in \cd{WHERE} (\cd{cat|1}, \cd{dog|2}), and a condition on the group uses an aggregate, as in \sqlcd@HAVING MAX(weight) >= 10@ (\cd{cat|2}, \cd{dog|2}).
+\par\medskip\noindent Over an input with no rows, an aggregate query without \cd{GROUP BY} still returns one row: selecting \sqlcd@COUNT(*), MAX(weight), SUM(weight)@ from \cd{pets} with \sqlcd@WHERE weight > 100@ gives \cd{0}, \cd{NULL}, \cd{NULL}. With \cd{GROUP BY}, no rows means no groups, and the result is empty.
+\end{caution}
+
 \subsection{Null values}\target{sec-null}
 
-\begin{qbox}
-Real data has missing values, and we need queries that still give correct answers when values are missing.
-\end{qbox}
+A student with no mentor has no value to store in the column \cd{mentor\_sid}, and a pet with no owner gets no value from a \cd{LEFT JOIN}. \cd{NULL} marks such a missing value, and comparisons with a missing value cannot be true or false.
 
-\cd{NULL} marks a missing value, and any comparison with \cd{NULL}, such as \sqlcd@x = NULL@ or \sqlcd@x != NULL@, has the value unknown. \cd{WHERE} keeps a row only when its condition is true, and unknown is not true. This matters for \cd{NOT IN}. Suppose a student with no mentor has \cd{NULL} in \cd{mentor\_sid}, and we look for the students who mentor nobody with \sqlcd@WHERE sid NOT IN (SELECT mentor_sid FROM students)@. For \cd{sid = 3} and mentors \cd{(1, NULL)},
+Any comparison with \cd{NULL}, such as \sqlcd@x = NULL@ or \sqlcd@x != NULL@, has the value unknown, and so has \sqlcd@NULL = NULL@. \cd{WHERE} keeps a row only when its condition is true, and unknown is not true. The tests that do work are \sqlcd@x IS NULL@ and \sqlcd@x IS NOT NULL@. The unknown value matters most for \cd{NOT IN}. Suppose a student with no mentor has \cd{NULL} in \cd{mentor\_sid}, and we look for the students who mentor nobody with \sqlcd@WHERE sid NOT IN (SELECT mentor_sid FROM students)@. For \cd{sid = 3} and mentors \cd{(1, NULL)},
 \[
   \texttt{3 NOT IN (1, NULL)} \;=\; \texttt{3 != 1 AND 3 != NULL} \;=\; \texttt{TRUE AND UNKNOWN} \;=\; \texttt{UNKNOWN},
 \]
-and the same happens for every \cd{sid} that is not a mentor, so the query returns no rows. To \qlink{get the right answer}, either remove the nulls inside the subquery with \sqlcd@WHERE mentor_sid IS NOT NULL@, or test whether a matching row exists:
+and the same happens for every \cd{sid} that is not a mentor, so the query returns no rows. To get the intended rows, either remove the nulls inside the subquery with \sqlcd@WHERE mentor_sid IS NOT NULL@, or test whether a matching row exists:
 \begin{sql}
 SELECT name FROM students AS s
 WHERE NOT EXISTS (SELECT 1 FROM students AS m WHERE m.mentor_sid = s.sid);
 \end{sql}
-\cd{NOT EXISTS} looks for a row with \cd{m.mentor\_sid = s.sid}. A row whose \cd{mentor\_sid} is \cd{NULL} never satisfies that equality, so it does not change the result.
+\cd{NOT EXISTS} looks for a row with \cd{m.mentor\_sid = s.sid}. A row whose \cd{mentor\_sid} is \cd{NULL} never satisfies that equality, so such a row does not change the result.
 
 \subsection{Subqueries}\target{sec-subqueries}
 
-\begin{qbox}
-Some questions depend on the answer to another question, like finding everyone who scored above the average.
-\end{qbox}
-
-A subquery is a \cd{SELECT} statement inside another statement, and \qlink{its result is used} there.
+``Which pets weigh more than the average'' depends on the answer to another query, the average. A subquery is a \cd{SELECT} statement in parentheses inside another statement, and the result of the subquery is used there.
 \begin{itemize}
   \ii A \vocab{scalar subquery} returns one row with one column and can appear wherever a value can.
   \ii \sqlcd@IN@ tests whether a value appears in the single column a subquery returns.
   \ii \sqlcd@EXISTS (...)@ tests whether a subquery that refers to the outer row returns at least one row.
+  \ii A subquery in \cd{FROM}, given a name with \cd{AS}, is a \vocab{derived table} and is used like a stored table.
 \end{itemize}
-The first two in use:
+The scalar and \cd{IN} forms in use:
 \begin{sql}
 WHERE sub.score > (SELECT AVG(score) FROM submissions)
 WHERE s.sid IN (SELECT sid FROM submissions WHERE score = 100)
 \end{sql}
+The limit on nested aggregates is removed by a derived table, since the outer query sees all the groups of the inner one as rows. \Needspace{6\baselineskip}Every most common kind of pet:
+\begin{sql}
+SELECT kind FROM pets GROUP BY kind
+HAVING COUNT(*) = (SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM pets GROUP BY kind));
+\end{sql}
+returns both \cd{cat} and \cd{dog}.
 
-To keep the two highest totals in each team without \cd{WITH}, the query below computes the totals once as a derived table \cd{t1} and keeps a row of \cd{t1} when fewer than two rows of the same team rank above it. A row ranks above another when its total is larger, or when the totals are equal and its \cd{pid} is smaller, so ties are broken the same way every time. The tables are \cd{players(pid, name, team)} and \cd{matches(mid, pid, points)}.
+To keep the two highest totals in each team without \cd{WITH}, the query below computes the totals once as a derived table \cd{t1} and keeps a row of \cd{t1} when fewer than two rows of the same team rank above that row. A row ranks above another when its total is larger, or when the totals are equal and its \cd{pid} is smaller, so ties are broken the same way every time. The tables are \cd{players(pid, name, team)} and \cd{matches(mid, pid, points)}.
 \nopagebreak[4]
 \begin{sql}
 SELECT t1.team, t1.pid, t1.name, t1.total_pts
@@ -856,6 +2695,32 @@ WHERE (
 ORDER BY t1.team ASC, t1.total_pts DESC, t1.pid ASC;
 \end{sql}
 
+\subsection{Local and recursive tables}\target{sec-with}
+
+\ilink{sec-subqueries}{The top-two query} writes the same derived table twice, and no \cd{SELECT} so far can produce a row that is computed from another output row, such as the powers of two below a bound. \cd{WITH} answers both: \sqlcd@WITH name(cols) AS (select)@ names a table that exists only inside the statement that follows, called a \vocab{common table expression}, and the \cd{select} may read from \cd{name} itself.
+
+A recursive \cd{WITH} is a base \cd{SELECT}, which gives the starting rows, joined by \cd{UNION} to a \cd{SELECT} that reads rows already in the table and produces new rows. The recursion ends when the second \cd{SELECT} produces no new row.
+\begin{sql}
+WITH pow(k, p) AS (
+  SELECT 0, 1 UNION
+  SELECT k + 1, 2 * p FROM pow WHERE p < 20
+)
+SELECT k, p FROM pow;
+\end{sql}
+The rows are \cd{0|1}, \cd{1|2}, \cd{2|4}, \cd{3|8}, \cd{4|16}, \cd{5|32}.
+\begin{howto}{How to write a recursive \cd{WITH} table}
+\begin{steps}
+  \ii Choose the columns so that one row holds everything needed to compute the next row. A factorial table needs \cd{n} and \cd{n!}; a Fibonacci table needs two consecutive numbers.
+  \ii Write the base \cd{SELECT} for the starting row or rows.
+  \ii Write the recursive \cd{SELECT ... FROM name WHERE bound}, which computes the next row from a row of the table. The bound must fail eventually, or the query does not end.
+  \ii Join the two with \cd{UNION} and query the table after the closing parenthesis.
+\end{steps}
+\end{howto}
+\begin{caution}
+The bound is tested on the old row, so the last row can pass it: the row \cd{4|16} satisfies \sqlcd@p < 20@ and produces \cd{5|32}. To stop at values below \cd{20}, test the new value, \sqlcd@WHERE 2 * p < 20@, or filter in the final \cd{SELECT}.
+\end{caution}
+The recursive \cd{SELECT} can join the table being built with a stored table, which follows chains of rows: with a table \cd{friends(f1, f2)}, the pairs joined by a chain of at most $N$ friendships come from the base \sqlcd@SELECT f1, f2, 1 FROM friends@ and the step \sqlcd@SELECT f1, s2, degrees + 1 FROM friends, sep WHERE degrees < N AND f2 = s1@ on the table \cd{sep(s1, s2, degrees)}. \cd{UNION} drops a row that is already present, which stops the recursion from repeating a row forever on data with cycles.
+
 \Needspace{18\baselineskip}
 \section{Practice problems}
 
@@ -879,7 +2744,7 @@ State what the final line prints, which frame owns \cd{box}, and why \cd{f(2)} d
 
 \begin{prob}\textbf{P2. Prune Below and Merge Links.}\hfill\ilink{H2}{Hint}\par
 
-\textbf{(a)} Write \cd{prune\_below(t, min\_sum)} without mutating \cd{t} or any existing \cd{Tree}. It returns a \emph{new} \cd{Tree} containing only root-to-leaf paths whose sum is $\ge \cd{min\_sum}$, or \cd{None} if no such path exists. Explain why checking \cd{t.is\_leaf()} before building \cd{kept} is essential on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}.
+\textbf{(a)} Write \cd{prune\_below(t, min\_sum)} without mutating \cd{t} or any existing \cd{Tree}. It returns a \emph{new} \cd{Tree} containing only root-to-leaf paths whose sum is $\ge \cd{min\_sum}$, or \cd{None} if no such path exists. Explain why checking \cd{is\_leaf(t)} before building \cd{kept} is essential on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}.
 
 \textbf{(b)} Write non-mutating \cd{merge\_links(a, b)} that takes two sorted \cd{Link} chains \cd{a} and \cd{b} and returns a \emph{new} sorted \cd{Link} chain containing all elements of both without modifying \cd{a} or \cd{b}.
 \end{prob}

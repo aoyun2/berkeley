@@ -83,3 +83,11 @@ Ed post 1901 sets the cutoff at lecture 36 and includes Animator Phase 1. The cu
 - Restored the practice problems P1–P16 with hints H1–H16 (from commit 783ff98) and their full solutions in `solutions.tex`. The previous version listed P1–P16 as links to `exercises.html#p1`–`#p16`, anchors that no longer exist since the page was rebuilt from course problems; the solutions file was only that list of dead links. Problem titles now match the earlier link titles; project names removed from P10–P12 and the P12 solution.
 - The Exercises section links to the four parts of the exercise page (#python, #sql, #gleam, #display), which exist.
 - Checks: re-ran in Python every Python example and P1, P3, P5, P6 (blanks checked against brute force for n ≤ 11), P7 (L:18 and R:28); the outputs match the text. SQL in P13–P14 was not re-run in this pass. `python -B scripts/check_handout.py` on the packet: 0 findings. Draft pdflatex: no overfull lines.
+
+## Completeness rewrite against the gap audit (2026-12-13)
+
+- Handout rewritten to cover the 84 items of the final-review gap audit (43 missing, 41 partial) and every row of its past-final table; all earlier examples, figures and tables kept; Motivation boxes replaced by running text (writing core). Three figures added (box-and-pointer aliasing, `cycle` relinking, syntax tree of `square(3 + 5)`).
+- SQL correction: `WHERE total > 20` with `total = SUM(weight)` is `misuse of aggregate: SUM()` (SQLite 3.53.1); a non-aggregate alias in `WHERE` works in SQLite, as the week-13 handout states.
+- Solutions: leaf test written `is_leaf(t)` (canonical notation); the handout's P2 statement likewise.
+- Verification: every new Python snippet and stated value run with python3; every SQL statement and result run with sqlite3 3.53.1; every new Gleam function compiled and run with gleam 1.14.0 and gleam_stdlib 1.3.1 (JavaScript target), including the inexhaustive-`case`, `+` on strings and missing `list.range` compile errors.
+- Built with `scripts/ink_figures.py`; `python -B scripts/check_handout.py` on the packet: 0 findings; pages viewed at 60-80 dpi, new figures at 150 dpi. `verify_all.py` across the semester and the separate-context humanizer pass were not run in this pass.
