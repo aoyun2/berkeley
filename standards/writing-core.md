@@ -2,7 +2,7 @@
 
 Aaron, 2026-12-12. This page decides what a handout, review or solutions file says and how it says it, in every course. Layout, figures, templates, links and the checks follow handout-standard.md and the LaTeX skill. The earlier prose rules are in `standards/archive/` for reference only; where they disagree with this page, this page wins.
 
-The models for the voice are the reference books of the Putnam course (Evan Chen's OTIS Excerpts, Zeitz's *The Art and Craft of Problem Solving*), BetterExplained and 3Blue1Brown: a concrete question first, a picture that shows the answer, then a short argument in notation.
+The models are Aaron's own proofs (see Language), the reference books of the Putnam course (Evan Chen's OTIS Excerpts, Zeitz's *The Art and Craft of Problem Solving*), BetterExplained and 3Blue1Brown: a concrete question first, a picture that shows the answer, then an argument the reader can follow step by step.
 
 ## A handout tells a story
 
@@ -20,18 +20,29 @@ History goes in only when it states the problem more clearly than a direct examp
 
 ## Language
 
-The full catalog of AI writing patterns is in `standards/prose/humanizer.md` and the declauding register (`standards/prose/declauding-register.md`, with `declauding-exceptions.md` for the cases a shape is earned); every handout must be free of them. Write as the reference books do: "Let …", "Then …", "Hence …", claims as equations or inequalities, a short reason beside each step. Specifically:
+The voice is Aaron's own, as in his Math 110 proof that $\varphi,\psi$ form a basis of $(\mathbb R^2)'$ if and only if $\operatorname{null}\varphi\cap\operatorname{null}\psi=\{0\}$. An argument reads as a story the reader can follow step by step, because every sentence says where the argument is going and what moves it there:
+
+- **The goal comes first, then the reduction.** "It suffices to show that if $v\in\operatorname{null}\varphi\cap\operatorname{null}\psi$, then $v=0$." "Since $\dim(\mathbb R^2)'=2$ and we already have two functionals, it suffices to prove that $\{\varphi,\psi\}$ is linearly independent." "We aim to prove that $c_1=c_2=0$." The reader always knows what is left to show.
+- **Each step names its reason at the front.** "By the Riesz Representation Theorem, …", "Since $v\in\operatorname{null}\varphi\cap\operatorname{null}\psi$, we have …", "Because $\{\varphi,\psi\}$ is a basis, …", "By Rank–Nullity, …".
+- **Choices are made for the goal, and say so.** "So choose a nonzero vector $v\in\operatorname{null}\psi$", which makes equation (1) collapse to one term; "picking the convenient functional $h(x)=\langle x,v\rangle$ finishes, as $h(v)=\langle v,v\rangle=0$ forces $v=0$."
+- **The steps are joined by logic words:** so, since, because, hence, it follows that, this is equivalent to, taking the contrapositive yields, for the converse, reuse the same argument, and we are done.
+- **Key equations are displayed and numbered when a later step refers back to them**, and an intermediate fact the argument needs is stated as a lemma at the moment it is needed.
+- **"We" and imperatives ("suppose", "choose", "write") carry the reader along.** The register is conversational and exact at once; there are no jokes or asides in the handouts.
+
+The same voice runs through explanations that are not proofs: a section says what it wants to find, why the course needs it, what reduces the question to something known, and then does it.
+
+The full catalog of AI writing patterns is in `standards/prose/humanizer.md` and the declauding register (`standards/prose/declauding-register.md`, with `declauding-exceptions.md` for the cases a shape is earned); every handout must be free of them. Also:
 
 - **No English paraphrase of mathematics.** Do not follow an equation with what it "says" or "means" in words; state the consequence in notation ($u_t<0$ where $u_{xx}<0$). Write $cf$, not "a constant times $f$"; "the decay rate $\beta(n\pi/T)^2$ is proportional to $n^2$", not "fades $n^2$ times as fast as one with a single hump".
 - **No personification.** Mathematical objects do not fade, keep, carry, choose, decide, see, ask, collect or evolve on their own. Write the quantity and what it equals or how it changes.
 - **Definitions by "Let".** Introduce a variable by defining it ("Let $u(x,t)$ be the temperature at position $x$ and time $t$"), not by a possessive chain ("$u$ is its temperature"). Physical assumptions are stated, not justified in a passing clause ("a rod with insulated sides", not "insulated sides, so heat moves only along it").
 - **Each sentence readable on its own.** "The first", "the second", "the other", "both", "this", "it" and "they" refer only to something named earlier in the same sentence; otherwise repeat the noun or the symbol ("the independent case", "$S_N$"). The same goes for everything else a sentence leans on: an example reused from another subsection restates its data ("the weighted die, with $P(1),\dots,P(6)=0.1,0.3,0.1,0.2,0.1,0.2$"); "the table above", "the argument above" and "Section 3.1" become a named link; a "which" clause attaches to one noun, not to a whole clause; no dangling "-ing" modifiers; no example named that the handout never introduces; a comparison labels both numbers ("$P(\{1,6\})=\frac13$ for the fair die against $0.3$ for the weighted die"); every abbreviation is spelled out at first use in each section.
 - **Comparisons in one sentence.** A method being compared gets one sentence tied to the main idea ("A Taylor polynomial is accurate near one point only"), not a re-teaching.
-- **Plain, literal sentences.** No metaphors, no "an X's Y and a Z's W" lists, no "X, not Y" reflexes, no "Let's", no rhetorical question answered by "Yes", no stock phrases. No fixed template: each section, example and solution takes the form its content needs.
+- **Plain, literal sentences.** No metaphors, no "an X's Y and a Z's W" lists, no "X, not Y" reflexes, no rhetorical question answered by "Yes", no stock phrases. No fixed template: each section, example and solution takes the form its content needs.
 
 ## Concise and complete
 
-Keep every result, proof, example, edge case, trick and exercise the course needs, and nothing else: no repeated explanation, no narration of what comes next, no restating a formula in words, no glossing terms the reader knows.
+Keep every result, proof, example, edge case, trick and exercise the course needs, and nothing else: no repeated explanation, no narration of the document (what a section or figure will do; saying what the argument still has to prove is the voice above, not narration), no restating a formula in words, no glossing terms the reader knows.
 
 ## Process
 
