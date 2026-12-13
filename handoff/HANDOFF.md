@@ -5,7 +5,7 @@ Commits are authored `Aoyun <70720711+aoyun2@users.noreply.github.com>`.
 
 | Item | State | What is left |
 |---|---|---|
-| Stat 20 final review (`semesters/2026-fall/stat20/handouts/final-review`) | Full coverage of every weekly note, extra-practice page and both past finals; prose and readability passes; 0 findings | Voice pass. A partial, unverified attempt is in `partial-voice-stat20_handouts_final-review.diff` (3 checker findings when applied) |
+| Stat 20 final review (`semesters/2026-fall/stat20/handouts/final-review`) | Full coverage of every weekly note, extra-practice page and both past finals; prose, readability and voice passes; 0 findings | none |
 | CS 61A final review (`semesters/2026-fall/cs61a/handouts/final-review`) | Full coverage; prose, readability and voice passes; 0 findings | none |
 | Math 110 final review (`semesters/2026-fall/math110/finals/final-review`) | Full coverage; prose pass; layout fixed; 0 findings | Voice pass on handout, solutions and drills-solutions. Partial, unverified attempt: `partial-voice-math110_finals_final-review.diff` (29 findings when applied) |
 | Math 54 final review (`semesters/2026-fall/math54/finals/final-review`) | Full coverage; 0 findings | 1) Scope trim: remove subsection 7.4 (variation of parameters, Nagle 4.6), 9.4 (cosine/sine series, Nagle 10.4), 9.5 (heat equation), drills D22, D25, D26 with hints and solutions; renumber; leave one plain sentence with an \xlink to the weekly handout in each place; delete the sentence in Problems that says which PDF holds which key; one line in audit.md. 2) Voice pass; the Fourier section must open like the week-15 pilot. Partial attempt: `partial-voice-math54_finals_final-review.diff` (54 findings when applied) |
