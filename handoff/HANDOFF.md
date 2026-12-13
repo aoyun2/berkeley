@@ -1,25 +1,17 @@
 # Handoff: Fall 2026 final-prep work (2026-12-13)
 
-Branch `local`. Nothing after main 429908a has been pushed. Commits are authored
-`Aoyun <70720711+aoyun2@users.noreply.github.com>` and were made with `--no-verify`
-because the other packets are not rebuilt yet.
-
-## Priority (Aaron, 2026-12-13): final-prep material first; weekly handouts only if usage remains
+Everything below is on `main` (Claude's versions; the ChatGPT commits of 2026-12-12/13 were replaced wholesale).
+Commits are authored `Aoyun <70720711+aoyun2@users.noreply.github.com>`.
 
 | Item | State | What is left |
 |---|---|---|
-| Stat 20 final review (`stat20/handouts/final-review`) | Full coverage of all notes, extras and both past finals; prose and readability passes done; 0 findings | Voice pass (brief: `voice-pass-brief.md`) |
-| CS 61A final review (`cs61a/handouts/final-review`) | Full coverage from `gaps_cs61a.md`; prose pass; 0 findings | Voice pass |
-| Math 110 final review (`math110/finals/final-review`) | Full coverage from `gaps_m110.md`; prose pass; layout fixed; 0 findings | Voice pass; solutions/drills prose |
-| Math 54 final review (`math54/finals/final-review`) | Full coverage from `gaps_m54.md`; 0 findings | Scope trim (remove variation of parameters, cosine/sine series, heat equation, drills D22/D25/D26; one plain out-of-scope sentence with an \xlink in each place); then voice pass |
-| Fourier pilot (`math54/handouts/2026-11-30-fourier-series`) | Approved direction; model for the voice (Section 2.1-2.2) | none |
-| Weekly handouts, all courses | Old voice | Rewrite only if usage remains (math courses first); CS 61A and Stat 20 weekly handouts stay as they are |
-| Putnam repo | Writing core not carried over | Carry `standards/writing-core.md` and the `\target`/Needspace fixes in `templates/handout.sty` |
-| Push | Not done | Rebuild every packet (handout.sty changed), run `python -B scripts/verify_all.py semesters/2026-fall` to 0 findings, then push and sync Aaron's machine |
+| Stat 20 final review (`semesters/2026-fall/stat20/handouts/final-review`) | Full coverage of every weekly note, extra-practice page and both past finals; prose and readability passes; 0 findings | Voice pass. A partial, unverified attempt is in `partial-voice-stat20_handouts_final-review.diff` (3 checker findings when applied) |
+| CS 61A final review (`semesters/2026-fall/cs61a/handouts/final-review`) | Full coverage; prose, readability and voice passes; 0 findings | none |
+| Math 110 final review (`semesters/2026-fall/math110/finals/final-review`) | Full coverage; prose pass; layout fixed; 0 findings | Voice pass on handout, solutions and drills-solutions. Partial, unverified attempt: `partial-voice-math110_finals_final-review.diff` (29 findings when applied) |
+| Math 54 final review (`semesters/2026-fall/math54/finals/final-review`) | Full coverage; 0 findings | 1) Scope trim: remove subsection 7.4 (variation of parameters, Nagle 4.6), 9.4 (cosine/sine series, Nagle 10.4), 9.5 (heat equation), drills D22, D25, D26 with hints and solutions; renumber; leave one plain sentence with an \xlink to the weekly handout in each place; delete the sentence in Problems that says which PDF holds which key; one line in audit.md. 2) Voice pass; the Fourier section must open like the week-15 pilot. Partial attempt: `partial-voice-math54_finals_final-review.diff` (54 findings when applied) |
+| Fourier pilot (`semesters/2026-fall/math54/handouts/2026-11-30-fourier-series`) | Approved model of the voice (Sections 2.1-2.2) | none |
+| Weekly handouts | Old voice | Only if time remains, math courses first; CS 61A and Stat 20 weekly handouts stay as they are |
+| Putnam repo (`aoyun2/putnam-course`) | Writing core not carried over | Copy `standards/writing-core.md` and the `\target`/Needspace fixes from `templates/handout.sty` |
+| Known template bug | `templates/handout.sty`: when an example box opens directly with a code block, the first `\item` of a later itemize loses its bullet | Fix in the template, or open such boxes with a sentence |
 
-## How to run each step
-
-- Rules: `standards/writing-core.md` (voice = Aaron's proof style, train of thought filled in, every sentence readable on its own, out-of-scope steps in one plain sentence). Separate-context prose pass after every draft (`standards/prose/humanizer.md` + declauding files).
-- Build: `python -B scripts/ink_figures.py <file>.tex` (ink packets; minutes), then `python -B scripts/check_handout.py <folder>` until 0 findings; view pages with `pdftoppm -r 80`.
-- Briefs used for the agents: `review-audit-brief.md` (gap audit), `review-rewrite-brief.md` (coverage rewrite), `voice-pass-brief.md` (voice pass). Gap audits: `gaps_*.md` (Stat 20: `gaps_0`, `gaps_A`, `gaps_B`, `gaps_C`).
-- Do not push the held CS 61A weeks 1-4 exercises.html files or their builders (`scripts/exercise_pages/build_cs61a_weekly.py`, `cs61a_weekly_problems.py`).
+The partial diffs are optional starting points; it is fine to redo the pass from the committed file instead.
