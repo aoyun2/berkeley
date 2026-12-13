@@ -39,7 +39,7 @@ def public_files():
     yield FOURIER / "solutions.pdf"
     for course in ("math54", "math110", "cs61a", "stat20"):
         folder = TERM / course
-        for name in ["index.html", "practice.html", "methods.html"]:
+        for name in ["index.html", "practice.html"]:
             if (folder / name).is_file():
                 yield folder / name
         for exam in (folder / "finals").glob("*/*.pdf"):
