@@ -6,7 +6,7 @@ UNDATED = {"final-review": "zzzz"}
 LA_ONLY = set()
 LA_ONLY_UNTIL = None
 
-F='2026-08-24-functions'; H='2026-08-31-control-higher-order'; L='2026-09-07-lambda-midterm1-review'; RC='2026-09-14-recursion'; S='2026-11-16-tables-sql-aggregation'; T='2026-11-23-software-testing'
+F='2026-08-24-functions'; H='2026-08-31-control-higher-order'; L='2026-09-07-lambda-midterm1-review'; RC='2026-09-14-recursion'; SQ='2026-09-21-sequences-containers-objects'; LT='2026-09-28-linked-lists-trees'; MC='2026-10-05-problem-solving-mutation-classes'; II='2026-10-12-attributes-inheritance-iterators'; S='2026-11-16-tables-sql-aggregation'; T='2026-11-23-software-testing'
 
 TERMS = [
     Term(pattern='call expressions?|\\boperands?\\b', name='Call expression', slug='call-expression', source=F, anchor='A \\vocab{call expression} has the form',
@@ -29,25 +29,25 @@ TERMS = [
          text='a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.'),
     Term(pattern='tree recursi|mutual(ly)? recursi', name='Tree and mutual recursion', slug='tree-recursive', source=RC, anchor='A function is \\vocab{tree recursive} if',
          text='a call that makes more than one recursive call is tree recursive; two functions that call each other are mutually recursive.'),
-    Term(pattern='\\blists?\\b(?! of)|list comprehensions?|\\bslic(e|es|ing)\\b', name='List', slug=None, source=None, anchor=None,
+    Term(pattern='\\blists?\\b(?! of)|list comprehensions?|\\bslic(e|es|ing)\\b', name='List', slug='list', source=SQ, anchor='\\vocab{list}',
          text='an ordered, mutable sequence \\cd{[a, b, c]}; \\cd{s[i]} indexes from $0$, \\cd{s[i:j]} is the slice of elements $i,\\dots,j-1$ (a new list), and \\cd{[f(x) for x in s if c(x)]} is a list comprehension.'),
-    Term(pattern='\\btuples?\\b', name='Tuple', slug=None, source=None, anchor=None,
+    Term(pattern='\\btuples?\\b', name='Tuple', slug='tuple', source=SQ, anchor='\\vocab{tuple}',
          text='an ordered, immutable sequence \\cd{(a, b)}.'),
-    Term(pattern='dictionar(y|ies)|\\bdicts?\\b', name='Dictionary', slug=None, source=None, anchor=None,
+    Term(pattern='dictionar(y|ies)|\\bdicts?\\b', name='Dictionary', slug='dictionary', source=SQ, anchor='\\vocab{dictionary}',
          text='a mutable mapping \\cd{\\{key: value\\}} from distinct keys to values; \\cd{d[k]} looks up the value for key \\cd{k}.'),
-    Term(pattern='\\b(im)?mutable\\b|\\bmutat(e|ed|es|ing|ion)\\b', name='Mutable, mutation', slug=None, source=None, anchor=None,
+    Term(pattern='\\b(im)?mutable\\b|\\bmutat(e|ed|es|ing|ion)\\b', name='Mutable, mutation', slug='mutable', source=MC, anchor='Lists and dictionaries are \\vocab{mutable}',
          text='a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it refers to the changed object; an immutable object (a number, a string, a tuple) cannot.'),
-    Term(pattern='\\biterators?\\b|\\biterables?\\b|\\bgenerators?\\b|\\byield\\b', name='Iterator, generator', slug=None, source=None, anchor=None,
+    Term(pattern='\\biterators?\\b|\\biterables?\\b|\\bgenerators?\\b|\\byield\\b', name='Iterator, generator', slug='iterator', source=II, anchor='An \\vocab{iterable} is any',
          text='an iterator produces values one at a time with \\cd{next}; a generator function contains \\cd{yield} and returns an iterator that runs the body up to each \\cd{yield}.'),
-    Term(pattern='\\bclass\\b(?! of)|\\bclasses\\b|\\binstances?\\b|\\battributes?\\b|\\\\cd\\{self', name='Class, instance, attribute, method', slug=None, source=None, anchor=None,
+    Term(pattern='\\bclass\\b(?! of)|\\bclasses\\b|\\binstances?\\b|\\battributes?\\b|\\\\cd\\{self', name='Class, instance, attribute, method', slug='class', source=MC, anchor='A \\vocab{class} describes',
          text='a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \\cd{self}.'),
-    Term(pattern='inherit|subclass|base class', name='Inheritance', slug=None, source=None, anchor=None,
+    Term(pattern='inherit|subclass|base class', name='Inheritance', slug='inheritance', source=II, anchor='via \\vocab{inheritance}',
          text='\\cd{class B(A)} makes \\cd{B} a subclass of \\cd{A}, so attribute lookup on a \\cd{B} instance checks the instance, then \\cd{B}, then \\cd{A}.'),
-    Term(pattern='\\bnonlocal\\b', name='nonlocal', slug=None, source=None, anchor=None,
+    Term(pattern='\\bnonlocal\\b', name='nonlocal', slug='nonlocal', source=MC, anchor='declare \\vocab{nonlocal}',
          text='the statement \\cd{nonlocal x} makes assignments to \\cd{x} inside a function rebind \\cd{x} in the nearest enclosing function frame that binds it, instead of creating a local name.'),
-    Term(pattern='linked lists?|\\\\cd\\{Link', name='Linked list', slug=None, source=None, anchor=None,
+    Term(pattern='linked lists?|\\\\cd\\{Link', name='Linked list', slug='linked-list', source=LT, anchor='\\vocab{linked list}',
          text='a \\cd{Link} has a \\cd{first} element and a \\cd{rest}, which is another \\cd{Link} or \\cd{Link.empty}.'),
-    Term(pattern='\\\\cd\\{Tree|\\\\cd\\{tree\\(|\\\\cd\\{(label|branches|is_leaf)|\\bleaf\\b', name='Tree', slug=None, source=None, anchor=None,
+    Term(pattern='\\\\cd\\{Tree|\\\\cd\\{tree\\(|\\\\cd\\{(label|branches|is_leaf)|\\bleaf\\b', name='Tree', slug='tree', source=LT, anchor='\\vocab{tree}',
          text='a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.'),
     Term(pattern='order of growth|\\\\Theta|efficien', name='Order of growth', slug=None, source=None, anchor=None,
          text='$\\Theta(f(n))$ describes how the time or space a process uses grows with input size $n$, ignoring constant factors.'),

@@ -1,0 +1,343 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{CS 61A --- Week 5}
+\subtitle{Sequences, containers, and objects}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Call expressions and pure functions.} Python evaluates the operator, then the operands left to right, and applies the function; a pure function returns a value with no side effect (\xlink{cs61a}{2026-08-24-functions}{def-call-expression}{Call expression}, \xlink{cs61a}{2026-08-24-functions}{def-pure-function}{Pure function}).
+  \ii \target{W2}\textbf{Higher-order functions and lookup.} A function's parent is the frame where it was defined; a name in a body is looked up when the body runs (\xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}, \xlink{cs61a}{2026-08-24-functions}{def-lookup}{Lookup rule}).
+  \ii \target{W3}\textbf{Recursion and the leap of faith.} Every recursive function pairs a direct base case with recursive calls on smaller inputs that reduce the remaining problem (\xlink{cs61a}{2026-09-14-recursion}{def-recursive}{Recursive function}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-08-31-control-higher-order}{def-higher-order}{\textbf{Higher-order function}}: a function that takes a function as an argument or returns a function.
+    \ii \textbf{True and false values}: in a condition, \cd{False}, \cd{0}, \cd{None}, empty strings and empty containers count as false values; every other value is a true value.
+  \end{itemize}
+\end{enumerate}
+
+\Needspace{30\baselineskip}
+\section{Sequences, containers, and recursive constructions}
+
+\subsection{Lists, indexing, and slicing}\target{sec-listops}
+
+\begin{qbox}
+Up to now a program has passed around one number or one string at a time. To store a collection of values and either inspect part of it or update it in place, we need sequence indexing, slicing, and list operations whose return values and side effects we can predict.
+\end{qbox}
+
+A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, b, c]}. Every item sits at a nonnegative forward index from \cd{0} to \cd{len(s) - 1} and also at a negative index counting from the end, \cd{-1} down to \cd{-len(s)}.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  cell/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,minimum width=1.45cm,minimum height=0.85cm,align=center,font=\ttfamily\footnotesize},
+  hlcell/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.75pt,minimum width=1.45cm,minimum height=0.85cm,align=center,font=\ttfamily\footnotesize},
+  lbl/.style={font=\ttfamily\scriptsize,text=black!85}]
+  \node[font=\ttfamily\footnotesize] at (-1.35, 0) {\InkLabel{s =}};
+  \node[cell] (c0) at (0.0, 0) {\InkLabel{10}};
+  \node[hlcell] (c1) at (1.55, 0) {\InkLabel[inkblue]{20}};
+  \node[hlcell] (c2) at (3.10, 0) {\InkLabel[inkblue]{30}};
+  \node[hlcell] (c3) at (4.65, 0) {\InkLabel[inkblue]{40}};
+  \node[cell] (c4) at (6.20, 0) {\InkLabel{50}};
+
+  \node[lbl] at (0.0, 0.72) {\InkLabel{0}};
+  \node[lbl,text=inkblue] at (1.55, 0.72) {\InkLabel[inkblue]{1}};
+  \node[lbl,text=inkblue] at (3.10, 0.72) {\InkLabel[inkblue]{2}};
+  \node[lbl,text=inkblue] at (4.65, 0.72) {\InkLabel[inkblue]{3}};
+  \node[lbl] at (6.20, 0.72) {\InkLabel{4}};
+
+  \node[lbl] at (0.0, -0.72) {\InkLabel{-5}};
+  \node[lbl] at (1.55, -0.72) {\InkLabel{-4}};
+  \node[lbl] at (3.10, -0.72) {\InkLabel{-3}};
+  \node[lbl] at (4.65, -0.72) {\InkLabel{-2}};
+  \node[lbl] at (6.20, -0.72) {\InkLabel{-1}};
+
+  % New sliced list aligned beneath indices 1..3
+  \node[font=\rmfamily\footnotesize,anchor=west] at (3.40, -1.45) {\InkLabel{\cd{s[1:4]} copies indices $1, 2, 3$}};
+  \node[hlcell] (d0) at (1.55, -2.35) {\InkLabel[inkblue]{20}};
+  \node[hlcell] (d1) at (3.10, -2.35) {\InkLabel[inkblue]{30}};
+  \node[hlcell] (d2) at (4.65, -2.35) {\InkLabel[inkblue]{40}};
+  \node[lbl] at (1.55, -3.05) {\InkLabel{0}};
+  \node[lbl] at (3.10, -3.05) {\InkLabel{1}};
+  \node[lbl] at (4.65, -3.05) {\InkLabel{2}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (3.10, -1.02) -- (d1.north);
+\end{tikzpicture}
+\figcap{Indexing and slicing on \cd{s = [10, 20, 30, 40, 50]}: forward indices run $0$ to $4$, backward indices $-5$ to $-1$, and \cd{s[1:4]} copies indices $1, 2, 3$.}
+\end{fig}
+
+\qlink{To inspect part of a sequence or update it}, separate methods that mutate the list in place (and return \pycd@None@ or a removed item) from expressions that build a new list and leave the original untouched.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.35\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.59\linewidth}@{}}
+\toprule
+\textbf{Operation} & \textbf{Effect and return value} \\
+\midrule
+\pycd@s.append(v)@, \pycd@s.extend(t)@, \pycd@s.insert(i, v)@, \pycd@s.remove(v)@, \pycd@s.sort()@ & Change \cd{s} in place and return \pycd@None@. \cd{append} adds one item (even if \cd{v} is a list); \cd{extend} adds each item of \cd{t}; \cd{remove} deletes the first item equal to \cd{v}. \\
+\coderowsep
+\pycd@s.pop()@, \pycd@s.pop(i)@ & Remove and return the last item, or the item at index \cd{i}. \\
+\coderowsep
+\pycd@s[i] = v@, \pycd@s[i:j] = t@ & Change \cd{s} in place. Slice assignment replaces positions \cd{i} through \cd{j - 1} with the items of \cd{t}: \pycd@s[1:1] = [9]@ inserts \cd{9} at index \cd{1}. \\
+\coderowsep
+\pycd@s + t@, \pycd@s[i:j]@, \pycd@list(s)@, \pycd@sorted(s)@ & Build a new list and leave \cd{s} unchanged. \\
+\coderowsep
+\pycd@s[-1]@, \pycd@s[::-1]@ & The last item; a new list with the items in reverse order. \\
+\coderowsep
+\pycd@s.index(v)@, \pycd@s.count(v)@, \pycd@v in s@ & Index of first match (\pycd@ValueError@ if absent); count of matches; whether \cd{v} appears in \cd{s}. \\
+\bottomrule
+\end{tabular}}
+
+\begin{caution}
+\pycd@s[j:j + 1]@ and \pycd@[s[j]]@ both build a new one-item list, and slicing past the end with \pycd@s[len(s):]@ returns \cd{[]} with no error. Because \cd{append} returns \pycd@None@, writing \pycd@s = s.append(3)@ replaces \cd{s} with \pycd@None@; with \pycd@s = [5, 6, 7, 8]@, calling \cd{s.pop()} returns \cd{8}, \cd{s.pop(0)} returns \cd{5}, and \cd{s} becomes \cd{[6, 7]}.
+\end{caution}
+
+\subsection{Tuples, dictionaries, and objects}\target{sec-dict}
+
+\begin{qbox}
+Indexing a list requires knowing an item's integer position. Storing word counts or mapping names to records calls for lookup by an arbitrary key, alongside an immutable sequence type that can safely act as a key itself.
+\end{qbox}
+
+A \target{def-tuple}\vocab{tuple} is an immutable sequence written with commas, such as \cd{(3, 5)}. Indexing, slicing, \cd{len}, \cd{in}, and \cd{+} work as they do for lists, while assigning to an index raises \pycd@TypeError@ and tuples have no \cd{append} method.
+\begin{itemize}
+  \ii \pycd@(5,)@ is a one-element tuple, whereas \pycd@(5)@ evaluates to the integer \cd{5}.
+  \ii \pycd@tuple([1, 2])@ converts one sequence into a tuple, whereas \cd{tuple(1, 2)} raises \pycd@TypeError@.
+  \ii A tuple can hold a mutable item: with \pycd@t = ([1], 2)@, \cd{t[0]} refers to a list, so \pycd@t[0].append(9)@ mutates that inner list and makes \cd{t} equal \cd{([1, 9], 2)}.
+\end{itemize}
+
+\begin{caution}
+On a list of pairs \cd{s}, \pycd@s.append((1, 2))@ adds the pair as one element, whereas \pycd@s.extend((3, 4))@ adds \cd{3} and \cd{4} as two separate numbers, giving \cd{[(1, 2), 3, 4]}. To add one pair with \cd{extend}, wrap it in a one-element list: \pycd@s.extend([(3, 4)])@.
+\end{caution}
+
+A \target{def-dictionary}\vocab{dictionary} maps distinct immutable keys to values. Keys must be immutable values (numbers, strings, or tuples made of immutable values); passing a list as a key raises \pycd@TypeError@.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  box/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,minimum width=1.4cm,minimum height=0.72cm,align=center,font=\ttfamily\footnotesize},
+  key/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,minimum width=1.6cm,minimum height=0.72cm,align=center,font=\ttfamily\footnotesize}]
+  % Left: List by index
+  \node[font=\rmfamily\footnotesize\bfseries] at (0.7, 1.55) {\InkLabel{List \cd{nums}: position $i \to$ item}};
+  \node[font=\ttfamily\scriptsize] at (-0.6, 0.72) {\InkLabel{0}};
+  \node[box] (l0) at (0.7, 0.72) {\InkLabel{4}};
+  \node[font=\ttfamily\scriptsize] at (-0.6, -0.15) {\InkLabel{1}};
+  \node[box] (l1) at (0.7, -0.15) {\InkLabel{9}};
+  \node[font=\ttfamily\scriptsize] at (-0.6, -1.02) {\InkLabel{2}};
+  \node[box] (l2) at (0.7, -1.02) {\InkLabel{2}};
+
+  % Right: Dict by key
+  \node[font=\rmfamily\footnotesize\bfseries] at (8.2, 1.55) {\InkLabel{Dictionary \cd{counts}: key $k \to$ value}};
+  \node[key] (k0) at (6.4, 0.72) {\InkLabel[inkblue]{'a'}};
+  \node[box] (v0) at (9.6, 0.72) {\InkLabel{2}};
+  \node[key] (k1) at (6.4, -0.15) {\InkLabel[inkblue]{'b'}};
+  \node[box] (v1) at (9.6, -0.15) {\InkLabel{1}};
+  \node[key] (k2) at (6.4, -1.02) {\InkLabel[inkblue]{(1, 3)}};
+  \node[box] (v2) at (9.6, -1.02) {\InkLabel{5}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=4pt,shorten >=4pt] (k0.east) -- (v0.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=4pt,shorten >=4pt] (k1.east) -- (v1.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=4pt,shorten >=4pt] (k2.east) -- (v2.west);
+\end{tikzpicture}
+\figcap{Comparing list position lookup \cd{nums[i]} (left) with dictionary key lookup \cd{counts[k]} (right): dictionary keys are unordered names such as strings or immutable tuples instead of consecutive integers.}
+\end{fig}
+
+\qlink{Lookup by an arbitrary key} uses these five dictionary operations:
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.60\linewidth}@{}}
+\toprule
+\textbf{Dictionary operation} & \textbf{Effect and value} \\
+\midrule
+\pycd@d[k]@, \pycd@d[k] = v@ & Value stored for key \cd{k} (\pycd@KeyError@ if absent); bind \cd{k} to \cd{v}, replacing any prior value. \\
+\coderowsep
+\pycd@d.get(k, default)@ & \cd{d[k]} when \cd{k} is present and \cd{default} otherwise; \cd{d.get(k)} gives \pycd@None@ with no error. \\
+\coderowsep
+\pycd@d.pop(k)@ & Remove key \cd{k} and return its value. \\
+\coderowsep
+\pycd@k in d@, \pycd@for k in d@, \pycd@list(d)@ & Membership and iteration visit keys in insertion order. \\
+\coderowsep
+\pycd@d.keys()@, \pycd@d.values()@, \pycd@d.items()@ & Collections of keys, values, and \cd{(key, value)} pairs. \\
+\bottomrule
+\end{tabular}}
+
+\begin{example*}[Three uses of \cd{get} and literal dictionaries]
+To tally items, \cd{counts.get(w, 0)} starts unseen keys at \cd{0} in one line. A literal dictionary can also replace an \cd{if}/\cd{elif} chain or swap pairs of values across a list.
+\begin{py}
+counts = {}
+for w in ['a', 'b', 'a']:
+    counts[w] = counts.get(w, 0) + 1          # {'a': 2, 'b': 1}
+
+sign = {'+': 1, '-': -1}['-']                  # -1
+t, u = 3, 5
+swapped = [{t: u, u: t}.get(x, x) for x in [1, 3, 5, 7]]   # [1, 5, 3, 7]
+\end{py}
+In the last line, \pycd@{t: u, u: t}@ maps \cd{3} to \cd{5} and \cd{5} to \cd{3}, while \cd{get(x, x)} leaves \cd{1} and \cd{7} untouched.
+\end{example*}
+
+\noindent\textbf{Values as objects.} Lists, dictionaries, strings, and numbers are all objects: each carries data together with operations attached to its type, written with dot syntax such as \cd{s.append(4)} or \cd{d.keys()}. Every dot expression \cd{obj.method(args)} passes \cd{obj} itself as the subject of the operation, which is why \cd{s.append(4)} changes \cd{s} directly instead of taking \cd{s} inside the parentheses. Later work builds custom types of the same kind.
+
+\subsection{Comprehensions and sequence built-ins}\target{sec-builtins}
+
+\begin{qbox}
+Many sequence tasks filter items, transform them, or pick an extreme item such as the longest string. List comprehensions and higher-order built-ins express those patterns in a single readable expression without writing a loop and temporary list explicitly.
+\end{qbox}
+
+A comprehension \pycd@[expr for x in s if cond]@ evaluates \cd{s} once, binds \cd{x} to each item in order, keeps the items for which \cd{cond} is a true value, and \qlink{collects \cd{expr}} into a new list. The loop variable \cd{x} is local to the comprehension, so any outer variable named \cd{x} keeps its value.
+
+Two clauses can appear in one comprehension, and comprehensions can be nested inside expressions:
+\begin{py}
+pairs = [(x, y) for x in range(3) for y in range(x)]
+# [(1, 0), (2, 0), (2, 1)]: outer 'for x' runs first, inner 'for y' runs per x
+
+grid = [[[x, y] for x in range(y, 3)] for y in range(1, 3)]
+# [[[1, 1], [2, 1]], [[2, 2]]]: outer comprehension collects lists built by inner one
+\end{py}
+Dictionary comprehensions such as \pycd@{x: x * x for x in range(3)}@ work the same way and produce \cd{\{0: 0, 1: 1, 2: 4\}}.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.61\linewidth}@{}}
+\toprule
+\textbf{Built-in} & \textbf{Value} \\
+\midrule
+\pycd@sum(s)@, \pycd@sum(s, start)@ & Sum of items starting from \cd{0} or \cd{start}; \cd{sum([])} is \cd{0}. \\
+\coderowsep
+\pycd@max(s, key=f)@, \pycd@min(s, key=f)@ & Item \cd{x} in \cd{s} with largest/smallest \cd{f(x)} (first on ties); empty \cd{s} raises \pycd@ValueError@. \\
+\coderowsep
+\pycd@any(s)@, \pycd@all(s)@ & \pycd@True@ if some/every item is a true value; \cd{any([])} is \cd{False} and \cd{all([])} is \cd{True}. \\
+\coderowsep
+\pycd@sorted(s, key=f)@ & New sorted list ordered by \cd{f(x)} (natural order if \cd{key} is omitted). \\
+\coderowsep
+\pycd@zip(a, b)@ & Pairs \cd{(a[0], b[0]), (a[1], b[1]), ...} stopping at the shorter sequence. \\
+\coderowsep
+\pycd@type(x)@, \pycd@isinstance(x, C)@ & Exact class of \cd{x}; whether \cd{x} is an instance of \cd{C} or a subclass (\pycd@isinstance(True, int)@ is \pycd@True@, whereas \cd{type(True) == int} is \pycd@False@). \\
+\bottomrule
+\end{tabular}}
+
+\begin{caution}
+Wrapping a comprehension inside \cd{any([...])} or \cd{all([...])} builds the entire list before testing items. Omitting the brackets inside the call—writing \pycd@any(f(x) for x in s)@—lets \cd{any} stop as soon as one true value appears and leaves remaining items uncomputed.
+\end{caution}
+
+\subsection{Building every solution and sequence splits}\target{sec-all-solutions}
+
+\begin{qbox}
+Counting how many ways exist to partition $n$ or match a target sum gives a single number. When a problem asks for the list of all valid combinations instead, the same recursive decomposition applies with numbers replaced by lists of lists.
+\end{qbox}
+
+In a counting recursion, \cd{1} marks success, \cd{0} marks failure, and \cd{+} combines branches. \qlink{To list every solution explicitly}, make three direct replacements:
+\[
+  1 \;\longrightarrow\; \cd{[[]]}\ \text{(one solution, the empty list)}, \qquad
+  0 \;\longrightarrow\; \cd{[]}\ \text{(no solutions)}, \qquad
+  + \;\longrightarrow\; \text{list concatenation},
+\]
+and prepend the choice \cd{x} to each smaller solution \cd{r} in \cd{sub} via
+\begin{py}
+[[x] + r for r in sub]
+\end{py}
+
+\begin{py}
+def partitions(n, m):
+    """List all partitions of n using parts at most m."""
+    if n == 0:
+        return [[]]
+    if n < 0 or m == 0:
+        return []
+    with_m = [[m] + p for p in partitions(n - m, m)]
+    return with_m + partitions(n, m - 1)
+\end{py}
+Calling \cd{partitions(5, 3)} returns \cd{[[3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1], [1, 1, 1, 1, 1]]}. Its length equals the count of partitions because each branch contributes the exact lists that were counted.
+
+\begin{caution}
+Returning \cd{[]} on success discards all solutions, because \pycd@[[m] + p for p in []]@ produces \cd{[]}. The successful base case must return \cd{[[]]}, a list containing one empty solution.
+\end{caution}
+
+When splitting a string or list into chunks of varying length—such as inserting \cd{+} signs between digits of \cd{'1234'} to hit a target—the first choice is where the first chunk ends. For each split point \cd{k} from \cd{1} to \cd{len(digits)}, take the prefix \cd{digits[:k]} and solve the smaller problem on \cd{digits[k:]}.
+
+\begin{py}
+def can_make(digits, target):
+    if digits == '':
+        return target == 0
+    return any(can_make(digits[k:], target - int(digits[:k]))
+               for k in range(1, len(digits) + 1))
+\end{py}
+The range runs up to \cd{len(digits) + 1} so \cd{k} can consume the entire string, leaving \cd{digits[k:] == ''}, which triggers the base case. Calling \cd{can\_make('1234', 37)} returns \pycd@True@ ($1 + 2 + 34 = 37$), while \cd{can\_make('1234', 11)} returns \pycd@False@.
+
+\begin{shortcuts}
+  \ii \textbf{Mutate vs.\ construct:} \cd{append}, \cd{extend}, \cd{pop}, and slice assignment change the list in place; \cd{+}, \cd{s[i:j]}, \cd{sorted}, and comprehensions return a new list.
+  \ii \textbf{Safe dictionary lookup:} \cd{d.get(k, default)} handles missing keys without raising \cd{KeyError}.
+  \ii \textbf{Tuple gotchas:} Write \cd{(x,)} for a single-item tuple; list keys in dicts raise \cd{TypeError}.
+  \ii \textbf{List every solution:} Base case success is \cd{[[]]}, failure is \cd{[]}, and prepend each choice \cd{x} via \cd{[x] + r}.
+\end{shortcuts}
+
+\section{Exercises}
+\begin{prob}\textbf{P1 (Slicing and list methods).}\ What is displayed, or what error occurs?
+\begin{py}
+>>> s = [10, 20, 30, 40]
+>>> s[1:3]
+>>> s[len(s):]
+>>> s.pop(0)
+>>> s
+>>> a = [1, 2]
+>>> a.append([3, 4])
+>>> a
+>>> b = [1, 2]
+>>> b = b.append(3)
+>>> print(b)
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Comprehensions and built-ins).}\ Give the value of each expression.
+\begin{py}
+[(x, y) for x in range(1, 4) for y in range(x, 4) if (x + y) % 2 == 0]
+max(['fig', 'pear', 'plum'], key=len)
+all(x > 0 for x in [])
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Inverting a dictionary).}\ Write \cd{invert\_dict(d)}, which takes a dictionary \cd{d} and returns a new dictionary mapping each distinct value \cd{v} in \cd{d} to a sorted list of all keys \cd{k} with \cd{d[k] == v}.
+\begin{py}
+def invert_dict(d):
+    """
+    >>> invert_dict({'c': 1, 'a': 2, 'b': 1})
+    {1: ['b', 'c'], 2: ['a']}
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Tuples and dictionary keys).}\ State whether each snippet evaluates without error (give the final value of \cd{x}, \cd{d}, or \cd{t}) or raises a \cd{TypeError}.
+\begin{enumerate}[(a)]
+  \ii \cd{x = (5); type(x)}
+  \ii \cd{d = \{(1, 2): 'ok'\}}
+  \ii \cd{d = \{([1], 2): 'no'\}}
+  \ii \cd{t = ([1], 2); t[0].append(9)}
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Subsets reaching a target).}\ Write a recursive function \cd{subsets\_with\_sum(s, target)} that takes a list \cd{s} of positive integers and an integer \cd{target}, and returns a list of all sublists of \cd{s} (preserving item order) whose entries sum to \cd{target}.
+\begin{py}
+def subsets_with_sum(s, target):
+    """
+    >>> subsets_with_sum([2, 3, 5, 1], 6)
+    [[2, 3, 1], [5, 1]]
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P6 (All string splits).}\ Write a recursive function \cd{all\_splits(s)} that returns a list of every way to split string \cd{s} into non-empty substrings, preserving left-to-right order.
+\begin{py}
+def all_splits(s):
+    """
+    >>> all_splits('abc')
+    [['a', 'b', 'c'], ['a', 'bc'], ['ab', 'c'], ['abc']]
+    """
+\end{py}
+\end{prob}
+
+\end{document}

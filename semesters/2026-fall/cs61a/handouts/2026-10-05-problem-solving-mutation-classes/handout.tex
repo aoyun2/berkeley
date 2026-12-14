@@ -1,0 +1,288 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{CS 61A --- Week 7}
+\subtitle{Problem solving, mutation, and classes}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Parent frames and lookup.} Every call opens a local frame whose parent is the frame where the function was defined; lookup searches local, parent, \dots, global (\xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}).
+  \ii \target{W2}\textbf{Lists, slicing, and dictionaries.} Operations like \cd{append} and slice assignment change a list in place, whereas slicing \cd{s[i:j]} builds a new list (\xlink{cs61a}{2026-09-21-sequences-containers-objects}{sec-listops}{Lists, indexing, and slicing}).
+  \ii \target{W3}\textbf{Recursion with structured data.} Base cases handle empty lists, empty \cd{Link.empty}, or leaf \cd{Tree} nodes, and recursive calls solve subproblems (\xlink{cs61a}{2026-09-28-linked-lists-trees}{sec-linked}{Linked lists and trees}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-dictionary}{\textbf{Dictionary}}: a mutable mapping \cd{\{key: value\}} from distinct keys to values; \cd{d[k]} looks up the value for key \cd{k}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-doctest}{\textbf{Docstring, doctest}}: a docstring is the string describing a function at the start of its body; the~\cd{>{}>{}>}~examples in it are doctests, run by \cd{python3 -m doctest}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-08-31-control-higher-order}{def-higher-order}{\textbf{Higher-order function}}: a function that takes a function as an argument or returns a function.
+    \ii \xlink{cs61a}{2026-09-28-linked-lists-trees}{def-linked-list}{\textbf{Linked list}}: a \cd{Link} has a \cd{first} element and a \cd{rest}, which is another \cd{Link} or \cd{Link.empty}.
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-list}{\textbf{List}}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+    \ii \xlink{cs61a}{2026-09-28-linked-lists-trees}{def-tree}{\textbf{Tree}}: a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-tuple}{\textbf{Tuple}}: an ordered, immutable sequence \cd{(a, b)}.
+  \end{itemize}
+\end{enumerate}
+
+\Needspace{30\baselineskip}
+\section{Mutation, local state, and object-oriented programming}
+
+\subsection{Sharing, aliasing, and identity}\target{sec-sharing}
+
+\begin{qbox}
+When two variables point to the same list, changing the list through one name updates what the other name evaluates to. Predicting Python mutation problems requires tracking whether an operation modifies an existing box or constructs a fresh copy.
+\end{qbox}
+
+\target{def-mutable}Lists and dictionaries are \vocab{mutable}: their entries can change after creation. Numbers, strings, and tuples are immutable. A \vocab{mutation} modifies the contents of an existing list or dictionary box, so every variable pointing to that box reflects the update.
+
+By contrast, \qlink{creating a new list} via \pycd@s = s + [v]@ or \pycd@s = s[:]@ builds a separate box and moves only the arrow for \cd{s}. Compare equality against identity using two operators:
+\begin{itemize}
+  \ii \pycd@a == b@ evaluates to \pycd@True@ when \cd{a} and \cd{b} contain equal values in matching positions.
+  \ii \pycd@a is b@ evaluates to \pycd@True@ only when \cd{a} and \cd{b} point to the exact same object box: \pycd@[1, 2] == [1, 2]@ is \pycd@True@, whereas \pycd@[1, 2] is [1, 2]@ is \pycd@False@.
+\end{itemize}
+
+\begin{example*}[Aliases, shallow copy, and \cd{is}]
+\begin{py}
+s = [2, 4]
+t = [1, s]
+u = t[:]            # new outer list; u[1] and t[1] still refer to s
+v = t[1]
+t[1] = [6, 7]       # moves only slot t[1]: u[1] and v still point to s
+u[1].append(8)
+\end{py}
+Because \pycd@u = t[:]@ copies only the outer list, \cd{u[1]} points to the same box as \cd{s}, so \pycd@u[1].append(8)@ appends \cd{8} to \cd{s}. Afterwards \cd{s} is \cd{[2, 4, 8]}, \cd{t} is \cd{[1, [6, 7]]}, \cd{u} is \cd{[1, [2, 4, 8]]}, \pycd@s is u[1]@ is \pycd@True@, and \pycd@s is t[1]@ is \pycd@False@.
+\end{example*}
+
+\Needspace{12\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize,
+  cell/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,minimum width=7mm,minimum height=6mm},
+  shared/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,line width=0.7pt,inner sep=4.5pt,minimum width=7mm,minimum height=6mm},
+  nm/.style={font=\ttfamily\footnotesize}]
+  % t
+  \node[nm] (tn) at (0,1.5) {\InkLabel{t}};
+  \node[cell] (t0) at (1.3,1.5) {\InkLabel{1}};
+  \node[cell] (t1) at (2.0,1.5) {};
+  % u
+  \node[nm] (un) at (0,0) {\InkLabel{u}};
+  \node[cell] (u0) at (1.3,0) {\InkLabel{1}};
+  \node[cell] (u1) at (2.0,0) {};
+  % [6,7]
+  \node[cell] (a0) at (4.6,1.5) {\InkLabel{6}};
+  \node[cell] (a1) at (5.3,1.5) {\InkLabel{7}};
+  % s box
+  \node[shared] (s0) at (4.6,0) {\InkLabel[inkblue]{2}};
+  \node[shared] (s1) at (5.3,0) {\InkLabel[inkblue]{4}};
+  \node[shared] (s2) at (6.0,0) {\InkLabel[inkblue]{8}};
+  \node[nm] (sn) at (8.2,0.45) {\InkLabel{s}};
+  \node[nm] (vn) at (8.2,-0.45) {\InkLabel{v}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (tn.east) -- (t0.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (un.east) -- (u0.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=0pt,shorten >=3pt] (t1.center) -- (a0.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=0pt,shorten >=3pt] (u1.center) -- (s0.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (sn.west) -- (s2.north east);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (vn.west) -- (s2.south east);
+\end{tikzpicture}
+\figcap{Box-and-pointer state after the aliasing example. Three references (\cd{s}, \cd{v}, and \cd{u[1]}) point to the blue box, so appending \cd{8} via \cd{u[1]} updates all three.}
+\end{fig}
+
+\begin{caution}
+\pycd@s += t@ mutates the existing list in place like \pycd@s.extend(t)@, whereas \pycd@s = s + t@ allocates a new list and rebinds only \cd{s}. Similarly, Python evaluates default parameter expressions like \pycd@def f(x, log=[]):@ once when the \cd{def} executes, sharing that single default list across every call unless replaced by \cd{log=None} with \pycd@if log is None: log = []@ inside the body.
+\end{caution}
+
+\subsection{Local state and \cd{nonlocal}}\target{sec-state}
+
+\begin{qbox}
+A rate limiter or counter function must remember values across separate calls, yet a local frame vanishes when a call returns. Storing mutable data or rebinding a variable in an enclosing frame preserves state between calls without using globals.
+\end{qbox}
+
+When an outer function creates a frame binding \cd{accepted = []} and returns an inner function \cd{allow}, every call to \cd{allow} has that outer frame as its parent. Because \cd{allow} mutates the shared list in place with slice assignment \pycd@accepted[:] = [...]@ and \cd{accepted.append(...)}, it preserves state across calls.
+
+\begin{py}
+def make_rate_limiter(limit, window):
+    accepted = []
+    def allow(timestamp):
+        cutoff = timestamp - window
+        accepted[:] = [t for t in accepted if t > cutoff]
+        if len(accepted) < limit:
+            accepted.append(timestamp)
+            return True
+        return False
+    return allow
+\end{py}
+
+\target{def-nonlocal}To rebind an immutable value such as an integer stored in an enclosing frame, \qlink{preserving state between calls} requires declaring \vocab{nonlocal} \cd{x} at the top of the inner function; assignments to \cd{x} then update the nearest enclosing function frame that binds \cd{x} instead of creating a fresh local variable.
+
+\begin{caution}
+Writing \pycd@x = x + 1@ inside an inner function without \cd{nonlocal x} raises \pycd@UnboundLocalError@. Because an assignment makes \cd{x} local throughout that body, evaluating \cd{x + 1} fails before \cd{x} receives a local value.
+\end{caution}
+
+\subsection{Classes, attributes, and lookup}\target{sec-classes}
+
+\begin{qbox}
+Bundling state inside nested closures becomes awkward once an object supports several actions, such as withdrawing, depositing, and printing a summary. A class groups related data and operations together under one template.
+\end{qbox}
+
+\qlink{Grouping related data and operations} starts with a \target{def-class}\vocab{class} describing a new type of object, and calling the class creates an \vocab{instance}. Statements inside a \cd{class} body execute once when the class is defined and bind \vocab{class attributes}; an \vocab{attribute} is a name accessed via dot syntax \cd{obj.name}, and a \vocab{method} is a function defined inside the class body.
+
+Calling \cd{C(a, b)} creates a new empty instance \cd{obj} and automatically invokes \pycd@C.__init__(obj, a, b)@ to set initial instance attributes such as \pycd@self.name = a@.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  fbox/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=6pt,align=left,font=\ttfamily\footnotesize,minimum width=4.0cm},
+  cbox/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=6pt,align=left,font=\ttfamily\footnotesize,minimum width=4.2cm}]
+  \node[fbox] (inst) at (0, 0) {\InkLabel{\textbf{Instance \cd{a}} (\cd{Ticket})}\\[2pt]\InkLabel{seat: 'B4'}\\[1pt]\InkLabel{sold: 1}\ \ {\rmfamily\scriptsize\InkLabel{(shadows class)}}};
+  \node[cbox] (cls) at (7.4, 0) {\InkLabel[inkblue]{\textbf{Class \cd{Ticket}}}\\[2pt]\InkLabel{sold: 0}\\[1pt]\InkLabel{\_\_init\_\_: <func>}};
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=4pt,shorten >=4pt] (inst.east) -- node[above=3pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{fallback if absent}} (cls.west);
+\end{tikzpicture}
+\figcap{Attribute lookup on an instance searches the instance first (\cd{a.sold} is \cd{1}) and falls back to the class only if the instance lacks that attribute (\cd{Ticket.sold} stays \cd{0}).}
+\end{fig}
+
+\begin{caution}
+Assigning \pycd@self.sold += 1@ reads \cd{Ticket.sold} and then creates an instance attribute on \cd{self}, leaving \cd{Ticket.sold} unchanged. Update shared class counters through the class name (\pycd@Ticket.sold += 1@), and append to shared lists via \pycd@Group.items.append(self)@.
+\end{caution}
+
+\subsection{Methods and string representations}\target{sec-methods}
+
+\begin{qbox}
+Writing \cd{obj.method} returns a bound method even without calling parentheses, whereas calling \cd{Class.method(obj)} passes \cd{obj} directly. Similarly, \cd{print(obj)} and typing \cd{obj} at the prompt invoke two different special methods.
+\end{qbox}
+
+\qlink{Calling a method on \cd{obj} or via \cd{Class}} behaves as follows for a class \cd{Seat} with method \pycd@def sit(self, who): ...@ and instance \cd{b = Seat()}:
+\begin{itemize}
+  \ii \cd{b.sit} evaluates to a \vocab{bound method}: the function \cd{Seat.sit} already paired with \cd{self = b}, without running the body yet.
+  \ii \pycd@b.sit('Ann')@ calls that bound method with \cd{self = b} and \cd{who = 'Ann'}.
+  \ii \pycd@Seat.sit(b, 'Bo')@ looks up the function directly on the class and requires passing \cd{b} explicitly as the first argument.
+\end{itemize}
+
+Every object exposes two special string-returning methods: \pycd@__str__@ and \pycd@__repr__@.
+\begin{py}
+class Card:
+    def __init__(self, rank, suit):
+        self.rank, self.suit = rank, suit
+    def __repr__(self):
+        return f'Card({self.rank!r}, {self.suit!r})'
+    def __str__(self):
+        return f'{self.rank} of {self.suit}'
+\end{py}
+With \cd{c = Card(7, 'hearts')}, \cd{print(c)}, \cd{str(c)}, and f-strings invoke \pycd@__str__@ (\cd{7 of hearts}). Typing \cd{c} at the prompt, calling \cd{repr(c)}, or printing a list \cd{print([c])} uses \pycd@__repr__@ (\cd{[Card(7, 'hearts')]}). If a class defines \pycd@__repr__@ without \pycd@__str__@, Python falls back to \pycd@__repr__@ for both; neither method should call \cd{print}.
+
+\subsection{Problem solving: code with blanks}\target{sec-blanks}
+
+\begin{howto}{How to fill in a partly written function}
+\begin{steps}
+  \ii Trace a small doctest input step by step and write the value of each parameter at that point.
+  \ii Read the required type of each blank from its surrounding syntax: \pycd@if ___:@ expects a boolean test, \pycd@for x in ___:@ expects an iterable sequence (such as \cd{t.branches} or a \cd{range}), \pycd@Link(v, ___)@ expects a \cd{Link} or \cd{Link.empty}, and \cd{sum}/\cd{max}/\cd{any}/\cd{all} expect a sequence or generator expression.
+  \ii Check return types across branches so base cases and recursive cases match (if the base case returns a list, every \cd{return} returns a list).
+  \ii Test edge cases (\cd{[]}, \cd{Link.empty}, single-node trees, and \cd{n = 0}) by stepping through your completed code line by line.
+\end{steps}
+\end{howto}
+
+\begin{shortcuts}
+  \ii \textbf{Equality vs.\ identity:} \cd{==} checks equal contents; \cd{is} checks whether two references point to the exact same object box.
+  \ii \textbf{Local state:} Use \cd{nonlocal x} when an inner function must rebind an enclosing variable; mutating an enclosing list in place needs no \cd{nonlocal}.
+  \ii \textbf{Class vs.\ instance:} \cd{self.x = v} always binds on the instance, shadowing any class attribute \cd{x}.
+  \ii \textbf{\cd{\_\_str\_\_} vs.\ \cd{\_\_repr\_\_}:} \cd{print(x)} calls \cd{str(x)}; the prompt and containers (\cd{[x]}) call \cd{repr(x)}.
+\end{shortcuts}
+
+\section{Exercises}
+\begin{prob}\textbf{P1 (Aliasing and identity).}\ What is displayed after executing the snippet below?
+\begin{py}
+>>> s = [2, 4]
+>>> t = [1, s]
+>>> u = t[:]
+>>> v = t[1]
+>>> t[1] = [6, 7]
+>>> u[1].append(8)
+>>> s
+>>> s is u[1]
+>>> s is t[1]
+>>> v += [9]
+>>> s
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Local state and \cd{nonlocal}).}\ (a) What is displayed by the snippet on the left? (b) Why does removing \cd{nonlocal count} on the right raise an error, and which error occurs?
+\begin{py}
+def make_counter(start):
+    count = start
+    def step(k):
+        nonlocal count
+        count += k
+        return count
+    return step
+
+c = make_counter(10)
+print(c(3), c(2))
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Shared default list).}\ What is displayed? Explain how to fix \cd{add\_item} so \cd{p} and \cd{r} do not share a list.
+\begin{py}
+def add_item(x, bucket=[]):
+    bucket.append(x)
+    return bucket
+
+p = add_item(1)
+q = add_item(2, [])
+r = add_item(3)
+print(p, q, r)
+print(p is r)
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Class vs.\ instance attributes).}\ What is displayed?
+\begin{py}
+class Scoreboard:
+    bonus = 5
+    def __init__(self, pts):
+        self.pts = pts
+
+a = Scoreboard(10)
+b = Scoreboard(20)
+a.bonus += 2
+Scoreboard.bonus += 10
+print(a.bonus, b.bonus, Scoreboard.bonus)
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Bound methods and string representations).}\ Given \cd{Tag}, what is displayed? State what \cd{tg.label} evaluates to without parentheses.
+\begin{py}
+class Tag:
+    def __init__(self, name, val):
+        self.name, self.val = name, val
+    def __repr__(self):
+        return f'Tag({self.name!r}, {self.val!r})'
+    def __str__(self):
+        return f'{self.name}={self.val}'
+    def label(self):
+        return self.name.upper()
+
+tg = Tag('k', 4)
+print(tg)
+print([tg])
+print(Tag.label(tg))
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Designing a \cd{Wallet} class).}\ Write a class \cd{Wallet} with class attribute \cd{total\_deposited = 0}, instance attributes \cd{owner} and \cd{balance} (defaulting to \cd{0}), method \cd{deposit(amount)} that adds \cd{amount} to both \cd{self.balance} and \cd{Wallet.total\_deposited} and returns the new balance, and \cd{\_\_str\_\_} returning \cd{f'\{self.owner\}: \{self.balance\}'}.
+\begin{py}
+# >>> w1 = Wallet('Ada', 10); w2 = Wallet('Bob')
+# >>> w1.deposit(5)
+# 15
+# >>> w2.deposit(20)
+# 20
+# >>> Wallet.total_deposited
+# 25
+# >>> print(w1)
+# Ada: 15
+\end{py}
+\end{prob}
+
+\end{document}

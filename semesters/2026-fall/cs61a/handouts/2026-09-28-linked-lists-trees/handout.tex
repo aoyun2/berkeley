@@ -1,0 +1,344 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{CS 61A --- Week 6}
+\subtitle{Linked lists and trees}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Recursive leap of faith.} Handle each base case directly, then assume recursive calls on smaller subproblems return the right values (\xlink{cs61a}{2026-09-14-recursion}{def-recursive}{Recursive function}).
+  \ii \target{W2}\textbf{Lists and mutation.} Assigning to or calling \cd{append}/\cd{extend} on a Python list changes it in place; comprehensions and slicing build new lists (\xlink{cs61a}{2026-09-21-sequences-containers-objects}{sec-listops}{Lists, indexing, and slicing}).
+  \ii \target{W3}\textbf{Building solutions and dictionaries.} Collect branch outputs with list concatenation or \cd{extend}, and store values by key in a dictionary (\xlink{cs61a}{2026-09-21-sequences-containers-objects}{sec-all-solutions}{Building every solution}, \xlink{cs61a}{2026-09-21-sequences-containers-objects}{sec-dict}{Tuples, dictionaries, and objects}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-dictionary}{\textbf{Dictionary}}: a mutable mapping \cd{\{key: value\}} from distinct keys to values; \cd{d[k]} looks up the value for key \cd{k}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-pure-function}{\textbf{Pure function, side effect}}: a pure function only returns a value; a non-pure function also has a side effect, a change visible outside the call such as printing or mutating an object.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{\textbf{Tree and mutual recursion}}: a call that makes more than one recursive call is tree recursive; two functions that call each other are mutually recursive.
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-tuple}{\textbf{Tuple}}: an ordered, immutable sequence \cd{(a, b)}.
+  \end{itemize}
+\end{enumerate}
+
+\Needspace{30\baselineskip}
+\section{Linked lists and trees}
+
+\subsection{Linked lists}\target{sec-linked}
+
+\begin{qbox}
+Inserting an element at index \cd{0} of a Python list via \cd{[x] + s} copies every item of \cd{s}. Storing each element in a node paired with a reference to the rest of the chain lets us inspect or rewire links without copying the whole sequence.
+\end{qbox}
+
+A \target{def-linked-list}\vocab{linked list} \cd{Link(first, rest)} holds a single element \cd{first} and a reference \cd{rest} to either another \cd{Link} or the empty list \cd{Link.empty}.
+\begin{py}
+class Link:
+    empty = ()
+    def __init__(self, first, rest=empty):
+        assert rest is Link.empty or isinstance(rest, Link)
+        self.first = first
+        self.rest = rest
+\end{py}
+\begin{itemize}
+  \ii \cd{Link.empty} is the empty tuple \cd{()}. Detect the end with \pycd@s is Link.empty@, \pycd@s == ()@, or \pycd@not isinstance(s, Link)@; note that \pycd@s == None@ is always \pycd@False@.
+  \ii Passing a non-\cd{Link} as \cd{rest}, such as \cd{Link(1, 2)}, triggers the \cd{assert} and raises \pycd@AssertionError@.
+  \ii \cd{print(s)} displays the items inside angle brackets, whereas evaluating \cd{s} at the prompt displays the nested constructor calls:
+\end{itemize}
+\begin{py}
+>>> s = Link(3, Link(5, Link(7)))
+>>> print(s)
+<3 5 7>
+>>> s
+Link(3, Link(5, Link(7)))
+\end{py}
+
+\qlink{To inspect or transform a linked list without mutating it}, build new \cd{Link} instances instead of reassigning \cd{s.first} or \cd{s.rest}. Following the definition \cd{Link(first, rest)}, check for \cd{Link.empty} first and combine \cd{s.first} with the value returned for \cd{s.rest}.
+\begin{py}
+def map_link(f, s):
+    if s is Link.empty:
+        return Link.empty
+    return Link(f(s.first), map_link(f, s.rest))
+
+def filter_link(s, pred):
+    if s is Link.empty:
+        return Link.empty
+    rest = filter_link(s.rest, pred)
+    return Link(s.first, rest) if pred(s.first) else rest
+
+def join_link(s, sep):
+    if s is Link.empty:
+        return ''
+    if s.rest is Link.empty:
+        return str(s.first)
+    return str(s.first) + sep + join_link(s.rest, sep)
+\end{py}
+On \cd{s = Link(3, Link(5, Link(7)))}, \cd{join\_link(s, '-')} needs the second base case \pycd@s.rest is Link.empty@ so no trailing separator appears after \cd{7}, returning \cd{'3-5-7'}. Similarly, any function inspecting neighbors (\cd{s.rest.first}) guards against lists with fewer than two elements:
+\begin{py}
+def max_pair_sum(s):
+    """Return the largest sum of two adjacent items; s has at least two items."""
+    here = s.first + s.rest.first
+    if s.rest.rest is Link.empty:
+        return here
+    return max(here, max_pair_sum(s.rest))
+\end{py}
+To traverse iteratively without mutating nodes, advance a local pointer via \pycd@s = s.rest@. Keeping two pointers \cd{k} steps apart locates the \cd{k}-th item from the end in a single scan: advance \cd{lead} by \cd{k} nodes first, then step both \cd{s} and \cd{lead} together until \cd{lead} equals \cd{Link.empty}.
+
+\subsection{Mutating linked lists}\target{sec-link-mutation}
+
+\begin{qbox}
+Instead of allocating fresh nodes, assigning directly to \cd{s.first} or \cd{s.rest} updates values or splices the existing chain. Because other variables may still point into the same chain, changing \cd{s.first} vs.\ changing \cd{s.rest} affects aliases differently.
+\end{qbox}
+
+\qlink{Changing \cd{s.first} vs.\ changing \cd{s.rest}} acts on values or on links:
+\begin{itemize}
+  \ii \textbf{Changing values:} Assigning to \cd{s.first} keeps every \cd{Link} object at its current place in the chain.
+  \ii \textbf{Relinking pointers:} Assigning to \cd{s.rest} rewires the chain. Writing \pycd@s.rest = Link(v, s.rest)@ inserts \cd{v} after the first node, while \pycd@s.rest = s.rest.rest@ removes the second node.
+\end{itemize}
+
+To move the first node of \cd{s} to the back by relinking, find the last node with a loop while \cd{last.rest} is not \cd{Link.empty}, then cut the first node's \cd{rest} to \cd{Link.empty} and point \cd{last.rest} back to \cd{s}.
+\begin{py}
+def cycle(s):
+    """Move the first node of s to the end and return the new first node."""
+    assert isinstance(s, Link)
+    if s.rest is Link.empty:
+        return s
+    last = s
+    while last.rest is not Link.empty:
+        last = last.rest
+    s.rest, last.rest, result = Link.empty, s, s.rest
+    return result
+\end{py}
+Simultaneous assignment evaluates \cd{Link.empty}, \cd{s}, and the old \cd{s.rest} before updating any attribute, so \cd{result} captures the second node even as \cd{s.rest} becomes empty. Because the node holding \cd{3} is now at the tail, calling \cd{cycle(a)} on \cd{a = <3 5 7 9>} returns \cd{<5 7 9 3>}, while \cd{a} itself prints \cd{<3>}.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize,
+  nd/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=4.5pt,minimum width=8mm,minimum height=6mm},
+  hl/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,line width=0.7pt,inner sep=4.5pt,minimum width=8mm,minimum height=6mm},
+  nm/.style={font=\ttfamily\footnotesize}]
+  % before
+  \node[font=\rmfamily\footnotesize] at (-2.3,1.6) {\InkLabel{before}};
+  \node[nm] (a1) at (-0.9,1.6) {\InkLabel{a}};
+  \node[hl] (b3) at (0.6,1.6) {\InkLabel[inkblue]{3}};
+  \node[nd] (b5) at (2.9,1.6) {\InkLabel{5}};
+  \node[nd] (b7) at (5.2,1.6) {\InkLabel{7}};
+  \node[nd] (b9) at (7.5,1.6) {\InkLabel{9}};
+  \node[nm] (be) at (9.4,1.6) {\InkLabel{()}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a1.east) -- (b3.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b3.east) -- (b5.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b5.east) -- (b7.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b7.east) -- (b9.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (b9.east) -- (be.west);
+  % after
+  \node[font=\rmfamily\footnotesize] at (-2.3,0) {\InkLabel{after}};
+  \node[nm] (res) at (-0.9,0) {\InkLabel{result}};
+  \node[nd] (c5) at (0.6,0) {\InkLabel{5}};
+  \node[nd] (c7) at (2.9,0) {\InkLabel{7}};
+  \node[nd] (c9) at (5.2,0) {\InkLabel{9}};
+  \node[hl] (c3) at (7.5,0) {\InkLabel[inkblue]{3}};
+  \node[nm] (ce) at (9.4,0) {\InkLabel{()}};
+  \node[nm] (a2) at (7.5,-1.5) {\InkLabel{a}};
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (res.east) -- (c5.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c5.east) -- (c7.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (c7.east) -- (c9.west);
+  \draw[ink v3 arrow,->,inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt] (c9.east) -- (c3.west);
+  \draw[ink v3 arrow,->,inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt] (c3.east) -- (ce.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=3pt,shorten >=3pt] (a2.north) -- (c3.south);
+\end{tikzpicture}
+\figcap{\cd{cycle(a)} on \cd{<3 5 7 9>} changes two \cd{rest} attributes (red). The node holding \cd{3} is the same object before and after, and \cd{a} still points to it.}
+\end{fig}
+
+\begin{caution}
+When a recursive helper mutates \cd{s} and returns the front of the list, calling \pycd@return helper(s.rest, ...)@ returns a later node instead of the original head. Run \cd{helper(s.rest, ...)} for its side effect, then return \cd{s} at the end.
+\end{caution}
+
+\subsection{Trees}\target{sec-trees}
+
+\begin{qbox}
+Nested folders or branching call graphs give each item multiple children instead of one next item. A tree data structure captures that branching shape directly, and tree-recursive functions combine the results of every branch.
+\end{qbox}
+
+A \target{def-tree}\vocab{tree} \cd{Tree(label, branches)} stores a value \cd{label} and a list \cd{branches} of subtrees, each itself a \cd{Tree}. A \vocab{leaf} is a tree with an empty \cd{branches} list, tested by \cd{is\_leaf(t)}.
+\begin{py}
+class Tree:
+    def __init__(self, label, branches=()):
+        for b in branches:
+            assert isinstance(b, Tree)
+        self.label = label
+        self.branches = list(branches)
+
+def is_leaf(t):
+    return not t.branches
+\end{py}
+\begin{itemize}
+  \ii Copying \pycd@list(branches)@ inside \cd{\_\_init\_\_} isolates each tree from external mutations to the tuple or list passed in.
+  \ii Evaluating \cd{t} displays the constructor expression, whereas \cd{print(t)} indents each level by two spaces.
+\end{itemize}
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  nd/.style={ink v3 stroke,circle,draw=black!85,fill=white,line width=0.55pt,minimum size=7.2mm,inner sep=1pt,font=\ttfamily\footnotesize},
+  lf/.style={ink v3 stroke,circle,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,minimum size=7.2mm,inner sep=1pt,font=\ttfamily\footnotesize}]
+  \node[nd] (r) at (3.2, 2.2) {\InkLabel{1}};
+  \node[nd] (n2) at (1.5, 1.0) {\InkLabel{2}};
+  \node[nd] (n3) at (4.9, 1.0) {\InkLabel{3}};
+  \node[lf] (n4) at (0.5, -0.3) {\InkLabel[inkblue]{4}};
+  \node[lf] (n5) at (2.5, -0.3) {\InkLabel[inkblue]{5}};
+  \node[lf] (n6) at (4.9, -0.3) {\InkLabel[inkblue]{6}};
+
+  \draw[ink v3 arrow,-,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (r) -- (n2);
+  \draw[ink v3 arrow,-,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (r) -- (n3);
+  \draw[ink v3 arrow,-,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (n2) -- (n4);
+  \draw[ink v3 arrow,-,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (n2) -- (n5);
+  \draw[ink v3 arrow,-,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (n3) -- (n6);
+
+  \node[font=\rmfamily\scriptsize,anchor=west] at (6.4, 2.2) {\InkLabel{root \cd{t.label = 1}}};
+  \node[font=\rmfamily\scriptsize,anchor=west] at (6.4, 1.0) {\InkLabel{internal nodes (\cd{t.branches} nonempty)}};
+  \node[font=\rmfamily\scriptsize,anchor=west,text=inkblue] at (6.4, -0.3) {\InkLabel[inkblue]{leaves (\cd{t.branches == []})}};
+\end{tikzpicture}
+\figcap{Diagram of \cd{Tree(1, [Tree(2, [Tree(4), Tree(5)]), Tree(3, [Tree(6)])])}. Internal nodes combine recursive calls over \cd{t.branches}; shaded circles mark leaves where \cd{is\_leaf(t)} returns \cd{True}.}
+\end{fig}
+
+By the recursive leap of faith, \qlink{combine the results of every branch}: assume each recursive call on a branch \cd{b} returns the required value for subtree \cd{b}, then join those branch values with \cd{t.label}. When \cd{max} or path tracking is involved, handle leaves explicitly; sums over \cd{t.branches} often need no separate leaf test because summing an empty list returns \cd{0}.
+\begin{py}
+def height(t):
+    if is_leaf(t):
+        return 0
+    return 1 + max([height(b) for b in t.branches])
+
+def map_tree(f, t):
+    return Tree(f(t.label), [map_tree(f, b) for b in t.branches])
+
+def paths(t):
+    if is_leaf(t):
+        return [[t.label]]
+    return [[t.label] + p for b in t.branches for p in paths(b)]
+
+def count_if(t, pred):
+    return sum([count_if(b, pred) for b in t.branches]) + (1 if pred(t.label) else 0)
+\end{py}
+Four recurring tree patterns handle most problems:
+\begin{itemize}
+  \ii \textbf{Flattening branch lists with \cd{extend}:} Each recursive call returns a list, and \cd{result.extend(helper(b))} merges them into one flat list (\cd{append} would nest lists).
+  \ii \textbf{Recording subtree values in a dictionary:} A helper returns each subtree's value and writes \cd{table[t.label] = value} along the way.
+  \ii \textbf{Passing a shifted sum requirement down:} Subtract \cd{t.label} from \cd{low} and \cd{high} before recursing on branches so leaves test \pycd@low <= t.label <= high@.
+  \ii \textbf{Testing divisibility before division for products:} Check \pycd@n % t.label == 0@ before dividing by \cd{t.label}; without that check, integer floor division masks non-factors.
+\end{itemize}
+\begin{py}
+def count_paths_between(t, low, high):
+    if is_leaf(t):
+        return 1 if low <= t.label <= high else 0
+    return sum([count_paths_between(b, low - t.label, high - t.label)
+                for b in t.branches])
+\end{py}
+
+\subsection{Mutating trees and binary trees}\target{sec-tree-mutation}
+
+\begin{qbox}
+Replacing a branch, appending leaves, or removing intermediate levels can update \cd{t.branches} directly in place without rebuilding unchanged subtrees. Binary trees tighten the representation further by giving every node named \cd{left} and \cd{right} positions.
+\end{qbox}
+
+\qlink{Updating \cd{t.branches} in place} requires choosing the traversal order carefully so new or removed nodes are not reprocessed unexpectedly:
+\begin{py}
+def add_leaf_everywhere(t, v):       # recurse before appending
+    for b in t.branches:
+        add_leaf_everywhere(b, v)
+    t.branches.append(Tree(v))
+
+def shorten(t):                      # loop until t no longer has 1 child
+    while len(t.branches) == 1:
+        t.branches = t.branches[0].branches
+    for b in t.branches:
+        shorten(b)
+    return t
+\end{py}
+In \cd{add\_leaf\_everywhere}, recursing first ensures the newly appended \cd{Tree(v)} does not receive another leaf of its own. In \cd{shorten}, using \cd{while} instead of \cd{if} handles chains of consecutive single-child nodes by pulling grandchildren up repeatedly before recursing.
+
+In a \vocab{binary tree}, \cd{BinTree(label, left, right)} replaces the list of branches with two fixed attributes \cd{left} and \cd{right}, using \cd{BinTree.empty} for an absent child. A binary tree recursion checks \pycd@t is BinTree.empty@ as its base case and makes separate calls on \cd{t.left} and \cd{t.right}.
+\begin{py}
+def size(t):
+    if t is BinTree.empty:
+        return 0
+    return 1 + size(t.left) + size(t.right)
+\end{py}
+To track horizontal offsets (\cd{col}) in a binary tree, pass column \cd{k - 1} down \cd{t.left} and \cd{k + 1} down \cd{t.right} from root column \cd{0}; search both sides completely because a distant descendant of a left branch can shift back right to column \cd{0}.
+
+\begin{shortcuts}
+  \ii \textbf{Linked lists:} Base case \cd{s is Link.empty}; use \cd{s.rest is Link.empty} when inspecting two nodes or avoiding trailing separators.
+  \ii \textbf{Link mutation vs.\ copying:} Reassigning \cd{s.first} updates values; reassigning \cd{s.rest} rewires links.
+  \ii \textbf{Trees:} Always copy \cd{list(branches)}; test \cd{is\_leaf(t)} before taking \cd{max} over branches.
+  \ii \textbf{Binary trees:} Base case \cd{t is BinTree.empty}, then recurse on \cd{t.left} and \cd{t.right}.
+\end{shortcuts}
+
+\section{Exercises}
+\begin{prob}\textbf{P1 (Link display and errors).}\ Given \cd{s = Link(2, Link(4, Link(6)))}, what is displayed, or what error occurs?
+\begin{py}
+>>> print(s)
+>>> s.rest.first
+>>> Link(1).rest is Link.empty
+>>> Link(1, 2)
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Non-mutating Link recursion).}\ Write a recursive function \cd{every\_other(s)} that returns a new \cd{Link} containing the items at positions $0, 2, 4, \dots$ of \cd{s} without mutating \cd{s}.
+\begin{py}
+def every_other(s):
+    """
+    >>> print(every_other(Link(1, Link(2, Link(3, Link(4, Link(5)))))))
+    <1 3 5>
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P3 (In-place Link deduplication).}\ Write \cd{dedup\_sorted\_link(s)}, which mutates a sorted linked list \cd{s} in place by removing consecutive duplicate values (leaving only the first node of each value). Assume \cd{s} does not change its first node.
+\begin{py}
+def dedup_sorted_link(s):
+    """
+    >>> s = Link(1, Link(1, Link(2, Link(3, Link(3)))))
+    >>> dedup_sorted_link(s)
+    >>> print(s)
+    <1 2 3>
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Maximum root-to-leaf path sum).}\ Write a recursive function \cd{max\_root\_to\_leaf(t)} that returns the largest sum of labels along any path from the root of \cd{Tree} \cd{t} down to a leaf.
+\begin{py}
+def max_root_to_leaf(t):
+    """
+    >>> t = Tree(1, [Tree(2, [Tree(4), Tree(5)]), Tree(3, [Tree(6)])])
+    >>> max_root_to_leaf(t)
+    10
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Pruning a tree in place).}\ Write \cd{prune\_below(t, min\_label)}, which mutates \cd{Tree} \cd{t} in place by removing every branch \cd{b} (and its entire subtree) whose root label satisfies \cd{b.label < min\_label}, and repeats recursively on surviving branches. Assume \cd{t.label >= min\_label}.
+\begin{py}
+def prune_below(t, min_label):
+    """
+    >>> t = Tree(5, [Tree(2, [Tree(9)]), Tree(6, [Tree(1), Tree(8)])])
+    >>> prune_below(t, 4)
+    >>> [b.label for b in t.branches[0].branches]
+    [8]
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Binary search trees).}\ A binary search tree is a \cd{BinTree} where every label in \cd{t.left} is strictly less than \cd{t.label} and every label in \cd{t.right} is strictly greater than \cd{t.label}. Write \cd{bst\_contains(t, x)} returning whether \cd{x} appears in \cd{t}, visiting only one branch at each step.
+\begin{py}
+def bst_contains(t, x):
+    """
+    >>> b = BinTree(5, BinTree(2, BinTree(1), BinTree(4)), BinTree(8, BinTree(6), BinTree(9)))
+    >>> bst_contains(b, 6)
+    True
+    >>> bst_contains(b, 7)
+    False
+    """
+\end{py}
+\end{prob}
+
+\end{document}

@@ -1,0 +1,8 @@
+# Packet Audit: CS 61A Week 8 — Attributes, Inheritance, and Iterators (`2026-10-12-attributes-inheritance-iterators`)
+
+- **Scope:** Week 8: object references and fluent chaining, `@property` computed attributes, single and multiple inheritance (MRO and `super()`), the iterator protocol (`iter`, `next`, `StopIteration`, `__iter__`/`__next__`), and lazy built-in iterators (`map`, `filter`, `zip`).
+- **Story Line:**
+  - Object chains and `@property` bridge basic classes to reusable hierarchies (`Account` $\leftarrow$ `AuditedMixin`, `FeeMixin` $\leftarrow$ `CheckingAccount`) resolved deterministically by MRO.
+  - Iterators unify iteration over disparate containers under one lazy `next`/`StopIteration` cursor model.
+  - Figures: preserved V4-inked `CheckingAccount` MRO diamond diagram and added V4-inked shared vs.\ independent iterator cursor diagram.
+- **Provenance & Verification:** Adapted from the voice-passed CS 61A review notes (`e1324da`), written in OTIS Excerpts walkthrough pacing with 6 original problems (`P1`--`P6`) verified in Python 3 and compiled via `scripts/ink_figures.py`.
