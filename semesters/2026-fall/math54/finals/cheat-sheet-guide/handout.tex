@@ -136,7 +136,7 @@ Row operations change the eigenvalues of $A$. Sharing a characteristic polynomia
   \[
     \hat{\vv x} = (A^T A)^{-1}A^T\vv b, \qquad \hat{\vv b} = A\hat{\vv x} = P\vv b, \qquad P = A(A^T A)^{-1}A^T \ (=QQ^T), \qquad \text{error} = \|\vv b - A\hat{\vv x}\|.
   \]
-  The closest point $\hat{\vv b}$ is \emph{always} unique. To fit a line $y=\beta_0+\beta_1 x$ to points $(x_i,y_i)$, form the design matrix $A=[\,\mathbf 1\ \vv x\,]$ and solve $A^T A\hat{\boldsymbol\beta}=A^T\vv y$.
+  \emph{Dependent columns ($\Nul A\ne\{\vv 0\}$):} $A^T A$ is singular so $(A^T A)^{-1}$ does not exist; solve $A^T A\hat{\vv x}=A^T\vv b$ by row reduction to obtain infinitely many solutions $\hat{\vv x}_0+\Nul A$, while $\hat{\vv b}=A\hat{\vv x}=\proj_{\Col A}\vv b$ remains unique. To fit a line $y=\beta_0+\beta_1 x$ to points $(x_i,y_i)$, form the design matrix $A=[\,\mathbf 1\ \vv x\,]$ and solve $A^T A\hat{\boldsymbol\beta}=A^T\vv y$.
   \ii \textbf{Inner product spaces.} For $\ip{f}{g}=\int_a^b f(x)g(x)\,dx$ or $\ip{f}{g}=\sum f(t_i)g(t_i)$, replace every Euclidean dot product by $\ip{\cdot}{\cdot}$ and norm by $\sqrt{\ip{f}{f}}$.
 \end{itemize}
 
@@ -152,6 +152,7 @@ A set containing $\vv 0$ is linearly dependent, even when the other vectors are 
     \]
     \ii Normalize each vector to $\vv q_k=\vv v_k/\|\vv v_k\|$ and assemble $Q=[\,\vv q_1\ \cdots\ \vv q_p\,]$.
     \ii Form $R=Q^T A$, which is upper-triangular with positive diagonal entries satisfying $A=QR$.
+    \ii \textbf{Edge case (dependent input):} if $\vv v_k=\vv 0$, then $\vv x_k\in\spn\{\vv x_1,\dots,\vv x_{k-1}\}$; discard $\vv x_k$ without dividing by $0$ and continue.
   \end{enumerate}
 \end{howto}
 
@@ -169,12 +170,12 @@ A set containing $\vv 0$ is linearly dependent, even when the other vectors are 
 A real orthogonal matrix need not diagonalize over $\RR$: a rotation is orthogonal and has no real eigenvalues. The inclusion $A(W)\subseteq W$ does not force $A(W^\perp)\subseteq W^\perp$ unless $A=A^T$.
 \end{caution}
 
-\begin{howto}{Computing the SVD ($A = U\Sigma V^T$ for an $m\times n$ matrix $A$ of rank $r$)}
+\begin{howto}{General SVD algorithm ($A = U\Sigma V^T$ for any $m\times n$ matrix $A$ of rank $r$)}
   \begin{enumerate}[label=\arabic*.,leftmargin=1.6em]
-    \ii Find an orthonormal eigenbasis $\{\vv v_1,\dots,\vv v_n\}$ of the symmetric matrix $A^T A$, ordered so that $\lambda_1\ge\dots\ge\lambda_r>0=\lambda_{r+1}=\dots=\lambda_n$ (all eigenvalues of $A^T A$ are $\ge 0$).
-    \ii Set $\sigma_i=\sqrt{\lambda_i}$ for $i=1,\dots,r$. Place $\sigma_1,\dots,\sigma_r$ on the main diagonal of the $m\times n$ matrix $\Sigma$ and pad all remaining rows and columns with zeros.
-    \ii Compute $\vv u_i=\frac{1}{\sigma_i}A\vv v_i$ \textbf{only for $\sigma_i>0$} ($i=1,\dots,r$). Never divide by $\sigma_i=0$.
-    \ii Extend $\{\vv u_1,\dots,\vv u_r\}$ to an orthonormal basis of $\RR^m$ by finding an orthonormal basis of $\Nul A^T=(\Col A)^\perp$ (or completing via Gram--Schmidt).
+    \ii \textbf{Zero matrix ($r=0$):} if $A=0$, set $\Sigma=0_{m\times n}$, $U=I_m$, and $V=I_n$.
+    \ii \textbf{Diagonalize $A^T A$:} find eigenvalues $\lambda_1\ge\dots\ge\lambda_r>0=\lambda_{r+1}=\dots=\lambda_n$ of symmetric $A^T A$, and set $\sigma_i=\sqrt{\lambda_i}$ ($1\le i\le r$). On any \textbf{repeated} nonzero eigenspace, apply Gram--Schmidt to get orthonormal eigenvectors; for \textbf{zero eigenvalues} ($r<n$), take an orthonormal basis $\{\vv v_{r+1},\dots,\vv v_n\}$ of $\Nul(A^T A)=\Nul A$ via Gram--Schmidt. (When $m<n$, it is faster to diagonalize $AA^T$ for $\{\vv u_1,\dots,\vv u_m\}$ instead, set $\vv v_i=\frac{1}{\sigma_i}A^T\vv u_i$ for $1\le i\le r$, and extend with an orthonormal basis of $\Nul A$.)
+    \ii \textbf{Compute $\vv u_i$ for $\sigma_i>0$ only:} set $\vv u_i=\frac{1}{\sigma_i}A\vv v_i$ for $i=1,\dots,r$. \textbf{Never divide by $\sigma_i=0$}, and note sign coupling: flipping $\vv v_i\mapsto -\vv v_i$ forces flipping $\vv u_i\mapsto -\vv u_i$.
+    \ii \textbf{Incomplete $U$-basis ($r<m$):} extend $\{\vv u_1,\dots,\vv u_r\}$ to an orthonormal basis of $\RR^m$ by finding an orthonormal basis of $\Nul A^T=(\Col A)^\perp$ (or adding standard basis vectors $\vv e_k\notin\Col A$ and running Gram--Schmidt). Place $\sigma_1,\dots,\sigma_r$ on the main diagonal of $m\times n$ $\Sigma$ and pad with zeros.
   \end{enumerate}
 \end{howto}
 
@@ -220,7 +221,7 @@ The identity $W\equiv 0$ does not imply linear dependence for arbitrary function
 
 \begin{itemize}
   \ii \textbf{Superposition.} The general solution of $L[y]=f(t)$ is $y(t)=y_h(t)+y_p(t)$. When $f=f_1+f_2$, solve $L[y_{p1}]=f_1$ and $L[y_{p2}]=f_2$ separately and add $y_p=y_{p1}+y_{p2}$.
-  \ii \textbf{Resonance factor $t^s$.} For forcing of the form $P_m(t)e^{\alpha t}\cos(\beta t)$ or $P_m(t)e^{\alpha t}\sin(\beta t)$, include \emph{both} $\cos\beta t$ and $\sin\beta t$ times full degree-$m$ polynomials, multiplied by $t^s$, where $s\in\{0,1,2\}$ is the multiplicity of $\alpha+i\beta$ as a root of $ar^2+br+c=0$ ($s\le 1$ when $\beta\neq 0$, since a nonreal root of a real quadratic is simple).
+  \ii \textbf{Resonance factor $t^s$.} For forcing of the form $P_m(t)e^{\alpha t}\cos(\beta t)$ or $P_m(t)e^{\alpha t}\sin(\beta t)$, include \emph{both} $\cos\beta t$ and $\sin\beta t$ times full degree-$m$ polynomials, multiplied by $t^s$, where $s\in\{0,1,2\}$ is the multiplicity of $\alpha+i\beta$ as a root of $ar^2+br+c=0$ ($s\le 1$ when $\beta\neq 0$, since a nonreal root of a real quadratic is simple). When forcing is a sum $f_1+f_2$, choose the resonance power $t^{s_j}$ \emph{separately} for each distinct family $f_j$.
   \ii \textbf{Trigonometric power reduction.} Rewrite squared trig forcings via
   \[
     \sin^2 t = \frac{1-\cos 2t}{2}, \qquad \cos^2 t = \frac{1+\cos 2t}{2}
@@ -242,7 +243,7 @@ Solutions of a nonhomogeneous equation are not closed under addition. If $L[y_1]
     \vv x(t)=\Phi(t)\Phi(t_0)^{-1}\vv x_0, \qquad \det\Phi(t)=\det\Phi(t_0)\,e^{(\tr A)(t-t_0)}.
   \]
   \ii \textbf{Real non-defective eigenvalues.} When $A$ has $n$ independent real eigenvectors $\vv v_k$ with eigenvalues $\lambda_k$, the general solution is $\vv x(t)=\sum_{k=1}^n c_k e^{\lambda_k t}\vv v_k$.
-  \ii \textbf{Defective repeated eigenvalues and nonhomogeneous systems.} If a repeated eigenvalue $r$ has only one eigenvector $\vv u_1$, solve $(A-rI)\vv u_2=\vv u_1$ for a second independent solution $\vv x_2(t)=e^{rt}(t\vv u_1+\vv u_2)$ (and for multiplicity~$3$ with a single chain, solve $(A-rI)\vv u_3=\vv u_2$ for $\vv x_3(t)=e^{rt}(\frac{1}{2}t^2\vv u_1+t\vv u_2+\vv u_3)$). For $\vv x'=A\vv x+\vv f(t)$, the general solution is $\vv x(t)=\vv x_h(t)+\vv x_p(t)$.
+  \ii \textbf{Defective repeated eigenvalues and nonhomogeneous systems.} If a repeated eigenvalue $r$ has only one eigenvector $\vv u_1$, solve $(A-rI)\vv u_2=\vv u_1$ for a second independent solution $\vv x_2(t)=e^{rt}(t\vv u_1+\vv u_2)$ ($2\times 2$ shortcut: when $\dim\Nul(A-rI)=1$, pick \emph{any} $\vv u_2\notin\Nul(A-rI)$ and set $\vv u_1=(A-rI)\vv u_2\ne\vv 0$; if $A=rI$, no $t$ factor appears). For multiplicity~$3$ with a single chain, solve $(A-rI)\vv u_3=\vv u_2$ for $\vv x_3(t)=e^{rt}(\frac{1}{2}t^2\vv u_1+t\vv u_2+\vv u_3)$. For $\vv x'=A\vv x+\vv f(t)$, $\vv x(t)=\vv x_h(t)+\vv x_p(t)$.
   \ii \textbf{Rotation direction for $2\times 2$ complex systems.} Test one nonzero point such as $\vv x=(1,0)^T$: $\vv x'=A\vv e_1=(a_{11},a_{21})^T$, so $a_{21}>0$ spirals or orbits counterclockwise and $a_{21}<0$ spirals or orbits clockwise.
 \end{itemize}
 
@@ -311,6 +312,7 @@ The constant term is $a_0/2$, not $a_0$, and every Euler--Fourier integral is di
     \int x\sin(kx)\,dx &= -\frac{x\cos(kx)}{k} + \frac{\sin(kx)}{k^2} + C.
   \end{align*}
   \ii \textbf{Orthogonality on $[-T,T]$.} For $n\ge 1$, $\int_{-T}^T \cos^2(n\pi x/T)\,dx = T$ and $\int_{-T}^T \sin^2(n\pi x/T)\,dx = T$, while $\int_{-T}^T 1^2\,dx = 2T$ and every cross integral vanishes.
+  \ii \textbf{Special index $n=1$ (or denominator $n^2-k^2$).} Whenever an integral formula produces a denominator that vanishes at one integer (such as $n^2-1$ at $n=1$), compute that coefficient separately rather than substituting into the general-$n$ formula.
 \end{shortcuts}
 
 \subsection{Pointwise convergence and termwise calculus}
