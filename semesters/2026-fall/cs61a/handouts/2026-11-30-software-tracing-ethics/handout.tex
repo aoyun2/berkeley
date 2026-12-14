@@ -35,10 +35,7 @@
 
 \subsection{Execution traces}
 
-\begin{qbox}
-When a recursive function returns a wrong answer, we need the call where the first wrong value appeared. Lines printed from inside the function do not say which call printed them or how deeply it was nested, so we want a record of every call and its result that a program can check.
-\end{qbox}
-For example, \cd{print(n)} at the top of a recursive \cd{fib(n)} prints nine numbers for \cd{fib(4)}, in one flat column.
+When a recursive function returns a wrong value, scattered \cd{print} calls do not show which call ran or how deeply it was nested---running \cd{print(n)} inside recursive \cd{fib(n)} prints nine flat numbers for \cd{fib(4)} with no tree structure. How can a program capture a structured record of every call and its result?
 
 That record is an \vocab{execution trace}: one entry each time a function is entered and one each time it returns. We build it with a decorator, so the traced function itself does not change. The decorator wraps it and appends a tuple to the list \cd{log} on the way in and on the way out.
 
@@ -190,16 +187,13 @@ The two counters measure different things:
 
 \medskip\noindent\textbf{Invariant-checking wrappers.} A wrapper can also verify structural invariants at every call boundary during debugging, such as confirming a sorted container stays sorted or raising \cd{AssertionError} immediately if a list shrinks unexpectedly.
 
-A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} gives \qlink{a record of each call with its depth}: it appends balanced \cd{("enter", ...)} and \cd{("exit", ...)} events at exact depths, a forward scan of that list finds the deepest failing exit, and the same wrapper pattern with a cache counts wrapper calls separately from cache misses.
+A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} gives a record of each call with its depth: it appends balanced \cd{("enter", ...)} and \cd{("exit", ...)} events at exact depths, a forward scan of that list finds the deepest failing exit, and the same wrapper pattern with a cache counts wrapper calls separately from cache misses.
 
 \subsection{Fairness and anonymity}
 
-\begin{qbox}
-Programs now decide who gets a loan or an interview, and a model that is never shown an applicant's group can still treat groups differently. We want ways to measure whether a model treats groups fairly, and to know which kinds of fairness can hold at the same time.
-\end{qbox}
-For example, a bank's loan model that is never shown which group an applicant belongs to approves $60\%$ of applicants from Group~A and $20\%$ from Group~B.
+Software now screens loans and job applications, yet hiding an applicant's group column still leaves disparities intact---for instance, a bank's loan model that is never given an applicant's group may still approve $60\%$ of Group~A and $20\%$ of Group~B. How do we measure fairness across groups, and can every fairness criterion hold simultaneously?
 
-\medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group; such a feature is a \vocab{proxy variable} for the group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces the historical disparity. When the model's own decisions decide which outcomes get recorded (only an approved applicant can show that a loan is repaid), the next model is trained on data shaped by the last one, and the disparity grows; this is a \vocab{feedback loop}.
+\medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group; such a feature is a \vocab{proxy variable} for the group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces the historical disparity. When the model's own outputs determine which outcomes get recorded (only an approved applicant can show that a loan is repaid), the next model is trained on data shaped by the last one, and the disparity grows; this is a \vocab{feedback loop}.
 
 \Needspace{12\baselineskip}
 \medskip\noindent\textbf{Four confusion-matrix fairness metrics.} For a binary classifier predicting $\hat{Y} \in \{0, 1\}$ against true outcome $Y \in \{0, 1\}$ inside group $g$, partition the $N_g$ individuals into four confusion-matrix counts: \vocab{true positives} $\mathrm{TP}_g$ ($Y = 1, \hat{Y} = 1$), \vocab{false positives} $\mathrm{FP}_g$ ($Y = 0, \hat{Y} = 1$), \vocab{false negatives} $\mathrm{FN}_g$ ($Y = 1, \hat{Y} = 0$), and \vocab{true negatives} $\mathrm{TN}_g$ ($Y = 0, \hat{Y} = 0$). Then $N_g = \mathrm{TP}_g + \mathrm{FP}_g + \mathrm{FN}_g + \mathrm{TN}_g$ and the base rate of true positives is $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$:
@@ -229,7 +223,7 @@ Express $\mathrm{TP}_g$ and $\mathrm{FP}_g$ in terms of $N_g$, $p_g$, $\mathrm{F
 By definition of $\mathrm{PPV}_g$, we have
 \[
   \frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} = \frac{\mathrm{FP}_g}{\mathrm{TP}_g}.
-\] Substituting the two expressions above cancels $N_g$ and gives
+\] Substituting the formulas for $\mathrm{TP}_g$ and $\mathrm{FP}_g$ cancels $N_g$ and gives
 \[
   \frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} = \frac{(1 - p_g)\mathrm{FPR}_g}{p_g(1 - \mathrm{FNR}_g)},
 \] and multiplying both sides by $\frac{p_g}{1 - p_g}(1 - \mathrm{FNR}_g)$ yields the stated identity. When $p_A \neq p_B$, equal $\mathrm{PPV}$ and equal $\mathrm{FNR}$ force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$.
@@ -304,7 +298,7 @@ By definition of $\mathrm{PPV}_g$, we have
 Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \cd{(zip, age)} appears once. $k$-anonymity counts that joint tuple, so a pair of size $1$ fails $k = 2$.
 \end{caution}
 
-Both parts of \qlink{the loan-classifier disparity} follow from these structural limits: omitting a sensitive column leaves correlated proxies and biased historical labels intact, while unequal base rates mathematically force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$ whenever $\mathrm{PPV}$ and $\mathrm{FNR}$ match across groups.
+Both parts of the loan-classifier disparity follow from these structural limits: omitting a sensitive column leaves correlated proxies and biased historical labels intact, while unequal base rates mathematically force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$ whenever $\mathrm{PPV}$ and $\mathrm{FNR}$ match across groups.
 
 \subsection{Accountable engineering}
 

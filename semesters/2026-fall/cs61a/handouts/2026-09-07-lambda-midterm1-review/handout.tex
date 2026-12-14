@@ -30,9 +30,7 @@
 \section{Higher-order functions}
 
 \subsection{Lambda expressions}
-\begin{qbox}
-So far, every function we defined had to be given a name. A small function that is used only once, such as the argument to a higher-order function, does not need a name any more than a number used once in an expression does.
-\end{qbox}
+A helper used only once---such as the term passed to a higher-order function---does not need a name any more than a literal number does. How do we write an anonymous one-line function right where we call it?
 To compute $\frac12+\frac14+\frac18+\cdots$ with \cd{summation(n, term)}, we could define a term function \cd{half\_pow} whose body returns \cd{pow(1/2, k)}, but it would be used only once. The call below writes the function where it is used:
 \begin{py}
 summation(5, lambda x: pow(1/2, x))
@@ -55,7 +53,7 @@ A \cd{def} statement and a lambda expression differ in two ways.
   \ii A \cd{def} binds a name; a lambda expression binds nothing by itself.
   \ii \target{def-intrinsic-name}A function made by \cd{def} stores the name written in its header, its \vocab{intrinsic name}, which is the name shown when the function is displayed. A lambda function has no intrinsic name: the interpreter displays it as \cd{<function <lambda> at 0x...>}, an environment diagram shows it as \cd{func $\lambda$(x) <line N> [parent=...]}, and the frame of a call to it is labelled \cd{$\lambda$ <line N>}, where \cd{N} is the line on which the lambda expression is written.
 \end{enumerate}
-With an anonymous function, \qlink{summing $\frac12+\frac14+\dots$ without naming a helper} requires no \cd{def} statement at all: \cd{lambda x: pow(1/2, x)} creates the term function right inside the call to \cd{summation}, and evaluating \cd{summation(5, lambda x: pow(1/2, x))} yields $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
+With an anonymous function, summing $\frac12+\frac14+\dots$ without naming a helper requires no \cd{def} statement at all: \cd{lambda x: pow(1/2, x)} creates the term function right inside the call to \cd{summation}, and evaluating \cd{summation(5, lambda x: pow(1/2, x))} yields $\frac12+\frac14+\frac18+\frac1{16}+\frac1{32} = 0.96875$.
 
 \begin{howto}{How to rewrite between \cd{lambda} and \cd{def}}
 \begin{steps}
@@ -184,12 +182,11 @@ Both versions give \cd{make\_scaler(3)(5) = 15}. The inner function finds \cd{k}
 
 \subsection{Environment diagrams with lambda}
 
-\begin{qbox}
-A lambda expression creates a function in the middle of another expression, often inside a call where the same names have other values. To trace such programs, we need to know where these functions appear in an environment diagram and in which frame their bodies look up names.
-\end{qbox}
+A lambda expression can create a function mid-expression where local names shadow global ones---when it runs later, which frame supplies its free names?
+
 In the program below, \cd{get\_term(1/3)} returns \cd{lambda k: pow(common\_ratio, k)}. That lambda is called inside \cd{summation}, which has its own local \cd{common\_ratio = 1/4}, after the global \cd{common\_ratio} has been changed to \cd{1/5}.
 
-A lambda function gets its parent the same way a \cd{def} function does: its parent is the frame that was current when the lambda expression was \emph{evaluated} (\ilink{W3}{W3}). So \qlink{which binding of \cd{common\_ratio} the \cd{lambda} body uses} depends only on where the lambda expression was evaluated, and the frame of the function that later calls it plays no part in the lookup.
+A lambda function gets its parent the same way a \cd{def} function does: its parent is the frame that was current when the lambda expression was \emph{evaluated} (\ilink{W3}{W3}). So which binding of \cd{common\_ratio} the \cd{lambda} body uses depends only on where the lambda expression was evaluated, and the frame of the function that later calls it plays no part in the lookup.
 
 \begin{example*}[One name, \cd{common\_ratio}, bound five times across three frames]
 The demonstration below binds \cd{common\_ratio} five times across three frames: three times in the global frame, once as a parameter of \cd{get\_term}, and once as a local name of \cd{summation}.
@@ -276,11 +273,9 @@ A lambda reads an outer name when it is called (\ilink{W4}{W4}), in the frame wh
 \end{caution}
 
 \subsection{Currying}
-\begin{qbox}
-The summation functions we wrote call their term function with one argument, but many useful functions, such as raising a number to a power, take two. Fixing one of the two arguments in advance gives a function of the other argument alone, which fits where a one-argument function is expected.
-\end{qbox}
-\cd{summation} calls \cd{term(k)} with one argument. The function \cd{pow} computes powers of \cd{3}, but it takes two arguments, \cd{pow(3, k)}, so passing \cd{pow} itself to \cd{summation} raises a \cd{TypeError}.
-Write $k\mapsto 3^k$ for the one-argument function that takes $k$ and returns $3^k$. The base \cd{3} has to be supplied before \cd{summation} runs and the exponent \cd{k} only later, inside \cd{summation}. A function body can use the names bound in the frame where the function was defined (\ilink{W3}{W3}), so a function of the base can return a function of the exponent whose parent frame binds the base.
+Higher-order helpers like \cd{summation} call \cd{term(k)} with one argument, yet two-argument functions like \cd{pow(3, k)} expect two---passing \cd{pow} directly raises a \cd{TypeError}. How do we fix the first argument \cd{3} in advance to return a one-argument function $k\mapsto 3^k$?
+
+The base \cd{3} has to be supplied before \cd{summation} runs and the exponent \cd{k} only later, inside \cd{summation}. Since a function body can read names bound in the frame where it was defined (\ilink{W3}{W3}), an outer function of the base can return an inner function of the exponent whose parent frame holds the base.
 
 \target{def-curry}\vocab{Currying} converts a function of several arguments into a sequence of functions that each take one argument: \cd{pow(1/2, 5)} becomes \cd{curry(pow)(1/2)(5)}.
 \begin{py}
@@ -308,7 +303,7 @@ reverse = lambda f: lambda x, y: f(y, x)
   \ii After currying, supply the arguments one call at a time: \cd{curry(f)(a)(b)}, never \cd{curry(f)(a, b)}.
 \end{steps}
 \end{howto}
-Currying gives \qlink{the one-argument function $k\mapsto 3^k$ from \cd{pow}} in one expression: \cd{curry(pow)(3)} fixes \cd{pow}'s first argument to \cd{3}, so \cd{summation(5, curry(pow)(3))} evaluates to $3+9+27+81+243=363$.
+Currying gives the one-argument function $k\mapsto 3^k$ from \cd{pow} in one expression: \cd{curry(pow)(3)} fixes \cd{pow}'s first argument to \cd{3}, so \cd{summation(5, curry(pow)(3))} evaluates to $3+9+27+81+243=363$.
 
 \begin{example*}[\cd{reverse}, and fixing the second argument]
 \cd{reverse = lambda f: lambda x, y: f(y, x)} swaps the argument order, so \cd{reverse(pow)(2, 3)} is \cd{pow(3, 2)}. Using only \cd{curry}, \cd{reverse} and \cd{pow}, define \cd{square} and \cd{cube} in one line each, with no new \cd{lambda} and no \cd{**}.
@@ -334,12 +329,10 @@ curry(uncurry(g))(x)(y) == g(x)(y)
 
 \subsection{Zero-argument functions}
 
-\begin{qbox}
-A value passed to a function is a result that has already been computed. Sometimes the function itself should decide when to carry out a computation, and how many times, so we pass it a function that does the computation instead.
-\end{qbox}
+Passing an already-computed value runs the calculation once before the call starts---how do we let the receiving function control when and how often to evaluate it?
 For example, \cd{roll\_twice(dice)} should roll a six-sided die twice and add the two rolls. The call \cd{roll\_twice(randint(1, 6))} rolls the die once, before \cd{roll\_twice} starts, and passes the number rolled.
 
-An operand is evaluated before the call begins (\ilink{W1}{W1}), so \cd{randint(1, 6)} runs exactly once. The body of a function, on the other hand, runs each time the function is called and never before. So to evaluate \cd{randint(1, 6)} anew on each roll, put it in the body of a function with no parameters, \cd{lambda: randint(1, 6)}, and pass that function. This fixes \qlink{the single roll in \cd{roll\_twice}}: each call \cd{dice()} inside \cd{roll\_twice} runs \cd{randint(1, 6)} again.
+An operand is evaluated before the call begins (\ilink{W1}{W1}), so \cd{randint(1, 6)} runs exactly once. The body of a function, on the other hand, runs each time the function is called and never before. So to evaluate \cd{randint(1, 6)} anew on each roll, put it in the body of a function with no parameters, \cd{lambda: randint(1, 6)}, and pass that function. This fixes the single roll in \cd{roll\_twice}: each call \cd{dice()} inside \cd{roll\_twice} runs \cd{randint(1, 6)} again.
 \begin{itemize}
   \ii Use: to \emph{delay} a computation, or to represent an action that can return a fresh result on each call (such as rolling a die).
   \ii \cd{f} and \cd{f()} are distinct: passing \cd{dice} passes the function, so the function that receives it can call it repeatedly, whereas passing \cd{dice()} rolls once immediately and passes the resulting integer.
@@ -356,9 +349,7 @@ def roll_twice(dice):
 \end{example*}
 
 \subsection{Conditional expressions and \cd{bool}}
-\begin{qbox}
-The body of a lambda expression is a single expression, so it cannot contain an if statement. Choosing between two cases there takes a form of choice that is itself an expression.
-\end{qbox}
+A \cd{lambda} body must be a single expression and cannot hold an \cd{if} statement---how do we choose between two branches inside one expression?
 For example, \cd{lambda x: if x >= 0: x else: -x} is a \cd{SyntaxError}, although absolute value chooses between two cases.
 \begin{howto}{How to evaluate \cd{<a> if <condition> else <b>}}
 \begin{steps}
@@ -391,7 +382,7 @@ def label(x):                      label = lambda x: 'nonneg' if x >= 0 else 'ne
 \end{py}
 The value returned when the test is true goes first, the test goes in the middle, and the value returned otherwise goes after \cd{else}. Both versions give \cd{label(0) = 'nonneg'} and \cd{label(-2) = 'neg'}.
 \end{example*}
-A conditional expression provides \qlink{the absolute-value lambda without an \cd{if} statement}: \[\cd{lambda x: x if x >= 0 else -x}\] evaluates \cd{x >= 0} first and then only the chosen branch, returning \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
+A conditional expression provides the absolute-value lambda without an \cd{if} statement: \[\cd{lambda x: x if x >= 0 else -x}\] evaluates \cd{x >= 0} first and then only the chosen branch, returning \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -520,9 +511,7 @@ The built-in \cd{max} still exists, but the global binding is found first. The d
 
 \subsection{Fill-in-the-blank implementations}
 
-\begin{qbox}
-In a fill-in-the-blank question the blanks depend on each other, so the order in which we fill them decides how much of the work is guessing.
-\end{qbox}
+In a fill-in-the-blank question, the blanks constrain each other---how do we fill them in the order that eliminates guessing?
 The \cd{nearest\_prime(n)} template below is a \cd{while} loop with blanks. Filling the blanks from top to bottom means choosing the loop condition before knowing what the body does.
 
 \begin{howto}{How to answer a fill-in-the-blank implementation question}
@@ -549,7 +538,7 @@ def nearest_prime(n):
             ______
 \end{py}
 \begin{example*}[Filling in \cd{nearest\_prime}: an offset that alternates sides]
-Apply \qlink{the five-step template workflow} to the template above.
+Apply the five-step template workflow to the \cd{nearest\_prime} template.
 \begin{steps}
   \ii For \cd{n = 21}, the candidates ordered by distance (larger first on ties) are 21, 22, 20, 23, stopping at the prime \cd{23}.
   \ii So \cd{k} is an offset taking the values \cd{0, 1, -1, 2, -2, 3, \dots}, and the candidate is \cd{n + k}. First blanks: \cd{if is\_prime(n + k): return n + k}.

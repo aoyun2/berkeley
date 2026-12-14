@@ -37,11 +37,7 @@
 
 \subsection{Tables}
 
-\begin{qbox}
-In 1970 Edgar Codd proposed storing a database as tables, so that people could ask questions about the data without knowing how it is stored. In Python, each question about data needs its own loop; we want instead to describe the rows we are looking for and have the database system find them.
-\end{qbox}
-
-To search through some data in Python, we usually have to use a \cd{for} loop under some condition.
+In 1970 Edgar Codd proposed storing databases as tables so queries describe what rows we want without writing loops. To search through some data in Python, we usually write a \cd{for} loop with a condition:
 \begin{py}
 titles = []
 for book in books:
@@ -50,7 +46,7 @@ for book in books:
 \end{py}
 The loop takes one book at a time and keeps the title when \cd{pages} is greater than 260.
 
-SQL (Structured Query Language) \qlink{describes the rows we want}: a query names those same rows without a loop. We name the table, the column, and the condition:
+SQL (Structured Query Language) describes the rows we want: a query names those same rows without a loop. We name the table, the column, and the condition:
 \begin{sql}
 SELECT title FROM books WHERE pages > 260;
 \end{sql}
@@ -163,12 +159,10 @@ After these four statements run, \cd{Ana}'s age increases from \cd{20} to \cd{21
 
 \subsection{Select statements and joins}
 
-\begin{qbox}
-A question about data usually needs only some of the rows and columns of a table, and often needs facts from two tables at once, such as a city's latitude from one table and its temperature from another.
-\end{qbox}
+Most database questions need only specific columns and rows, or need to combine facts from two tables at once---like a city's latitude from one table and its temperature from another.
 
 \Needspace{10\baselineskip}
-The query \cd{SELECT title FROM books WHERE pages > 260} uses three clauses. To \qlink{choose, order and combine rows}, a single \cd{SELECT} can use five, always in this order:
+The query \cd{SELECT title FROM books WHERE pages > 260} uses three clauses. To choose, order and combine rows, a single \cd{SELECT} can use five, always in this order:
 \begin{sql}
 SELECT [columns]
 FROM   [tables]
@@ -209,7 +203,7 @@ To combine \cd{cities} with \cd{temps}, list both in \cd{FROM}. \cd{cities} has 
 \begin{howto}{How to join two tables}
 \begin{steps}
   \ii List both tables in \cd{FROM} (\cd{FROM a, b} or \cd{FROM a JOIN b}); give a table an alias with \cd{AS} when a column name occurs in both or the same table is used twice.
-  \ii Write the join condition that says which row of one table belongs with which row of the other (\cd{name = city}), in \cd{ON} or in \cd{WHERE}. Without it every pair is kept.
+  \ii Write the join condition that specifies which row of one table belongs with which row of the other (\cd{name = city}), in \cd{ON} or in \cd{WHERE}. Without it every pair is kept.
   \ii Add the remaining row conditions with \cd{AND}.
   \ii Select the output columns, qualifying every shared column name as \cd{alias.column}.
   \ii Check the output row count (cardinality): a row with several matches appears once per match, and a row with no match disappears.
@@ -394,7 +388,7 @@ SELECT name, 60 * ABS(latitude - 38) AS d FROM cities WHERE d > 100;
 \end{steps}
 \end{howto}
 \begin{caution}
-When two rows share the \cd{ORDER BY} key, \cd{LIMIT 1} may return either row. A second key, as in \cd{ORDER BY total DESC, member}, decides which tied row comes first.
+When two rows share the \cd{ORDER BY} key, \cd{LIMIT 1} may return either row. A second key, as in \cd{ORDER BY total DESC, member}, determines which tied row comes first.
 \end{caution}
 
 \begin{shortcuts}
@@ -409,9 +403,7 @@ SELECT name FROM cities ORDER BY latitude DESC LIMIT 1;
 
 \subsection{Aggregation and grouping}
 
-\begin{qbox}
-Some questions are about many rows at once, such as the heaviest animal or the number of animals with four legs. We want to combine the values of many rows into one value.
-\end{qbox}
+How do we answer questions spanning many rows at once---such as finding the heaviest two-legged animal or counting animals with four legs?
 
 Take a table of six animals with their numbers of legs and weights:
 \Needspace{12\baselineskip}
@@ -465,7 +457,7 @@ CREATE TABLE animals AS
 \figcap{\cd{GROUP BY legs} splits \cd{animals} into two buckets, \cd{MAX(weight)} and \cd{COUNT(*)} summarize each bucket, and \cd{HAVING COUNT(*) >= 2} keeps both.}
 \end{fig}
 
-\target{def-aggregate}An \vocab{aggregate function} \qlink{combines values from many rows} into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
+\target{def-aggregate}An \vocab{aggregate function} combines values from many rows into a single summary value: \cd{MAX}, \cd{MIN}, \cd{SUM}, \cd{AVG}, and \cd{COUNT}. When a query uses aggregates with no \cd{GROUP BY} clause, the query returns one summary row for the filtered table:
 \begin{sql}
 SELECT MAX(legs), SUM(weight), COUNT(*), COUNT(DISTINCT legs) FROM animals;  -- 4|12056|6|2
 SELECT MIN(legs), MAX(weight) FROM animals WHERE name <> 't-rex';            -- 2|20
@@ -701,11 +693,9 @@ SELECT x, COUNT(*) FROM t GROUP BY x ORDER BY COUNT(*) DESC LIMIT 1;
 
 \subsection{Null values and anti-joins}
 
-\begin{qbox}
-Real tables have missing values, and some rows of one table have no partner in another. We want queries that find those rows and still give the right answer when a value is missing.
-\end{qbox}
+Real tables have missing entries, and rows in one table often lack a match in another---how do we find unmatched rows without tripping over missing values?
 
-An inner join drops a city with no row in \cd{temps}. \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To \qlink{test for a missing value}, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
+An inner join drops a city with no row in \cd{temps}. \vocab{\cd{NULL}} is SQL's value for ``missing''. Any comparison with \cd{NULL}, including \cd{NULL = NULL}, is neither true nor false but \cd{NULL}, and \cd{WHERE} keeps a row only when its condition is true. To test for a missing value, write \cd{x IS NULL} (or \cd{x IS NOT NULL}). \cd{COUNT(*)} counts rows, while \cd{COUNT(col)}, \cd{SUM}, \cd{AVG}, \cd{MAX} and \cd{MIN} skip \cd{NULL} values.
 
 \begin{howto}{How to find the rows of one table that have no match in another (an anti-join)}
 \begin{steps}
@@ -756,11 +746,9 @@ Both \cd{NOT EXISTS} and \cd{LEFT JOIN ... IS NULL} above still return \cd{Cambr
 
 \subsection{Local and recursive tables}
 
-\begin{qbox}
-We want to name an intermediate table inside a single query, and to build a table whose rows are computed from its earlier rows, such as the Fibonacci numbers.
-\end{qbox}
+How can one query name a temporary intermediate table, or generate rows recursively from earlier rows such as the Fibonacci numbers?
 
-\cd{WITH name(cols) AS (select)} \qlink{names an intermediate table}, called a \vocab{common table expression}: a temporary table visible only inside that statement. A recursive \cd{WITH} unions a base \cd{SELECT} (the starting rows) with a \cd{SELECT} that builds new rows from the rows already produced, and stops when no new row satisfies its \cd{WHERE}.
+\cd{WITH name(cols) AS (select)} names an intermediate table, called a \vocab{common table expression}: a temporary table visible only inside that statement. A recursive \cd{WITH} unions a base \cd{SELECT} (the starting rows) with a \cd{SELECT} that builds new rows from the rows already produced, and stops when no new row satisfies its \cd{WHERE}.
 
 \Needspace{14\baselineskip}
 \begin{sql}

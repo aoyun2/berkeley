@@ -32,9 +32,7 @@
 \section{Recursive functions}
 
 \subsection{Lexical scope}
-\begin{qbox}
-Functions defined inside other functions use names bound in the function around them. We want to tell from the text of a program alone which names a function body can use, without drawing the whole environment diagram.
-\end{qbox}
+Nested functions reference names bound in enclosing functions---how can we tell from program text alone which definition each name resolves to without drawing the entire environment diagram?
 If Python looked up names in the frame of the caller, renaming a variable in one function could change what a different function computes. Python looks names up in the frames of the definitions that enclose the expression in the program text, as in the function below.
 \begin{py}
 def exp(x):
@@ -51,7 +49,7 @@ def exp(x):
 \end{howto}
 This works because a function's parent is the frame in which its \cd{def} or \cd{lambda} was evaluated (\ilink{W2}{W2}), and that is the frame of the function written around it in the source.
 
-Reading the enclosing definitions directly resolves \qlink{each name in \cd{pow(b, x)}}: \cd{b} is found in the \cd{base} frame (a parameter of \cd{base}), \cd{x} in the \cd{exp} frame (a parameter of \cd{exp}), and \cd{pow} after the global frame among the built-in names.
+Reading the enclosing definitions directly resolves each name in \cd{pow(b, x)}: \cd{b} is found in the \cd{base} frame (a parameter of \cd{base}), \cd{x} in the \cd{exp} frame (a parameter of \cd{exp}), and \cd{pow} after the global frame among the built-in names.
 
 \begin{example*}[A parameter named like a built-in]
 \begin{py}
@@ -64,9 +62,7 @@ def make_shout(print):
 \end{example*}
 
 \subsection{The anatomy of recursive functions}
-\begin{qbox}
-Many problems contain a smaller instance of the same problem: $n!$ is $n$ times $(n-1)!$. A function can solve such a problem by calling itself on the smaller instance, provided the sequence of calls is certain to end.
-\end{qbox}
+Since $n! = n\cdot (n-1)!$, computing $n!$ naturally invokes a smaller instance of the exact same problem---what guarantees that a function calling itself on smaller inputs actually terminates with the right answer?
 \begin{py}
 def fact(n):
     """Compute n factorial."""
@@ -126,12 +122,12 @@ Nothing new happens in the environment: each call gets its own frame with its ow
   \ii \textbf{Recursive case.} Let $n\ge2$ and assume the claim for every smaller non-negative integer, in particular for $n-1$. The body returns \cd{fact(n - 1) * n}, which by the assumption is $(n-1)!\cdot n = n!$.
   \ii \textbf{Every $n$ is covered.} Starting from the base cases $0$ and $1$, the recursive case gives the claim for $2$, then $3$, and so on. This argument is \vocab{mathematical induction}: a claim that holds for the smallest values, and that holds for $n$ whenever it holds for all smaller values, holds for every $n$. The calls also end, because each one decreases $n$ by $1$ until it reaches $1$.
 \end{steps}
-The claim says nothing about negative $n$: \cd{fact(-1)} calls \cd{fact(-2)}, \dots\ and never reaches a base case. Python stops a chain of calls once about $1000$ frames are open at the same time and raises a \cd{RecursionError}.
+The claim does not cover negative $n$: \cd{fact(-1)} calls \cd{fact(-2)}, \dots\ and never reaches a base case. Python stops a chain of calls once about $1000$ frames are open at the same time and raises a \cd{RecursionError}.
 \begin{caution}
 A recursive call on \cd{n} itself, where the case should call \cd{fact(n - 1)}, never reaches a base case and raises \cd{RecursionError}.
 \end{caution}
 \end{example*}
-Together, decreasing inputs toward a base case and the leap of faith explain \qlink{why the calls end and how a function can call itself while it is being written}: every recursive call moves closer to a base case, and the leap of faith treats the function by what its docstring promises instead of how it runs.
+Together, decreasing inputs toward a base case and the leap of faith explain why the calls end and how a function can call itself while it is being written: every recursive call moves closer to a base case, and the leap of faith treats the function by what its docstring promises instead of how it runs.
 
 \begin{howto}{How to write a recursive function}
 \begin{steps}
@@ -166,9 +162,7 @@ A digit recursion with base case \cd{n == 0} treats \cd{0} as having no digits. 
 
 \subsection{Iteration and recursion}
 
-\begin{qbox}
-Every loop can also be written as a recursive function, and some problems are easier to think about in one form than the other. A loop updates its names on each pass, but each recursive call gets a new frame, so the current values must be passed along as arguments.
-\end{qbox}
+Every loop can also be written recursively---yet a loop mutates names in one frame, whereas each recursive call opens a fresh frame. Where does a recursive version keep the running state between steps?
 
 \Needspace{12\baselineskip}
 The loop below computes factorial.
@@ -180,7 +174,7 @@ def fact_iter(n):
         n -= 1
     return result
 \end{py}
-For \cd{fact\_iter(5)}, the pair \cd{(n, result)} takes the values \cd{(5, 1)}, \cd{(4, 5)}, \cd{(3, 20)}, \cd{(2, 60)}, \cd{(1, 120)}, \cd{(0, 120)}. Each pass depends only on the current pair, so the rest of the loop is a function of that pair alone. We call that function \cd{helper(n, result)}: it returns \cd{result} when the loop is over, and otherwise it does one pass and leaves the remaining passes to \cd{helper} on the new pair. So \qlink{the changing values of \cd{fact\_iter}} go into the arguments of the recursive calls, and a function of \cd{n} alone can define such a helper inside itself and call it with the starting pair \cd{(n, 1)}.
+For \cd{fact\_iter(5)}, the pair \cd{(n, result)} takes the values \cd{(5, 1)}, \cd{(4, 5)}, \cd{(3, 20)}, \cd{(2, 60)}, \cd{(1, 120)}, \cd{(0, 120)}. Each pass depends only on the current pair, so the rest of the loop is a function of that pair alone. We call that function \cd{helper(n, result)}: it returns \cd{result} when the loop is over, and otherwise it does one pass and leaves the remaining passes to \cd{helper} on the new pair. So the changing values of \cd{fact\_iter} go into the arguments of the recursive calls, and a function of \cd{n} alone can define such a helper inside itself and call it with the starting pair \cd{(n, 1)}.
 
 \Needspace{12\baselineskip}
 \begin{fig}
@@ -240,12 +234,10 @@ When the function being defined has too few parameters to carry the state, defin
 
 \subsection{Printing in recursive functions}
 
-\begin{qbox}
-A recursive function can do work both before and after its recursive call. We want to know the order in which that work happens.
-\end{qbox}
+A recursive function can run statements both before and after its recursive call---in what order do those two halves execute?
 For example, \cd{cascade(n)} prints \cd{n}, calls \cd{cascade(n // 10)}, and then prints \cd{n} again, so \cd{cascade(123)} prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}.
 
-In non-recursive code, each statement finishes before the next line runs. In a recursive body, the caller's body stops at the recursive call and continues only after that call returns. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \qlink{\cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse}.
+In non-recursive code, each statement finishes before the next line runs. In a recursive body, the caller's body stops at the recursive call and continues only after that call returns. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse.
 \begin{py}
 def cascade(n):
     print(n)
@@ -319,12 +311,10 @@ shrink = lambda n: f_then_g(print, shrink, n // 10)
 
 \subsection{Helper functions and mutual recursion}
 
-\begin{qbox}
-Some recursive problems need an extra value that the caller does not supply, such as the next divisor to try when checking whether a number is prime. Others alternate between two tasks from one digit to the next, and are clearer as two functions that call each other.
-\end{qbox}
+Some recursive tasks track an extra state value (such as the next candidate divisor) that the outer function does not accept, while others alternate between two rules at each step---how do inner helpers and mutual recursion handle both?
 To find the smallest factor of \cd{n}, we try \cd{k = 2, 3, 4, ...} until one divides \cd{n}, so the value that changes is \cd{k}, which \cd{smallest\_factor(n)} does not take. Counting the distinct prime factors of \cd{n} switches between two jobs: finding a divisor, and dividing out every copy of it.
 
-Two patterns handle \qlink{an extra changing input like \cd{k} and alternating recursive jobs}. When recursion needs a changing number \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} and reads the outer arguments from its parent frame (\ilink{W5}{W5}); when two functions call each other, the leap of faith checks each one by assuming both satisfy their docstrings on smaller inputs.
+Two patterns handle an extra changing input like \cd{k} and alternating recursive jobs. When recursion needs a changing number \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} and reads the outer arguments from its parent frame (\ilink{W5}{W5}); when two functions call each other, the leap of faith checks each one by assuming both satisfy their docstrings on smaller inputs.
 \begin{example*}[A recursive helper with its own parameter: \cd{smallest\_factor}]
 The recursion runs over \cd{k}, so a helper takes \cd{k} as its parameter.
 \begin{py}
@@ -384,7 +374,7 @@ def luhn_sum_double(n):
     return luhn_sum(n // 10) + last
 \end{py}
 \begin{steps}
-  \ii The rule for a digit depends on its position, and the positions alternate. So there is one function for each treatment of the last digit, and each docstring says which treatment it applies.
+  \ii The rule for a digit depends on its position, and the positions alternate. So there is one function for each treatment of the last digit, and each docstring specifies which treatment it applies.
   \ii \cd{luhn\_sum} keeps the last digit and passes the rest to \cd{luhn\_sum\_double}, because the next digit to the left is doubled. \cd{luhn\_sum\_double} doubles its last digit and passes the rest back to \cd{luhn\_sum}.
   \ii \cd{sum\_digits(2 * d)} replaces a doubled digit by the sum of its digits: $2\cdot8 = 16$ gives $7$, and a doubled digit that is at most $9$ is unchanged.
   \ii Checking with the leap of faith: if \cd{luhn\_sum\_double(13874)} returns $8+7+7+3+2=27$, then \cd{luhn\_sum(138743)} returns $27+3 = 30$. Every call is on a number with fewer digits, so the chain ends at a single digit.
@@ -422,9 +412,7 @@ The parameter \cd{n} of \cd{no\_k} shadows \cd{unique\_prime\_factors}'s \cd{n}.
 For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2, leaving 1125; count 1 for 3, leaving 125; count 1 for 5, leaving 1. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 
 \subsection{Tree recursion}
-\begin{qbox}
-Counting the ways to fill a row of parking spots splits, at the first spot, into one smaller counting problem for each thing that could go in that spot. A function for such a problem makes one recursive call for each smaller problem and adds up the answers.
-\end{qbox}
+Some counting problems branch into multiple disjoint smaller subproblems at the very first choice---such as filling a row of $n$ parking spots where each spot starts empty, holds a motorcycle, or starts a two-spot car. How do multiple recursive calls add up all cases?
 In a row of $n$ parking spots, each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots. Deciding what goes in the first spot leaves one of three smaller rows.
 \target{def-tree-recursive}A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
 
@@ -440,7 +428,7 @@ In a row of $n$ parking spots, each spot is empty, holds a motorcycle, or holds 
 \end{howto}
 
 \begin{longexample}[The parking problem: split by what happens at the first spot]
-We write an empty spot as \cd{.}, a motorcycle as \cd{\%} and a car as \cd{<>}. For \qlink{the row of $n$ parking spots}, we split by what happens at the first spot. The three possibilities do not overlap and together cover every arrangement, so the count is the sum of three recursive calls, one for each:
+We write an empty spot as \cd{.}, a motorcycle as \cd{\%} and a car as \cd{<>}. For the row of $n$ parking spots, we split by what happens at the first spot. The three possibilities do not overlap and together cover every arrangement, so the count is the sum of three recursive calls, one for each:
 \begin{itemize}
   \ii The first spot is empty: the remaining $n-1$ spots can be filled in \cd{count\_park(n - 1)} ways.
   \ii The first spot has a motorcycle: again \cd{count\_park(n - 1)} ways.
@@ -498,7 +486,7 @@ def count_park(n):
 \figcap{Call tree of \cd{count\_park(3)}, written \cd{cp}. Each call returns twice its left child plus its right child; a leaf at $n=0$ counts one way and a leaf at $n<0$ counts none.}
 \end{fig}
 
-\begin{example*}[The partition count: split by a yes/no question]
+\begin{longexample}[The partition count: split by a yes/no question]
 \cd{count\_partitions(n, m)} is the number of ways to write \cd{n} as a sum of positive integers, each at most \cd{m}, in non-decreasing order. \cd{count\_partitions(6, 4)} is 9: $2+4$, $1+1+4$, $3+3$, $1+2+3$, $1+1+1+3$, $2+2+2$, $1+1+2+2$, $1+1+1+1+2$, $1+1+1+1+1+1$. Split the partitions into two disjoint groups by asking whether the largest allowed part, \cd{m}, is used at least once:
 \begin{itemize}
   \ii Yes: remove one \cd{m}. What remains is a partition of \cd{n - m} with parts up to \cd{m} (another \cd{m} may still be used). \cd{count\_partitions(n - m, m)}.
@@ -518,7 +506,7 @@ def count_partitions(n, m):
         without_m = count_partitions(n, m - 1)
         return with_m + without_m
 \end{py}
-\end{example*}
+\end{longexample}
 \begin{caution}
 \cd{count\_partitions(n - m, m - 1)} lowers the largest allowed part as soon as one \cd{m} is used. After one \cd{m}, another \cd{m} is still allowed, so that call is \cd{count\_partitions(n - m, m)}.
 \end{caution}
@@ -614,7 +602,7 @@ The recurrence $C(n) = 1 + C(n-1) + C(n-2)$ looks like the Fibonacci recurrence 
   \ii \textbf{Need extra state?} Write a helper with more parameters and call it with the starting values.
   \ii \textbf{One-line recursive booleans}: \cd{base or (guard and local\_check and f(smaller))}, as in \cd{streak}.
   \ii \textbf{Print before or after?} Lines printed before the recursive call appear in call order; lines printed after appear in reverse.
-  \ii \textbf{Trust the docstring}: when reading or filling in a recursive call, replace it mentally by what the docstring says it returns.
+  \ii \textbf{Trust the docstring}: when reading or filling in a recursive call, replace it mentally by what the docstring specifies.
 \end{shortcuts}
 
 \clearpage
