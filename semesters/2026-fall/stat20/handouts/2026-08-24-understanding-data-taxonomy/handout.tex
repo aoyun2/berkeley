@@ -1,0 +1,206 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{STAT 20 --- Week 1}
+\subtitle{Understanding the world with data and taxonomy of data}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Claims and variables in R}
+
+\subsection{Types of claims}\target{sec-claims}
+
+Suppose we observe $40$ STAT~20 students in one section: the $16$ who attended office hours averaged $84$ exam points, while the $24$ non-attenders averaged $76$ points. Those counts lead to three different claims: ``in our sample, attendees scored higher'', ``Berkeley students who attend score higher'', and ``office hours raise exam scores''. Each claim requires different data and a different study design:
+
+\begin{itemize}
+  \ii The \vocab{sample} is the set of units actually observed, and a \vocab{statistic} is a number computed from the sample, such as the \vocab{sample mean} $\bar x = \frac1n(x_1 + \dots + x_n)$.
+  \ii The \vocab{population} is the full group of units we ask about, and a \vocab{parameter} is a number describing that population. Extending a summary from a sample to a population requires a \vocab{random sample}, drawn by chance so every unit has a known, nonzero chance of selection.
+  \ii An \vocab{association} between two variables means the distribution of one changes with the value of the other. Observing an association alone does not establish cause and effect, because students who attend office hours may also study more hours outside class.
+\end{itemize}
+
+\begin{definition*}[Four types of claims]\target{def-claims-vars}
+\begin{itemize}
+  \ii \textbf{Summary.} A claim describing patterns only within the observed data.
+  \ii \textbf{Generalization.} A claim extending a sample summary to a larger population.
+  \ii \textbf{Prediction.} A claim using known attributes of a unit to guess an unknown value for that unit.
+  \ii \textbf{Causal claim.} A claim that intervening to change an explanatory variable $X$ would change the distribution of a response variable $Y$.
+\end{itemize}
+\end{definition*}
+
+Two tests distinguish the claim types: whether every unit named in the claim is in the observed data, and whether the claim states what would happen under an intervention. Even when a statement uses ``all'', if the table records every unit named (for example, ``every dining-hall meal served on Friday contained dairy'' from complete Friday logs), that statement remains a summary.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  root/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.65pt,inner sep=6pt,align=center,font=\small},
+  bx/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=center,font=\scriptsize,minimum width=3.15cm},
+  rs/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=center,font=\scriptsize,minimum width=3.15cm}]
+  \node[root] (d) at (5.4, 2.2) {\InkLabel{\textbf{Observed data ($n$ units)}}};
+
+  \node[bx] (c1) at (0, 0) {\textbf{Summary}\\Observed units only};
+  \node[bx] (c2) at (3.6, 0) {\textbf{Generalization}\\Needs random sample};
+  \node[bx] (c3) at (7.2, 0) {\textbf{Prediction}\\Unknown unit value};
+  \node[rs] (c4) at (10.8, 0) {\InkLabel[inkblue]{\textbf{Causal claim}}\\Intervention on $X$};
+
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (d.south west) -- (c1.north);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (d.south) -- (c2.north);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (d.south) -- (c3.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (d.south east) -- (c4.north);
+\end{tikzpicture}
+\figcap{Four claim types supported by data. Moving from left to right requires stronger sampling or design assumptions.}
+\end{fig}
+
+\begin{caution}
+A statement with causal wording (verbs such as \emph{raises}, \emph{lowers}, \emph{improves}, \emph{causes}, or the word \emph{because}) is a causal claim even when the evidence is weak. ``Office hours raised exam scores'' is a causal claim, whether backed by a randomized study or drawn from an observational table.
+\end{caution}
+
+\subsection{Data frames and taxonomy of variables}\target{sec-taxonomy}
+
+A report counts $144$ traffic stops by light condition and vehicle color in a $2 \times 2$ table, while another table lists one row per stop. To compute group averages or plot distributions in R without miscounting rows, we first classify what one row represents and what type of value each column stores. In tidy data analysis, a \vocab{data frame} is a rectangular table where every row is one \vocab{unit of observation} and every column is one \vocab{variable} recorded for that unit.
+
+Consider the difference between a contingency summary and a raw data frame. A $2 \times 2$ count table with cells $12$ (Green, Morning), $30$ (Green, Night), $48$ (Gray, Morning), and $54$ (Gray, Night) summarizes $144$ individual stops; its cells store aggregated counts, whereas the raw data frame has $144$ rows (one per stop) and two columns (\cd{color} and \cd{time\_of\_day}). Similarly, the \cd{CO2} experiment repeats measurements on $12$ plants at $7$ concentrations, which gives $84$ rows with one row per plant-concentration measurement.
+
+\begin{definition*}[Taxonomy of variables]\target{def-cat-num}
+\begin{itemize}
+  \ii \textbf{Numerical.} Values measure counts or quantities where arithmetic differences and averages are meaningful. A \vocab{continuous} variable can take any value in an interval, up to measurement rounding (height, commute time, mass). A \vocab{discrete} variable takes separated values with gaps between them, usually counts (number of siblings, course load, typos on a page).
+  \ii \target{def-cat-num-label}\textbf{Categorical.} Values assign group labels called \vocab{levels}. A \vocab{nominal} variable has levels with no natural ranking (blood type, campus major, zip code). An \vocab{ordinal} variable has levels with a natural order, even when gaps between levels need not be equal (letter grade, Likert rating from \emph{poor} to \emph{excellent}, year in school).
+\end{itemize}
+\end{definition*}
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  root/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,line width=0.7pt,inner sep=6pt,align=center,font=\small},
+  mid/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.6pt,inner sep=5pt,align=center,font=\footnotesize,minimum width=3.4cm},
+  leaf/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\scriptsize,minimum width=2.75cm}]
+  \node[root] (v) at (5.2, 3.8) {\InkLabel[inkblue]{\textbf{Variable}}};
+
+  \node[mid] (cat) at (1.7, 2.0) {\InkLabel{\textbf{Categorical}}\\[1pt]\InkLabel{Group labels (levels)}};
+  \node[mid] (num) at (8.7, 2.0) {\InkLabel{\textbf{Numerical}}\\[1pt]\InkLabel{Arithmetic meaningful}};
+
+  \node[leaf] (nom) at (0.0, 0) {\textbf{Nominal}\\ \cd{species}, \cd{zip\_code}};
+  \node[leaf] (ord) at (3.4, 0) {\textbf{Ordinal}\\ \cd{grade}, rating};
+  \node[leaf] (dis) at (7.0, 0) {\textbf{Discrete}\\ Counts (\cd{siblings})};
+  \node[leaf] (con) at (10.4, 0) {\textbf{Continuous}\\ Measurements (\cd{mass})};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (v.south west) -- (cat.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (v.south east) -- (num.north);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (cat.south west) -- (nom.north);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (cat.south east) -- (ord.north);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (num.south west) -- (dis.north);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (num.south east) -- (con.north);
+\end{tikzpicture}
+\figcap{Taxonomy of variables. Identifiers encoded with digits such as \cd{zip\_code} stay nominal because arithmetic differences carry no quantitative meaning.}
+\end{fig}
+
+\begin{caution}
+Being written with digits does not make a variable numerical. Student IDs and zip codes (\cd{94720} versus \cd{94704}) are nominal labels, so computing \cd{mean(student\_id)} produces a number with no real-world interpretation.
+\end{caution}
+
+\subsection{R objects and data frames}\target{sec-rbasics}
+
+Computing summaries across hundreds of rows requires storing named values, applying vector operations across columns, and handling missing values and ordered labels. R evaluates expressions in order of operations (\cd{\^} before \cd{*} and \cd{/}, then \cd{+} and \cd{-}) and binds names with \cd{<-}. Because an object stores the value computed when \cd{<-} runs, later reassignments to inputs leave downstream objects unchanged until recomputed:
+
+\begin{rcode}
+snack <- 6
+drink <- 20
+total <- snack + drink   # 26
+snack <- 10
+total                    # still 26 until recomputed
+
+vals <- c(1, 2, 3) * 10  # 10 20 30 (elementwise arithmetic)
+log10(1000)              # 3 (log() uses base e; pass base for others)
+\end{rcode}
+
+Every R vector holds elements of a single class: \cd{"numeric"}, \cd{"character"}, or \cd{"logical"}. Mixing types in \cd{c(1, "two", 3)} coerces every element to \cd{"character"} (\cd{"1"}, \cd{"two"}, \cd{"3"}), which causes arithmetic like \cd{"42" + 8} to error. In arithmetic, R converts \cd{TRUE} to $1$ and \cd{FALSE} to $0$, so \cd{mean(scores >= 80)} returns the proportion of \cd{TRUE} entries. Missing values are denoted \cd{NA}; any summary over a vector containing \cd{NA} returns \cd{NA} unless \cd{na.rm = TRUE} is supplied.
+
+\Needspace{10\baselineskip}
+To combine equal-length column vectors into a table, pass them to \cd{data.frame(...)}. To store an ordinal variable so R preserves ranking instead of sorting labels alphabetically, wrap the vector in \cd{factor(..., levels = ..., ordered = TRUE)}:
+
+\begin{rcode}
+pets <- data.frame(
+  name = c("Milo", "Luna", "Nori"),
+  age = c(4, 2, 7),
+  size = factor(c("med", "small", "large"),
+                levels = c("small", "med", "large"),
+                ordered = TRUE)
+)
+mean(c(4, NA, 7), na.rm = TRUE)   # 5.5
+\end{rcode}
+
+\begin{shortcuts}
+  \ii \textbf{Four claim types:} Summary (data only), Generalization (to population; random sample), Prediction (one unknown outcome), Causal (intervention changes $Y$).
+  \ii \textbf{Data frames:} One row per unit of observation, one column per variable; IDs and zip codes are nominal even when numeric.
+  \ii \textbf{R vectors:} Single class per vector; \cd{mean(cond)} equals proportion of \cd{TRUE}; pass \cd{na.rm = TRUE} to ignore \cd{NA}.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Classifying claims).} Classify each statement as a summary, generalization, prediction, causal claim, or a pair of types, and give one sentence of justification.
+\begin{enumerate}[(a)]
+  \ii Using complete checkout records for all $1{,}840$ campus library loans in October, $62\%$ were returned on or before the due date.
+  \ii Based on a simple random sample of $500$ Berkeley undergraduates, $71\%$ of all Berkeley undergraduates prefer morning lab sections.
+  \ii Giving every incoming student a $10$-minute advising call during the first week reduces first-semester probation rates.
+  \ii Based on historical weather patterns, tomorrow's high temperature in Berkeley will reach $21^\circ\mathrm{C}$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Units of observation and variables).} A transit survey table \cd{rides\_df} has $250$ rows, one for each sampled bus trip, with columns \cd{route\_num} (\cd{51B}, \cd{79}, \cd{F}), \cd{rider\_count} (passengers on board), \cd{crowding} (\cd{"low"}, \cd{"medium"}, \cd{"high"}), \cd{fare\_box\_id} (integer $4$-digit sensor ID), and \cd{delay\_min} (minutes past schedule, recorded to $0.1$ min).
+\begin{enumerate}[(a)]
+  \ii State the unit of observation of \cd{rides\_df}.
+  \ii Classify all five columns as nominal categorical, ordinal categorical, discrete numerical, or continuous numerical, and explain the classification of \cd{fare\_box\_id} and \cd{crowding}.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Aggregated counts vs.\ unit rows).} A student collects $60$ observations of study location (\cd{Library} vs.\ \cd{Cafe}) and quiz outcome (\cd{Pass} vs.\ \cd{Fail}) and produces this $2 \times 2$ table:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & \cd{Pass} & \cd{Fail} \\
+\midrule
+\cd{Library} & $27$ & $9$ \\
+\cd{Cafe}    & $16$ & $8$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+If the raw data frame has one row per student, how many rows and columns does it have, and why will calling \cd{nrow()} on the $2 \times 2$ count table miscount the number of students?
+\end{prob}
+
+\begin{prob}\textbf{P4 (R expression traces).} Give the printed output (or error) and resulting \cd{class()} for each R snippet.
+\begin{rcode}
+# (a)
+a <- 5
+b <- a * 2
+a <- 20
+b
+
+# (b)
+x <- c(TRUE, FALSE, TRUE, TRUE, NA)
+sum(x)
+mean(x, na.rm = TRUE)
+
+# (c)
+v <- c(10, "20", 30)
+class(v)
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Factors and level ordering).} A student creates \cd{grade <- factor(c("B", "A", "C", "A"))} without specifying \cd{levels}.
+\begin{enumerate}[(a)]
+  \ii What does \cd{levels(grade)} return, and why?
+  \ii Write a single \cd{factor()} call that stores \cd{c("low", "high", "med", "low")} as an ordered factor with order \cd{low < med < high}.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Designing a small data frame and function in R).} Write an R function \cd{prop\_passing(scores, cutoff)} that returns the proportion of non-missing entries in \cd{scores} at least equal to \cd{cutoff}. Then show what \cd{prop\_passing(c(72, 85, NA, 90, 68), 80)} returns.
+\end{prob}
+
+\end{document}

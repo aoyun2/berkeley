@@ -1,0 +1,347 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{STAT 20 --- Week 2}
+\subtitle{Summarizing categorical and numerical data}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Data frames and variable types (\xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{Taxonomy of variables}).} A data frame has one row per unit of observation and one column per variable. Categorical columns store nominal or ordinal group labels; numerical columns store counts or quantities where arithmetic differences and averages are meaningful.
+  \ii \target{W2}\textbf{R vectors and \cd{factor()} (\xlink{stat20}{2026-08-24-understanding-data-taxonomy}{sec-rbasics}{R basics}).} Vector summaries omit \cd{NA} entries only when \cd{na.rm = TRUE} is passed, and ordered factors preserve explicit level rankings in tables and charts.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \textbf{Sample, statistic}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+  \end{itemize}
+\end{enumerate}
+
+\section{Categorical and numerical summaries}
+
+\subsection{Summarizing categorical data}\target{sec-tables}
+
+Out of $100$ students in two tracks, $36$ of $60$ Data Science students and $14$ of $40$ Economics students attended office hours. Asking whether attendees come mostly from Data Science gives $36/50$, whereas asking whether Data Science students attend more often gives $36/60$; choosing the right denominator requires distinguishing joint, marginal, and conditional proportions.
+
+For a single categorical variable, the natural center is the \vocab{mode}, the most frequent level, and the distribution is summarized by the count or proportion in each level. With \cd{ggplot(students, aes(x = track)) + geom\_bar()}, R counts the rows in each level automatically without needing a \cd{y} mapping. When two categorical variables appear together, a \vocab{contingency table} organizes those counts across combinations:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Track & Attended OH & Did not attend & Total \\
+\midrule
+\cd{DS}   & $36$ & $24$ & $60$ \\
+\cd{Econ} & $14$ & $26$ & $40$ \\
+\midrule
+Total     & $50$ & $50$ & $100$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Write $n_{ij}$ for the count in row $i$ and column $j$, $n_{i\cdot}$ for row total $i$, $n_{\cdot j}$ for column total $j$, and $n$ for the table total.
+\begin{itemize}
+  \ii \textbf{Joint proportion} $n_{ij}/n$: share of all $n$ units in one cell, such as $36/100 = 0.36$ in \cd{DS} and attending.
+  \ii \textbf{Marginal proportion} $n_{i\cdot}/n$ or $n_{\cdot j}/n$: share in a row or column margin, such as $50/100 = 0.50$ attending overall.
+  \ii \textbf{Conditional proportion} $n_{ij}/n_{i\cdot}$ or $n_{ij}/n_{\cdot j}$: share within a single row or column group; the denominator is the subgroup named after ``of'' or ``among''. Among \cd{DS} students, $36/60 = 0.60$ attended; among attendees, $36/50 = 0.72$ are in \cd{DS}.
+\end{itemize}
+
+\begin{definition*}[Association of two categorical variables]\target{def-assoc-cat}
+Two categorical variables are \vocab{associated} when the conditional proportions of one variable differ across levels of the other. They are not associated when every conditional proportion equals the corresponding marginal proportion.
+\end{definition*}
+
+Track and office-hour attendance are associated because $36/60 = 0.60 \ne 14/40 = 0.35$. Moreover, a marginal proportion is always a weighted average of the conditional proportions across rows:
+\[
+  \frac{n_{\cdot j}}{n} = \sum_i \frac{n_{i\cdot}}{n}\cdot\frac{n_{ij}}{n_{i\cdot}}, \qquad 0.50 = 0.60(0.60) + 0.40(0.35).
+\]
+
+\Needspace{22\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    name=barA, width=6.6cm, height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.4, xmax=2.6, ymin=0, ymax=66,
+    xtick={1,2}, xticklabels={DS,Econ}, ytick={0,20,40,60},
+    tick label style={font=\scriptsize,text=black},
+    ylabel={count}, ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:0.65,0) rectangle (axis cs:1.35,24)}
+    \InkRegion[inkblue]{(axis cs:0.65,24) rectangle (axis cs:1.35,60)}
+    \InkRegion[inkslate]{(axis cs:1.65,0) rectangle (axis cs:2.35,26)}
+    \InkRegion[inkblue]{(axis cs:1.65,26) rectangle (axis cs:2.35,40)}
+    \node[font=\scriptsize] at (axis cs:1,42) {\InkLabel{$36$}};
+    \node[font=\scriptsize] at (axis cs:1,12) {\InkLabel{$24$}};
+    \node[font=\scriptsize] at (axis cs:2,33) {\InkLabel{$14$}};
+    \node[font=\scriptsize] at (axis cs:2,13) {\InkLabel{$26$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.36) {\InkLabel{(a) stacked: \cd{geom\_bar()}}};
+  \end{axis}
+  \begin{axis}[
+    name=barB, at={(7.6cm,0cm)}, anchor=south west, width=6.6cm, height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.4, xmax=2.6, ymin=0, ymax=66,
+    xtick={1,2}, xticklabels={DS,Econ}, ytick={0,20,40,60},
+    tick label style={font=\scriptsize,text=black},
+    ylabel={count}, ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkblue]{(axis cs:0.65,0) rectangle (axis cs:1.0,36)}
+    \InkRegion[inkslate]{(axis cs:1.0,0) rectangle (axis cs:1.35,24)}
+    \InkRegion[inkblue]{(axis cs:1.65,0) rectangle (axis cs:2.0,14)}
+    \InkRegion[inkslate]{(axis cs:2.0,0) rectangle (axis cs:2.35,26)}
+    \node[font=\scriptsize,anchor=south] at (axis cs:0.825,36) {\InkLabel{$36$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:1.175,24) {\InkLabel{$24$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:1.825,14) {\InkLabel{$14$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:2.175,26) {\InkLabel{$26$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.36) {\InkLabel{(b) \cd{position = "dodge"}}};
+  \end{axis}
+  \begin{axis}[
+    name=barC, at={(0cm,-5.5cm)}, anchor=south west, width=6.6cm, height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.4, xmax=2.6, ymin=0, ymax=1.1,
+    xtick={1,2}, xticklabels={DS,Econ}, ytick={0,0.5,1},
+    tick label style={font=\scriptsize,text=black},
+    ylabel={proportion}, ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:0.65,0) rectangle (axis cs:1.35,0.40)}
+    \InkRegion[inkblue]{(axis cs:0.65,0.40) rectangle (axis cs:1.35,1)}
+    \InkRegion[inkslate]{(axis cs:1.65,0) rectangle (axis cs:2.35,0.65)}
+    \InkRegion[inkblue]{(axis cs:1.65,0.65) rectangle (axis cs:2.35,1)}
+    \node[font=\scriptsize] at (axis cs:1,0.70) {\InkLabel{$0.60$}};
+    \node[font=\scriptsize] at (axis cs:1,0.20) {\InkLabel{$0.40$}};
+    \node[font=\scriptsize] at (axis cs:2,0.825) {\InkLabel{$0.35$}};
+    \node[font=\scriptsize] at (axis cs:2,0.325) {\InkLabel{$0.65$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.36) {\InkLabel{(c) \cd{position = "fill"}}};
+  \end{axis}
+  \begin{axis}[
+    name=barD, at={(7.6cm,-5.5cm)}, anchor=south west, width=6.6cm, height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.4, xmax=2.6, ymin=0, ymax=1.1,
+    xtick={1,2}, xticklabels={Attended,Did not}, ytick={0,0.5,1},
+    tick label style={font=\scriptsize,text=black},
+    ylabel={proportion}, ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkamber]{(axis cs:0.65,0) rectangle (axis cs:1.35,0.28)}
+    \InkRegion[inkgreen]{(axis cs:0.65,0.28) rectangle (axis cs:1.35,1)}
+    \InkRegion[inkamber]{(axis cs:1.65,0) rectangle (axis cs:2.35,0.52)}
+    \InkRegion[inkgreen]{(axis cs:1.65,0.52) rectangle (axis cs:2.35,1)}
+    \node[font=\scriptsize] at (axis cs:1,0.64) {\InkLabel[inkgreen]{DS $0.72$}};
+    \node[font=\scriptsize] at (axis cs:1,0.14) {\InkLabel[inkamber]{Econ $0.28$}};
+    \node[font=\scriptsize] at (axis cs:2,0.76) {\InkLabel[inkgreen]{DS $0.48$}};
+    \node[font=\scriptsize] at (axis cs:2,0.26) {\InkLabel[inkamber]{Econ $0.52$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.36) {\InkLabel{(d) \cd{x = attended, fill = track}}};
+  \end{axis}
+  \node[font=\scriptsize,anchor=south] at (7.1cm,3.55cm) {\InkLabel[inkblue]{Attended OH}\qquad\InkLabel[inkslate]{Did not attend}};
+\end{tikzpicture}
+\figcap{Bar charts of the $100$ students: (a) stacked counts, (b) dodged counts, (c) proportions within track, and (d) proportions within attendance.}
+\end{fig}
+
+\begin{caution}
+``Of the bus riders, the share arriving late'' puts bus riders in the denominator (conditional proportion). ``The share who are both bus riders and late'' puts the whole table total $n$ in the denominator (joint proportion).
+\end{caution}
+
+\subsection{Summarizing numerical data}\target{sec-numerical}
+
+Five workers earn $30, 35, 40, 40, 45$ thousand dollars a year, and adding one owner earning $500$ thousand raises the sample mean from $38$ to $115$ while the median stays $40$. To explain why center and spread statistics respond so differently to outliers and choose between them on skewed data, we examine the loss function each summary minimizes. For values $x_1, \dots, x_n$, the \target{def-mean}\vocab{mean} is $\bar x = \frac1n \sum_{i=1}^n x_i$, and the \target{def-median}\vocab{median} is the middle value after sorting (or the mean of the two middle values when $n$ is even):
+
+\begin{theorem*}[Mean and median as best guesses]\target{thm-center}
+Given data $x_1, \dots, x_n$, the guess $g = \bar x$ minimizes $\sum_{i=1}^n (x_i - g)^2$, and every median minimizes $\sum_{i=1}^n |x_i - g|$.
+\end{theorem*}
+\begin{proof}
+To minimize squared error, we rewrite $x_i - g = (x_i - \bar x) + (\bar x - g)$ so the cross term isolates $\sum_{i=1}^n (x_i - \bar x) = \sum_{i=1}^n x_i - n\bar x = 0$. Expanding the square gives
+\[
+  \sum_{i=1}^n (x_i - g)^2 = \sum_{i=1}^n (x_i - \bar x)^2 + 2(\bar x - g)\sum_{i=1}^n (x_i - \bar x) + n(\bar x - g)^2 = \sum_{i=1}^n (x_i - \bar x)^2 + n(\bar x - g)^2.
+\]
+Since $n(\bar x - g)^2 \ge 0$ with equality only at $g = \bar x$, the sample mean uniquely minimizes squared error.
+
+For absolute error, suppose a guess $g$ has strictly more observations above $g$ than at or below $g$. Shifting $g$ right by $\delta > 0$ small enough not to pass any $x_i$ reduces $|x_i - g|$ by $\delta$ on the majority above $g$ and raises it by $\delta$ on fewer values, strictly lowering $\sum_{i=1}^n |x_i - g|$. By the same argument, if strictly more values lie below $g$ than at or above $g$, shifting $g$ left lowers the sum, so any minimizer has at most half the points strictly on each side. Hence $g$ is a median.
+\end{proof}
+
+Because squared deviations from $\bar x$ always sum to zero, spread summaries use squares or absolute gaps:
+\begin{itemize}
+  \ii \target{def-var-sd}\textbf{Sample variance and SD:} $s = \sqrt{s^2}$, where the sample variance is
+  \[
+    s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i - \bar x)^2.
+  \]
+  Shifting every observation by $a$ and multiplying by $b$ gives $\overline{a + bx} = a + b\bar x$ and $s_{a + bx} = |b|s_x$.
+  \ii \textbf{Quartiles and IQR:} $Q_1$ ($25$th percentile) and $Q_3$ ($75$th percentile) enclose the middle half of sorted values; their difference is $\mathrm{IQR} = Q_3 - Q_1$.
+  \ii \textbf{Robustness and skewness:} Adding extreme outliers shifts $\bar x$ and $s$ toward the tail while leaving the median and IQR nearly unchanged. In a right-skewed distribution (long upper tail), the mean sits above the median, so median and IQR are preferred; for roughly symmetric unimodal data, mean and SD are preferred.
+\end{itemize}
+
+\begin{proposition*}[Linear rescaling of mean and SD]\target{prop-affine-center-spread}
+Let $y_i = a + bx_i$ for constants $a, b \in \mathbb{R}$ and $i = 1, \dots, n$. Then $\bar y = a + b\bar x$ and $s_y = |b|s_x$.
+\end{proposition*}
+\begin{proof}
+By linearity of sums, $\bar y = \frac{1}{n}\sum_{i=1}^n (a + bx_i) = a + b\bar x$. Each centered deviation rescales as $y_i - \bar y = b(x_i - \bar x)$, so
+\[
+  s_y^2 = \frac{1}{n-1}\sum_{i=1}^n b^2 (x_i - \bar x)^2 = b^2 s_x^2.
+\]
+Taking the nonnegative square root gives $s_y = \sqrt{b^2 s_x^2} = |b| s_x$.
+\end{proof}
+
+\Needspace{20\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    name=numA, width=6.8cm, height=3.6cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=104, ymin=0, ymax=17.5,
+    xtick={0,20,40,60,80,100}, ytick={0,5,10},
+    tick label style={font=\scriptsize,text=black},
+    ylabel={count}, ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:0,0) rectangle (axis cs:10,2)}
+    \InkRegion[inkslate]{(axis cs:10,0) rectangle (axis cs:20,13)}
+    \InkRegion[inkslate]{(axis cs:20,0) rectangle (axis cs:30,7)}
+    \InkRegion[inkslate]{(axis cs:30,0) rectangle (axis cs:40,3)}
+    \InkRegion[inkslate]{(axis cs:40,0) rectangle (axis cs:50,2)}
+    \InkRegion[inkslate]{(axis cs:50,0) rectangle (axis cs:60,1)}
+    \InkRegion[inkslate]{(axis cs:70,0) rectangle (axis cs:80,1)}
+    \InkRegion[inkslate]{(axis cs:90,0) rectangle (axis cs:100,1)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:19.5,0) -- (axis cs:19.5,15.3)}
+    \InkStroke[inkred,line width=0.82pt]{(axis cs:26.03,0) -- (axis cs:26.03,15.0)}
+    \node[font=\scriptsize,anchor=south] at (axis cs:19.5,15.4) {\InkLabel[inkblue]{median}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:27,13.6) {\InkLabel[inkred]{mean}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.36) {\InkLabel{(a) histogram, binwidth $10$}};
+  \end{axis}
+  \begin{axis}[
+    name=numB, at={(7.6cm,0cm)}, anchor=south west, width=6.8cm, height=3.6cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=104, ymin=0, ymax=0.05,
+    xtick={0,20,40,60,80,100}, ytick={0,0.02,0.04}, scaled y ticks=false,
+    yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+    tick label style={font=\scriptsize,text=black},
+    ylabel={density}, ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink plot,inkred,line width=0.65pt] coordinates {(0,0.0003) (2,0.0023) (5,0.0092) (8,0.0172) (10,0.0287) (13,0.0426) (15,0.0443) (18,0.0419) (20,0.0355) (24,0.0226) (28,0.0171) (32,0.0125) (36,0.0085) (40,0.0082) (45,0.0044) (50,0.0081) (55,0.0022) (60,0.0000) (66,0.0009) (70,0.0066) (74,0.0009) (80,0.0000) (90,0.0003) (95,0.0066) (100,0.0003) (104,0.0000)};
+    \addplot[ink plot,inkblue,line width=0.9pt] coordinates {(0,0.0072) (4,0.0132) (8,0.0202) (12,0.0263) (17,0.0294) (22,0.0268) (27,0.0210) (32,0.0151) (38,0.0102) (44,0.0073) (50,0.0053) (58,0.0029) (66,0.0020) (74,0.0017) (84,0.0014) (95,0.0018) (104,0.0010)};
+    \addplot[ink plot,ycomb,black,line width=0.5pt] coordinates {(5,0.0035) (8,0.0035) (10,0.0035) (12,0.0035) (14,0.0035) (16,0.0035) (18,0.0035) (20,0.0035) (24,0.0035) (29,0.0035) (34,0.0035) (42,0.0035) (52,0.0035) (70,0.0035) (95,0.0035)};
+    \node[font=\scriptsize,anchor=west] at (axis cs:17,0.046) {\InkLabel[inkred]{bandwidth $2$}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:33,0.022) {\InkLabel[inkblue]{bandwidth $8$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.36) {\InkLabel{(b) density curves and rug}};
+  \end{axis}
+  \begin{axis}[
+    name=numC, at={(0cm,-3.5cm)}, anchor=south west, width=6.8cm, height=2.6cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=104, ymin=-1, ymax=1.1,
+    xtick={0,20,40,60,80,100}, ytick=\empty,
+    tick label style={font=\scriptsize,text=black},
+    clip=false
+  ]
+    \InkStroke[black,line width=0.7pt]{(axis cs:14.25,-0.4) rectangle (axis cs:30.5,0.4)}
+    \InkStroke[black,line width=1.0pt]{(axis cs:19.5,-0.4) -- (axis cs:19.5,0.4)}
+    \InkStroke[black,line width=0.7pt]{(axis cs:5,0) -- (axis cs:14.25,0)}
+    \InkStroke[black,line width=0.7pt]{(axis cs:30.5,0) -- (axis cs:52,0)}
+    \InkStroke[ink guide,draw=inkred]{(axis cs:54.875,-0.7) -- (axis cs:54.875,0.7)}
+    \addplot[only marks,mark=inkring,mark options={draw=black,fill=white,line width=0.7pt},mark size=1.9pt] coordinates {(70,0) (95,0)};
+    \node[font=\scriptsize,anchor=south] at (axis cs:14.25,0.45) {\InkLabel{$Q_1$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:30.5,0.45) {\InkLabel{$Q_3$}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:55.5,0.62) {\InkLabel[inkred]{$Q_3 + 1.5\,\mathrm{IQR}$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.52) {\InkLabel{(c) box plot}};
+  \end{axis}
+  \begin{axis}[
+    name=numD, at={(7.6cm,-3.5cm)}, anchor=south west, width=6.8cm, height=2.6cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=104, ymin=-0.55, ymax=0.55,
+    xtick={0,20,40,60,80,100}, ytick=\empty,
+    tick label style={font=\scriptsize,text=black},
+    clip=false
+  ]
+    \InkRegion[inkblue]{(axis cs:5,0.20) -- (axis cs:10,0.32) -- (axis cs:14,0.38) -- (axis cs:17,0.40) -- (axis cs:20,0.39) -- (axis cs:25,0.32) -- (axis cs:30,0.24) -- (axis cs:40,0.12) -- (axis cs:52,0.06) -- (axis cs:70,0.03) -- (axis cs:95,0.02) -- (axis cs:95,-0.02) -- (axis cs:70,-0.03) -- (axis cs:52,-0.06) -- (axis cs:40,-0.12) -- (axis cs:30,-0.24) -- (axis cs:25,-0.32) -- (axis cs:20,-0.39) -- (axis cs:17,-0.40) -- (axis cs:14,-0.38) -- (axis cs:10,-0.32) -- (axis cs:5,-0.20) -- cycle}
+    \InkStroke[inkblue,line width=0.75pt]{(axis cs:5,0.20) -- (axis cs:10,0.32) -- (axis cs:14,0.38) -- (axis cs:17,0.40) -- (axis cs:20,0.39) -- (axis cs:25,0.32) -- (axis cs:30,0.24) -- (axis cs:40,0.12) -- (axis cs:52,0.06) -- (axis cs:70,0.03) -- (axis cs:95,0.02) -- (axis cs:95,-0.02) -- (axis cs:70,-0.03) -- (axis cs:52,-0.06) -- (axis cs:40,-0.12) -- (axis cs:30,-0.24) -- (axis cs:25,-0.32) -- (axis cs:20,-0.39) -- (axis cs:17,-0.40) -- (axis cs:14,-0.38) -- (axis cs:10,-0.32) -- (axis cs:5,-0.20) -- cycle}
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.52) {\InkLabel{(d) violin plot}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Four displays of $30$ right-skewed commute times (minutes): (a) histogram ($\bar x = 26.0 > \mathrm{median} = 19.5$), (b) density curves, (c) box plot flagging points past $Q_3 + 1.5\,\mathrm{IQR} = 54.875$, and (d) violin plot.}
+\end{fig}
+
+\begin{caution}
+In R, \cd{range(x)} returns a vector of two numbers \cd{c(min(x), max(x))}, not the spread $\max(x) - \min(x)$. Also, a box plot draws a single rectangle from $Q_1$ to $Q_3$ and cannot display two peaks inside that interval, so use a histogram or density plot to check for bimodality.
+\end{caution}
+
+\begin{rcode}
+x <- c(10, 12, 14, 18, 26)
+mean(x)          # 16
+median(x)        # 14
+sd(x)            # 6.324555  (divides squared deviations by n - 1)
+quantile(x)      # 10 12 14 18 26
+IQR(x)           # 6
+\end{rcode}
+
+\begin{shortcuts}
+  \ii \textbf{Contingency tables:} Joint ($n_{ij}/n$), marginal ($n_{i\cdot}/n$), conditional ($n_{ij}/n_{i\cdot}$); conditional proportions match the subgroup after ``among'' or ``of''.
+  \ii \textbf{Bar chart positions:} Default stacked shows totals; \cd{"dodge"} compares within groups; \cd{"fill"} compares conditional shares.
+  \ii \textbf{Numerical summaries:} Report mean and SD for symmetric data, median and IQR for skewed or outlier-heavy data; rescaling by $a + bx$ scales SD by $|b|$.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Contingency table proportions).} A library records $200$ study sessions by zone and laptop use:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Zone & Laptop & No laptop & Total \\
+\midrule
+Quiet  & $84$ & $36$ & $120$ \\
+Group  & $64$ & $16$ & $80$  \\
+\midrule
+Total  & $148$ & $52$ & $200$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}[(a)]
+  \ii Compute the joint proportion of sessions that are in the Group zone and use a laptop.
+  \ii Compute the conditional proportion of sessions using a laptop among Quiet-zone sessions, and among Group-zone sessions.
+  \ii Are zone and laptop use associated? Explain in one sentence using your proportions from part~(b).
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Reading R bar plots).} Write the \cd{ggplot()} command on a data frame \cd{sessions} (columns \cd{zone} and \cd{laptop}) to compare the conditional proportion of laptop users in the Quiet zone versus the Group zone with bars of equal height $1$. Explain how reversing \cd{x} and \cd{fill} changes the conditional probability displayed.
+\end{prob}
+
+\begin{prob}\textbf{P3 (Mean, median, variance, and quartiles).} Compute by formula the mean $\bar x$, median, sample variance $s^2$, and standard deviation $s$ for the dataset $x = (2, 4, 6, 8, 20)$. Also find $Q_1$, $Q_3$, and $\mathrm{IQR}$ using R's linear-interpolation rule (position $1 + p(n - 1)$), and state whether $20$ is flagged beyond $Q_3 + 1.5\,\mathrm{IQR}$.
+\end{prob}
+
+\begin{prob}\textbf{P4 (Rescaling units).} Daily cafe revenue has sample mean $\bar x = \$1{,}200$, median $\$1{,}150$, standard deviation $s = \$180$, and $\mathrm{IQR} = \$240$. Suppose costs equal $0.30x + 150$ dollars, so net profit is $y_i = 0.70 x_i - 150$. Find the mean, median, standard deviation, and IQR of net profit $y_i$.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Outliers and skewness).} Adding one extreme observation $100$ to the dataset $(10, 12, 13, 15, 15)$ changes it to $(10, 12, 13, 15, 15, 100)$. Compare the mean and median before and after adding $100$, and state why the histogram is right-skewed and which summary pair best describes it.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Density curves and box plot limits).}
+\begin{enumerate}[(a)]
+  \ii Suppose a density curve has peak height $1.4$ on $[0, 1]$. Explain why a density height exceeding $1$ does not violate the requirement that total area equals $1$.
+  \ii Explain why two distinct peaks in a histogram with \cd{binwidth = 2} can disappear when plotted with \cd{geom\_boxplot()}.
+\end{enumerate}
+\end{prob}
+
+\end{document}

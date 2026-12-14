@@ -6,14 +6,15 @@ UNDATED = {"review-weeks-9-12": "2026-11-09", "final-review": "zzzz"}
 LA_ONLY = set()
 LA_ONLY_UNTIL = None
 
+W1='2026-08-24-understanding-data-taxonomy'; W2='2026-08-31-summarizing-categorical-numerical'; W3='2026-09-07-grammar-of-graphics-wrangling'; W4='2026-09-14-numerical-associations-visualization'
 R='review-weeks-9-12'; C='2026-11-16-causation-experiments'; O='2026-11-30-observational-studies-impromptu-science'
 
 TERMS = [
-    Term(pattern='\\b(sample|group|population|treated|control|outcome|weighted|overall|cell|conditional) means?\\b|\\bmean of\\b|\\\\bar\\{|\\\\bar [a-zA-Z]|mean\\(\\)', name='Mean', slug=None, source=None, anchor=None,
+    Term(pattern='\\b(sample|group|population|treated|control|outcome|weighted|overall|cell|conditional) means?\\b|\\bmean of\\b|\\\\bar\\{|\\\\bar [a-zA-Z]|mean\\(\\)', name='Mean', slug='mean', source=W2, anchor='\\vocab{mean}',
          text='the average $\\bar x=\\frac1n(x_1+\\dots+x_n)$ of $n$ values.'),
-    Term(pattern='\\bmedians?\\b', name='Median', slug=None, source=None, anchor=None,
+    Term(pattern='\\bmedians?\\b', name='Median', slug='median', source=W2, anchor='\\vocab{median}',
          text='the middle value of the sorted data (the average of the two middle values when $n$ is even).'),
-    Term(pattern='standard deviation|\\bsd\\(|\\bSD\\b|\\bvariances?\\b|\\\\mathrm\\{Var\\}|\\\\operatorname\\{Var\\}', name='Variance, standard deviation', slug=None, source=None, anchor=None,
+    Term(pattern='standard deviation|\\bsd\\(|\\bSD\\b|\\bvariances?\\b|\\\\mathrm\\{Var\\}|\\\\operatorname\\{Var\\}', name='Variance, standard deviation', slug='var-sd', source=W2, anchor='\\textbf{Sample variance and SD:}',
          text='the variance of $x_1,\\dots,x_n$ is $\\frac1{n-1}\\sum_i(x_i-\\bar x)^2$ (as computed by \\cd{var()}), and the standard deviation (\\cd{sd()}) is its square root, the typical distance of a value from the mean.'),
     Term(pattern='\\bpopulation\\b|\\bparameters?\\b', name='Population, parameter', slug=None, source=None, anchor=None,
          text='the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.'),
@@ -39,13 +40,13 @@ TERMS = [
          text='$\\hat y=b_0+b_1x_1+\\dots+b_px_p$; $b_0$ is the intercept, and the coefficient (slope) $b_j$ is the predicted change in $y$ per unit increase in $x_j$ with the other predictors held fixed.'),
     Term(pattern='residuals?|least squares|\\bR\\^2\\b|R-squared|\\\\mathrm\\{MSE\\}|mean squared error', name='Residual, least squares, $R^2$', slug=None, source=None, anchor=None,
          text='a residual is $y_i-\\hat y_i$; least squares chooses the coefficients minimizing $\\sum_i(y_i-\\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\\sum(y_i-\\hat y_i)^2/\\sum(y_i-\\bar y)^2$ is the share of the variance of $y$ explained by the model.'),
-    Term(pattern='\\bassociat|correlat', name='Association, correlation', slug=None, source=None, anchor=None,
+    Term(pattern='\\bassociat|correlat', name='Association, correlation', slug='assoc-corr', source=W4, anchor='\\vocab{associated}',
          text='two variables are associated when the distribution of one changes with the value of the other; the correlation $r\\in[-1,1]$ measures the strength and direction of a linear association.'),
     Term(pattern='random variable|\\bE\\(|\\bE\\[|expected value|expectation', name='Random variable, expected value', slug=None, source=None, anchor=None,
          text='a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.'),
     Term(pattern='\\bindependen', name='Independence', slug=None, source=None, anchor=None,
          text='events $A$ and $B$ are independent if $P(A\\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \\perp V$, if knowing one does not change the distribution of the other.'),
-    Term(pattern='categorical|numerical', name='Categorical, numerical variables', slug=None, source=None, anchor=None,
+    Term(pattern='categorical|numerical', name='Categorical, numerical variables', slug='cat-num', source=W1, anchor='\\textbf{Taxonomy of variables}',
          text='a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).'),
     Term(pattern='train(ing)?( set| data|/)|test (set|data)|validation', name='Training and test sets', slug=None, source=None, anchor=None,
          text='a model is fit on the training set; its accuracy on new data is estimated on a separate test set that played no part in fitting (a validation set is held out to choose among models).'),

@@ -1,0 +1,93 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{booktabs}
+\title{STAT 20 --- Week 3}
+\subtitle{Solutions to the handout problems}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{P1.}\ \textbf{(a)} Placing a constant string inside \cd{aes()} maps every row to a one-level constant category, so \cd{ggplot2} colors all points the default first palette color (salmon red) and adds a legend labeled \cd{"darkgreen"} instead of painting points dark green.
+
+\textbf{(b)} The command errors with ``object 'drive' not found''. Outside \cd{aes()}, R evaluates \cd{drive} in the global environment where no standalone object \cd{drive} exists.
+
+\textbf{(c)} The command succeeds: point colors vary across levels of \cd{drive} with a legend, while every point has fixed size $2.5$ and transparency $0.6$.
+\end{prob}
+
+\begin{prob}\textbf{P2.}\ Distance (\cd{dist\_km}) appears on the horizontal axis because \cd{aes(x = dist\_km, y = wait\_min)} sets the coordinate positions. Because \cd{labs()} swaps only the printed captions, the plot mislabels distances as wait times and wait times as distances. Keep the mapping and fix the labels:
+\begin{rcode}
+ggplot(orders, aes(x = dist_km, y = wait_min)) +
+  geom_point() +
+  labs(x = "Distance (km)", y = "Wait time (min)")
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{P3.}\ Step 1 (\cd{filter}) keeps Richmond boats (Brio, Dune, Fara) plus Oakland boats with \cd{length >= 40} (Alma): four rows remain. Computing \cd{tons\_per\_m}:
+\begin{itemize}
+  \ii Dune: $410/50 = 8.2$
+  \ii Alma: $300/42 = 7.143 \to 7.1$
+  \ii Brio: $120/18 = 6.667 \to 6.7$
+  \ii Fara: $160/30 = 5.333 \to 5.3$
+\end{itemize}
+Sorting descending and taking the first $3$ rows with columns \cd{name}, \cd{type}, \cd{tons\_per\_m} produces:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\cd{name} & \cd{type} & \cd{tons\_per\_m} \\
+\midrule
+Dune & ferry & $8.2$ \\
+Alma & ferry & $7.1$ \\
+Brio & tug   & $6.7$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{prob}
+
+\begin{prob}\textbf{P4.}\ Grouping by \cd{port} splits \cd{harbor} into Oakland (Alma, Cora, Eddy; $3$ boats) and Richmond (Brio, Dune, Fara; $3$ boats).
+\begin{itemize}
+  \ii Oakland ($n = 3$): heavy boats ($\ge 150$) are Alma ($300$) and Eddy ($150$), so \cd{prop\_heavy} is $2/3 \approx 0.667$; mean length is $(42 + 25 + 22)/3 = 89/3 \approx 29.67$.
+  \ii Richmond ($n = 3$): heavy boats ($\ge 150$) are Dune ($410$) and Fara ($160$), so \cd{prop\_heavy} is $2/3 \approx 0.667$; mean length is $(18 + 50 + 30)/3 = 98/3 \approx 32.67$.
+\end{itemize}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\cd{port} & \cd{n} & \cd{prop\_heavy} & \cd{mean\_len} \\
+\midrule
+Oakland  & $3$ & $0.667$ & $29.67$ \\
+Richmond & $3$ & $0.667$ & $32.67$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{prob}
+
+\begin{prob}\textbf{P5.}\ \textbf{(a)} \cd{select(name, weight)} discards \cd{port}, so the downstream \cd{filter(port == "Oakland")} fails looking up \cd{port}. Fix by filtering first or including \cd{port} in \cd{select()}:
+\begin{rcode}
+harbor |> filter(port == "Oakland") |> select(name, weight)
+\end{rcode}
+
+\textbf{(b)} \cd{summarize(avg = mean(weight))} reduces the ungrouped table to a $1$-row table with a single column \cd{avg}, so \cd{group\_by(port)} cannot find \cd{port}. Fix by grouping before summarizing:
+\begin{rcode}
+harbor |> group_by(port) |> summarize(avg = mean(weight))
+\end{rcode}
+
+\textbf{(c)} The output does not change. By Theorem~(\xlink{stat20}{2026-09-07-grammar-of-graphics-wrangling}{thm-verb-order}{Valid reordering of \cd{dplyr} verbs}), \cd{filter()} and \cd{arrange()} commute: filtering evaluates each row independently, and deleting failing rows from a sorted sequence preserves the relative sort order of the remaining rows.
+\end{prob}
+
+\begin{prob}\textbf{P6.}\
+\begin{rcode}
+students |>
+  filter(study_hr > 5) |>
+  group_by(major) |>
+  summarize(avg_gpa = mean(gpa, na.rm = TRUE)) |>
+  ggplot(aes(x = avg_gpa, y = reorder(major, avg_gpa))) +
+  geom_col() +
+  labs(x = "Mean GPA", y = "Major")
+\end{rcode}
+\end{prob}
+
+\end{document}

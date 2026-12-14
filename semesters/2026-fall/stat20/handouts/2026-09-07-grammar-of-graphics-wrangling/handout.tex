@@ -1,0 +1,206 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{STAT 20 --- Week 3}
+\subtitle{A grammar of graphics and data wrangling}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Taxonomy of variables (\xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{Taxonomy of variables}).} A data frame stores one unit of observation per row and one variable per column (categorical nominal/ordinal or numerical discrete/continuous).
+  \ii \target{W2}\textbf{R vectors and \cd{na.rm} (\xlink{stat20}{2026-08-24-understanding-data-taxonomy}{sec-rbasics}{R basics}).} Comparisons return logical vectors, where \cd{TRUE} counts as $1$ and \cd{FALSE} as $0$; summary calls return \cd{NA} when missing values exist unless \cd{na.rm = TRUE} is passed.
+  \ii \target{W3}\textbf{Bar charts for categorical counts (\xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{sec-tables}{Summarizing categorical data}).} \cd{geom\_bar()} counts rows by group, whereas histograms and density plots summarize one numerical column.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+  \end{itemize}
+\end{enumerate}
+
+\section{Grammar of graphics and dplyr pipelines}
+
+\subsection{The grammar of graphics}\target{sec-ggplot}
+
+Calling \cd{geom\_point(color = species)} stops R with ``object 'species' not found'', while placing \cd{color = "blue"} inside \cd{aes()} colors every point salmon red and draws a legend labeled ``blue''. To understand why, we separate properties mapped from data columns inside \cd{aes()} from constant visual settings outside \cd{aes()}. Leland Wilkinson's grammar of graphics (implemented in \cd{ggplot2}) builds every chart by combining three layers with \cd{+}:
+
+\begin{enumerate}
+  \ii \textbf{Data.} A data frame holding one row per unit and every plotted variable as a column, passed as the first argument of \cd{ggplot()}.
+  \ii \textbf{Aesthetic mapping.} Inside \cd{aes()}, visual properties (\cd{x}, \cd{y}, \cd{color}, \cd{fill}, \cd{size}, \cd{alpha}, \cd{shape}) are bound to column names, so they vary across units and produce axes or legends.
+  \ii \textbf{Geometry and labels.} Geometries (\cd{geom\_point()}, \cd{geom\_line()}, \cd{geom\_bar()}, \cd{geom\_histogram()}, \cd{geom\_boxplot()}) draw marks from those mappings; \cd{labs()} updates displayed text only and never changes which column sits on an axis.
+\end{enumerate}
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  bx/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=center,font=\scriptsize,minimum width=4.6cm},
+  rs/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=center,font=\scriptsize,minimum width=4.6cm}]
+  \node[bx] (d) at (0, 2.2) {\InkLabel{\textbf{1. Data}}\\ \cd{ggplot(df, ...)}};
+  \node[rs] (a) at (7.4, 2.2) {\InkLabel[inkblue]{\textbf{2. Aesthetics}}\\ \cd{aes(x, y, color)} (mapped)};
+  \node[bx] (g) at (0, 0) {\InkLabel{\textbf{3. Geometry}}\\ \cd{+ geom\_point(...)} (fixed styles)};
+  \node[bx] (l) at (7.4, 0) {\InkLabel{\textbf{4. Facets and labels}}\\ \cd{+ facet\_wrap() + labs()}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (d.east) -- (a.west);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (a.south west) -- (g.north east);
+  \draw[ink v3 arrow,->,black!85,line width=0.65pt,shorten <=3pt,shorten >=3pt] (g.east) -- (l.west);
+\end{tikzpicture}
+\figcap{The \cd{ggplot2} pipeline joined with \cd{+}: data columns go inside \cd{aes()}, and fixed styles go outside \cd{aes()}.}
+\end{fig}
+
+\begin{rcode}
+# color varies by column species (adds legend)
+ggplot(penguins, aes(x = bill_length_mm, y = bill_depth_mm, color = species)) +
+  geom_point()
+
+# constant color and transparency across every point (no legend)
+ggplot(penguins, aes(x = bill_length_mm, y = bill_depth_mm)) +
+  geom_point(color = "blue", size = 3, alpha = 0.5)
+\end{rcode}
+
+\begin{caution}
+Writing \cd{labs(x = "Wait (min)", y = "Distance (km)")} changes axis text only; it does not swap variables mapped in \cd{aes(x = dist\_km, y = wait\_min)}. Always match labels directly against \cd{aes()}.
+\end{caution}
+
+\subsection{Data wrangling with dplyr}\target{sec-wrangle}
+
+Running \cd{df |> summarize(avg = mean(score)) |> group\_by(track)} stops with ``Column \cd{track} is not found'', because \cd{summarize()} already reduced \cd{df} to one row containing only \cd{avg} before \cd{group\_by()} ran. Swapping steps in a data pipeline changes columns or rows predictably once we trace what table each verb receives and returns.
+
+Consider a harbor log \cd{boats} with $7$ rows and columns \cd{name}, \cd{type} (\cd{"ferry"}, \cd{"tug"}, \cd{"yacht"}), \cd{port} (\cd{"Oakland"}, \cd{"Richmond"}), \cd{length} (m), and \cd{weight} (t). Each \cd{dplyr} verb accepts a data frame as its first argument and returns a new data frame without modifying the original unless assigned back via \cd{<-}. Joining calls with the native pipe \cd{x |> f(y)} passes the output table of \cd{x} as the first argument of \cd{f}:
+
+\begin{itemize}
+  \ii \textbf{Rows:} \cd{filter(df, cond)} keeps rows where \cd{cond} is \cd{TRUE} (operators \cd{==}, \cd{!=}, \cd{<}, \cd{<=}, \cd{>}, \cd{>=}, \cd{\%in\%}, \cd{\&}, \cd{|}, \cd{!}); \cd{arrange(df, desc(x))} sorts rows; \cd{slice(df, 1:k)} takes row positions $1$ through $k$.
+  \ii \textbf{Columns:} \cd{select(df, col1, col2)} keeps (or drops with \cd{-col}) listed columns in order; \cd{mutate(df, z = expr)} adds or overwrites a column while keeping all rows.
+  \ii \textbf{Grouped summaries:} \cd{group\_by(df, grp)} attaches group tags without changing rows, and \cd{summarize(df, avg = mean(x), n = n())} reduces each group to one summary row.
+\end{itemize}
+
+\begin{theorem*}[Valid reordering of \cd{dplyr} verbs]\target{thm-verb-order}
+\begin{enumerate}[(i)]
+  \ii \cd{filter()} and \cd{arrange()} commute: filtering then sorting returns the same rows in the same order as sorting then filtering.
+  \ii \cd{group\_by()} and \cd{filter()} commute when \cd{filter()} tests per-row values: keeping or dropping whole rows preserves group tags on surviving rows.
+  \ii \cd{select()} must retain every column referenced by downstream verbs.
+  \ii \cd{group\_by()} must precede \cd{summarize()}.
+\end{enumerate}
+\end{theorem*}
+\begin{proof}
+(i) Because \cd{filter()} evaluates a row predicate using only values in each individual row, deleting non-matching rows from a sorted sequence leaves all remaining rows in the same sorted order. (ii) \cd{group\_by()} attaches grouping metadata to each row; removing a subset of rows preserves that metadata on surviving rows, so \cd{summarize()} receives identical groups in both orders. (iii) \cd{select()} drops all unlisted columns, so referencing a dropped column afterward fails lookup. (iv) \cd{summarize()} on an ungrouped table reduces all rows to a single summary row carrying only the computed summary columns, so no grouping column remains for a later \cd{group\_by()}.
+\end{proof}
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  tbl/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=4.3cm},
+  op/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=left,font=\scriptsize,minimum width=4.3cm}]
+  \node[tbl] (t0) at (0, 2.3) {\textbf{boats (7 rows)}\\Alma 300, Brio 120\\and five more rows};
+  \node[op] (t1) at (7.4, 2.3) {\InkLabel[inkblue]{\textbf{filter(weight >= 150)}}\\Drops Brio (120), Cora (60)};
+  \node[op] (t2) at (0, 0) {\InkLabel[inkblue]{\textbf{group\_by(type)}}\\Splits 5 rows into 3 groups};
+  \node[tbl] (t3) at (7.4, 0) {\textbf{summarize(avg)}\\ferry: 323.3, tug: 150, yacht: 160};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (t0.east) -- (t1.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (t1.south west) -- (t2.north east);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (t2.east) -- (t3.west);
+\end{tikzpicture}
+\figcap{Tracing a split-apply-combine pipeline: filter removes light boats, then \cd{group\_by} and \cd{summarize} reduce each group to one row.}
+\end{fig}
+
+\begin{rcode}
+# Heavy boats (weight >= 150) per type, highest average first
+boats |>
+  filter(weight >= 150) |>
+  group_by(type) |>
+  summarize(n = n(), avg_weight = mean(weight, na.rm = TRUE)) |>
+  arrange(desc(avg_weight))
+\end{rcode}
+
+\begin{caution}
+Writing \cd{boats |> mean(weight)} passes a whole data frame as the first argument of \cd{mean()}, which triggers a warning and returns \cd{NA}. Also, \cd{mean("weight")} averages a text string and returns \cd{NA}; pass unquoted column names inside \cd{summarize()}.
+\end{caution}
+
+\begin{shortcuts}
+  \ii \textbf{Aesthetics:} Column mappings go inside \cd{aes()}; constant visual styles go inside \cd{geom\_*()} outside \cd{aes()}.
+  \ii \textbf{Six core verbs:} \cd{filter} selects rows; \cd{select} picks columns; \cd{mutate} adds columns; \cd{arrange} sorts; \cd{group\_by} with \cd{summarize} reduces each group to one row.
+  \ii \textbf{Proportions inside summarize:} \cd{mean(cond, na.rm = TRUE)} returns the share of non-missing rows satisfying \cd{cond}.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Mapped vs.\ fixed aesthetics).} For a data frame \cd{cars\_df} with numerical columns \cd{weight} and \cd{mpg} and categorical column \cd{drive} (\cd{"fwd"}, \cd{"rwd"}, \cd{"awd"}), give the output (or error) of each command:
+\begin{rcode}
+# (a)
+ggplot(cars_df, aes(x = weight, y = mpg, color = "darkgreen")) +
+  geom_point()
+
+# (b)
+ggplot(cars_df, aes(x = weight, y = mpg)) +
+  geom_point(color = drive)
+
+# (c)
+ggplot(cars_df, aes(x = weight, y = mpg, color = drive)) +
+  geom_point(size = 2.5, alpha = 0.6)
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Correcting an aesthetic-label mismatch).} A student writes:
+\begin{rcode}
+ggplot(orders, aes(x = dist_km, y = wait_min)) +
+  geom_point() +
+  labs(x = "Wait time (min)", y = "Distance (km)")
+\end{rcode}
+Which variable actually appears on the horizontal axis, and why is the resulting graphic misleading? Fix the code if the goal is to plot wait time vertically against distance horizontally.
+\end{prob}
+
+\begin{prob}\textbf{P3 (Tracing a \cd{dplyr} pipeline on \cd{boats}).} Use the $6$-row table \cd{harbor} to write the output table (column names and row values in order) of the pipeline that follows.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lllrr@{}}
+\toprule
+\cd{name} & \cd{type} & \cd{port} & \cd{length} & \cd{weight} \\
+\midrule
+Alma & ferry & Oakland  & $42$ & $300$ \\
+Brio & tug   & Richmond & $18$ & $120$ \\
+Cora & yacht & Oakland  & $25$ & $60$  \\
+Dune & ferry & Richmond & $50$ & $410$ \\
+Eddy & tug   & Oakland  & $22$ & $150$ \\
+Fara & yacht & Richmond & $30$ & $160$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{rcode}
+harbor |>
+  filter(port == "Richmond" | length >= 40) |>
+  mutate(tons_per_m = round(weight / length, 1)) |>
+  arrange(desc(tons_per_m)) |>
+  select(name, type, tons_per_m) |>
+  slice(1:3)
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Grouped summaries and logical proportions).} Using the $6$-row \cd{harbor} table from P3, compute the exact output of:
+\begin{rcode}
+harbor |>
+  group_by(port) |>
+  summarize(
+    n = n(),
+    prop_heavy = round(mean(weight >= 150), 3),
+    mean_len = round(mean(length), 2)
+  )
+\end{rcode}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Verb commutativity and broken pipelines).} Explain why each broken pipeline fails (naming the error mechanism) and rewrite it so it succeeds:
+\begin{enumerate}[(a)]
+  \ii \cd{harbor |> select(name, weight) |> filter(port == "Oakland")}
+  \ii \cd{harbor |> summarize(avg = mean(weight)) |> group\_by(port)}
+  \ii Does swapping \cd{filter(weight >= 150)} and \cd{arrange(desc(length))} change the output of a pipeline? Justify using \ilink{thm-verb-order}{Valid reordering of \cd{dplyr} verbs}.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (End-to-end R pipeline from data to plot).} Write a single pipeline starting from \cd{students} (columns \cd{major}, \cd{study\_hr}, \cd{gpa}) that keeps only students studying more than $5$ hours per week (\cd{NA} allowed in \cd{gpa}), groups by \cd{major}, computes mean \cd{gpa} omitting missing values as \cd{avg\_gpa}, and pipes directly into a sorted horizontal column chart (\cd{geom\_col()}) with \cd{x = avg\_gpa} and \cd{y = reorder(major, avg\_gpa)}.
+\end{prob}
+
+\end{document}

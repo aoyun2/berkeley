@@ -1,0 +1,243 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{STAT 20 --- Week 4}
+\subtitle{Numerical associations and data visualization}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Mean and SD (\xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{thm-center}{Mean and median as best guesses}).} For data $x_1, \dots, x_n$, $\bar x$ uniquely minimizes $\sum_i (x_i - g)^2$, deviations satisfy $\sum_i (x_i - \bar x) = 0$, and $s_x = \sqrt{\frac{1}{n-1}\sum_i (x_i - \bar x)^2}$ measures spread around $\bar x$.
+  \ii \target{W2}\textbf{Grammar of graphics and \cd{dplyr} (\xlink{stat20}{2026-09-07-grammar-of-graphics-wrangling}{sec-ggplot}{The grammar of graphics}).} Variables mapped inside \cd{aes()} control axes and legends; fixed styles go inside \cd{geom\_*()}; \cd{labs()} edits labels only.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-median}{\textbf{Median}}: the middle value of the sorted data (the average of the two middle values when $n$ is even).
+    \ii \textbf{Residual, least squares, $R^2$}: a residual is $y_i-\hat y_i$; least squares chooses the coefficients minimizing $\sum_i(y_i-\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\sum(y_i-\hat y_i)^2/\sum(y_i-\bar y)^2$ is the share of the variance of $y$ explained by the model.
+    \ii \textbf{Sample, statistic}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-var-sd}{\textbf{Variance, standard deviation}}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
+\end{enumerate}
+
+\section{Numerical associations and visualization}
+
+\subsection{Numerical associations and correlation}\target{sec-assoc}
+
+Five students record weekly work hours $x = (4, 8, 12, 12, 14)$ and study hours $y = (23, 19, 19, 21, 18)$. Converting $x$ from hours to minutes multiplies every $x_i$ by $60$, so a summary of the linear relationship between $x$ and $y$ must stay unchanged under unit conversions. Two numerical variables are \target{def-assoc-corr}\vocab{associated} when the conditional distribution of one shifts as the other varies; on a scatter plot we check direction, linear versus curved shape, strength, and outliers. Removing measurement units means converting each value to standard units $z_{x,i} = (x_i - \bar x)/s_x$ and $z_{y,i} = (y_i - \bar y)/s_y$, then averaging products across quadrants via the Pearson correlation coefficient $r$:
+\[
+  r = \frac{1}{n-1}\sum_{i=1}^n \left(\frac{x_i - \bar x}{s_x}\right)\left(\frac{y_i - \bar y}{s_y}\right).
+\]
+For the five students, $\bar x = 10$, $s_x = 4$, $\bar y = 20$, and $s_y = 2$. Standardizing yields $z_x = (-1.5, -0.5, 0.5, 0.5, 1)$ and $z_y = (1.5, -0.5, -0.5, 0.5, -1)$, so $r = \frac{-2.25 + 0.25 - 0.25 + 0.25 - 1}{4} = -0.75$.
+
+\begin{theorem*}[Properties of the correlation coefficient]\target{thm-corr}
+\begin{enumerate}[(i)]
+  \ii $-1 \le r \le 1$, with $r = \pm 1$ if and only if all points lie on a straight line of positive ($+1$) or negative ($-1$) slope.
+  \ii Replacing $x$ by $ax + c$ ($a > 0$) or $y$ by $by + d$ ($b > 0$) leaves $r$ unchanged; if $a < 0$ (and $b > 0$), $r$ changes sign.
+  \ii $\mathrm{cor}(x, y) = \mathrm{cor}(y, x)$.
+\end{enumerate}
+\end{theorem*}
+\begin{proof}
+Write $z_i = (x_i - \bar x)/s_x$ and $w_i = (y_i - \bar y)/s_y$. By definition of sample SD, $\sum_{i=1}^n z_i^2 = \sum_{i=1}^n w_i^2 = n - 1$, while $\sum_{i=1}^n z_i w_i = (n-1)r$.
+
+(i) Because squares are nonnegative, expanding both combinations gives
+\[
+  0 \le \sum_{i=1}^n (z_i - w_i)^2 = 2(n-1)(1 - r), \qquad 0 \le \sum_{i=1}^n (z_i + w_i)^2 = 2(n-1)(1 + r).
+\]
+Dividing by $2(n-1)$ yields $-1 \le r \le 1$. Equality $r = 1$ holds if and only if $w_i = z_i$ for every $i$, equivalently $y_i = \bar y + \frac{s_y}{s_x}(x_i - \bar x)$ (a line of positive slope $s_y/s_x$); similarly $r = -1$ holds if and only if $w_i = -z_i$ (negative slope $-s_y/s_x$).
+
+(ii) Transforming $x_i' = a x_i + c$ maps $\bar x' = a\bar x + c$ and $s_{x'} = |a|s_x$, so $z_i' = \frac{a}{|a|}z_i$: standard units are unchanged for $a > 0$ and negated for $a < 0$. (iii) Multiplication commutes, so swapping $z_i$ and $w_i$ leaves $\sum z_i w_i$ unchanged.
+\end{proof}
+
+\target{sec-confounding}Because $r$ averages linear products, $r = 0$ means only zero linear association: a symmetric U-curve can satisfy $r = 0$ even when $y$ is an exact function of $x$, and adding a single extreme outlier can flip the sign of $r$. Moreover, correlation does not imply causation: ice cream sales and sunburns correlate positively because warm weather drives both as a \vocab{lurking variable} (a third variable associated with both $x$ and $y$).
+
+\Needspace{20\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    name=corA, width=7.0cm, height=5.0cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=18, ymin=16.5, ymax=24.5,
+    xtick={4,8,10,12,14}, ytick={18,20,22,24},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={$x$ (work, h)}, ylabel={$y$ (study, h)},
+    label style={font=\footnotesize,text=black},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkblue]{(axis cs:10,20) rectangle (axis cs:18,24.5)}
+    \InkRegion[inkblue]{(axis cs:0,16.5) rectangle (axis cs:10,20)}
+    \InkRegion[inkred]{(axis cs:0,20) rectangle (axis cs:10,24.5)}
+    \InkRegion[inkred]{(axis cs:10,16.5) rectangle (axis cs:18,20)}
+    \InkStroke[ink guide,draw=black!75]{(axis cs:10,16.5) -- (axis cs:10,24.5)}
+    \InkStroke[ink guide,draw=black!75]{(axis cs:0,20) -- (axis cs:18,20)}
+    \InkStroke[black,line width=0.85pt]{(axis cs:1,23.375) -- (axis cs:17,17.375)}
+    \addplot[only marks,mark=inkdot,mark size=2.0pt,black] coordinates {(4,23) (8,19) (12,19) (12,21) (14,18)};
+    \addplot[only marks,mark=inkring,mark options={draw=black,fill=white,line width=0.7pt},mark size=2.2pt] coordinates {(10,20)};
+    \node[font=\scriptsize,anchor=south] at (axis cs:4,23.2) {\InkLabel[inkred]{$-2.25$}};
+    \node[font=\scriptsize,anchor=east] at (axis cs:7.6,19) {\InkLabel[inkblue]{$+0.25$}};
+    \node[font=\scriptsize,anchor=north] at (axis cs:12,18.65) {\InkLabel[inkred]{$-0.25$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:12,21.25) {\InkLabel[inkblue]{$+0.25$}};
+    \node[font=\scriptsize,anchor=north] at (axis cs:14,17.7) {\InkLabel[inkred]{$-1$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.33) {\InkLabel{(a) products $z_xz_y$; $r = -0.75$}};
+  \end{axis}
+  \begin{axis}[
+    name=corB, at={(7.9cm,0cm)}, anchor=south west, width=6.4cm, height=5.0cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=25, xmax=115, ymin=3, ymax=23,
+    xtick={30,50,70,90,110}, ytick={5,10,15,20},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={temperature}, ylabel={complaints},
+    label style={font=\footnotesize,text=black},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkblue]{(axis cs:70,11.667) rectangle (axis cs:115,23)}
+    \InkRegion[inkblue]{(axis cs:25,3) rectangle (axis cs:70,11.667)}
+    \InkRegion[inkred]{(axis cs:25,11.667) rectangle (axis cs:70,23)}
+    \InkRegion[inkred]{(axis cs:70,3) rectangle (axis cs:115,11.667)}
+    \InkStroke[ink guide,draw=black!75]{(axis cs:70,3) -- (axis cs:70,23)}
+    \InkStroke[ink guide,draw=black!75]{(axis cs:25,11.667) -- (axis cs:115,11.667)}
+    \addplot[only marks,mark=inkdot,mark size=2.0pt,black] coordinates {(30,21) (40,14) (50,9) (60,6) (70,5) (80,6) (90,9) (100,14) (110,21)};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.33) {\InkLabel{(b) a U shape with $r = 0$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{(a) Same-side quadrants ($z_xz_y > 0$, blue) add to $r$ while opposite quadrants ($z_xz_y < 0$, red) subtract, with least-squares line through $(\bar x, \bar y)$. (b) Symmetric nonlinear relationship with exact $r = 0$.}
+\end{fig}
+
+\subsection{The least-squares line}\target{sec-ls}
+
+Given a scatter cloud, fitting a line by eye leaves the slope and intercept different across observers. We want a deterministic rule for $(b_0, b_1)$ in a \vocab{simple linear model} $\hat y = b_0 + b_1 x$, where $\hat y_i$ is the fitted value and $e_i = y_i - \hat y_i$ is the residual. Because positive and negative residuals cancel in a plain sum while squaring keeps every term nonnegative and penalizes large vertical gaps (just as squared error leads to $\bar x$ in (\ilink{W1}{Mean as best guess})), the method of least squares minimizes the residual sum of squares $\sum_{i=1}^n (y_i - b_0 - b_1 x_i)^2$:
+
+\begin{theorem*}[The least-squares line]\target{thm-ls}
+The slope and intercept minimizing $\sum_{i=1}^n (y_i - b_0 - b_1 x_i)^2$ are
+\[
+  b_1 = r\,\frac{s_y}{s_x}, \qquad b_0 = \bar y - b_1 \bar x.
+\]
+The line passes through $(\bar x, \bar y)$, its residuals sum to zero, and in standard units $(\hat y - \bar y)/s_y = r\,(x - \bar x)/s_x$.
+\end{theorem*}
+\begin{proof}
+Hold $b_1$ fixed and write $u_i = y_i - b_1 x_i$. Minimizing $\sum_{i=1}^n (u_i - b_0)^2$ over $b_0$ is the best-guess problem of (\ilink{W1}{Mean as best guess}), so the unique minimizer is $b_0 = \bar u = \bar y - b_1 \bar x$. Thus $\hat y(\bar x) = \bar y$ and $\sum_{i=1}^n (y_i - \hat y_i) = \sum_{i=1}^n (u_i - \bar u) = 0$.
+
+Substituting $b_0 = \bar y - b_1 \bar x$, write $S_{xx} = \sum_{i=1}^n (x_i - \bar x)^2 = (n-1)s_x^2$ and $S_{xy} = \sum_{i=1}^n (x_i - \bar x)(y_i - \bar y) = (n-1) r s_x s_y$:
+\[
+  \sum_{i=1}^n \bigl((y_i - \bar y) - b_1(x_i - \bar x)\bigr)^2 = \sum_{i=1}^n (y_i - \bar y)^2 - 2 b_1 S_{xy} + b_1^2 S_{xx}.
+\]
+Completing the square in $b_1$ (since $S_{xx} > 0$) places the vertex uniquely at $b_1 = \frac{S_{xy}}{S_{xx}} = r\frac{s_y}{s_x}$. Dividing $\hat y - \bar y = r\frac{s_y}{s_x}(x - \bar x)$ by $s_y$ yields the standard-units form.
+\end{proof}
+
+For the five students ($\bar x = 10, \bar y = 20, s_x = 4, s_y = 2, r = -0.75$), the fitted line is $\hat y = 23.75 - 0.375 x$: each extra hour of work predicts $0.375$ fewer hours of study. In R, \cd{lm(y \textasciitilde{} x, data = df)} returns $(b_0, b_1)$ directly. Swapping $x$ and $y$ gives the line predicting $x$ from $y$ with slope $r s_x/s_y$, which differs from $1/b_1$ whenever $|r| < 1$ because regression shrinks predictions toward the mean (\emph{regression to the mean}).
+
+\subsection{Principles of data visualization}\target{sec-dataviz}
+
+The correlation $r$ alone cannot distinguish a flat cloud from a curved pattern such as the U-shaped temperature data with $r = 0$. When reading or designing a graphic in R, Nathan Yau's four-stage design cycle (Data, Intent, Method, and Inspection) guides the steps: match variable types to the comparison required (distribution, ranking, part-to-whole, trend over time, or bivariate relationship), choose the geometry, and check for scale distortion. Every visible feature in a \cd{ggplot2} chart corresponds to an explicit layer call:
+
+\begin{itemize}
+  \ii \textbf{Subset of rows:} \cd{filter()} restricts plotted observations without creating a legend.
+  \ii \textbf{Marks and fitted trends:} \cd{geom\_point()} draws scatter points, and \cd{geom\_smooth()} overlays linear or smooth fits; placing \cd{color} inside \cd{aes()} draws a separate fit for each group.
+  \ii \textbf{Small multiples and fixed callouts:} \cd{facet\_wrap()} builds panels per group, and \cd{annotate()} places fixed text using axis coordinates.
+\end{itemize}
+
+\Needspace{19\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    name=readA, width=9.0cm, height=5.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.45pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=15, xmax=53, ymin=40, ymax=440,
+    xtick={20,30,40,50}, ytick={100,200,300,400},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={Length (m)}, ylabel={Weight (t)},
+    label style={font=\footnotesize,text=black},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkStroke[inkred,line width=0.85pt]{(axis cs:22,95.51) -- (axis cs:42,294.46)}
+    \InkStroke[inkblue,line width=0.85pt]{(axis cs:18,91.94) -- (axis cs:50,393.16)}
+    \addplot[only marks,mark=inkdot,mark size=2.0pt,inkred] coordinates {(42,300) (25,60) (22,150) (38,260)};
+    \addplot[only marks,mark=inkdot,mark size=2.0pt,inkblue] coordinates {(18,120) (50,410) (30,160)};
+    \node[font=\scriptsize] at (axis cs:44,420) {\InkLabel{Dune}};
+    \node[font=\footnotesize,anchor=south west] at (axis description cs:0,1.18) {\InkLabel{Longer boats weigh more}};
+    \node[font=\scriptsize,anchor=west] at (axis description cs:1.06,0.70) {\InkLabel{port}};
+    \addplot[only marks,mark=inkdot,mark size=2.0pt,inkred] coordinates {(55.5,270)};
+    \addplot[only marks,mark=inkdot,mark size=2.0pt,inkblue] coordinates {(55.5,225)};
+    \node[font=\scriptsize,anchor=west] at (axis cs:56.5,270) {\InkLabel[inkred]{Oakland}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:56.5,225) {\InkLabel[inkblue]{Richmond}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Reading plot features: \cd{aes(x, y, color)}, \cd{geom\_point()}, \cd{geom\_smooth(se = FALSE)}, \cd{annotate()}, and \cd{labs()}.}
+\end{fig}
+
+\begin{caution}
+When a chart has a legend titled \cd{port} and two colored lines, \cd{color = port} was mapped inside \cd{aes()}; when a chart has the title ``Ferries only'', the pipeline includes \cd{filter(type == "ferry")} before \cd{ggplot()}.
+\end{caution}
+
+\begin{rcode}
+boats |>
+  ggplot(aes(x = length, y = weight, color = port)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  annotate("text", x = 44, y = 420, label = "Dune") +
+  labs(title = "Longer boats weigh more", x = "Length (m)", y = "Weight (t)")
+\end{rcode}
+
+\begin{shortcuts}
+  \ii \textbf{Correlation $r$:} Unit-free in $[-1, 1]$; measures linear strength only; invariant under $a > 0$ rescaling; flipped by $a < 0$.
+  \ii \textbf{Least-squares line:} $b_1 = r s_y/s_x$, $b_0 = \bar y - b_1 \bar x$; always passes through $(\bar x, \bar y)$ with $\sum e_i = 0$.
+  \ii \textbf{Visualization design:} Every axis or legend comes from \cd{aes()}; fixed callouts come from \cd{annotate()}; group panels from \cd{facet\_wrap()}.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Computing correlation and the least-squares line).} Five students report hours studied $x = (2, 4, 6, 8, 10)$ and quiz scores $y = (62, 66, 72, 76, 84)$.
+\begin{enumerate}[(a)]
+  \ii Compute $\bar x$, $\bar y$, $s_x$, $s_y$, and the Pearson correlation $r$.
+  \ii Find the least-squares line $\hat y = b_0 + b_1 x$, compute the fitted value and residual $e_4 = y_4 - \hat y_4$ for $(8, 76)$, and verify that all five residuals sum to $0$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Unit conversions and reversing $x$ and $y$).} For a model fitting study hours $x$ to exam score $y$, suppose $\bar x = 10$, $s_x = 4$, $\bar y = 80$, $s_y = 8$, and $r = 0.60$.
+\begin{enumerate}[(a)]
+  \ii Suppose we convert $x$ to minutes ($x' = 60 x$) and leave $y$ in points. Give the new correlation $r'$, slope $b_1'$, and intercept $b_0'$.
+  \ii Compute the least-squares slope for predicting study hours $x$ from exam score $y$, and explain why it is not equal to $1/b_1$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Nonlinear relationships and outliers).} Consider the five points
+\[
+  (x, y) \in \{(-2, 4), (-1, 1), (0, 0), (1, 1), (2, 4)\}.
+\]
+\begin{enumerate}[(a)]
+  \ii Explain geometrically why $\mathrm{cor}(x, y) = 0$ even though $y = x^2$ exactly.
+  \ii What is $\mathrm{cor}(x^2, y)$ for these five points? Why?
+  \ii Suppose a sixth point $(20, 40)$ is added to a flat cloud of five points at $y = 5$. Does $r$ stay near $0$? Explain in one sentence.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Confounding vs.\ correlation).} Across $40$ neighborhood cafes, daily espresso cups sold ($x$) and daily sidewalk bicycle thefts ($y$) have correlation $r = 0.84$. Does this show that selling espresso causes bicycle thefts? Name a plausible lurking variable and explain how it creates the positive correlation.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Reading plot features back to \cd{ggplot2} code).} Suppose a chart built from \cd{trips} (columns \cd{duration}, \cd{distance}, \cd{bike\_type}, \cd{rider\_id}) draws points colored by \cd{bike\_type}, one straight trend line per color with no shaded band, side-by-side panels by \cd{bike\_type}, and title \cd{"Short rides only"} for rides with \cd{duration <= 30}. Write the pipeline and state which columns belong inside \cd{aes()}.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Interpreting \cd{lm()} output in R).} Fitting \cd{lm(mpg \textasciitilde{} wt, data = mtcars)} gives intercept $37.285$ and slope $-5.344$ for $n = 32$ cars, where \cd{wt} is car weight in $1{,}000$ pounds and \cd{mpg} is miles per gallon.
+\begin{enumerate}[(a)]
+  \ii Predict \cd{mpg} for a car weighing $3{,}000$ pounds (\cd{wt = 3.0}), and compute its residual if its actual fuel efficiency is $23.0$ mpg.
+  \ii State the interpretation of the slope $-5.344$ in units, and explain why the intercept $37.285$ has no direct physical meaning here.
+\end{enumerate}
+\end{prob}
+
+\end{document}
