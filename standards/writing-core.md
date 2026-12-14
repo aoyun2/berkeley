@@ -14,7 +14,7 @@ History goes in only when it states the problem more clearly than a direct examp
 
 ## Each step: picture, idea, proof
 
-- **Picture first.** When an argument has a picture (a projection triangle, an area counted two ways, a kernel with two halves of area $\frac12$), show it before the algebra; then formalize it. Draw a figure whenever the idea is geometric or a process. A caption states what the figure shows in notation.
+- **Picture first (pedagogical order).** When an argument has a picture (a projection triangle, an area counted two ways, a kernel with two halves of area $\frac12$), place the figure first before the algebra or prose that reads it; then formalize it. Draw a figure whenever the idea is geometric or a process. Every label or symbol plotted in the figure must be defined before or inside its caption, and prose discussing what panels or curves show must come *after* `\end{fig}` (never write forward-looking commentary such as "the picture is encouraging" or "in panel (b)..." before the reader has seen the figure, especially across a possible page break). A caption states what the figure shows in notation, with zero editorializing ("encouraging", "nicely", "elegantly", "remarkably").
 - **Idea in notation.** State each step in one to three sentences of mathematics ("Let $S_N$ be the orthogonal projection of $f$ onto $W_N$. Then $\|f-S_N\|\le\|f-g\|$ for all $g\in W_N$."). Everything after it proves, computes or applies it.
 - **Proof (OTIS walkthrough pacing).** Every in-scope proposition or theorem carries an explicit `\begin{proof}...\end{proof}` section (modularizing nontrivial arguments into bite-sized Claims or steps rather than long technical walls of prose). Anything outside the course (an omitted proof, a result from a later course, a constant computed elsewhere) is said in the prose, in one plain sentence: what is omitted, what it needs (for example, real analysis for rigor), and that this is beyond the scope of the course. No labels or markers.
 
@@ -44,7 +44,7 @@ The full catalog of AI writing patterns is in `standards/prose/humanizer.md` and
 
 ## Concise and complete
 
-Keep every result, proof, example, edge case, trick and exercise the course needs, and nothing else: no repeated explanation, no narration of the document (what a section or figure will do; saying what the argument still has to prove is the voice above, not narration), no restating a formula in words, no glossing terms the reader knows.
+Use Evan Chen's *OTIS Excerpts* as the length and density baseline: short, punchy paragraphs (2--4 sentences per block, never 8--12 line prose walls) and roughly 4--6 pages total (including exercises) for a weekly handout. Keep every result, proof, example, edge case, trick and exercise the course needs, and cut everything else: no repeated explanation, no narration of the document (what a section or figure will do; saying what the argument still has to prove is the voice above, not narration), no restating a formula in words, no glossing terms the reader knows.
 
 ## Process
 
