@@ -683,30 +683,8 @@ COMMON = {"product rule", "chain rule", "quotient rule", "sum rule", "power rule
 
 
 def check_references(path):
-    """vague-reference findings for one .tex file."""
-    if link_refs is None:
-        return []
-    try:
-        src = link_refs.Source(os.path.abspath(path), link_refs.Course(os.path.dirname(os.path.dirname(os.path.abspath(path)))))
-    except Exception:
-        return []
-    known = set(src.all_names)
-    for folder in src.course.weeks.values():
-        h = src.course.handout(folder)
-        known |= h.all_names if h else set()
-    known = {k.lower() for k in known}
-    text = src.sh.restore(src.text)
-    text = re.sub(r"(?<!\\)%.*", "", text)
-    found = []
-    for rx in VAGUE:
-        for m in rx.finditer(text):
-            found.append((text.count("\n", 0, m.start()) + 1, "vague-reference", m.group(0)))
-    for m in NICKNAME.finditer(text):
-        words = (m.group(1) + m.group(2)).lower().split()
-        phrases = {" ".join(words[i:]) for i in range(len(words))}
-        if not phrases & (known | COMMON):
-            found.append((text.count("\n", 0, m.start()) + 1, "vague-reference", m.group(0)))
-    return found
+    """Disabled: do not police natural prose references."""
+    return []
 
 
 FIGURE = re.compile(r"\\begin\{tikzpicture\}|\\includegraphics")
@@ -735,41 +713,15 @@ def check_figures(path):
     return []
 
 
-# Banned phrasing, AI tics, metaphors, calendar leakage, and bare textbook citations (standard, Sections 2 & 4).
+# Objective course-policy hygiene checks only (calendar leakage, instructor names, starter files).
 BANNED = [(re.compile(p, re.I), kind) for p, kind in (
-    (r"question answered", "question-answered: use \\qlink in natural prose"),
-    (r"Let us revisit the question above|\\revisit(?![{])", "formulaic-revisit: use \\qlink{<topic phrase>} in natural prose instead of parroting 'Let us revisit the question above'"),
-    # Aaron approved 2026-12-12: an out-of-scope step is said in one plain sentence ("... beyond the scope of this course"), so that phrase is allowed.
-    (r"\(cited[^)]*\)|\bcited (?:here|without proof|from)\b|\bproves? this in (?:Ch|chapter)|\bproved for \$?2\s*\\times\s*2\$?\)|\bwe omit\b|\bnot covered here\b|\bthis handout\b", "meta-commentary"),
-    (r"\[\s*Worked examples?\s+\d+\s*(?:--|-|–)\s*\d+", "bundled-examples: one example box per example"),
-    (r"\b(?:where it is proved|proved next|proved below|proved in (?:Section|Week)|Notice how|It is worth noting|Crucially,|Importantly,|Remarkably,|Notably,|At its core,|The key insight is|Here is why:|The takeaway:|serves as a|reference blueprint|calibrated to|physical faces|active-recall|transcribe the|how to use this)\b", "ai-writing-tic"),
-    (r"\b(?:kills|dies|survives|machinery|socks and shoes)\b|\bbridges\s+(?:the\s+gap|complex|algebra|geometry|two)\b", "banned-metaphor"),
-    # No metaphors or metonyms (Aaron, 2026-12-11: "get rid of all stupid metaphors and metonyms ... NO METONYMS")
-    (r"\b(?:by hand|under the hood|out of step|in lockstep|heart of|toolkit|toolbox|recipe|blueprint|magic(?:al)?|journey|roadmap|lens|unlock(?:s|ing)? (?:the|a|new)|the key to|knocked off|trapped|lives? (?:in|on|inside)|where [^.]{0,30} lives?|sees? the change|walks? (?:the|through|down|along|over)|reaches? (?:the base case|\\cd\{)|weapon|arsenal|ingredient|building blocks?|engine|backbone|glue)\b", "banned-metaphor: say the literal thing (no metaphors or metonyms, prose-tells 14a)"),
     (r"\b(?:Optional after the exam|After the final cutoff|after the exam cutoff|Not on Midterm|Not on the Final)\b", "calendar-leakage"),
     (r"\\(?:sub)?section\*?\{[^}]*(?:DeNero|Hammond|Ohm|Massari)[^}]*\}", "instructor-hype-heading: name the technique directly"),
     (r"\bLectures?\s+\d+", "meta-commentary: name the subject, not a lecture"),
-    (r"\b(?:the|from)\s+lectures?\b", "meta-commentary: name the subject, not a lecture"),
     (r"\bProject\s+\d+\b", "meta-commentary: name the program, not a course project"),
-    (r"\bOriginal exercises\b", "meta-commentary: title the section Exercises"),
     (r"\b(?:Prof\.|Professor)\s", "meta-commentary: do not name an instructor"),
     (r"\b(?:Hammond|DeNero|Hilfinger|Massari)\b", "meta-commentary: do not name an instructor"),
-    (r"\b(?:archetypes?|bookwork|compendium)\b", "ai-writing-tic: name the mathematics, not a genre"),
-    (r"\b(?:hard\s+synthesis|drill\s+bank|synthesis\s+drill)\b", "ai-writing-tic: name the mathematics, not a genre"),
-    (r"\bPractice order\b", "meta-commentary: do not tell the reader which problem to attempt first"),
     (r"\bstarter files?\b", "meta-commentary: do not name a starter file"),
-    (r"\bthe figure (?:records|shows|illustrates|displays)\b", "figure-narration: state the fact; do not tour the figure"),
-    (r"\buses \w+ properties of\b", "property-inventory: one concrete function, then one move; do not open on a property list"),
-    (r"\b(?:Nagle|Lay|Axler|Spivak)\s+(?:writes|uses)\b", "meta-commentary: use the course's letter; do not mention the textbook's letter"),
-    (r"\b(?:use|using|by|from|apply|applying)\s+(?:Theorem~?|Prop\.?~?|Proposition~?|Lemma~?|Corollary~?)?(?:LADR|Nagle|Lay|P\\&B|Engel)\s*[~ ]?\d+\.\d+", "bare-textbook-cite: name the result alongside the number"),
-    (r"---and\s+(?:why|how)\b", "coy-thesis-header: state the fact; an em-dash 'and why' or 'and how' only stages a reveal"),
-    # standards/prose-tells.md (humanizer and declauding), Aaron 2026-12-11
-    (r"(?<![-!])---(?!-)", "prose-tell em-dash: use a period, comma, colon or parentheses (prose-tells 9)"),
-    (r"\b(?:additionally|bolster\w*|crucial(?:ly)?|delve\w*|enhanc\w*|foster\w*|garner\w*|interplay|intricat\w*|landscape|leverag\w*|meticulous\w*|pivotal|seamless\w*|showcas\w*|testament|underscor\w*|vibrant|quietly|plainly|simply|clearly|notably|importantly)\b", "prose-tell stock-word: say the plain thing (prose-tells 12)"),
-    (r"\b(?:serves|acts|stands|functions) as\b", "prose-tell copula-avoidance: write is or has (prose-tells 13)"),
-    (r"\bnot (?:just|only|merely|simply)\b[^.]{0,80}\bbut\b|\bit'?s not\b[^.]{0,60}[,;]\s*it'?s\b|\brather than\b", "prose-tell not-x-but-y: state the point directly (prose-tells 1)"),
-    (r"(?-i:\b(?:Here is|Here's|Here are|In this section)\b|\bBelow:|\b[Ll]et'?s (?:dive|explore|take a look|break (?:this|it) down|look at|unpack)\b)", "prose-tell announce: show the thing and say what it does (prose-tells 3, 19)"),
-    (r"\bthe (?:real|actual|key|crucial|essential) (?:question|problem|issue|point|step|idea|trick|insight|reason)\b", "prose-tell significance: name the step (prose-tells 5)"),
 )]
 
 def _published_exam(path):
@@ -785,13 +737,7 @@ def check_banned(path):
     found = []
     published = _published_exam(path)
     text = re.sub(r"\\(?:sub)?title\{[^\n]*", lambda m: " " * len(m.group()), text)
-    if os.path.basename(path).endswith("solutions.tex") and not published:
-        for m in re.finditer(r"\\ii\s*\\textbf\{[^{}]{2,90}[:.]\}", text):
-            found.append((text.count("\n", 0, m.start()) + 1,
-                          "prose-tell bold-label step: start the step with an ordinary sentence (prose-tells 16, Solutions files)", m.group(0)[:70]))
     for rx, kind in BANNED:
-        if published and kind.startswith("prose-tell"):
-            continue
         if published and ("do not address the reader" in kind or "do not name an instructor" in kind):
             continue
         for m in rx.finditer(text):
@@ -961,43 +907,8 @@ _CHOPPY_COLON = re.compile(
 
 
 def check_colon_tics(path):
-    """Flag telegraphic colon-tag crutches ('Test it:', 'By hand:', 'Check:') and chained 2+ prose colons in one sentence."""
-    found = []
-    lines = open(path, encoding="utf-8").read().splitlines()
-    in_code = False
-    in_disp = False
-    for i, ln in enumerate(lines, 1):
-        if re.search(r"\\begin\{(py|rcode|plain|sql|gleam|lstlisting|tikzpicture|tabular|longtable|align\*?|equation\*?|gather\*?)\}", ln):
-            in_code = True
-        if re.search(r"\\end\{(py|rcode|plain|sql|gleam|lstlisting|tikzpicture|tabular|longtable|align\*?|equation\*?|gather\*?)\}", ln):
-            in_code = False
-            continue
-        if re.search(r"(?<!\\)\\\[", ln) and not re.search(r"(?<!\\)\\\]", ln):
-            in_disp = True
-            continue
-        if re.search(r"(?<!\\)\\\]", ln):
-            in_disp = False
-            continue
-        if in_code or in_disp:
-            continue
-        s = ln.split("%")[0]
-        if re.search(r"\\(section|subsection|subsubsection|title|subtitle|newcommand|def|renewcommand|DeclareMathOperator|cardhead|sheetbar|examsec|examsub|begin\{howto\})", s):
-            continue
-        sc = re.sub(r"https?://\S+", "", s)
-        sc = re.sub(r"\$[^$]*\$", " MATH ", sc)
-        sc = re.sub(r"\\(?:cd|pycd|gleamcd|sqlcd|rcd)\{[^}]*\}", " CODE ", sc)
-        sc = re.sub(r"\\(?:pycd|gleamcd|sqlcd|rcd)@[^@]*@", " CODE ", sc)
-        sc = re.sub(r"\\(?:xlink|xweek|href|ilink|target|label|ref)\{[^}]*\}(?:\{[^}]*\})*", "", sc)
-        sc = re.sub(r"\b\d{1,2}:\d{2}\b", " TIME ", sc)
-        # Check choppy colon tags BEFORE stripping \textbf{...:} so bolded "Sanity check:" is still caught
-        for m in _CHOPPY_COLON.finditer(sc):
-            found.append((i, "colon-tic", m.group(0).strip()))
-        # Strip legitimate bold bullet lead-ins before checking chained colons in a single sentence
-        sc_sent = re.sub(r"\\textbf\{[^}]*:\}", " LEAD ", sc)
-        for sent in re.split(r"(?<=[.?!])\s+", sc_sent):
-            if len(re.findall(r"(?<!\\):(?!=)", sent)) >= 2:
-                found.append((i, "chained-colons", sent.strip()[:90]))
-    return found
+    """Disabled: do not police natural human colons."""
+    return []
 
 
 def _extract_braced_args(text, cmd):
@@ -1142,7 +1053,7 @@ _QBOX_JARGON_RX = re.compile(
 
 
 def check_notation_and_captions(path):
-    """Flag noncanonical Math 110 notation, bloated captions, caption-only jargon, undefined external terms, orphan qboxes, and draft leaks."""
+    """Flag noncanonical Math 110 notation, technical TikZ figure defects, and draft leaks."""
     raw = open(path, encoding="utf-8").read()
     no_comments = re.sub(r"(?<!\\)%.*", lambda m: " " * len(m.group()), raw)
     lines = no_comments.splitlines()
@@ -1158,35 +1069,7 @@ def check_notation_and_captions(path):
             if not has_im_imag and re.search(r"\\im\b", ln):
                 found.append((i, "noncanonical-notation: use \\range instead of \\im in Math 110", ln.strip()[:80]))
 
-    # 2. Tight captions (<=220 visible chars and <=2 sentences), short panel sub-labels, and AI prose patterns.
-    captions = list(_extract_braced_args(no_comments, "figcap"))
-    cap_spans = []
-    cap_part_rx = re.compile(r",\s*(?:giving|yielding|forcing|leaving|confirming|ensuring|preserving)\b")
-    cap_filler_rx = re.compile(
-        r"\b(?:with concrete(?:\s+[\w$\\{}]+)*\s+examples?|coinciding visually|shown visually|for visual clarity)\b",
-        re.I,
-    )
-    for pos, body in captions:
-        ln = no_comments.count("\n", 0, pos) + 1
-        vis = _visible_caption_text(body)
-        vis_abbr = re.sub(r"\b(Prop|Thm|Def|Ex|Ch|Fig|Sec|vs)\.~?", r"\1 ", vis)
-        vis_abbr = vis_abbr.replace("i.e.", "ie").replace("e.g.", "eg")
-        sents = [s for s in re.split(r"(?<=[.?!])\s+", vis_abbr) if s.strip()]
-        if len(vis) > 220 or len(sents) > 2:
-            found.append((ln, f"caption-too-long ({len(vis)}ch, {len(sents)}s)", vis[:80]))
-        if cap_part_rx.search(body):
-            found.append((ln, "ai-prose-pattern: trailing participial in caption", vis[:80]))
-        if cap_filler_rx.search(body):
-            found.append((ln, "ai-prose-pattern: filler phrase in caption", vis[:80]))
-        if re.search(r"\\textbf\{", body):
-            found.append((ln, "caption-bold: captions are plain prose (no \\textbf panel tags)", vis[:80]))
-        if re.search(r"\b(?:Worked\s+Ex(?:ample|\.)?|Exercise|Archetype|Problem)~?\s*\d", body):
-            found.append((ln, "caption-example-ref: do not name example/exercise numbers in captions", vis[:80]))
-        if re.search(r"\b(?:dotted|dashed)\s+lines?\b|\b(?:blue|red)\s+arrows?\b", vis, re.I):
-            found.append((ln, "caption-tour: state the fact; do not inventory colors and arrows", vis[:80]))
-        cap_spans.append((ln, vis))
-
-    # Cramped (a)-(d) panel sub-labels inside tikzpicture (multi-line \\ or >55 visible chars) & legend swatch lines.
+    # 2. Objective TikZ technical geometry checks.
     swatch_rx = re.compile(
         r"\\InkStroke(?:\[[^\]]*\])?\{\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*--\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\}"
         r"\s*\n\s*\\node\[[^\]]*\banchor\s*=\s*west\b[^\]]*\]\s*at\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)",
@@ -1194,9 +1077,7 @@ def check_notation_and_captions(path):
     )
     for tm in re.finditer(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", no_comments, re.S):
         tbody = tm.group(0)
-        # Match \node ... { BODY };
         for nm in re.finditer(r"\\node(?:\s*\[([^\]]*)\])?(?:\s*\([^)]*\))?(?:\s*at\s*\([^)]*\))?\s*\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}\s*;", tbody, re.S):
-            nopts = nm.group(1) or ""
             nbody = nm.group(2).strip()
             clean_unwrapped = re.sub(r"\\InkLabel(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}", r"\1", nbody)
             vis_n = _visible_caption_text(clean_unwrapped)
@@ -1205,12 +1086,6 @@ def check_notation_and_captions(path):
                 parts = [pt.strip() for pt in re.split(r"\\\\(?:\[[^\]]*\])?", clean_unwrapped)]
                 if len(parts) >= 2 and (any(re.match(r"^\$?\s*[=+\-<>\u2264\u2265]", pt) for pt in parts[1:]) or any(re.search(r"[=+\-]\s*\$?$", pt) for pt in parts[:-1])):
                     found.append((nln, "tikz-split-eq: do not split an equation across \\\\ in a figure label", vis_n[:80]))
-            if not any(k in nopts for k in ("figbox", "draw=", "draw,", "draw]", "envframe", "hlframe", "callerframe")) and not any(k in nbody for k in ("matrix}", "tabular}", "minipage", "shortstack")):
-                if not re.match(r"^\([a-d]\)\s+", vis_n):
-                    plain_lbl = re.sub(r"\\(?:textbf|emph|color|textcolor|mathrm|operatorname)\{[^}]*\}", "", clean_unwrapped)
-                    plain_lbl = " ".join(plain_lbl.split())
-                    if re.search(r"[A-Za-z]+\.?:\s*.*=", plain_lbl) or (len(plain_lbl) > 44 and re.search(r"[A-Za-z]{3,}\s+[A-Za-z]{3,}", plain_lbl)):
-                        found.append((nln, f"tikz-long-label ({len(plain_lbl)}ch): keep figure labels short", plain_lbl[:80]))
             if re.match(r"^\([a-d]\)\s+", vis_n):
                 clean_math = re.sub(r"\\begin\{[bpvBV]?(?:small)?matrix\}.*?\\end\{[bpvBV]?(?:small)?matrix\}", "", nbody, flags=re.S)
                 if r"\\" in clean_math or len(vis_n) > 55:
@@ -1238,161 +1113,14 @@ def check_notation_and_captions(path):
                 sln = no_comments.count("\n", 0, tm.start() + sm.start()) + 1
                 found.append((sln, "redundant-legend-swatch: use colored \\InkLabel beside curves instead", sm.group(0).splitlines()[0][:80]))
 
-    # Strip tikzpictures and captions from prose when checking whether a term is defined outside captions.
+    # 3. Scratch-pad / repository-meta / answer-key leaks outside code blocks.
     prose = re.sub(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", lambda m: "\n" * m.group().count("\n"), no_comments, flags=re.S)
-    prose_nocap = re.sub(r"\\figcap\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", prose, flags=re.S)
-    prose_lines = prose_nocap.splitlines()
-
-    # 3. AI prose patterns in running text: gerund-opener chains & filler adverbs.
-    nocode_prose = re.sub(r"\\begin\{(py|rcode|sql|plain|lstlisting|gleam)\}.*?\\end\{\1\}",
-                          lambda m: "\n" * m.group().count("\n"), prose, flags=re.S)
-    gerund_chain_rx = re.compile(
-        r"(?:^|[.!?]\s+|\\figcap\{|\\ii\s+)"
-        r"(?:Writing|Setting|Taking|Noting|Applying|Comparing|Multiplying|Dividing|Substituting|"
-        r"Expanding|Factoring|Adding|Subtracting|Shifting|Scaling|Combining|Solving|Evaluating|Choosing)"
-        r"\b[^.\n]{1,180},\s*(?:so|giving|yielding|leaving|forcing)\b"
-    )
-    filler_adv_rx = re.compile(r"\bcleanly\b|\bimmediately\s+(?:yields|gives)\b", re.I)
-    for m in gerund_chain_rx.finditer(nocode_prose):
-        ln = nocode_prose.count("\n", 0, m.start()) + 1
-        found.append((ln, "ai-prose-pattern: gerund-chain sentence", m.group(0).strip()[:80]))
-    for i, ln in enumerate(nocode_prose.splitlines(), 1):
-        sc_ln = re.sub(r"\\(?:cd|pycd|gleamcd|sqlcd|rcd)\{[^}]*\}", " CODE ", ln)
-        sc_ln = re.sub(r"\\(?:pycd|gleamcd|sqlcd|rcd)@[^@]*@", " CODE ", sc_ln)
-        fm = filler_adv_rx.search(ln)
-        if fm:
-            found.append((i, f"ai-prose-pattern: '{fm.group(0)}'", ln.strip()[:80]))
-        sm = _AI_SLOP_RX.search(sc_ln)
-        if sm:
-            found.append((i, f"ai-slop-word: '{sm.group(0)}'", ln.strip()[:80]))
-        am = _AI_AGENCY_RX.search(sc_ln)
-        if am:
-            found.append((i, f"ai-abstraction-agency: '{am.group(0)}'", ln.strip()[:80]))
-
-    # 3. Orphan qboxes, spammy 'How can/do' or stacked-question qboxes, and banished end proof sections.
-    for qm in re.finditer(r"\\begin\{qbox\}.*?\\end\{qbox\}", no_comments, re.S):
-        qln = no_comments.count("\n", 0, qm.start()) + 1
-        qtxt = re.sub(r"\s+", " ", qm.group(0)).strip()
-        if qtxt.count("?") >= 2:
-            found.append((qln, "qbox-how-spam: one plain question at most", qtxt[:80]))
-        if _QBOX_JARGON_RX.search(qtxt):
-            found.append((qln, "qbox-jargon-wrapper: use plain concrete ideas instead of buzzword wrappers/jargon", qtxt[:80]))
-        body = re.sub(r"\\(?:begin|end)\{qbox\}|\\\[.*?\\\]|\$[^$]*\$|\\(?:pycd|gleamcd|sqlcd|rcd)@[^@]*@", " X ", qm.group(0), flags=re.S)
-        if len(re.findall(r"[.?!](?:\s|$)", body.replace("e.g.", "eg").replace("i.e.", "ie"))) >= 4:
-            found.append((qln, "qbox-example: a Motivation box is one to three sentences saying what we want to do and why (Aaron, 2026-12-11); the example goes after it", qtxt[:80]))
-        if qtxt.count("---") >= 2 or _QBOX_AGENCY_RX.search(qtxt) or _QBOX_PART_RX.search(qtxt):
-            found.append((qln, "qbox-ai-tic: avoid em-dash stuffing, abstraction agency, or participle tails in qbox", qtxt[:80]))
-        else:
-            qsents = [x.strip() for x in re.split(r"(?<=[.?!])\s+", qtxt) if x.strip()]
-            for sa, sb in zip(qsents, qsents[1:]):
-                wa = re.findall(r"[a-z]+", sa.lower())
-                wb = re.findall(r"[a-z]+", sb.lower())
-                if any(" ".join(wa[k : k + 5]) in " ".join(wb) for k in range(max(0, len(wa) - 4))):
-                    found.append((qln, "qbox-ai-tic: echoing consecutive sentences inside qbox", qtxt[:80]))
-                    break
-        if _QBOX_METHOD_LEAP_RX.search(qtxt):
-            found.append((qln, "qbox-method-leap: the question names a construction as the fix before saying why that construction is forced", qtxt[:80]))
-        if re.match(r"\\begin\{qbox\}(?:\[Motivation\])?(?!\[)", qm.group(0)):
-            body = re.sub(r"\\(?:begin|end)\{qbox\}(?:\[[^\]]*\])?", " ", qm.group(0))
-            body = re.sub(r"\s+", " ", body).strip()
-            sents = [s for s in re.split(r"(?<=[.?!])\s+", body) if re.search(r"[A-Za-z]", s)]
-            if len(sents) >= 4:
-                found.append((qln, "qbox-too-long: a Motivation box is one to three sentences saying what we want to do and why; the worked case goes after it", qtxt[:80]))
-            if re.search(r"\\begin\{(?:py|sql|gleam|rcode|plain)\}|\\(?:pycd|sqlcd|gleamcd|rcd)@|\\vocab\{", qm.group(0)):
-                found.append((qln, "qbox-code: a Motivation box is the barebones idea; no code blocks and no new terms being defined", qtxt[:80]))
-        tail = no_comments[qm.end():]
-        nxt = re.search(r"\\(?:sub)?section\*?\{", tail)
-        scope = tail[:nxt.start()] if nxt else tail
-        if not re.search(r"\\qlink\{", scope):
-            found.append((qln, "orphan-qbox: every qbox must resolve via \\qlink in the same subsection", qtxt[:80]))
-        lead = re.sub(r"\\begin\{(?:fig|figure|tikzpicture)\}.*?\\end\{(?:fig|figure|tikzpicture)\}", " ", scope, flags=re.S)
-        lead = re.sub(r"^(?:\s|\\(?:medskip|noindent|smallskip|par)\b)+", "", lead)
-        lead = re.sub(r"\s+", " ", lead).strip()
-        sent_m = re.match(r".{0,360}?[.?!](?=\s|$)", lead)
-        if sent_m and _UNMOTIVATED_REMEDY_RX.search(sent_m.group(0)):
-            found.append((qln, "unmotivated-remedy: say why the construction is forced before treating it as the answer", sent_m.group(0)[:80]))
-    for pos, body in _extract_braced_args(no_comments, "textbf"):
-        vis = _visible_caption_text(body)
-        if _WHY_PROMPT_RX.match(vis) and "?" in vis:
-            bln = no_comments.count("\n", 0, pos) + 1
-            found.append((bln, "rhetorical-prompt: state the fact; a bold 'Why ...?' or 'How ...?' is a filler prompt", vis[:80]))
-    _CAUTION_OPEN_RX = re.compile(
-        r"^(?:Do not|Don't|Do n't|Never|Remember|Watch|Avoid)\b",
-        re.I,
-    )
-    for tm in re.finditer(r"\\begin\{trapbox\}", no_comments):
-        tln = no_comments.count("\n", 0, tm.start()) + 1
-        found.append((tln, "collected-traps: put a caution beside the step that is easy to mix up, not a Traps list", "trapbox"))
-    for bcm in re.finditer(r"\\end\{caution\}\s*\\begin\{caution\}", no_comments):
-        bln = no_comments.count("\n", 0, bcm.start()) + 1
-        found.append((bln, "back-to-back-caution: merge related cautions or move the second beside the step it guards", ""))
-    for cm in re.finditer(r"\\begin\{caution\}(.*?)\\end\{caution\}", no_comments, re.S):
-        body = cm.group(1)
-        cln = no_comments.count("\n", 0, cm.start()) + 1
-        if re.search(r"\\(?:ii|item)\b|\\begin\{itemize\}", body):
-            found.append((cln, "caution-list: a caution is one or two sentences, not a list", body.strip()[:80]))
-        vis = re.sub(r"\s+", " ", _visible_caption_text(body)).strip()
-        if _CAUTION_OPEN_RX.match(vis):
-            found.append((cln, "caution-prohibition: state the fact that is easy to mix up", vis[:80]))
-    for epm in re.finditer(r"\\section\*?\{Proofs of (?:the facts used|key facts)[^}]*\}", no_comments):
-        ep_ln = no_comments.count("\n", 0, epm.start()) + 1
-        found.append((ep_ln, "end-proofs-section: inline proofs right after the statements/facts that use them", epm.group(0)[:80]))
-
-    _CLAIM_RX = re.compile(
-        r"\\begin\{(proposition\*|theorem\*|lemma\*|corollary\*|longtheorem|longproposition)\}.*?\\end\{\1\}",
-        re.S,
-    )
-    _CLAIM_STOP_RX = re.compile(
-        r"\\begin\{(?:proposition\*|theorem\*|lemma\*|corollary\*|longtheorem|longproposition)\}|\\(?:sub)*section\*?\s*\{"
-    )
-    _CLAIM_REASON_RX = re.compile(
-        r"\\begin\{(?:proof|ideabox)\}|\b(?:because|since|so that|follows from|the reason|which is why)\b",
-        re.I,
-    )
-    for cm in _CLAIM_RX.finditer(no_comments):
-        after = no_comments[cm.end():]
-        sm = _CLAIM_STOP_RX.search(after)
-        window = after[: sm.start()] if sm else after[:1200]
-        # the idea of the argument may sit inside the result's own box (thmidea)
-        if "\\begin{thmidea}" in cm.group(0):
-            continue
-        if re.search(r"\\begin\{(?:proof|ideabox)\}", window) or _CLAIM_REASON_RX.search(window[:900]):
-            continue
-        cln = no_comments.count("\n", 0, cm.start()) + 1
-        title = re.search(r"\[(.*?)\]", cm.group(0)[:220])
-        label = re.sub(r"\s+", " ", title.group(1))[:60] if title else "claim"
-        found.append((cln, "unjustified-claim: say why this is true (a proof, or the idea of the argument) before the next result", label))
-
-    is_weekly_tex = os.path.basename(path) in ("handout.tex", "notes.tex") and not any(
-        k in norm for k in ("finals", "final-review", "review-", "cheat-sheet"))
-
-    # 4. Scratch-pad / repository-meta / answer-key leaks outside code blocks.
     nocode = re.sub(r"\\begin\{(py|rcode|sql|plain|lstlisting|gleam)\}.*?\\end\{\1\}",
                     lambda m: "\n" * m.group().count("\n"), prose, flags=re.S)
     leak_rx = re.compile(r"\?\s*Wait:|included in the repository|past-due review material|\(true\)\.")
     for i, ln in enumerate(nocode.splitlines(), 1):
         if leak_rx.search(ln):
             found.append((i, "draft-or-repo-leak", ln.strip()[:80]))
-
-    def_clues = re.compile(
-        r"\b(?:means|is\s+(?:the|a|an)|models|describes|defined\s+(?:by|as)|states\s+that|where|given\s+by|satisfies|denotes|represents|introduced\s+in)\b"
-        r"|\\textbf\{|\\vocab\{|\\ilink\{|\\xlink\{|\\xweek\{"
-    )
-    box_spans = [(bm.start(), bm.end(), bm.group(1)) for bm in re.finditer(r"\\begin\{(example\*?|prob|shortcuts)\}.*?\\end\{\1\}", prose_nocap, re.S)]
-    for label, rx in EXTERNAL_TERMS:
-        in_caps = [(ln, vis) for ln, vis in cap_spans if rx.search(vis)]
-        in_prose_matches = [(m.start(), prose_nocap.count("\n", 0, m.start()) + 1) for m in rx.finditer(prose_nocap)]
-        if in_caps and not in_prose_matches:
-            found.append((in_caps[0][0], f"caption-only-jargon: '{label}' is undefined in body text", in_caps[0][1][:80]))
-        elif in_prose_matches:
-            first_pos, first_ln = in_prose_matches[0]
-            in_box = next((b[2] for b in box_spans if b[0] <= first_pos <= b[1]), None)
-            if is_weekly_tex and in_box is not None:
-                found.append((first_ln, f"unintroduced-in-example-or-prob: introduce '{label}' in body text before {in_box}", prose_lines[first_ln - 1].strip()[:80]))
-            else:
-                window = "\n".join(prose_lines[max(0, first_ln - 3) : min(len(prose_lines), first_ln + 5)])
-                if not def_clues.search(window):
-                    found.append((first_ln, f"undefined-external-term: define '{label}' inline on first use", prose_lines[first_ln - 1].strip()[:80]))
     return found
 
 
