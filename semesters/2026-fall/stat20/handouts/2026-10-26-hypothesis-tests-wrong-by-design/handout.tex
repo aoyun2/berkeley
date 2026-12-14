@@ -1,0 +1,192 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from hospital shift deaths (exchangeability and permutation nulls) to cutoff trade-offs between alpha, beta, and power in Normal curves, then to multiple testing (1-(1-alpha)^m) and p-hacking.
+\title{STAT 20 --- Week 10}
+\subtitle{Hypothesis tests II: permutations, errors, power, and wrong by design}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Hypothesis tests and $p$-values (\xlink{stat20}{2026-10-19-bootstrapping-hypothesis-tests}{sec-test}{Hypothesis tests}).} A hypothesis test evaluates $H_0$ vs.\ $H_A$ by computing how often a null model produces a test statistic at least as extreme as the observed data, and rejects $H_0$ when $p < \alpha$.
+  \ii \target{W2}\textbf{Normal curve and CLT (\xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-clt}{Central Limit Theorem}).} Sums and averages of i.i.d.\ draws standardize to $\mathcal{N}(0, 1)$, evaluated in R via \cd{pnorm(z)}.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-10-19-bootstrapping-hypothesis-tests}{def-p-value}{\textbf{$p$-value, significance level}}: the $p$-value is the probability, computed assuming the null hypothesis is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
+    \ii \xlink{stat20}{2026-09-14-numerical-associations-visualization}{def-assoc-corr}{\textbf{Association, correlation}}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
+    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \xlink{stat20}{2026-09-21-probability-computing}{def-indep}{\textbf{Independence}}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \xlink{stat20}{2026-10-19-bootstrapping-hypothesis-tests}{def-hypotheses}{\textbf{Null and alternative hypotheses}}: the null hypothesis $H_0$ is the claim being tested (for example, no difference between groups); the alternative $H_A$ is the claim that the data are not explained by $H_0$.
+    \ii \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{def-sample-stat}{\textbf{Sample, statistic}}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+    \ii \xlink{stat20}{2026-10-19-bootstrapping-hypothesis-tests}{def-test-stat}{\textbf{Test statistic, null distribution}}: the test statistic is the number computed from the data to measure departure from the null hypothesis; its null distribution is the distribution of that statistic when the null hypothesis is true, built by simulation or exact counting.
+  \end{itemize}
+\end{enumerate}
+
+\section{Comparing groups, decision errors, and p-hacking}
+
+\subsection{Permutation tests for comparing two groups}\target{sec-permutation}
+
+A hospital recorded $1{,}641$ nursing shifts and whether a patient died. Nurse Kristen Gilbert worked $257$ shifts with $40$ deaths ($\hat p_G = 40/257 \approx 0.156$), whereas the remaining $1{,}384$ shifts had $34$ deaths ($\hat p_{NG} = 34/1384 \approx 0.025$), a difference of $+0.131$. Unlike testing one coin against $p = 0.5$, $H_0\colon p_G - p_{NG} = 0$ specifies no single death rate, so we cannot build a single numerical box of tickets for both groups directly.
+
+Under $H_0$, death is unrelated to which nurse worked, so the $74$ deaths would occur on the same shifts regardless of group labels. Because labels can be swapped without altering the distribution under $H_0$ (\vocab{exchangeability}), \target{def-perm-test}a \vocab{permutation test} builds the null distribution by repeatedly shuffling one group column \emph{without replacement} and recomputing $\hat p_G - \hat p_{NG}$ (or $\bar x_1 - \bar x_2$ for means).
+
+\Needspace{9\baselineskip}
+\begin{rcode}
+obs_diff <- gilbert |>
+  specify(response = death, explanatory = staff, success = "yes") |>
+  calculate(stat = "diff in props", order = c("gilbert", "no_gilbert"))
+null_dist <- gilbert |>
+  specify(response = death, explanatory = staff, success = "yes") |>
+  hypothesize(null = "independence") |>
+  generate(reps = 1000, type = "permute") |>
+  calculate(stat = "diff in props", order = c("gilbert", "no_gilbert"))
+null_dist |> get_p_value(obs_stat = obs_diff, direction = "greater")
+\end{rcode}
+
+None of $1{,}000$ shuffles approached $+0.131$ (expected Gilbert deaths under $H_0$ equal $257(74/1641) \approx 11.6$), so $p < 0.001$ and we reject chance variation. However, a permutation test checks only whether random assignment explains the difference; confounders such as shift time of day can still account for an association in observational data.
+
+For two-sided alternatives ($H_A\colon \mu_1 - \mu_2 \neq 0$), compute the tail on the side of \cd{obs\_stat} and set the two-sided $p$-value to twice that tail (capped at $1$, as \cd{direction = "both"} computes). For example, in a CPR blood-thinner trial where $14/40 = 0.35$ treated patients and $11/50 = 0.22$ control patients survived ($\hat p_T - \hat p_C = 0.13$), $1{,}000$ label shuffles gave $13.1\%$ with differences $\ge 0.13$, so the two-sided $p$-value is $2(0.131) = 0.262$ and we fail to reject $H_0$.
+
+\subsection{Decision errors and power}\target{sec-errors}
+
+Even a valid hypothesis test can produce an error, just as a jury trial can convict an innocent defendant or acquit a guilty one.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Reject $H_0$ & Fail to reject $H_0$ \\
+\midrule
+$H_0$ true & \textbf{Type I error} (false positive) & Correct decision \\
+$H_A$ true & Correct decision & \textbf{Type II error} (false negative) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\target{def-type-errors}A \vocab{Type I error} rejects a true null hypothesis, with probability at most $\alpha$ for a valid level-$\alpha$ test. A \vocab{Type II error} fails to reject a false null hypothesis, with probability $\beta$ under $H_A$, while \vocab{power} equals $P(\text{reject } H_0 \mid H_A \text{ true}) = 1 - \beta$.
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=11.4cm,height=4.4cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.2,xmax=6.2,ymin=0,ymax=0.46,
+    xtick={0,1.645,2.80},
+    xticklabels={$\mu_0=0$,$c=1.645$,$\mu_A=2.8$},
+    ytick={0,0.2,0.4},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Test statistic},ylabel={Density},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    legend style={at={(0.58,1.05)},anchor=south,legend columns=2,draw=none,fill=none,font=\scriptsize,legend cell align=left,/tikz/every even column/.append style={column sep=18pt}},
+    clip=false
+  ]
+    \addplot[forget plot,domain=1.645:5.9,samples=60,ink grain=inkblue,draw=none] {exp(-0.5*(x-2.8)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=-1.0:1.645,samples=50,ink grain=inkslate,draw=none] {exp(-0.5*(x-2.8)^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=1.645:4.2,samples=45,ink grain=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[ink plot,domain=-3.1:4.1,samples=100,black,line width=0.75pt] {exp(-0.5*x^2)/sqrt(2*pi)};
+    \addlegendentry{Null distribution ($H_0$)}
+    \addplot[ink plot,domain=-1.0:6.0,samples=100,inkblue,line width=0.75pt] {exp(-0.5*(x-2.8)^2)/sqrt(2*pi)};
+    \addlegendentry{Alternative distribution ($H_A$)}
+    \InkStroke[ink guide,draw=black!75]{(axis cs:1.645,0) -- (axis cs:1.645,0.42)}
+    \node[font=\scriptsize,text=inkblue,align=center] at (axis cs:2.95,0.25) {\InkLabel{\shortstack[c]{Power\\$1-\beta=0.876$}}};
+    \node[font=\scriptsize,text=black,anchor=east,align=right] at (axis cs:0.42,0.13) {\InkLabel{\shortstack[c]{$\beta=0.124$\\[-1pt]{\scriptsize(Type II)}}}};
+    \InkStroke[ink arrow,draw=black!75,line width=0.68pt]{(axis cs:0.46,0.115) -- (axis cs:1.26,0.078)}
+    \node[font=\scriptsize,text=inkred,anchor=west,align=left] at (axis cs:4.45,0.13) {\InkLabel{\shortstack[c]{$\alpha=0.05$\\[-1pt]{\scriptsize(Type I)}}}};
+    \InkStroke[ink arrow,draw=inkred,line width=0.68pt]{(axis cs:4.40,0.115) -- (axis cs:2.05,0.025)}
+  \end{axis}
+\end{tikzpicture}
+\figcap{Rejection cutoff $c = 1.645$ ($\alpha = 0.05$) separating $\mathcal{N}(0,1)$ under $H_0$ and $\mathcal{N}(2.8,1)$ under $H_A$: Type I error $\alpha$ (red), Type II error $\beta$ (gray), and power $1-\beta$ (blue).}
+\end{fig}
+
+With null density $\mathcal{N}(0,1)$, alternative density $\mathcal{N}(2.8,1)$, and cutoff $c = 1.645$, the red tail area is $\alpha = 0.05$, the gray area under $H_A$ is $\beta = 0.124$, and the blue area under $H_A$ is power $1 - \beta = 0.876$.
+
+\begin{proposition*}[Cutoff trade-off at fixed $n$]\target{prop-cutoff-tradeoff}
+  For a continuous right-tail test with fixed sample size $n$ and fixed alternative $H_A$, moving the rejection cutoff $c$ left (raising $\alpha$) increases both the Type I error rate $\alpha$ and power $1-\beta$, whereas moving $c$ leaves the observed $p$-value and both density curves unchanged.
+\end{proposition*}
+\begin{proof}
+  Let $c' < c$. Because the rejection event $\{Z \ge c'\}$ strictly contains $\{Z \ge c\}$ while the null and alternative densities depend only on $H_0$, $H_A$, and $n$, integrating nonnegative densities over a larger set increases both $\alpha = P_0(Z \ge c') > P_0(Z \ge c)$ and power $P_A(Z \ge c') > P_A(Z \ge c)$. For any fixed observation $z_{\mathrm{obs}}$, the $p$-value $P_0(Z \ge z_{\mathrm{obs}})$ depends only on $z_{\mathrm{obs}}$ and the null density, so it stays unchanged when $c$ moves.
+\end{proof}
+
+To raise power \emph{without} raising $\alpha$, either the true effect $|\mu_A - \mu_0|$ must be larger or the sample size $n$ must grow so that $\mathrm{SE} = \sigma/\sqrt{n}$ narrows both curves. When a false negative is costly, pick a larger $\alpha$ (say $0.10$); when a false positive is costly, pick a smaller $\alpha$ (say $0.01$ or $0.001$).
+
+\subsection{Multiple testing and p-hacking}\target{sec-phacking}
+
+Switching from a two-sided test to whichever one-sided $H_A$ matches the observed sign \emph{after} seeing the data doubles the false-positive rate: rejecting in either $5\%$ tail gives Type I error rate $5\% + 5\% = 10\%$. The same inflation happens whenever an analyst tests many hypotheses or tries multiple subsets and reports only those with $p < \alpha$ (\vocab{$p$-hacking}).
+
+\begin{proposition*}[Family-wise Type I error under independent tests]\target{prop-mult-test}
+  If $m$ independent true null hypotheses are each tested at significance level $\alpha$, then
+  \[
+    P(\text{at least one Type I error}) = 1 - (1 - \alpha)^m.
+  \]
+\end{proposition*}
+\begin{proof}
+  To find $P(\text{at least one Type I error})$, we compute the complementary probability that none of the $m$ true null hypotheses is rejected. For a single test, $P(\text{fail to reject } H_0) = 1 - \alpha$. By independence across the $m$ tests, the probability that all $m$ fail to reject $H_0$ is $(1 - \alpha)^m$, so subtracting from $1$ yields $1 - (1 - \alpha)^m$.
+\end{proof}
+
+Testing $m = 20$ independent true nulls at $\alpha = 0.05$ yields $1 - 0.95^{20} \approx 0.6415$ ($64\%$ chance of at least one false positive) and an expected $m\alpha = 1$ spurious rejection. Checking covariate balance on $20$ variables in a randomized experiment therefore has a $64\%$ chance of producing at least one fluke with $p < 0.05$ (and $1$ expected false positive).
+
+\begin{shortcuts}
+  \ii \textbf{Permutation test:} Under $H_0\colon \text{independence}$, shuffle group labels \emph{without} replacement; use \cd{order = c(g1, g2)}.
+  \ii \textbf{Errors and power:} Lowering $c$ increases $\alpha$ and power $1-\beta$ while lowering $\beta$; larger $n$ increases power without raising $\alpha$.
+  \ii \textbf{Multiple testing:} $m$ independent tests at $\alpha$ yield $P(\ge 1\text{ false positive}) = 1 - (1-\alpha)^m$.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Exact permutation distribution for five units).}\label{prob:w10-1}
+  Five units are randomized into $3$ treatment units with outcomes $\{9, 11, 13\}$ and $2$ control units with outcomes $\{4, 6\}$. Test $H_0\colon \mu_T - \mu_C = 0$ against $H_A\colon \mu_T - \mu_C \neq 0$ using statistic $\bar x_T - \bar x_C$.
+  \begin{enumerate}
+    \item[(a)] How many equally likely ways can $3$ of the $5$ outcomes be assigned to Treatment? List every possible difference $\bar x_T - \bar x_C$.
+    \item[(b)] Find the exact one-sided and two-sided permutation $p$-values.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Infer pipeline for two proportions).}\label{prob:w10-2}
+  In the CPR trial, $14$ of $40$ treated patients survived ($0.35$) vs.\ $11$ of $50$ controls ($0.22$).
+  \begin{enumerate}
+    \item[(a)] Write an \cd{infer} pipeline to build \cd{null\_dist} with $2{,}000$ shuffles testing $H_0\colon p_T - p_C = 0$ and compute a two-sided $p$-value for \cd{obs\_stat = 0.13}.
+    \item[(b)] What happens if \cd{order = c("treatment", "control")} is omitted?
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Computing Type I error, Type II error, and power).}\label{prob:w10-3}
+  A standardized test statistic follows $Z \sim \mathcal{N}(0, 1)$ under $H_0$ and $Z \sim \mathcal{N}(2.5, 1)$ under $H_A$, and the test rejects $H_0$ when $Z \ge c$. Using \cd{pnorm}, compare cutoffs $c = 1.645$ and $c = 2.326$, computing $\alpha$, $\beta$, and power $1 - \beta$ for each cutoff (verified against $\Phi(1.645)=0.950$, $\Phi(-0.855)\approx 0.1963$, $\Phi(2.326)=0.990$, and $\Phi(-0.174)\approx 0.4309$).
+\end{prob}
+
+\begin{prob}\textbf{P4 (Raising power via sample size).}\label{prob:w10-4}
+  A biologist tests a tumor drug at $\alpha = 0.05$. With $n = 15$ mice, power is $0.12$ and the study gets $p = 0.18$.
+  \begin{enumerate}
+    \item[(a)] If the analyst keeps $n = 15$ and raises $\alpha$ from $0.05$ to $0.10$, does the observed $p$-value $0.18$ change? What happens to $\beta$ and to power?
+    \item[(b)] Why is $p = 0.18$ with power $0.12$ weak evidence that the drug has zero effect? Name one design change that raises power to $0.90$ without inflating $\alpha$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Multiple testing across 20 genes).}\label{prob:w10-5}
+  A genomics lab tests $20$ unrelated genes independently, each at $\alpha = 0.05$, and finds one gene with $p = 0.03$.
+  \begin{enumerate}
+    \item[(a)] Assuming all $20$ null hypotheses are true, compute the probability of at least one false positive at $\alpha = 0.05$ and at $\alpha = 0.01$.
+    \item[(b)] Why is reporting only the $p = 0.03$ gene without mentioning the other $19$ tests misleading?
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Choosing hypotheses before vs.\ after data).}\label{prob:w10-6}
+  Suppose two analysts run tests on the same coin data ($\hat p = 0.44$) to test $H_0\colon p = 0.50$. Analyst~1 pre-registers $H_A\colon p \neq 0.50$ at $\alpha = 0.05$. Analyst~2 inspects $\hat p = 0.44 < 0.50$, declares $H_A\colon p < 0.50$ at $\alpha = 0.05$, and would have declared $H_A\colon p > 0.50$ if $\hat p > 0.50$ had occurred.
+  \begin{enumerate}
+    \item[(a)] Compute Analyst~2's actual Type I error rate when the null hypothesis $p = 0.50$ holds.
+    \item[(b)] Name one concrete mistake in the interpretation of failing to reject $H_0$ ($p = 0.24$) at $\alpha = 0.05$.
+  \end{enumerate}
+\end{prob}
+
+\end{document}

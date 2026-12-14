@@ -1,0 +1,209 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from morning-section baseline error and expected squared error (1+1/n)sigma^2 to least-squares normal equations, parallel lines with categorical predictors, bounded training R^2 vs negative test R^2, and polynomial overfitting.
+\title{STAT 20 --- Week 11}
+\subtitle{Prediction, least squares, and overfitting}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Linear associations and OLS line (\xlink{stat20}{2026-09-14-numerical-associations-visualization}{thm-ls}{Least-squares line}).} In two variables, correlation $r$ measures linear strength, and the regression line has slope $b_1 = r\,s_y/s_x$ passing through $(\bar x, \bar y)$.
+  \ii \target{W2}\textbf{Expectation and variance of a sample mean (\xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-sum-avg}{Sum and average scaling}).} For i.i.d.\ observations with mean $\mu$ and variance $\sigma^2$, the sample mean $\bar Y$ has mean $\mu$ and $\operatorname{Var}(\bar Y) = \sigma^2/n$.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-09-14-numerical-associations-visualization}{def-assoc-corr}{\textbf{Association, correlation}}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
+    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \xlink{stat20}{2026-09-21-probability-computing}{def-indep}{\textbf{Independence}}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{def-pop-param}{\textbf{Population, parameter}}: the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.
+    \ii \xlink{stat20}{2026-10-05-expected-value-variance-normal}{def-rv-ev}{\textbf{Random variable, expected value}}: a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.
+    \ii \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{def-sample-stat}{\textbf{Sample, statistic}}: a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-var-sd}{\textbf{Variance, standard deviation}}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
+\end{enumerate}
+
+\section{Regression prediction and model complexity}
+
+\subsection{Prediction baselines and data splits}\target{sec-predict}
+
+In a survey of $120$ students, $68$ prefer a morning section and $5$ Foothill students have only $1$ preferring mornings. Predicting ``morning'' for all $120$ students does not use residence hall and errs on $52/120 \approx 43.3\%$ of students, whereas predicting ``afternoon'' for Foothill students lowers the Foothill error rate to $1/5 = 20\%$.
+
+To formalize prediction, distinguish three actions: we \emph{calculate} a parameter from a full population, \emph{estimate} an unknown population parameter ($\mu$ or $p$) from a sample, and \emph{predict} an unobserved individual outcome $Y$ using features $\mathbf X = (X_1, \dots, X_q)$. Predicting a numerical $Y$ is \vocab{regression}, whereas predicting a categorical label $Y$ is \vocab{classification}.
+
+\target{def-train-test}We fit a model on the \vocab{training set} and measure accuracy on a held-out \vocab{test set} created uniformly without replacement (e.g.\ an $80/20$ split via \cd{slice\_sample(prop = 0.80, replace = FALSE)}); when comparing several candidate models, we use a third \vocab{validation set} to choose one model before evaluating the test set once. The \vocab{baseline} regression predictor uses no features and predicts the \emph{training} mean $\bar y$ (even on test rows). Even with infinite data, variation in $Y$ at identical features leaves nonzero \vocab{irreducible error}.
+
+\begin{theorem*}[Expected squared error of the baseline]\target{thm-baseline-mse}
+  Let $Y_1, \dots, Y_n$ be an i.i.d.\ training sample with $E(Y_i) = \mu$ and $\operatorname{Var}(Y_i) = \sigma^2$, and let $Y$ be an independent new observation from the same distribution. Then the baseline predictor $\bar Y$ has expected squared prediction error
+  \[
+    E\bigl[(Y - \bar Y)^2\bigr] = \Bigl(1 + \frac1n\Bigr)\sigma^2.
+  \]
+\end{theorem*}
+\begin{proof}
+  Set $W = Y - \bar Y$. Because $E(W) = \mu - \mu = 0$, the \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-var-shortcut}{variance shortcut} yields $E(W^2) = \operatorname{Var}(W) + [E(W)]^2$, which equals $\operatorname{Var}(Y - \bar Y)$. By independence of $Y$ and $\bar Y$, \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-exp-var}{variance addition} gives
+  \[
+    \operatorname{Var}(Y - \bar Y) = \operatorname{Var}(Y) + \operatorname{Var}(\bar Y) = \sigma^2 + \frac{\sigma^2}{n} = \Bigl(1 + \frac1n\Bigr)\sigma^2. \qedhere
+  \]
+\end{proof}
+
+\subsection{Least squares and error metrics}\target{sec-lm}
+
+\target{def-linear-model}The \vocab{linear model} combines $q$ numerical features into $\hat y = b_0 + b_1 x_1 + \dots + b_q x_q$, fitted in R by \cd{lm()}. Given points $(x_i, y_i)$ for $i = 1, \dots, n$, \target{def-ls-r2}a \vocab{residual} is $e_i = y_i - \hat y_i$ (observed minus predicted), and the \vocab{least squares} fit minimizes the \vocab{mean squared error} $\mathrm{MSE} = \frac1n\sum_{i=1}^n e_i^2$ over $(b_0, \dots, b_q)$. For $q = 1$, setting partial derivatives $\partial\,\mathrm{MSE}/\partial b_0 = -\frac2n\sum_i e_i = 0$ and $\partial\,\mathrm{MSE}/\partial b_1 = -\frac2n\sum_i x_i e_i = 0$ yields $b_0 = \bar y - b_1\bar x$ and $b_1 = r\,s_y/s_x$. The units of $b_j$ are units of $y$ per unit of $x_j$ (rescaling $x$ or $y$ rescales $b_j$ and $\mathrm{MSE}$ accordingly).
+
+When a model mixes a numerical predictor \cd{sqft} with a $k$-level categorical predictor \cd{district} (\cd{"Central"}, \cd{"East"}, \cd{"North"}), R uses the alphabetically first level (\cd{"Central"}) as the baseline and creates $k - 1$ indicator columns (\cd{0} or \cd{1}). Fitting \cd{lm(rent \textasciitilde{} sqft + district)} gives intercept $600$, slope $2$, \cd{districtEast -300}, and \cd{districtNorth 250}.
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=10.6cm,height=5.0cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=300,xmax=1000,ymin=1000,ymax=3000,
+    xtick={400,500,600,700,800,900,1000},
+    ytick={1000,1500,2000,2500,3000},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Square feet $x$},ylabel={Monthly rent $y$ (\$)},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink plot,inkgreen,line width=0.80pt,domain=400:960,samples=2] {850+2*x};
+    \addplot[ink plot,inkblue,line width=0.80pt,domain=400:960,samples=2] {600+2*x};
+    \addplot[ink plot,inkred,line width=0.80pt,domain=400:960,samples=2] {300+2*x};
+    \addplot[only marks,mark=inkdot,mark size=1.5pt,inkblue] coordinates {(480,1568) (560,1756) (650,1904) (740,2049) (830,2267) (910,2396)};
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.7pt},mark size=1.7pt] coordinates {(450,1171) (540,1448) (630,1508) (720,1687) (820,1973) (940,2214)};
+    \addplot[only marks,mark=inkdot,mark size=1.5pt,inkgreen] coordinates {(500,1861) (590,1976) (680,2227) (760,2445) (860,2511) (950,2761)};
+    \InkStroke[ink arrow,draw=inkred,line width=0.68pt,shorten <=1pt,shorten >=1pt]{(axis cs:410,1420) -- (axis cs:410,1120)}
+    \InkStroke[ink arrow,draw=inkgreen,line width=0.68pt,shorten <=1pt,shorten >=1pt]{(axis cs:410,1420) -- (axis cs:410,1670)}
+    \node[font=\scriptsize,anchor=east] at (axis cs:402,1260) {\InkLabel[inkred]{$-300$}};
+    \node[font=\scriptsize,anchor=east] at (axis cs:402,1560) {\InkLabel[inkgreen]{$+250$}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:968,2770) {\InkLabel[inkgreen]{North: $850+2x$}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:968,2520) {\InkLabel[inkblue]{Central (base): $600+2x$}};
+    \node[font=\scriptsize,anchor=west] at (axis cs:968,2220) {\InkLabel[inkred]{East: $300+2x$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Fitted rent lines for three districts: Central ($600+2x$, baseline), East ($300+2x$), and North ($850+2x$). All three share slope $2$, so vertical gaps between lines stay constant across $x$.}
+\end{fig}
+
+With one numerical slope $b_1$ and $k - 1$ category indicators $b_2, \dots, b_k$, the model forms $k$ parallel lines: level $j \ge 2$ predicts $(b_0 + b_j) + b_1 x$, so comparing two non-baseline levels $j$ and $m$ at equal $x$ gives $b_j - b_m$ (for North minus East, $250 - (-300) = 550$). A logical predictor has $2$ levels (\cd{FALSE} baseline, $1$ indicator for \cd{TRUE}), and \cd{poly(x, d, raw = TRUE)} adds $d$ coefficients ($x, x^2, \dots, x^d$).
+
+To judge prediction error across units independent of scale, pair $\mathrm{MSE}$ and $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$ with $R^2$:
+\[
+  \mathrm{RSS} = \sum_{i=1}^n (y_i - \hat y_i)^2 = n\,\mathrm{MSE}, \qquad
+  \mathrm{TSS} = \sum_{i=1}^n (y_i - \bar y)^2, \qquad
+  R^2 = 1 - \frac{\mathrm{MSE}_{\text{model}}}{\mathrm{MSE}_{\text{baseline}}} = 1 - \frac{\mathrm{RSS}}{\mathrm{TSS}}.
+\]
+Thus $R^2$ is unitless and measures the fractional reduction in MSE over the training-mean baseline.
+
+\begin{theorem*}[Zero-sum residuals and bounded training $R^2$]\target{thm-ols-residuals}
+  Every OLS linear model with an intercept $b_0$ satisfies $\sum_{i=1}^n \hat e_i = 0$ and $0 \le R^2 \le 1$ on the training set.
+\end{theorem*}
+\begin{proof}
+  Holding the slopes fixed makes $b_0$ a single best constant guess for $u_i = y_i - \sum_{j=1}^q b_j x_{j,i}$, so by \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{thm-center}{the mean minimizing squared error}, the optimal intercept equals $\bar u$, which gives $\sum_{i=1}^n \hat e_i = \sum_{i=1}^n (u_i - b_0) = 0$. Since the baseline $\hat y = \bar y$ is a linear model with $b_0 = \bar y$ and all slopes equal to $0$, and OLS minimizes training MSE over all linear models, we have $0 \le \mathrm{MSE}_{\text{OLS}} \le \mathrm{MSE}_{\text{baseline}}$, which implies $0 \le R^2 \le 1$.
+\end{proof}
+
+For a \emph{test} set, predictions can have larger squared error than the training mean $\bar y$, so test $R^2$ is negative when $\mathrm{MSE}_{\text{test}} > \mathrm{MSE}_{\text{baseline}}$. In R, pass \cd{newdata = test} to \cd{predict()}:
+
+\Needspace{7\baselineskip}
+\begin{rcode}
+Y_bar <- train |> summarize(m = mean(Y)) |> pull(m)
+test |> mutate(Y_hat = predict(model, newdata = test)) |>
+  summarize(MSE = mean((Y - Y_hat)^2), RMSE = sqrt(MSE),
+            R2 = 1 - MSE / mean((Y - Y_bar)^2))
+\end{rcode}
+
+\subsection{Polynomials and overfitting}\target{sec-overfit}
+
+Fitting higher-degree polynomials \cd{poly(x, d, raw = TRUE)} or extra predictors lets a model match the training data more closely, which raises the question of how training error and test error change as degree $d$ grows.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=10.6cm,height=4.2cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.6,xmax=12.4,ymin=0,ymax=72,
+    xtick={1,3,6,9,12},ytick={0,20,40,60},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Polynomial degree $d$},ylabel={MSE},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    legend style={at={(0.58,1.05)},anchor=south,legend columns=2,draw=none,fill=none,font=\scriptsize,legend cell align=left,/tikz/every even column/.append style={column sep=18pt}},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:5.5,0) rectangle (axis cs:12.4,72)}
+    \InkStroke[ink guide,draw=black!50]{(axis cs:3,0) -- (axis cs:3,72)}
+    \addplot[ink plot,inkblue,line width=0.80pt] coordinates {(1,28) (2,17) (3,12.5) (4,11) (5,9.5) (6,8) (7,6.5) (8,5.2) (9,4.1) (10,3.2) (11,2.5) (12,2)};
+    \addlegendentry{Training MSE}
+    \addplot[only marks,mark=inkdot,mark size=1.5pt,inkblue,forget plot] coordinates {(1,28) (3,12.5) (6,8) (9,4.1) (12,2)};
+    \addplot[ink plot,inkred,line width=0.80pt] coordinates {(1,29) (2,18.5) (3,14) (4,15.5) (5,18.5) (6,23) (7,29) (8,36) (9,43) (10,50) (11,57) (12,64)};
+    \addlegendentry{Test MSE}
+    \addplot[only marks,mark=inkring,mark options={draw=inkred,fill=white,line width=0.7pt},mark size=1.7pt,forget plot] coordinates {(1,29) (3,14) (6,23) (9,43) (12,64)};
+    \node[font=\scriptsize,text=inkgreen,anchor=west,align=left] at (axis cs:3.25,45) {\InkLabel{\shortstack[l]{Best test MSE\\($d=3$)}}};
+    \node[font=\scriptsize,text=inkred,align=center] at (axis cs:9.0,61) {\InkLabel{Overfitting}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Training MSE (blue) decreases monotonically with polynomial degree $d$, whereas test MSE (red) attains its minimum at $d = 3$ and increases in the shaded overfitting zone.}
+\end{fig}
+
+In the error plot, training MSE declines monotonically with degree $d$, whereas test MSE reaches its minimum at $d = 3$ and increases for $d \ge 4$ once the model fits training noise.
+
+\begin{proposition*}[Training RSS of nested models]\target{prop-nested}
+  On a fixed training set, adding predictors to an OLS model never increases training RSS (and never lowers training $R^2$), whereas dropping the intercept or adding training observations never decreases training RSS.
+\end{proposition*}
+\begin{proof}
+  Setting all coefficients of newly added predictors to $0$ reproduces the smaller model's fit, so minimizing RSS over the larger parameter space cannot exceed the smaller model's minimum RSS. Conversely, dropping the intercept restricts optimization to $b_0 = 0$, a subset of the original space, so its minimum RSS cannot be smaller. Finally, adding row $n+1$ satisfies $\mathrm{RSS}_{n+1}(\mathbf b') \ge \mathrm{RSS}_n(\mathbf b') \ge \mathrm{RSS}_n(\mathbf b)$ because adding a squared term is nonnegative and $\mathbf b$ minimizes $\mathrm{RSS}_n$.
+\end{proof}
+
+A model \vocab{overfits} when it fits random noise in the training set ($\mathrm{MSE}_{\text{train}} \ll \mathrm{MSE}_{\text{test}}$). Consequently, model selection uses validation or test error, never training error.
+
+\begin{shortcuts}
+  \ii \textbf{Coefficients:} $1$ (intercept) $+$ numericals $+$ $\sum (k_j - 1)$ (categoricals) $+$ $d$ per \cd{poly(x, d, raw = TRUE)}.
+  \ii \textbf{Error scale:} Rescaling $y \mapsto cy$ scales slope by $c$ and MSE by $c^2$, while $R^2$ stays unchanged.
+  \ii \textbf{Test $R^2$:} Uses the \emph{training} mean $\bar y$ in the baseline denominator and can be negative.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Hand OLS fit and zero-sum check).}\label{prob:w11-1}
+  Fit $\hat y = b_0 + b_1 x$ by least squares to the four points $(1, 2), (2, 5), (3, 5), (4, 8)$. Compute $\bar x, \bar y$, $b_1$, $b_0$, every residual $e_i$, $\sum e_i$, $\mathrm{MSE}$, $\mathrm{RMSE}$, baseline MSE, and $R^2$.
+\end{prob}
+
+\begin{prob}\textbf{P2 (Splits, parallel lines, and coefficient counts).}\label{prob:w11-2}
+  An analyst splits $150$ apartments uniformly at random without replacement into $120$ training rows and $30$ test rows and fits the linear model below, where \cd{district} has $4$ levels and \cd{annual} is logical (\cd{TRUE}/\cd{FALSE}):
+\begin{rcode}
+lm(rent ~ sqft + district + annual + poly(age, 2, raw = TRUE), data = train)
+\end{rcode}
+  \begin{enumerate}
+    \item[(a)] How many coefficients does R estimate?
+    \item[(b)] If \cd{districtNorth} is $+250$ and \cd{districtEast} is $-300$ relative to baseline \cd{"Central"}, what is the predicted rent difference between North and East apartments of the same size, lease type, and age?
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Negative test $R^2$).}\label{prob:w11-3}
+  On a training set, $\bar y_{\text{train}} = 20$. Three held-out test houses have actual values $(14, 22, 24)$ and model predictions $(20, 10, 18)$. Compute $\mathrm{MSE}_{\text{model}}$, $\mathrm{MSE}_{\text{baseline}}$, and test $R^2$. Explain in one sentence why test $R^2$ can be negative whereas training $R^2$ with an intercept cannot.
+\end{prob}
+
+\begin{prob}\textbf{P4 (Converting regression units).}\label{prob:w11-4}
+  A US housing model predicting price (USD) from floor area ($\mathrm{ft}^2$) yields slope $0.25\text{ USD/ft}^2$, $\mathrm{MSE} = 40{,}000\text{ USD}^2$, and $R^2 = 0.81$. Using $1\text{ m}^2 = 10.76\text{ ft}^2$ and $1\text{ USD} = 0.92\text{ EUR}$, convert the slope, MSE, and $R^2$ to EUR and $\mathrm{m}^2$, and state why \cd{lm(sqft \textasciitilde{} price)} is not the algebraic inverse of \cd{lm(price \textasciitilde{} sqft)} when $|r| < 1$.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Nested-model RSS comparisons).}\label{prob:w11-5}
+  Starting from \cd{m0 <- lm(rent \textasciitilde{} sqft, data = train)} with training $\mathrm{RSS} = 15{,}500$, predict whether training RSS stays $\le 15{,}500$ or can exceed $15{,}500$ after each change: (a) fitting \cd{lm(rent \textasciitilde{} sqft + dist\_min, data = train)}; (b) adding $20$ new apartments to \cd{train}; (c) dropping the intercept via \cd{rent \textasciitilde{} sqft - 1}; (d) replacing \cd{sqft} with \cd{poly(sqft, 5, raw = TRUE)}.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Diagnosing overfitting and selection leakage).}\label{prob:w11-6}
+  An analyst fits polynomials of degrees $1, 2, 6, 12$ on $120$ training homes and records training MSEs $(290, 180, 95, 18)$ and test MSEs $(310, 195, 420, 1480)$. Which degree should be selected, which degrees overfit, and why is $195$ an optimistic estimate of future error if the analyst used the test set to pick $d = 2$?
+\end{prob}
+
+\end{document}

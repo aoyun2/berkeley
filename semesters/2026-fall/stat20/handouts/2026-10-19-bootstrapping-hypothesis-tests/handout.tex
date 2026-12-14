@@ -1,0 +1,197 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from sample median SE and bootstrap resampling of the emergency response times to Normal vs. percentile CI agreement, then from fair coin checks and Arbuthnot 1710 to formal hypothesis tests, point nulls, and chi-squared distance.
+\title{STAT 20 --- Week 9}
+\subtitle{Bootstrapping and introduction to hypothesis tests}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Sampling distributions and confidence intervals (\xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{sec-ci}{Confidence intervals}).} A large simple random sample gives the Normal confidence interval $\hat\theta \pm z^\ast\,\mathrm{SE}(\hat\theta)$ when the statistic is a mean or proportion.
+  \ii \target{W2}\textbf{Probability models and box draws (\xlink{stat20}{2026-09-21-probability-computing}{sec-box}{Box models}).} Independent draws with replacement model random sampling from an infinite population, whereas draws without replacement change probabilities step by step.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \xlink{stat20}{2026-09-21-probability-computing}{def-indep}{\textbf{Independence}}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-median}{\textbf{Median}}: the middle value of the sorted data (the average of the two middle values when $n$ is even).
+    \ii \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{def-pop-param}{\textbf{Population, parameter}}: the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.
+    \ii \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{def-random-sample}{\textbf{Random sample}}: a sample drawn by chance so that every unit of the population has a known, nonzero chance of selection (in a simple random sample, every subset of size $n$ is equally likely).
+    \ii \xlink{stat20}{2026-10-05-expected-value-variance-normal}{def-rv-ev}{\textbf{Random variable, expected value}}: a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-var-sd}{\textbf{Variance, standard deviation}}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
+\end{enumerate}
+
+\section{Bootstrapping and hypothesis testing}
+
+\subsection{The bootstrap and percentile intervals}\target{sec-boot}
+
+In \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{thm-normal-ci}{Normal confidence intervals}, we built confidence intervals for a mean or proportion because $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ and $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$ are known. For a sample median or a regression slope, we have no elementary formula for the standard error from one data frame. In 1979 Bradley Efron estimated standard errors for such statistics by using the observed sample as a stand-in for the population.
+
+Consider $n = 100$ randomly sampled emergency response times with sample mean $\bar x = 18.4$ minutes. Because a large random sample matches the population shape closely, we place the $n$ observed tickets into a box and draw $n$ tickets \emph{with replacement} to form one \vocab{bootstrap resample}. Recomputing the statistic on $B$ independent resamples gives the \vocab{bootstrap sampling distribution}.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=11.4cm,height=4.3cm,
+    axis lines*=left,axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    ybar=0pt,bar width=11pt,
+    xmin=16.5,xmax=20.3,ymin=0,ymax=0.49,
+    xtick={17.0,17.44,18.4,19.38,20.0},
+    xticklabels={$17.0$,$17.44$,$\bar x=18.4$,$19.38$,$20.0$},
+    ytick={0,0.1,0.2,0.3,0.4},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Bootstrap resample mean $\bar X^\ast$ (minutes)},
+    ylabel={Density},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:17.44,0) rectangle (axis cs:19.38,0.42)}
+    \addplot[ink plot,ink grain=inkslate,draw=inkslate!80!black,line width=0.5pt] coordinates {
+      (16.8,0.02) (17.1,0.06) (17.4,0.14) (17.7,0.26) (18.0,0.34)
+      (18.3,0.39) (18.6,0.36) (18.9,0.25) (19.2,0.13) (19.5,0.06) (19.8,0.02)
+    };
+    \InkStroke[ink guide,draw=inkblue!80!black,line width=0.75pt]{(axis cs:17.44,0) -- (axis cs:17.44,0.42)}
+    \InkStroke[ink guide,draw=inkblue!80!black,line width=0.75pt]{(axis cs:19.38,0) -- (axis cs:19.38,0.42)}
+    \InkStroke[ink guide,draw=black!55]{(axis cs:18.4,0) -- (axis cs:18.4,0.41)}
+    \node[font=\scriptsize,text=inkblue,anchor=south] at (axis cs:18.41,0.435) {\InkLabel{$95\%$ percentile interval $[17.44, 19.38]$}};
+    \node[font=\scriptsize,text=inkred,anchor=south] at (axis cs:16.95,0.22) {\InkLabel{$2.5\%$}};
+    \node[font=\scriptsize,text=inkred,anchor=south] at (axis cs:19.80,0.22) {\InkLabel{$2.5\%$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Bootstrap distribution of $\bar X^\ast$ around $\bar x = 18.4$. Taking the $2.5$th and $97.5$th percentiles removes $2.5\%$ from each tail and leaves $[17.44, 19.38]$.}
+\end{fig}
+
+For $B = 500$ resample means of the emergency response times, the histogram is centered at the observed sample mean $\bar x = 18.4$ instead of the unknown parameter $\mu$, so the spread of $\bar X^\ast$ around $\bar x$ approximates the sampling spread of $\bar X$ around $\mu$, and the shaded middle $95\%$ spans $[17.44, 19.38]$. To form a level-$L$ \vocab{percentile interval}, take the $(1-L)/2$ and $1-(1-L)/2$ quantiles of the $B$ bootstrap statistics (for $95\%$, quantiles $0.025$ and $0.975$). Every resample must contain exactly $n$ rows drawn with replacement while keeping paired variables $(x_i, y_i)$ in the same row together.
+
+\begin{proposition*}[Mean and SE of a bootstrap mean]\target{prop-boot-se}
+  Let the sample $x_1, \dots, x_n$ have mean $\bar x$ and box SD $\hat\sigma = \sqrt{\frac1n\sum_{i=1}^n (x_i - \bar x)^2}$. Then a bootstrap resample mean $\bar X^\ast$ of $n$ draws with replacement satisfies
+  \[
+    E(\bar X^\ast) = \bar x, \qquad \mathrm{SE}(\bar X^\ast) = \frac{\hat\sigma}{\sqrt{n}}.
+  \]
+\end{proposition*}
+\begin{proof}
+  A single draw $X_1^\ast$ equals each value $x_i$ with probability $1/n$, so $E(X_1^\ast) = \frac1n\sum_{i=1}^n x_i = \bar x$ and $\operatorname{Var}(X_1^\ast) = \frac1n\sum_{i=1}^n (x_i - \bar x)^2 = \hat\sigma^2$. Because the $n$ bootstrap draws $X_1^\ast, \dots, X_n^\ast$ are i.i.d.\ draws from the sample box, applying \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-sum-avg}{sum and average scaling} to $\bar X^\ast = \frac1n(X_1^\ast + \dots + X_n^\ast)$ yields $E(\bar X^\ast) = \bar x$ and $\mathrm{SE}(\bar X^\ast) = \hat\sigma/\sqrt{n}$.
+\end{proof}
+
+The box SD $\hat\sigma$ divides by $n$, whereas the sample SD $s$ divides by $n - 1$, so $\hat\sigma = \sqrt{(n-1)/n}\,s$; for large $n$, $\hat\sigma$ and $s$ yield nearly identical intervals. Using more bootstrap replicates $B$ (such as $10{,}000$ instead of $500$) makes the interval endpoints less noisy without shrinking the width; only a larger original sample $n$ shrinks width. In R, the \cd{infer} package computes bootstrap intervals for single variables or regression coefficients.
+
+\Needspace{10\baselineskip}
+\begin{rcode}
+boot_dist <- emergency |>
+  specify(response = minutes) |>
+  generate(reps = 2000, type = "bootstrap") |>
+  calculate(stat = "mean")
+boot_dist |> get_ci(level = 0.95)
+boot_dist |> summarize(lo = quantile(stat, 0.025), hi = quantile(stat, 0.975))
+
+slope_ci <- penguins |>
+  specify(body_mass_g ~ sex + flipper_length_mm) |>
+  generate(reps = 500, type = "bootstrap") |>
+  fit() |> filter(term == "flipper_length_mm") |> get_ci(level = 0.99)
+\end{rcode}
+
+\begin{caution}
+The bootstrap fails when the statistic depends on an extreme value such as the sample maximum (no resample can exceed the observed maximum), when a small sample contains extreme outliers, when $n$ is tiny (so resamples take only a few discrete values), or when the original sample is biased.
+\end{caution}
+
+\subsection{Hypothesis tests and $p$-values}\target{sec-test}
+
+Suppose $100$ coin flips yield $62$ heads, whereas a fair coin has expected count $50$ heads. Could chance alone produce an outcome that far from $50$, or is the coin biased? In 1710 John Arbuthnot made the same comparison on $82$ consecutive years of London births where boy christenings outnumbered girls ($2^{-82}$ under a fair coin) and rejected pure chance.
+
+To test a claim formally, we propose a concrete baseline probability model and measure how extreme the observed data are under the baseline model.
+
+\begin{definition*}[Hypothesis testing terms]\target{def-test-core}
+  \begin{itemize}
+    \ii \target{def-hypotheses}The \vocab{null hypothesis} ($H_0$) specifies a chance model that could have generated the data (typically ``no effect'' or a known parameter value), while the \vocab{alternative hypothesis} ($H_A$) states the competing claim about the population parameter.
+    \ii \target{def-test-stat}The \vocab{test statistic} is the numerical summary computed from the data to measure departure from $H_0$; its \vocab{null distribution} is the sampling distribution of that statistic assuming $H_0$ is true.
+    \ii \target{def-p-value}The \vocab{$p$-value} is the probability, computed assuming $H_0$ is true, of observing a test statistic at least as extreme as the observed value; if $p < \alpha$ for a pre-chosen \vocab{significance level} $\alpha \in (0,1)$ (commonly $0.05$), the result is \vocab{statistically significant} and we reject $H_0$.
+  \end{itemize}
+\end{definition*}
+
+A \vocab{point null} sets a parameter to a single number, such as $H_0\colon p = 0.50$. For $n = 100$ coin flips with $62$ heads ($\hat p_{\text{obs}} = 0.62$), the null box holds one ``H'' and one ``T'' drawn $100$ times with replacement ($\mathrm{Binomial}(100, 0.50)$). Under $H_A\colon p > 0.50$ (one-sided), the $p$-value is $P(X \ge 62) \approx 0.0105$. Under $H_A\colon p \neq 0.50$ (two-sided), outcomes $\le 38$ are equally far from $50$, so we double the tail on the side of $\hat p_{\text{obs}}$ (capping at $1$) to obtain $p \approx 0.0210$. Because the choice of $H_A$ affects $p$, state both $H_0$ and $H_A$ before seeing the data, using a two-sided $H_A$ by default unless only one direction is possible or relevant.
+
+\Needspace{8\baselineskip}
+\begin{rcode}
+coin |>
+  specify(response = side, success = "H") |>
+  hypothesize(null = "point", p = 0.5) |>
+  generate(reps = 2000, type = "draw") |>
+  calculate(stat = "prop") |>
+  get_p_value(obs_stat = 0.62, direction = "both")
+\end{rcode}
+
+When testing proportions across $k > 2$ categories with null probabilities $p_1, \dots, p_k$, expected counts equal $E_j = n p_j$. Any nonzero difference $O_j - E_j$ increases the \vocab{chi-squared statistic}
+\[
+  \chi^2 = \sum_{j=1}^k \frac{(O_j - E_j)^2}{E_j},
+\]
+so \cd{calculate(stat = "Chisq")} pairs with \cd{direction = "greater"} using \cd{type = "draw"}. When testing a point null about a mean $H_0\colon \mu = \mu_0$, \cd{infer} shifts the sample to mean $\mu_0$ and draws with \cd{type = "bootstrap"}. Two-sided tests at level $\alpha = 0.05$ agree with confidence intervals: $H_0\colon \theta = \theta_0$ is rejected at $\alpha = 0.05$ if and only if $\theta_0$ lies outside the $95\%$ interval.
+
+\begin{caution}
+A $p$-value is \emph{not} $P(H_0 \text{ is true})$: it is computed assuming $H_0$ is true. Failing to reject $H_0$ ($p \ge \alpha$) means the evidence is insufficient against $H_0$, never that $H_0$ is proved true. Likewise, if an analyst doubles the \emph{wrong} tail when $\hat p_{\text{obs}} < p_0$ (e.g.\ \cd{2 * mean(stat >= obs\_stat)}), the result exceeds $1$.
+\end{caution}
+
+\begin{shortcuts}
+  \ii \textbf{Bootstrap box:} Draw $n$ rows \emph{with} replacement while keeping paired variables in each row intact; centered at sample statistic $\hat\theta$.
+  \ii \textbf{Null vs.\ $p$-value:} $H_0, H_A$ state parameter claims; $p$-value is a probability under $H_0$, never $P(H_0\text{ true})$.
+  \ii \textbf{Two-sided $p$-value:} Double the smaller tail matching the side of \cd{obs\_stat} and cap at $1$.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Bootstrap SE and valid resamples).}\label{prob:w9-1}
+  A sample of $n = 5$ measurements is $10, 14, 18, 20, 25$ (with pairs $(1,10), (2,14), (3,18), (4,20), (5,25)$).
+  \begin{enumerate}
+    \item[(a)] Which of these is a valid bootstrap resample of the pairs: $A = [(2,14),(2,14),(4,20),(5,25),(1,10)]$, $B = [(1,10),(3,18),(4,20),(5,25)]$, or $C = [(1,14),(2,10),(3,18),(4,20),(5,25)]$? Explain why each invalid choice fails.
+    \item[(b)] Compute $\bar x$, box SD $\hat\sigma$, sample SD $s$, and the exact theoretical bootstrap SE $\mathrm{SE}(\bar X^\ast) = \hat\sigma/\sqrt{5}$.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Percentile intervals vs.\ Normal intervals).}\label{prob:w9-2}
+  A random sample of $n = 100$ commutes has mean $\bar x = 18.5$ min and SD $s = 5.6$ min. From $B = 2{,}000$ bootstrap means, the $2.5$th percentile is $17.40$ and the $97.5$th percentile is $19.60$.
+  \begin{enumerate}
+    \item[(a)] Compute the $95\%$ Normal confidence interval and compare it with $[17.40, 19.60]$.
+    \item[(b)] What happens to the interval if we increase $B$ to $20{,}000$? What happens if instead we collect a new sample of size $n = 400$ with similar spread?
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Coin flips and CLT check).}\label{prob:w9-3}
+  In $100$ independent flips of a coin, $62$ land heads ($\hat p = 0.62$).
+  \begin{enumerate}
+    \item[(a)] State $H_0$ and $H_A$ to test whether the coin is fair (two-sided), describe the null box, and use the CLT ($z$-score and $p$-value) to test at $\alpha = 0.05$.
+    \item[(b)] Explain how the $p$-value changes if the analyst had pre-specified $H_A\colon p > 0.5$ instead.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Valid vs.\ invalid null boxes).}\label{prob:w9-4}
+  Among $60$ surveyed students, $28$ report focusing well during evening study. An analyst wants to simulate the null distribution of $\hat p$ under $H_0\colon p = 0.5$.
+  \begin{enumerate}
+    \item[(a)] Does drawing $60$ times \emph{with} replacement from a box of $28$ ones and $32$ zeros simulate $H_0$? Explain.
+    \item[(b)] Does drawing $60$ times \emph{without} replacement from $30$ ones and $30$ zeros work? Identify the valid box model.
+  \end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Chi-squared test on four categories).}\label{prob:w9-5}
+  A candy maker claims four colors appear in equal proportions ($25\%$ each). A random bag of $80$ candies contains $26$ red, $14$ blue, $22$ green, and $18$ yellow candies. Compute the expected counts $E_j$ and the $\chi^2$ test statistic, and explain why the $p$-value uses only the right tail of the null distribution.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Bootstrap regression and duality with tests).}\label{prob:w9-6}
+  For $146$ penguins, \cd{infer} computes a $99\%$ bootstrap percentile interval $[8.04, 26.80]$ for the slope on \cd{flipper\_length\_mm}, and a $95\%$ percentile interval $[17.40, 19.60]$ for mean commute time $\mu$.
+  \begin{enumerate}
+    \item[(a)] What does $[8.04, 26.80]$ imply when testing $H_0\colon \beta_{\text{flipper}} = 0$ at $\alpha = 0.01$?
+    \item[(b)] An analyst tests $H_0\colon \mu = 20.0$ against $H_A\colon \mu \neq 20.0$ on the commute sample with $\bar x = 18.5$ using \cd{summarize(null\_dist, p = 2 * mean(stat >= 18.5))}. Identify the bug and give the decision at $\alpha = 0.05$.
+  \end{enumerate}
+\end{prob}
+
+\end{document}
