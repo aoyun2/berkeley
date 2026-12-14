@@ -35,6 +35,14 @@ A \vocab{unit} is one object the data describes (one row of a data frame), and a
 
 \begin{itemize}
   \ii \textbf{Types of variables.} A \vocab{categorical} variable records a label: it is \emph{ordinal} if the labels have a natural order (letter grades, small/medium/large) and \emph{nominal} if they do not (team, major). A \vocab{numerical} variable records a number: it is \emph{discrete} if it counts something (whole numbers) and \emph{continuous} if it is a measurement that can take any value in a range (weight, time). Numbers that only name a unit, such as \cd{student\_id}, \cd{zip\_code}, and \cd{flight\_num}, are nominal categorical, because averaging them means nothing.
+  \ii \textbf{Sample summaries and linear rescaling.} For $x_1,\dots,x_n$, the sample mean, variance (divisor $n-1$), plug-in variance (divisor $n$, used in the bootstrap SE $\hat\sigma/\sqrt n$), $z$-score, and correlation are
+  \[
+    \bar x = \frac{1}{n}\sum_{i=1}^n x_i, \qquad s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i-\bar x)^2, \qquad \hat\sigma^2 = \frac{1}{n}\sum_{i=1}^n (x_i-\bar x)^2,
+  \]
+  \[
+    z_i = \frac{x_i-\bar x}{s}, \qquad r = \frac{1}{n-1}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s_x}\right)\left(\frac{y_i-\bar y}{s_y}\right) = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}.
+  \]
+  Under a linear change of units $y_i = ax_i + b$, the mean and median transform as $a(\cdot)+b$, while the SD and IQR multiply by $|a|$ (unaffected by $+b$).
   \ii \textbf{Shape and which summary to report.} A distribution is \emph{right-skewed} when it has a long tail of large values; the tail pulls the mean above the median ($\text{mean} > \text{median}$), so report the \textbf{median} with the \textbf{IQR} (interquartile range: the 75th percentile minus the 25th percentile). For a symmetric distribution with one peak and no extreme outliers, report the \textbf{mean} with the \textbf{SD}.
   \ii \textbf{Choosing a plot.} The plot follows from the types of the variables.
   \begin{itemize}
@@ -82,7 +90,7 @@ Events $A$ and $B$ are \vocab{independent} when $P(A\cap B) = P(A)P(B)$ (equival
 Roll three fair dice. Let $C$ be ``all three rolls are odd'' and $D$ be ``the largest roll is $5$''. Given $C$, there are $3^3 = 27$ equally likely outcomes using only $1,3,5$. Among them, $2^3 = 8$ use only $1$ and $3$, so the largest roll is $5$ in the other $19$, and $P(D\mid C) = 19/27$.
 \end{example*}
 
-\medskip\noindent A \vocab{random variable} $X$ is a number decided by a chance process. Its \vocab{expected value} $E(X) = \sum_x x\,P(X=x)$ is the probability-weighted average of its values, its \vocab{variance} is $\operatorname{Var}(X) = E\bigl((X-E(X))^2\bigr)$, and $\mathrm{SD}(X) = \sqrt{\operatorname{Var}(X)}$. Three box models give the named distributions below. In each, a \emph{success} is a draw of the ticket being counted, $p$ is the chance of success on one draw, $n$ is the number of draws, and $k$ is a possible count.
+\medskip\noindent A \vocab{random variable} $X$ is a number determined by a chance process. Its \vocab{expected value} $E(X) = \sum_x x\,P(X=x)$ is the probability-weighted average of its values, its \vocab{variance} is $\operatorname{Var}(X) = E\bigl((X-E(X))^2\bigr)$, and $\mathrm{SD}(X) = \sqrt{\operatorname{Var}(X)}$. Named discrete models:
 
 \begin{center}
 \small
@@ -91,9 +99,11 @@ Roll three fair dice. Let $C$ be ``all three rolls are odd'' and $D$ be ``the la
 \toprule
 \textbf{Model} & \textbf{$P(X=k)$} & \textbf{$E(X)$} & \textbf{$\operatorname{Var}(X)$} \\
 \midrule
+\textbf{Bernoulli$(p)$}\newline one trial ($0$ or $1$) & $p^k(1-p)^{1-k}$, $k\in\{0,1\}$ & $p$ & $p(1-p)$ \\[4pt]
 \textbf{Binomial$(n,p)$}\newline successes in $n$ independent draws \emph{with} replacement & $\displaystyle \binom{n}{k}p^k(1-p)^{n-k}$ & $np$ & $np(1-p)$ \\[6pt]
 \textbf{Hypergeometric$(N,G,n)$}\newline successes in $n$ draws \emph{without} replacement from $N$ tickets, $G$ of them successes & $\displaystyle \frac{\binom{G}{k}\binom{N-G}{n-k}}{\binom{N}{n}}$ & $n\dfrac{G}{N}$ & $n\dfrac{G}{N}\!\left(1-\dfrac{G}{N}\right)\!\dfrac{N-n}{N-1}$ \\[8pt]
-\textbf{Geometric$(p)$}\newline number of draws up to and including the first success & $(1-p)^{k-1}p$,\newline $k=1,2,\dots$ & $\dfrac{1}{p}$ & $\dfrac{1-p}{p^2}$ \\
+\textbf{Geometric$(p)$}\newline number of draws up to and including the first success & $(1-p)^{k-1}p$,\newline $k=1,2,\dots$ & $\dfrac{1}{p}$ & $\dfrac{1-p}{p^2}$ \\[6pt]
+\textbf{Poisson$(\lambda)$}\newline rare-event count ($\lambda=np$ large $n$, small $p$) & $\displaystyle e^{-\lambda}\frac{\lambda^k}{k!}$, $k=0,1,\dots$ & $\lambda$ & $\lambda$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -109,6 +119,7 @@ pbinom(k, size = n, prob = p)          # P(X <= k)
 rbinom(reps, size = n, prob = p)       # reps simulated values
 dhyper(x = k, m = G, n = N - G, k = n) # P(X = k) for Hypergeometric(N, G, n): m success tickets,
 phyper(q = k, m = G, n = N - G, k = n) #   n other tickets, k draws; phyper gives P(X <= k)
+dpois(k, lambda = lam); ppois(k, lambda = lam); rpois(reps, lambda = lam)  # Poisson(lambda)
 \end{rcode}
 
 \begin{itemize}
@@ -135,6 +146,7 @@ The \vocab{standard error} (SE) of a statistic is its SD over repeated samples: 
 
 \begin{itemize}
   \ii \textbf{Three different distributions.} (1) The \emph{population distribution} is the distribution of the variable over every unit; it is fixed and may be skewed. (2) The distribution of \emph{one large simple random sample} (SRS: every group of $n$ units equally likely to be the sample) looks like the population, so it stays skewed however large $n$ is. (3) The \emph{sampling distribution} of $\bar X$ or $\hat p$ is the distribution of that statistic over all possible samples of size $n$; by the \vocab{Central Limit Theorem}, for large $n$ this distribution is approximately Normal (symmetric), centered at $\mu$ or $p$, with spread $\mathrm{SE}$ shrinking in proportion to $1/\sqrt{n}$.
+  \ii \textbf{Bias--variance (MSE) decomposition.} For an estimator $\hat\theta$ of $\theta$, $\mathrm{Bias}(\hat\theta)=E(\hat\theta)-\theta$ and $\mathrm{MSE}(\hat\theta)=E\bigl[(\hat\theta-\theta)^2\bigr] = \mathrm{Bias}(\hat\theta)^2 + \operatorname{Var}(\hat\theta)$.
   \ii \textbf{Sampling bias and variability.} \emph{Selection bias}: the way units enter the sample leaves out or favors part of the population (a contact list that misses some groups, people who volunteer to respond, data from an unusual time period). \emph{Nonresponse bias}: sampled units who do not reply differ from those who do. \emph{Measurement bias} (response bias): answers or instruments are off in one direction (leading wording, people hiding their answer, a scale that reads high). \emph{Sampling variability} is the chance difference between one random sample and another, and \emph{measurement variability} is random error in each measurement. A larger biased sample shrinks sampling variability and leaves the bias where it is.
 \end{itemize}
 
@@ -147,13 +159,22 @@ A confidence interval based on the Normal curve has the form $\text{estimate} \p
 A higher confidence level gives a larger $z^*$ and a wider interval; the SE, and with it the width, shrinks only when the sample size $n$ grows.
 
 \begin{itemize}
-  \ii \textbf{Bootstrap percentile interval (\xlink{stat20}{review-weeks-9-12}{def-boot}{bootstrap}).} A bootstrap resample draws $n$ rows \emph{with replacement} from the original sample of size $n$; each row is copied whole, so an $(x,y)$ pair or a name with its values stays together, and only rows from the original sample can appear. Compute the statistic on each of $B$ resamples; the $2.5$th and $97.5$th percentiles of those $B$ values form a $95\%$ interval. For a very small sample of $0$s and $1$s, the number of $1$s in a resample is $\mathrm{Binomial}(n, \hat p)$. More resamples $B$ make the endpoints vary less from one run of the simulation to the next; they do not make the interval narrower. A bootstrap cannot fix a biased sample, and it works poorly for statistics set by one extreme value, such as the minimum or maximum.
+  \ii \textbf{Bootstrap percentile interval (\xlink{stat20}{review-weeks-9-12}{def-boot}{bootstrap}).} A bootstrap resample draws $n$ rows \emph{with replacement} from the original sample of size $n$; each row is copied whole, so an $(x,y)$ pair or a name with its values stays together. Compute the statistic on each of $B$ resamples; the $2.5$th and $97.5$th percentiles of those $B$ values form a $95\%$ interval.
+  \ii \textbf{Bootstrap properties and limits.} For a tiny sample of $0$s and $1$s, the count of $1$s in a resample is $\mathrm{Binomial}(n, \hat p)$. More resamples $B$ stabilize Monte Carlo endpoints but do \emph{not} narrow the interval; bootstrapping cannot fix a biased sample, and works poorly for extrema such as the minimum or maximum.
+  \ii \textbf{Exact permutation tests and multiple testing.} With $n$ units in total and $m$ treated, there are $\binom{n}{m}$ equally likely treatment splits under the sharp null. Under $m$ independent tests at level $\alpha$ when all $H_0$ are true, the expected number of false positives is $m\alpha$ and the family-wise error rate is $1-(1-\alpha)^m$; the Bonferroni threshold $\alpha/m$ bounds FWER by $\alpha$ even for dependent tests.
   \ii \textbf{Chi-squared goodness of fit.} To test whether $k$ categories occur in the proportions $p_1,\dots,p_k$ stated by the null hypothesis, compare the observed counts $O_j$ with the expected counts $E_j = np_j$:
   \[
     \chi^2 = \sum_{j=1}^k \frac{(O_j - E_j)^2}{E_j}.
   \]
   Every departure from the expected counts, in either direction, makes $\chi^2$ larger, so the $p$-value always uses the \textbf{right tail}. With $k=2$ categories, $\chi^2 = z^2$, where $z = (\hat p - p_1)/\sqrt{p_1(1-p_1)/n}$ is the standardized proportion in category $1$.
 \end{itemize}
+
+\begin{shortcuts}
+  \ii \textbf{$z^*$ multipliers.} $90\% \to 1.645$, $95\% \to 1.96$, $99\% \to 2.576$.
+  \ii \textbf{Width and sample size.} Since $\mathrm{SE} \propto 1/\sqrt n$, narrowing a confidence interval by a factor $k$ (``$k$ times as precise'') needs $k^2$ times the sample size: $2\times \to 4n$, $4\times \to 16n$.
+  \ii \textbf{Two-sided $p$-value in R.} When the observed statistic is below the null value, compute \cd{2 * mean(stat <= obs\_stat)} inside \cd{summarize(null\_dist, p = ...)}; when it is above, use \cd{>=}. Cap at $1$.
+  \ii \textbf{Exact probabilities for a finite box.} Use \cd{dhyper}/\cd{phyper} for draws without replacement and \cd{dbinom}/\cd{pbinom} for draws with replacement.
+\end{shortcuts}
 
 \begin{howto}{How to tell a bootstrap distribution from a null distribution, and how to run a test}
 \begin{steps}
@@ -167,13 +188,6 @@ A higher confidence level gives a larger $z^*$ and a wider interval; the SE, and
   \ii \textbf{Decide, and know the errors.} Reject $H_0$ when $p \le \alpha$ (or $p < \alpha$ when stated), where the significance level $\alpha$ is chosen in advance. Failing to reject does not prove $H_0$ true. A Type I error rejects a true $H_0$ (probability $\alpha$); a Type II error fails to reject a false $H_0$ (probability $\beta$), and $\text{power} = 1 - \beta$. Raising $\alpha$ raises $P(\text{Type I})$ and power and lowers $P(\text{Type II})$; it does not move the null or alternative distributions and does not change the $p$-value.
 \end{steps}
 \end{howto}
-
-\begin{shortcuts}
-  \ii \textbf{$z^*$ multipliers.} $90\% \to 1.645$, $95\% \to 1.96$, $99\% \to 2.576$.
-  \ii \textbf{Width and sample size.} Since $\mathrm{SE} \propto 1/\sqrt n$, narrowing a confidence interval by a factor $k$ (``$k$ times as precise'') needs $k^2$ times the sample size: $2\times \to 4n$, $4\times \to 16n$.
-  \ii \textbf{Two-sided $p$-value in R.} When the observed statistic is below the null value, compute \cd{2 * mean(stat <= obs\_stat)} inside \cd{summarize(null\_dist, p = ...)}; when it is above, use \cd{>=}. Cap at $1$.
-  \ii \textbf{Exact probabilities for a finite box.} Use \cd{dhyper}/\cd{phyper} for draws without replacement and \cd{dbinom}/\cd{pbinom} for draws with replacement.
-\end{shortcuts}
 
 \section{Regression, Classification, Causation, R Code}
 
@@ -197,7 +211,7 @@ where $e_i$ is the residual of unit $i$, $s_x, s_y$ are the sample SDs, $r$ is t
 
 \subsection{Logistic regression and classification metrics}
 
-Logistic regression (\rcd@glm(y ~ x1 + x2, data = train, family = "binomial")@) predicts the probability $\hat p$ that $y = 1$. Its linear part is the \textbf{log-odds} $\eta$, and the logistic (sigmoid) function turns $\eta$ into a probability between $0$ and $1$:
+Logistic regression (\rcd@glm(y ~ x1 + x2, data = train, family = "binomial")@) fits coefficients by minimizing cross-entropy loss $H = -\frac{1}{n}\sum_{i=1}^n \bigl[y_i\log\hat p_i + (1-y_i)\log(1-\hat p_i)\bigr]$ to predict the probability $\hat p$ that $y = 1$. Its linear part is the \textbf{log-odds} $\eta$, and the logistic (sigmoid) function turns $\eta$ into a probability between $0$ and $1$:
 \[
   \eta = \log\!\left(\frac{\hat p}{1 - \hat p}\right) = b_0 + b_1 x_1 + b_2 x_2, \qquad \hat p = \frac{1}{1 + e^{-\eta}}.
 \]
@@ -237,12 +251,18 @@ The \emph{odds} are $\hat p/(1-\hat p)$. Increasing $x_j$ by $1$ unit (others fi
     \text{DiD} = (\bar y_{\text{treated, after}} - \bar y_{\text{treated, before}}) - (\bar y_{\text{comparison, after}} - \bar y_{\text{comparison, before}}),
   \]
   which estimates the effect if the \textbf{parallel trends} assumption holds: without treatment, the treated group would have changed by the same amount as the comparison group.
-  \ii \textbf{Adjusting for confounders in an observational study (\xlink{stat20}{2026-11-30-observational-studies-impromptu-science}{def-ignorability}{exchangeability and positivity}).} A \emph{covariate} $Z$ is a variable fixed before treatment. A confounder must be associated with both the treatment and the outcome. Comparing units with the same $Z$ estimates a causal effect when two conditions hold.
+  \ii \textbf{Adjusting for confounders in an observational study (\xlink{stat20}{2026-11-30-observational-studies-impromptu-science}{def-ignorability}{exchangeability and positivity}).} A \emph{covariate} $Z$ is a variable fixed before treatment. A confounder must be associated with both the treatment and the outcome. When conditional exchangeability and positivity hold for all confounders $Z$, standardization identifies the ATE and ATT from observed data:
+  \[
+    \mathrm{ATE} = \sum_z P(Z=z)\,\bigl[E(Y\mid X=1, Z=z) - E(Y\mid X=0, Z=z)\bigr],
+  \]
+  \[
+    \mathrm{ATT} = \sum_z P(Z=z\mid X=1)\,\bigl[E(Y\mid X=1, Z=z) - E(Y\mid X=0, Z=z)\bigr].
+  \]
   \begin{enumerate}
     \ii \emph{Conditional exchangeability}: among units with the same value of $Z$, who gets treated has nothing to do with their potential outcomes, as if randomized (no unmeasured confounders).
     \ii \emph{Positivity} (common support): every value $z$ of $Z$ has both treated and untreated units, $0 < P(X = 1 \mid Z = z) < 1$, so no comparison is made outside the range where the groups overlap.
   \end{enumerate}
-  \ii \textbf{Matching.} In $1$-to-$1$ matching without replacement, each of the $n_t$ treated units is paired with the most similar untreated unit (the same values of $Z$, or the closest), from $n_c \ge n_t$ untreated units. Unmatched untreated units are dropped, leaving $2n_t$ rows (with $10$ treated and $90$ untreated units, $20$ rows). The matched difference $\hat\tau_{\text{matched}} = \bar y_{\text{treated, matched}} - \bar y_{\text{control, matched}}$ estimates the \textbf{ATT}. A linear model fit to all units fills in any range of $Z$ with no treated units by extending a straight line; matching compares only units inside the common support and needs no straight-line assumption.
+  \ii \textbf{Matching and scaled Euclidean distance.} In $1$-to-$1$ matching without replacement, each of the $n_t$ treated units is paired with the most similar untreated unit (the same values of $Z$, or the closest under scaled Euclidean distance $d(i,j)=\sqrt{\sum_k \bigl((z_{ik}-z_{jk})/s_k\bigr)^2}$, dividing each covariate by its sample SD $s_k$), from $n_c \ge n_t$ untreated units. Unmatched untreated units are dropped, leaving $2n_t$ rows (with $10$ treated and $90$ untreated units, $20$ rows). The matched difference $\hat\tau_{\text{matched}} = \bar y_{\text{treated, matched}} - \bar y_{\text{control, matched}}$ estimates the \textbf{ATT}. A linear model fit to all units fills in any range of $Z$ with no treated units by extending a straight line; matching compares only units inside the common support and needs no straight-line assumption.
   \ii \textbf{Covariate balance (\xlink{stat20}{2026-11-16-causation-experiments}{def-smd}{standardized mean difference}) and sensitivity (\xlink{stat20}{2026-11-30-observational-studies-impromptu-science}{thm-sensitivity}{omitted confounder bias}).} Check balance after matching with the standardized mean difference of each covariate $Z$, where $\bar Z_t, \bar Z_c$ are its means and $\hat\sigma_t^2, \hat\sigma_c^2$ its sample variances in the treated and control groups:
   \[
     \mathrm{SMD}(Z) = \frac{\bar Z_t - \bar Z_c}{\sqrt{(\hat\sigma_t^2 + \hat\sigma_c^2)/2}}.
@@ -293,7 +313,9 @@ df |>
   arrange(desc(avg)) |>                     # largest first; arrange(avg) is smallest first
   slice_head(n = 5)                         # or slice(1:5): rows 1 to 5
 df |> filter(type == "cargo") |>            # filter BEFORE select drops the column
-  select(affiliation, length)
+  select(affiliation, length) |>
+  pull(length)                              # extracts a single vector; count(grp) shortcuts group_by+summarize(n())
+left_join(df1, df2, by = "id")              # keeps all df1 rows (NA where df2 lacks a match); inner_join keeps matches only
 ggplot(df, aes(x = track, fill = passed)) +
   geom_bar(position = "fill")               # conditional proportions within each track
 # Other geoms: geom_col() (y already in the data), geom_histogram(), geom_boxplot(), geom_line(),
@@ -343,6 +365,7 @@ test <- test |>
 calc_smd <- function(x_t, x_c) {
   (mean(x_t) - mean(x_c)) / sqrt(0.5 * (var(x_t) + var(x_c)))
 }
+optim(par = c(0, 0), fn = function(b) mean((y - (b[1] + b[2] * x))^2))$par  # numerical MSE min
 \end{rcode}
 
 \begin{caution}

@@ -27,7 +27,7 @@
 \begin{itemize}
   \ii \textbf{Defining functions:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function retains its parent frame after the outer call returns; such a function, together with its parent frame, is called a closure.
   \ii \textbf{Name lookup:} Look in the current frame, then in its parent, and so on up to the global frame. The first frame that binds the name gives its value; the frame of the caller and other unrelated frames are never searched.
-  \ii \textbf{Assignment inside a function and \cd{UnboundLocalError}:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} a name of that function's frame for the whole body, so reading \cd{x} before the assignment runs raises \cd{UnboundLocalError}. To change a value stored in a parent frame without writing \cd{x = ...}, change the contents of a list stored there, such as \pycd@state[0] += 1@ or \pycd@accepted[:] = [...]@.
+  \ii \textbf{Assignment, \cd{nonlocal}, and \cd{global}:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body binds \cd{x} in that function's local frame for the whole body, so reading \cd{x} before the assignment runs raises \cd{UnboundLocalError}. Declaring \pycd@nonlocal x@ rebinds \cd{x} in the nearest enclosing non-global frame (\cd{SyntaxError} if \cd{x} only exists globally); \pycd@global x@ rebinds the global name. Alternatively, mutate a mutable container from a parent frame, such as \pycd@state[0] += 1@ or \pycd@accepted[:] = [...]@.
   \ii \textbf{Functions created in a loop:} A \pycd@lambda@ created in a loop body looks up the loop variable \cd{i} when it is \emph{called}, in the frame where the loop ran, so after the loop every such function reads the last value of \cd{i}. To preserve the value \cd{i} had when the function was created, make it a default argument, \pycd@lambda x, i=i: ...@, or create the function inside a call to a helper function that takes \cd{i} as a parameter.
   \ii \textbf{Currying:} Currying turns a function of two arguments into a function of one argument that returns a function of the second argument. Each pair of parentheses is one call: \pycd@f(1)(2)@ calls \cd{f} on \cd{1}, then calls the result on \cd{2}. With \pycd@def add(x):@ followed by \pycd@return lambda y: x + y@, the call \pycd@add(3)@ returns a function whose parent frame binds \cd{x} to \cd{3}, so \pycd@add(3)(4)@ is \cd{7}.
 \end{itemize}
@@ -73,6 +73,7 @@ Makes a new list & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sorted(s)@, 
   \ii \textbf{\pycd@self.attr@ inside an inherited method:} Even while a method of a base class is running, \pycd@self.attr@ starts its search at the instance attributes of \cd{self} and then at the first class of \pycd@type(self).__mro__@, which is the class of \cd{self} itself.
   \ii \textbf{Assigning \pycd@obj.attr = val@:} This always creates or changes an \emph{instance} attribute of \cd{obj}. A class attribute with the same name is hidden for \cd{obj} and is not changed.
   \ii \textbf{Two ways to call a method:} \pycd@a.f(x)@ passes \pycd@self = a@ automatically; \pycd@C.f(a, x)@ passes \cd{a} as \cd{self} explicitly.
+  \ii \textbf{Special (dunder) methods:} \pycd@__str__(self)@ formats human output for \pycd@print@ and \pycd@str@, while \pycd@__repr__(self)@ formats expression-like text for the interactive prompt, \pycd@repr@, and items inside containers. Other standard dunders include \pycd@__len__@, \pycd@__getitem__@, \pycd@__eq__@, and \pycd@__add__@.
 \end{itemize}
 \begin{caution}
 When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ modifies that single list, so every instance reads the appended element.
@@ -210,7 +211,7 @@ def memo(f):
 \end{py}
 \begin{itemize}
   \ii \textbf{Exact counts for \pycd@fib(n)@ with \cd{@memo}:} For $n = 0$ or $n = 1$ there is $1$ call, $1$ miss, and $0$ hits. For $n \ge 2$ there are $n + 1$ misses (one for each argument $0, 1, \dots, n$) and $2n - 1$ calls to \cd{memoized}, so $n - 2$ hits. For $n = 4$ that is $7$ calls, $5$ misses, and $2$ hits.
-  \ii \textbf{When memoization helps:} When the same arguments come up many times, as in \cd{fib}, memoization replaces an exponential number of calls with one miss for each distinct argument. When no argument is ever repeated, memoization saves nothing.
+  \ii \textbf{When memoization helps, and orders of growth:} When the same arguments repeat across branches, as in \cd{fib}, memoization cuts work from exponential $\Theta(2^n)$ to linear $\Theta(n)$ (one miss per distinct key). Standard growth classes in order: $\Theta(1) < \Theta(\log n) < \Theta(n) < \Theta(n\log n) < \Theta(n^2) < \Theta(2^n)$.
 \end{itemize}
 \begin{caution}
 \pycd@g = memo(fib)@ stores only the results of calls made through \cd{g}. The recursive calls inside \cd{fib} still use the original \cd{fib}; \cd{@memo} above \cd{def fib} rebinds the name \cd{fib}, so those calls use the stored results.
@@ -218,8 +219,8 @@ def memo(f):
 
 \section{Linked Lists and Trees}
 
-\subsection{Linked lists (\cd{Link})}
-The empty linked list is \pycd@()@; a problem that defines \pycd@Link.empty@ means this same \pycd@()@. Test for it with \pycd@s is Link.empty@, \pycd@s == ()@, or \pycd@not isinstance(s, Link)@ before reading \cd{.first}; the test \pycd@s == None@ is always false here, since the empty list is \pycd@()@ and not \pycd@None@. When a function walks two linked lists at once (for example, to merge them), check both \cd{s} and \cd{t} for the empty list before reading \cd{.first}. The functions below never change an existing \cd{Link}: they build and return new \pycd@Link(v, rest)@ objects recursively instead of assigning to \cd{s.rest}. A loop that only reads the list moves forward with \pycd@s = s.rest@.
+\subsection{Linked lists (\cd{Link}) and mutation}
+The empty linked list is \pycd@()@; a problem that defines \pycd@Link.empty@ means this same \pycd@()@. Test for it with \pycd@s is Link.empty@, \pycd@s == ()@, or \pycd@not isinstance(s, Link)@ before reading \cd{.first}; the test \pycd@s == None@ is always false here, since the empty list is \pycd@()@ and not \pycd@None@. When a function walks two linked lists at once (for example, to merge them), check both \cd{s} and \cd{t} for the empty list before reading \cd{.first}. Functional helpers build and return new \pycd@Link(v, rest)@ objects recursively; \textbf{in-place mutation} reassigns \pycd@s.first = ...@ or \pycd@s.rest = ...@ (take care to save the next node before redirecting \cd{.rest}, or you lose the tail and risk cycles). A loop that only reads the list moves forward with \pycd@s = s.rest@.
 \begin{py}
 class Link:
     empty = ()
@@ -238,8 +239,8 @@ def filter_link(p, s):
     return Link(s.first, r) if p(s.first) else r
 \end{py}
 
-\subsection{Trees (\cd{Tree})}
-A leaf (a tree with no branches) has height $0$; any other tree has height \pycd@1 + max([height(b) for b in t.branches])@.
+\subsection{Trees (\cd{Tree}) and binary search trees}
+A leaf (a tree with no branches) has height $0$; any other tree has height \pycd@1 + max([height(b) for b in t.branches])@. To mutate a tree in place, edit \cd{t.label} or replace/filter \cd{t.branches} (for instance, \pycd@t.branches = [b for b in t.branches if ...]@). In a binary search tree (BST), every node value in the left subtree is strictly smaller than \cd{t.label}, and every value in the right subtree is strictly larger.
 \begin{py}
 class Tree:
     def __init__(self, label, branches=()):
@@ -361,7 +362,7 @@ An aggregate function combines the rows of a group into one value: \sqlcd@COUNT@
 \end{howto}
 
 \begin{itemize}
-  \ii \textbf{Joins, and joining a table with itself:} In \sqlcd@FROM a JOIN b ON a.id = b.id@, a row of \cd{a} with no matching row in \cd{b} does not appear in the result, and an \cd{id} that appears $m$ times in \cd{a} and $k$ times in \cd{b} gives $mk$ rows. To list each pair of different rows of one table once, give the table two names and keep only pairs with \cd{a.id < b.id}, which removes both a row paired with itself and the same pair in the other order.
+  \ii \textbf{Joins, anti-joins, and self-joins:} In \sqlcd@FROM a JOIN b ON a.id = b.id@, a row of \cd{a} with no matching row in \cd{b} does not appear in the result, and an \cd{id} that appears $m$ times in \cd{a} and $k$ times in \cd{b} gives $mk$ rows. To keep unmatched rows of \cd{a}, write \sqlcd@FROM a LEFT JOIN b ON a.id = b.id@ (unmatched columns of \cd{b} are \sqlcd@NULL@), so adding \sqlcd@WHERE b.id IS NULL@ selects rows in \cd{a} with no match (an anti-join). To list each pair of different rows of one table once, give the table two names and keep only pairs with \cd{a.id < b.id}, which removes both a row paired with itself and the same pair in the other order.
 \begin{sql}
 SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
 \end{sql}
@@ -369,6 +370,7 @@ SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
   \ii \textbf{Comparisons with \sqlcd@NULL@:} \sqlcd@NULL@ marks a missing value. Both \sqlcd@x = NULL@ and \sqlcd@x != NULL@ are neither true nor false (SQL calls the result unknown), and \sqlcd@WHERE@ drops the row. Test for a missing value with \sqlcd@IS NULL@ or \sqlcd@IS NOT NULL@.
   \ii \textbf{Aggregate functions and \sqlcd@NULL@:} \sqlcd@COUNT(*)@ counts every row, including rows with \cd{NULL}; \sqlcd@COUNT(col)@, \sqlcd@SUM@, \sqlcd@AVG@, \sqlcd@MIN@, and \sqlcd@MAX@ skip \cd{NULL} values; \sqlcd@COUNT(DISTINCT col)@ counts the different values of \cd{col} that are not \cd{NULL}.
   \ii \textbf{Other columns next to \sqlcd@MAX@ or \sqlcd@MIN@ in SQLite:} \sqlcd@SELECT name, MAX(score) FROM t GROUP BY grp@ takes \cd{name} from a row with the largest score in each group. When several rows tie for the largest score, only one of them appears; to list all of them, compare each score with a subquery.
+  \ii \textbf{Tables, mutations, \cd{UNION}, and recursive CTEs:} \sqlcd@CREATE TABLE name AS select@ saves a table (in \sqlcd@UNION@ / \sqlcd@UNION ALL@, column names come from the \textbf{first} \sqlcd@SELECT@ only, and \sqlcd@UNION@ removes duplicates while \sqlcd@UNION ALL@ keeps them). \sqlcd@INSERT INTO t VALUES ...@, \sqlcd@UPDATE t SET c = e WHERE ...@, and \sqlcd@DELETE FROM t WHERE ...@ mutate tables (omitting \sqlcd@WHERE@ updates or deletes all rows). A recursive CTE \sqlcd@WITH t(c) AS (base UNION rec)@ repeatedly unions new rows computed from \cd{t} until the recursive branch yields zero rows.
 \end{itemize}
 
 \Needspace{18\baselineskip}
@@ -404,5 +406,16 @@ WHERE (SELECT COUNT(*) FROM t AS t2
 \begin{caution}
 A function that builds a list returns \pycd@[]@ when nothing qualifies, and a function that builds a \pycd@Link@ returns \pycd@Link.empty@. A prune function that removes a whole tree returns \pycd@None@; \pycd@Tree(t.label, [])@ is a new leaf, not a removed tree.
 \end{caution}
+
+\subsection{Software testing, tracing, fairness, and $k$-anonymity}
+\begin{itemize}
+  \ii \textbf{Testing strategies and regression:} \emph{Black-box} tests are written from the docstring contract before reading code; \emph{white-box} tests exercise all branches and error paths. Partition inputs into equivalence classes and test exact boundaries ($<, \le$, empty/singleton, tie, error cases). In \pycd@assert cond, msg@, never write \pycd@assert (cond, msg)@ (a non-empty tuple is always true). A \emph{regression test} reproduces a bug before fixing it and stays in the suite; inject test doubles (\pycd@clock=fake_clock@) instead of calling \pycd@time.time()@ or randomness directly. \emph{Mutation score} measures the fraction of non-equivalent code mutants caught by tests.
+  \ii \textbf{Execution traces:} A tracing decorator wraps \pycd@fn(*args)@ inside \pycd@try ... finally@ to decrement \cd{depth} even on exceptions, appending balanced \cd{("enter", depth, ...)} and \cd{("exit", depth, ...)} tuples; the first \cd{"exit"} record violating the oracle identifies the deepest root-cause failure.
+  \ii \textbf{Fairness and $k$-anonymity:} Dropping a sensitive attribute still leaves correlated \emph{proxy variables} and feedback loops intact. Partitioning group $g$ into $\mathrm{TP}_g,\mathrm{FP}_g,\mathrm{FN}_g,\mathrm{TN}_g$ with base rate $p_g=(\mathrm{TP}_g+\mathrm{FN}_g)/N_g$ satisfies
+  \[
+    \mathrm{FPR}_g = \frac{p_g}{1-p_g}\cdot\frac{1-\mathrm{PPV}_g}{\mathrm{PPV}_g}\cdot(1-\mathrm{FNR}_g),
+  \]
+  so unequal base rates ($p_A\ne p_B$) prevent simultaneously equalizing $\mathrm{PPV}$, $\mathrm{FPR}$, and $\mathrm{FNR}$. A table satisfies \vocab{$k$-anonymity} on quasi-identifiers $Q$ iff \sqlcd@SELECT ... GROUP BY q1, q2 HAVING COUNT(*) < k@ is empty (checked on the joint tuple, never column-by-column).
+\end{itemize}
 
 \end{document}
