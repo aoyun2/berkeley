@@ -1,0 +1,234 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from front-row bias vs. census to three distributions, MSE = SE^2 + bias^2 decomposition, error taxonomy, and Normal CIs.
+\title{STAT 20 --- Week 8}
+\subtitle{From samples to populations and confidence intervals}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Claims and random sampling (\xlink{stat20}{2026-08-24-understanding-data-taxonomy}{sec-claims}{Types of claims}).} Generalizing from observed units to a larger group requires random sampling so every unit has a known, nonzero chance of selection.
+  \ii \target{W2}\textbf{Square root law and CLT (\xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-clt}{Central Limit Theorem}).} For i.i.d.\ draws with mean $\mu$ and SD $\sigma$, $\bar X$ has expected value $\mu$, standard error $\sigma/\sqrt{n}$, and an approximately Normal distribution for large $n$.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-09-21-probability-computing}{def-indep}{\textbf{Independence}}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \xlink{stat20}{2026-10-05-expected-value-variance-normal}{def-rv-ev}{\textbf{Random variable, expected value}}: a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.
+    \ii \textbf{Residual, least squares, $R^2$}: a residual is $y_i-\hat y_i$; least squares chooses the coefficients minimizing $\sum_i(y_i-\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\sum(y_i-\hat y_i)^2/\sum(y_i-\bar y)^2$ is the share of the variance of $y$ explained by the model.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-var-sd}{\textbf{Variance, standard deviation}}: the variance of $x_1,\dots,x_n$ is $\frac1{n-1}\sum_i(x_i-\bar x)^2$ (as computed by \cd{var()}), and the standard deviation (\cd{sd()}) is its square root, the typical distance of a value from the mean.
+  \end{itemize}
+\end{enumerate}
+
+\section{Sampling distributions and confidence intervals}
+
+\subsection{Populations and sampling distributions}\target{sec-sampling}
+
+Suppose a class has $N = 527$ students with true mean class year $\mu$ ($1$ first-year through $4$ senior). Asking all $527$ students gives a \vocab{census} and calculates $\mu$ directly; sampling only the $18$ students in the front row yields $\bar x = 1.77$, which estimates $\mu$.
+
+\begin{definition*}[Population, parameter, sample, statistic]\target{def-pop-sample}
+  \begin{itemize}
+    \ii \target{def-pop-param}A \vocab{population} is the full group of $N$ units of interest, described by a fixed (usually unknown) \vocab{parameter} ($\mu$, $\sigma$, proportion $p$).
+    \ii \target{def-sample-stat}A \vocab{sample} is the observed subset of $n$ units, summarized by a \vocab{statistic} ($\bar x$, $\hat p$, $s$) used to estimate its corresponding parameter.
+    \ii In a \target{def-random-sample}\vocab{simple random sample} (SRS) of size $n$, draws are made uniformly without replacement so every $n$-unit subset is equally likely.
+  \end{itemize}
+\end{definition*}
+
+We \emph{calculate} a parameter from a census, \emph{estimate} a parameter from a sample, and \emph{predict} an individual unobserved value. Across repeated SRS draws of size $n$ from a right-skewed population (such as insurance claims), distinguish three distributions:
+\begin{enumerate}
+  \ii the \textbf{population distribution} of all $N$ values (fixed and right-skewed);
+  \ii the \textbf{empirical distribution} of one sample of size $n$ (also right-skewed for large $n$);
+  \ii the \textbf{sampling distribution} of $\bar X$ across repeated samples of size $n$, whose SD is $\mathrm{SE}(\bar X) = \frac{\sigma}{\sqrt{n}}$ (or $\sqrt{\frac{N-n}{N-1}}\frac{\sigma}{\sqrt{n}}$ with finite-population correction) and whose shape is approximately Normal by \ilink{W2}{the CLT}.
+\end{enumerate}
+
+\subsection{Bias and sampling variability}\target{sec-bias}
+
+Because first-years sit near the front, the front-row average tends to fall below $\mu$ regardless of sample size. Let $\hat\theta$ estimate parameter $\theta$. The \vocab{bias} of $\hat\theta$ is $E(\hat\theta) - \theta$, and its \vocab{variability} is $\mathrm{SE}(\hat\theta)$. An estimator with $E(\hat\theta) - \theta = 0$ is \vocab{unbiased}. Compare unbiased estimator $A$ ($\mathrm{bias} = 0$, $\mathrm{SE}_A = 1.2$) against biased estimator $B$ ($\mathrm{bias} = 1$, $\mathrm{SE}_B = 0.4$).
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    width=11.4cm,height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.8,xmax=4.2,ymin=0,ymax=1.16,
+    xtick={0,1}, xticklabels={$\theta$,$\theta+1$}, ytick=\empty,
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Value of the statistic}, ylabel={Density},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink plot,domain=-3.6:3.6,samples=120,black,line width=0.75pt] {exp(-0.5*(x/1.2)^2)/(1.2*sqrt(2*pi))};
+    \addplot[ink plot,domain=-0.7:2.7,samples=120,inkblue,line width=0.75pt] {exp(-0.5*((x-1)/0.4)^2)/(0.4*sqrt(2*pi))};
+    \draw[ink guide,draw=black!75] (axis cs:0,0) -- (axis cs:0,1.08);
+    \InkStroke[ink arrow,draw=inkred,line width=0.68pt]{(axis cs:0,1.04) -- (axis cs:1,1.04)}
+    \node[font=\scriptsize,text=inkred,anchor=west] at (axis cs:1.08,1.04) {\InkLabel{bias $=1$}};
+    \draw[ink guide,draw=black!70] (axis cs:-1.2,0.2014) -- (axis cs:1.2,0.2014);
+    \node[font=\scriptsize,text=black,anchor=east] at (axis cs:-1.3,0.215) {\InkLabel{$\pm\mathrm{SE}_A=\pm1.2$}};
+    \node[font=\scriptsize,text=black,anchor=east] at (axis cs:-1.55,0.42) {\InkLabel{A (bias $0$)}};
+    \draw[ink guide,draw=inkblue] (axis cs:0.6,0.6048) -- (axis cs:1.4,0.6048);
+    \node[font=\scriptsize,text=inkblue,anchor=west] at (axis cs:1.45,0.62) {\InkLabel[inkblue]{$\pm\mathrm{SE}_B=\pm0.4$}};
+    \node[font=\scriptsize,text=inkblue,anchor=west] at (axis cs:1.75,0.84) {\InkLabel[inkblue]{B (bias $1$)}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Sampling distributions of estimators $A$ (unbiased, $\mathrm{SE}_A = 1.2$) and $B$ (bias $1$, $\mathrm{SE}_B = 0.4$).}
+\end{fig}
+
+\begin{theorem*}[Mean squared error decomposition]\target{thm-bias-var}
+  For any estimator $\hat\theta$ of $\theta$, $E\bigl[(\hat\theta - \theta)^2\bigr] = \mathrm{SE}(\hat\theta)^2 + \bigl(E(\hat\theta) - \theta\bigr)^2$.
+\end{theorem*}
+\begin{proof}
+  Let $m = E(\hat\theta)$ and decompose $\hat\theta - \theta = (\hat\theta - m) + (m - \theta)$. Squaring and taking expectation yields
+  \[
+    E\bigl[(\hat\theta - \theta)^2\bigr] = E\bigl[(\hat\theta - m)^2\bigr] + 2(m - \theta)E[\hat\theta - m] + (m - \theta)^2 = \mathrm{SE}(\hat\theta)^2 + \bigl(E(\hat\theta) - \theta\bigr)^2,
+  \]
+  because $E[\hat\theta - m] = 0$.
+\end{proof}
+
+In \ilink{sec-bias}{the sampling-distribution figure}, $B$ achieves smaller expected squared error ($1^2 + 0.4^2 = 1.16 < 1.44 = 0 + 1.2^2$) at that fixed $n$. Increasing $n$ shrinks $\mathrm{SE}$ toward $0$ while leaving bias unchanged, so a large biased sample concentrates near the wrong value $\theta + \mathrm{bias}$.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{0.20\linewidth}p{0.35\linewidth}p{0.39\linewidth}@{}}
+\toprule
+Error source & Mechanism & Effect of larger $n$ (same method) \\
+\midrule
+Selection bias & Unequal selection chances (convenience/volunteers) & Persists unchanged \\
+Non-response bias & Responders differ from non-responders & Persists unchanged \\
+Measurement bias & Measurements shift systematically in one direction & Persists unchanged \\
+Sampling variability & Chance differences across random samples & Shrinks ($\mathrm{SE} \propto 1/\sqrt{n}$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Confidence intervals}\target{sec-ci}
+
+A single SRS of $n = 100$ San Francisco restaurants has sample mean inspection score $\bar x = 86.27$ and SD $s = 9.9$, while the true population mean is $\mu = 87.6$. Because $\bar x$ rarely hits $\mu$ exactly, we construct an interval estimate. A level-$L$ \target{def-ci}\vocab{confidence interval} is a range computed from the sample by a procedure that captures the fixed parameter in fraction $L$ of repeated random samples.
+
+\begin{theorem*}[Normal confidence intervals]\target{thm-normal-ci}
+  At confidence level $L$, let $z^\ast = \text{\cd{qnorm(1 - (1 - L) / 2)}}$ ($1.645$, $1.96$, $2.576$ for $L = 90\%, 95\%, 99\%$). For large SRS samples,
+  \[
+    \bar x \pm z^\ast\,\frac{s}{\sqrt{n}}, \qquad\qquad \hat p \pm z^\ast\,\sqrt{\frac{\hat p(1 - \hat p)}{n}}.
+  \]
+\end{theorem*}
+\begin{proof}
+  By \ilink{W2}{the CLT} and the choice of $z^\ast$, $P(-z^\ast \le \frac{\bar X - \mu}{\mathrm{SE}} \le z^\ast) \approx L$. Rearranging $-z^\ast\,\mathrm{SE} \le \bar X - \mu \le z^\ast\,\mathrm{SE}$ for $\mu$ gives $P(\bar X - z^\ast\,\mathrm{SE} \le \mu \le \bar X + z^\ast\,\mathrm{SE}) \approx L$. Substituting $s$ for $\sigma$ (or $\sqrt{\hat p(1-\hat p)}$ for Bernoulli SD) gives the formulas.
+\end{proof}
+
+For the $n = 100$ restaurants, $\mathrm{SE} \approx 9.9/10 = 0.99$ and the $95\%$ interval is $86.27 \pm 1.96(0.99) = [84.33,\, 88.21]$, which covers $\mu = 87.6$. Drawing twenty repeated SRS samples of $n = 100$ produces twenty distinct intervals.
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    width=11.4cm,height=5.2cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=84,xmax=92,ymin=0,ymax=21.5,
+    xtick={84,85,86,87,87.6,89,90,91,92},
+    xticklabels={$84$,$85$,$86$,$87$,$\mu$,$89$,$90$,$91$,$92$},
+    ytick={1,5,10,15,20},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Mean inspection score}, ylabel={Sample},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \draw[ink guide,draw=black!75] (axis cs:87.6,0) -- (axis cs:87.6,21.2);
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:86.32,1) -- (axis cs:89.52,1)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.77,2) -- (axis cs:88.93,2)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:87.13,3) -- (axis cs:89.96,3)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:86.28,4) -- (axis cs:89.22,4)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:84.77,5) -- (axis cs:88.73,5)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.85,6) -- (axis cs:89.73,6)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:86.48,7) -- (axis cs:89.38,7)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.30,8) -- (axis cs:89.02,8)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:86.24,9) -- (axis cs:89.51,9)}
+    \InkStroke[inkred,line width=0.8pt]{(axis cs:88.42,10) -- (axis cs:91.53,10)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.13,11) -- (axis cs:88.56,11)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.98,12) -- (axis cs:89.28,12)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:86.02,13) -- (axis cs:89.74,13)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.60,14) -- (axis cs:89.49,14)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:86.61,15) -- (axis cs:89.39,15)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:87.24,16) -- (axis cs:90.21,16)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.96,17) -- (axis cs:89.24,17)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.15,18) -- (axis cs:89.89,18)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.61,19) -- (axis cs:89.00,19)}
+    \InkStroke[inkblue,line width=0.8pt]{(axis cs:85.64,20) -- (axis cs:88.94,20)}
+    \addplot[only marks,mark=inkdot,mark size=1.5pt,inkblue] coordinates {
+      (87.92,1) (87.35,2) (88.54,3) (87.75,4) (86.75,5) (87.79,6) (87.93,7) (87.16,8) (87.87,9)
+      (86.84,11) (87.63,12) (87.88,13) (87.54,14) (88.00,15) (88.73,16) (87.60,17) (87.52,18) (87.30,19) (87.29,20)
+    };
+    \addplot[only marks,mark=inkdot,mark size=1.5pt,inkred] coordinates {(89.97,10)};
+    \node[font=\scriptsize,text=inkred,anchor=west] at (axis cs:91.6,10) {\InkLabel{misses $\mu$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Twenty $95\%$ confidence intervals $\bar x \pm 1.96\,s/\sqrt{100}$ around fixed population mean $\mu = 87.6$; $19$ cover $\mu$ (blue) and sample $10$ misses (red).}
+\end{fig}
+
+\begin{caution}
+After observing data, endpoints and $\mu$ are fixed numbers: $95\%$ describes how often the sampling procedure covers $\mu$, never the share of individual units in the interval and never a probability attached to $\mu$ or to the known sample mean $\bar x$.
+\end{caution}
+
+\begin{shortcuts}
+  \ii \textbf{Parameters vs.\ statistics:} Parameters ($\mu, p, \sigma$) are fixed population constants; statistics ($\bar x, \hat p, s$) estimate them across samples.
+  \ii \textbf{MSE decomposition:} $E[(\hat\theta - \theta)^2] = \mathrm{SE}^2 + \mathrm{bias}^2$; larger $n$ shrinks $\mathrm{SE}$ without changing bias.
+  \ii \textbf{Confidence intervals:} $\text{estimate} \pm z^\ast\,\mathrm{SE}$; higher confidence widens the interval, and larger $n$ narrows the interval as $1/\sqrt{n}$.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Populations, samples, and verbs).} A random survey of $250$ UC Berkeley undergraduates out of $45{,}000$ reports a sample mean commute of $24.5$ minutes and $18\%$ bike commuters. Identify the population, the sample, one population parameter, and one sample statistic, and state whether $24.5$ estimates or predicts the population mean.
+\end{prob}
+
+\begin{prob}\textbf{P2 (Standard errors and sample-size scaling).} A city of $N = 10{,}000$ apartments has mean rent $\$2{,}400$, SD $\sigma = \$600$, and $36\%$ pet-friendly units. For an SRS of $n = 100$ apartments:
+\begin{enumerate}[(a)]
+  \ii compute $\mathrm{SE}(\bar X)$ with and without the finite-population factor $\sqrt{\frac{N-n}{N-1}}$;
+  \ii compute $\mathrm{SE}(\hat p)$;
+  \ii determine the sample size $n$ needed to cut $\mathrm{SE}(\bar X)$ to $\$20$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Bias--variance tradeoff).} Estimator $A$ is unbiased for $\theta$ with $\mathrm{SE}(A) = 1.5$, whereas estimator $B$ has bias $-0.6$ and $\mathrm{SE}(B) = 0.8$.
+\begin{enumerate}[(a)]
+  \ii Compute $E[(A - \theta)^2]$ and $E[(B - \theta)^2]$; which has smaller expected squared error?
+  \ii If the sample size $n$ increases by a factor of $100$ (multiplying each SE by $1/10$ while keeping bias fixed), which estimator has smaller expected squared error now?
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Identifying bias vs.\ sampling variability).} Classify each scenario as selection bias, non-response bias, measurement bias, or sampling variability, state the bias direction if applicable, and say whether increasing $n$ under the same protocol eliminates the error:
+\begin{enumerate}[(a)]
+  \ii polling students outside the engineering library at $8$ pm about average weekly study hours across the university;
+  \ii asking respondents face-to-face how often they wash their hands;
+  \ii $60\%$ of high-income alumni decline to return an alumni salary survey.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Building Normal confidence intervals).}
+\begin{enumerate}[(a)]
+  \ii An SRS of $n = 64$ deliveries has $\bar x = 31.4$ minutes and $s = 8.0$ minutes. Compute $90\%$ ($z^\ast = 1.645$) and $95\%$ ($z^\ast = 1.96$) confidence intervals for the population mean $\mu$.
+  \ii In an SRS of $n = 200$ voters, $110$ favor a transit bond. Build a $95\%$ confidence interval for the population proportion $p$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Interpreting a confidence interval).} A $95\%$ confidence interval for mean student commute time is $[22.1,\ 26.9]$ minutes ($\bar x = 24.5$, $n = 250$). Mark each claim True or False and explain in one sentence:
+\begin{enumerate}[(a)]
+  \ii ``$95\%$ of all students commute between $22.1$ and $26.9$ minutes.''
+  \ii ``There is a $95\%$ probability that $\mu$ falls inside $[22.1,\ 26.9]$.''
+  \ii ``Over many independent SRS samples, roughly $95\%$ of intervals built this way cover $\mu$.''
+  \ii ``We are $95\%$ confident that the sample mean is in $[22.1,\ 26.9]$.''
+\end{enumerate}
+\end{prob}
+
+\end{document}

@@ -1,0 +1,258 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from fair-die counting and two-draw trees to probability axioms, Bayes/prosecutor trap, independence, and box models.
+\title{STAT 20 --- Week 5}
+\subtitle{Introduction to probability and computing chances}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Contingency proportions (\xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{sec-tables}{Summarizing categorical data}).} Joint proportions divide cell counts $n_{ij}$ by the grand total $n$; conditional proportions divide $n_{ij}$ by the row or column total matching the conditioning subgroup.
+  \ii \target{W2}\textbf{R vectors and proportions (\xlink{stat20}{2026-08-24-understanding-data-taxonomy}{sec-rbasics}{R objects and data frames}).} Comparing a vector returns logical \cd{TRUE}/\cd{FALSE} entries counted as $1/0$, so \cd{mean(vec == val)} gives the proportion matching \cd{val}.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+    \ii \textbf{Permutation test}: a test of the null hypothesis that group labels do not matter; it reshuffles the labels many times and recomputes the statistic to build the null distribution.
+  \end{itemize}
+\end{enumerate}
+
+\section{Probability models and counting}
+
+\subsection{Outcomes and probability axioms}\target{sec-prob-axioms}
+
+Rolling one fair six-sided die yields faces $1$ or $2$ on two of the six equally likely sides, so $P(\text{roll} < 3) = 2/6$. To compute chances when outcomes are not a single die roll, we formalize the outcome space $\Omega$ and the rules for subsets $A \subseteq \Omega$.
+
+An \vocab{experiment} produces one \vocab{outcome} from an \vocab{outcome space} $\Omega$ (for one coin toss, $\Omega = \{\text{Heads}, \text{Tails}\}$). An \vocab{event} is a subset $A \subseteq \Omega$, and $A$ occurs whenever the realized outcome belongs to $A$:
+\begin{itemize}
+  \ii $A \cup B$ contains outcomes in $A$, $B$, or both; $A \cap B$ contains outcomes in both $A$ and $B$; the \vocab{complement} $A^c$ contains outcomes in $\Omega$ outside $A$.
+  \ii Events $A$ and $B$ are \vocab{mutually exclusive} (disjoint) when $A \cap B = \emptyset$, so $A$ and $B$ share no outcomes. For one die, ``even'' ($\{2, 4, 6\}$) and ``odd'' ($\{1, 3, 5\}$) are disjoint, whereas ``even'' and ``prime'' ($\{2, 3, 5\}$) share $2$ and are not disjoint.
+\end{itemize}
+
+When two six-sided dice are rolled, the $36$ ordered pairs $(d_1, d_2)$ form equally likely cells in a $6 \times 6$ grid. Let $A$ be the event ``sum is even'', $B$ be ``at least one $6$'', and $M = \max(d_1, d_2)$.
+
+\Needspace{18\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    name=diceA, width=5.6cm, height=5.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.5, xmax=6.5, ymin=0.5, ymax=6.5,
+    xtick={1,...,6}, ytick={1,...,6},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={first die}, ylabel={second die},
+    clip=false
+  ]
+    \InkRegion[inkblue]{(axis cs:0.5,0.5) rectangle (axis cs:1.5,1.5) (axis cs:0.5,2.5) rectangle (axis cs:1.5,3.5) (axis cs:0.5,4.5) rectangle (axis cs:1.5,5.5) (axis cs:1.5,1.5) rectangle (axis cs:2.5,2.5) (axis cs:1.5,3.5) rectangle (axis cs:2.5,4.5) (axis cs:1.5,5.5) rectangle (axis cs:2.5,6.5) (axis cs:2.5,0.5) rectangle (axis cs:3.5,1.5) (axis cs:2.5,2.5) rectangle (axis cs:3.5,3.5) (axis cs:2.5,4.5) rectangle (axis cs:3.5,5.5) (axis cs:3.5,1.5) rectangle (axis cs:4.5,2.5) (axis cs:3.5,3.5) rectangle (axis cs:4.5,4.5) (axis cs:3.5,5.5) rectangle (axis cs:4.5,6.5) (axis cs:4.5,0.5) rectangle (axis cs:5.5,1.5) (axis cs:4.5,2.5) rectangle (axis cs:5.5,3.5) (axis cs:4.5,4.5) rectangle (axis cs:5.5,5.5) (axis cs:5.5,1.5) rectangle (axis cs:6.5,2.5) (axis cs:5.5,3.5) rectangle (axis cs:6.5,4.5) (axis cs:5.5,5.5) rectangle (axis cs:6.5,6.5)}
+    \InkStroke[black!45,line width=0.4pt]{(axis cs:0.5,1.5) -- (axis cs:6.5,1.5) (axis cs:0.5,2.5) -- (axis cs:6.5,2.5) (axis cs:0.5,3.5) -- (axis cs:6.5,3.5) (axis cs:0.5,4.5) -- (axis cs:6.5,4.5) (axis cs:0.5,5.5) -- (axis cs:6.5,5.5) (axis cs:0.5,6.5) -- (axis cs:6.5,6.5) (axis cs:1.5,0.5) -- (axis cs:1.5,6.5) (axis cs:2.5,0.5) -- (axis cs:2.5,6.5) (axis cs:3.5,0.5) -- (axis cs:3.5,6.5) (axis cs:4.5,0.5) -- (axis cs:4.5,6.5) (axis cs:5.5,0.5) -- (axis cs:5.5,6.5) (axis cs:6.5,0.5) -- (axis cs:6.5,6.5)}
+    \addplot[only marks,mark=inkdot,mark size=2.1pt,inkred] coordinates {(1,6) (2,6) (3,6) (4,6) (5,6) (6,1) (6,2) (6,3) (6,4) (6,5) (6,6)};
+    \node[font=\footnotesize,text=black,align=center] at (axis description cs:0.5,-0.34) {\InkLabel{(a) $A$ = sum even, $B$ = at least one $6$}};
+  \end{axis}
+  \begin{axis}[
+    at={(7.4cm,0cm)}, anchor=south west, width=5.6cm, height=5.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0.5, xmax=6.5, ymin=0.5, ymax=6.5,
+    xtick={1,...,6}, ytick={1,...,6},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={first die}, ylabel={second die},
+    clip=false
+  ]
+    \InkRegion[inkslate]{(axis cs:0.5,0.5) rectangle (axis cs:4.5,4.5)}
+    \InkRegion[inkblue]{(axis cs:4.5,0.5) rectangle (axis cs:5.5,5.5) (axis cs:0.5,4.5) rectangle (axis cs:4.5,5.5)}
+    \InkStroke[black!45,line width=0.4pt]{(axis cs:0.5,1.5) -- (axis cs:6.5,1.5) (axis cs:0.5,2.5) -- (axis cs:6.5,2.5) (axis cs:0.5,3.5) -- (axis cs:6.5,3.5) (axis cs:0.5,4.5) -- (axis cs:6.5,4.5) (axis cs:0.5,5.5) -- (axis cs:6.5,5.5) (axis cs:0.5,6.5) -- (axis cs:6.5,6.5) (axis cs:1.5,0.5) -- (axis cs:1.5,6.5) (axis cs:2.5,0.5) -- (axis cs:2.5,6.5) (axis cs:3.5,0.5) -- (axis cs:3.5,6.5) (axis cs:4.5,0.5) -- (axis cs:4.5,6.5) (axis cs:5.5,0.5) -- (axis cs:5.5,6.5) (axis cs:6.5,0.5) -- (axis cs:6.5,6.5)}
+    \InkStroke[inkslate,line width=0.9pt]{(axis cs:0.5,4.5) -- (axis cs:4.5,4.5) -- (axis cs:4.5,0.5)}
+    \InkStroke[inkblue,line width=0.9pt]{(axis cs:0.5,5.5) -- (axis cs:5.5,5.5) -- (axis cs:5.5,0.5)}
+    \node[font=\footnotesize,text=black,align=center] at (axis description cs:0.5,-0.34) {\InkLabel{(b) $M\le 4$ ($16$ cells), $M=5$ ($9$ cells)}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{The $36$ equally likely pairs $(d_1, d_2)$. In (a), blue cells mark $A$ (even sum) and red dots mark $B$ ($\ge 1$ six); in (b), $\{M \le k\}$ fills a $k \times k$ square.}
+\end{fig}
+
+In panel (a) of \ilink{sec-prob-axioms}{the dice figure}, $A \cap B$ contains the $5$ blue cells with a red dot ($(2,6),(4,6),(6,2),(6,4),(6,6)$), so $P(A \cap B) = 5/36$. In panel (b), $\{M = k\}$ is the L-shaped strip left after removing $\{M \le k-1\}$ from $\{M \le k\}$, with $k^2 - (k-1)^2$ cells. Finite equally likely counting ($P(A) = |A|/|\Omega|$) and long-run relative frequency ($N_A / N$, where $A$ occurs $N_A$ times in $N$ trials) both satisfy three probability axioms.
+
+\begin{definition*}[Axioms of probability]\target{def-prob-axioms}
+  A probability assigns a real number $P(A)$ to each event $A \subseteq \Omega$ such that:
+  \begin{enumerate}
+    \ii $P(A) \ge 0$;
+    \ii $P(\Omega) = 1$;
+    \ii if $A \cap B = \emptyset$, then $P(A \cup B) = P(A) + P(B)$ (disjoint addition rule).
+  \end{enumerate}
+\end{definition*}
+
+Axiom~3 requires disjoint sets: with $A = \{2,\dots,6\}$ and $B = \{1,\dots,4\}$ on one die, $P(A) + P(B) = 9/6$ double-counts $A \cap B = \{2, 3, 4\}$. To prove the general rules from the three axioms, split unions into disjoint pieces.
+
+\begin{theorem*}[Rules from the axioms]\target{thm-prob-rules}
+  For events $A, B \subseteq \Omega$:
+  \begin{enumerate}[(i)]
+    \ii \target{thm-complement}\textbf{Complement rule:} $P(A^c) = 1 - P(A)$ and $P(\emptyset) = 0$.
+    \ii \target{thm-monotone}\textbf{Monotonicity:} if $A \subseteq B$, then $P(A) \le P(B) \le 1$.
+    \ii \target{thm-addition}\textbf{General addition rule:} $P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+  \end{enumerate}
+\end{theorem*}
+\begin{proof}
+  (i) Because $A$ and $A^c$ are disjoint with $A \cup A^c = \Omega$, Axioms~2 and~3 give $P(A) + P(A^c) = 1$; setting $A = \Omega$ yields $P(\emptyset) = 1 - 1 = 0$.
+
+  (ii) If $A \subseteq B$, then $B = A \cup (B \cap A^c)$ as a disjoint union; Axioms~3 and~1 yield
+  \[
+    P(B) = P(A) + P(B \cap A^c) \ge P(A),
+  \]
+  and setting $B = \Omega$ gives $P(A) \le 1$.
+
+  (iii) Disjoint unions give
+  \[
+    A \cup B = A \cup (B \cap A^c) \qquad\text{and}\qquad B = (A \cap B) \cup (B \cap A^c).
+  \]
+  By Axiom~3, $P(B \cap A^c) = P(B) - P(A \cap B)$, so $P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+\end{proof}
+
+Even when $P(A \cap B)$ is unknown, combining $P(A \cup B) \le 1$ from \ilink{thm-addition}{general addition} with $A \cap B \subseteq A$ and $A \cap B \subseteq B$ from \ilink{thm-monotone}{monotonicity} gives the tightest bounds on $P(A \cap B)$:
+\[
+  \max\bigl(0,\, P(A) + P(B) - 1\bigr) \le P(A \cap B) \le \min\bigl(P(A),\, P(B)\bigr).
+\]
+
+\subsection{Counting equally likely outcomes}\target{sec-counting}
+
+To apply $P(A) = |A|/|\Omega|$ to card hands or committees without listing every outcome, we count multi-step selections directly. If step~$i$ has $k_i$ choices regardless of earlier choices, the \textbf{fundamental rule of counting} gives $k_1 k_2 \cdots k_n$ ordered sequences.
+
+\begin{itemize}
+  \ii \textbf{Permutations (ordered, without replacement):} Choosing $k$ distinct items in order from $n$ gives $n(n-1)\cdots(n-k+1) = \frac{n!}{(n-k)!}$ sequences, where $n! = n(n-1)\cdots 1$ and $0! = 1$.
+  \ii \textbf{Combinations (unordered, without replacement):} Because each $k$-element subset appears in $k!$ orderings, the number of $k$-element subsets from $n$ items is $\binom{n}{k} = \frac{n!}{k!\,(n-k)!} = \binom{n}{n-k}$.
+\end{itemize}
+
+For example, choosing $2$ students from $5$ yields $\binom{5}{2} = 10$ committees, and a deck of $52$ cards has $\binom{52}{5} = 2{,}598{,}960$ five-card hands.
+
+\subsection{Conditional probability and independence}\target{sec-cond}
+
+Suppose a box holds $\fbox{R}\,\fbox{R}\,\fbox{B}\,\fbox{B}$ ($2$ red and $2$ blue tickets), and we draw two tickets without replacement. If the first draw is red, only $1$ red and $2$ blue tickets remain, so the second draw is red with probability $1/3$ (down from $2/4$ on the first draw). Knowing event $A$ occurred shrinks the outcome space to $A$, keeps $A \cap B$, and rescales probabilities by $1/P(A)$.
+
+\begin{definition*}[Conditional probability]\target{def-cond}
+  For events $A, B \subseteq \Omega$ with $P(A) > 0$, the conditional probability of $B$ given $A$ is
+  \[
+    P(B \mid A) = \frac{P(A \cap B)}{P(A)}.
+  \]
+  When outcomes are equally likely, $P(B \mid A) = |A \cap B| / |A|$.
+\end{definition*}
+
+Multiplying both sides by $P(A)$ yields the \target{thm-mult}\textbf{multiplication rule} $P(A \cap B) = P(A)\,P(B \mid A)$, which extends inductively to $P(A \cap B \cap C) = P(A)\,P(B \mid A)\,P(C \mid A \cap B)$. A probability tree places one draw at each level and labels branches with conditional probabilities.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \node[font=\footnotesize] (s) at (0,0) {\InkLabel{start}};
+  \node[font=\footnotesize,text=inkred] (r) at (3.0,1.2) {\InkLabel{$R_1$}};
+  \node[font=\footnotesize,text=inkblue] (b) at (3.0,-1.2) {\InkLabel{$B_1$}};
+  \node[font=\footnotesize,text=inkred] (rr) at (6.2,1.8) {\InkLabel{$R_2$}};
+  \node[font=\footnotesize,text=inkblue] (rb) at (6.2,0.6) {\InkLabel{$B_2$}};
+  \node[font=\footnotesize,text=inkred] (br) at (6.2,-0.6) {\InkLabel{$R_2$}};
+  \node[font=\footnotesize,text=inkblue] (bb) at (6.2,-1.8) {\InkLabel{$B_2$}};
+  \InkStroke[inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt]{(s.east) -- (r.west)}
+  \InkStroke[inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt]{(s.east) -- (b.west)}
+  \InkStroke[inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt]{(r.east) -- (rr.west)}
+  \InkStroke[inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt]{(r.east) -- (rb.west)}
+  \InkStroke[inkred,line width=0.7pt,shorten <=3pt,shorten >=3pt]{(b.east) -- (br.west)}
+  \InkStroke[inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt]{(b.east) -- (bb.west)}
+  \node[font=\scriptsize,text=inkred,anchor=south east] at (1.5,0.64) {\InkLabel{$\tfrac24$}};
+  \node[font=\scriptsize,text=inkblue,anchor=north east] at (1.5,-0.64) {\InkLabel{$\tfrac24$}};
+  \node[font=\scriptsize,text=inkred,anchor=south] at (4.6,1.55) {\InkLabel{$\tfrac13$}};
+  \node[font=\scriptsize,text=inkblue,anchor=north] at (4.6,0.85) {\InkLabel{$\tfrac23$}};
+  \node[font=\scriptsize,text=inkred,anchor=south] at (4.6,-0.85) {\InkLabel{$\tfrac23$}};
+  \node[font=\scriptsize,text=inkblue,anchor=north] at (4.6,-1.55) {\InkLabel{$\tfrac13$}};
+  \node[font=\footnotesize,anchor=west] at (6.5,1.8) {\InkLabel{$P(R_1R_2)=\tfrac16$}};
+  \node[font=\footnotesize,anchor=west] at (6.5,0.6) {\InkLabel{$P(R_1B_2)=\tfrac13$}};
+  \node[font=\footnotesize,anchor=west] at (6.5,-0.6) {\InkLabel{$P(B_1R_2)=\tfrac13$}};
+  \node[font=\footnotesize,anchor=west] at (6.5,-1.8) {\InkLabel{$P(B_1B_2)=\tfrac16$}};
+\end{tikzpicture}
+\figcap{Two draws without replacement from $\fbox{R}\,\fbox{R}\,\fbox{B}\,\fbox{B}$ (writing $R_i, B_i$ for red or blue on draw $i$); each path probability equals the product of its branch probabilities.}
+\end{fig}
+
+Summing the paths ending in red gives the unconditional chance $P(R_2) = P(R_1 R_2) + P(B_1 R_2) = \frac{1}{6} + \frac{1}{3} = \frac{1}{2}$, whereas $P(R_2 \mid R_1) = 1/3$ and $P(R_2 \mid B_1) = 2/3$. Reversing the condition changes the denominator: confusing $P(\text{match} \mid \text{innocent})$ with $P(\text{innocent} \mid \text{match})$ is the \vocab{prosecutor's fallacy}. If $5{,}000{,}000$ innocent people and $1$ guilty person undergo a match test with false-match rate $10^{-6}$, roughly $5$ innocent people match alongside the $1$ guilty person, so $P(\text{innocent} \mid \text{match}) \approx 5/6$ even though $P(\text{match} \mid \text{innocent}) = 10^{-6}$.
+
+\target{sec-events}When $P(B \mid A) = P(B)$, conditioning on $A$ leaves the probability of $B$ unchanged.
+
+\begin{definition*}[Independence]\target{def-indep}
+  Events $A$ and $B$ are \vocab{independent} if $P(A \cap B) = P(A)\,P(B)$ (equivalently $P(B \mid A) = P(B)$ when $P(A) > 0$). Events that are not independent are \vocab{dependent}.
+\end{definition*}
+
+\begin{theorem*}[Independence passes to complements]\target{thm-indep-complement}
+  If $A$ and $B$ are independent, then $A^c$ and $B$, $A$ and $B^c$, and $A^c$ and $B^c$ are also independent.
+\end{theorem*}
+\begin{proof}
+  To prove $P(A^c \cap B) = P(A^c)P(B)$, decompose $B = (A \cap B) \cup (A^c \cap B)$ into disjoint sets and use independence of $A$ and $B$:
+  \[
+    P(A^c \cap B) = P(B) - P(A \cap B) = P(B) - P(A)P(B) = \bigl(1 - P(A)\bigr)P(B) = P(A^c)P(B).
+  \]
+  Swapping $A$ and $B$ shows $A$ and $B^c$ are independent; applying that result to $(A^c, B)$ shows $A^c$ and $B^c$ are independent.
+\end{proof}
+
+Draws \emph{with} replacement are independent because each ticket is returned before the next draw, whereas draws \emph{without} replacement are dependent. When events have positive probability, mutually exclusive events ($A \cap B = \emptyset$) are always dependent because $P(A \mid B) = 0 \ne P(A)$.
+
+\begin{caution}
+In \ilink{sec-prob-axioms}{the dice figure}, $A$ (even sum, $P(A) = 1/2$) and $B$ ($\ge 1$ six, $P(B) = 11/36$) satisfy $P(A \cap B) = 5/36 \ne 11/72 = P(A)P(B)$, so $A$ and $B$ are dependent. Always test independence by checking whether $P(A \cap B) = P(A)P(B)$.
+\end{caution}
+
+\subsection{Box models and simulation in R}\target{sec-box}
+
+Dice rolls and card draws both reduce to drawing tickets uniformly at random from a \vocab{box model} specifying: (1) ticket values and counts, (2) number of draws, (3) with or without replacement, and (4) summary statistic (usually sum or mean). To simulate $4$ independent trials each with success probability $0.3$, build a box of three $\fbox{1}$s and seven $\fbox{0}$s and replicate \cd{sample()}:
+
+\begin{rcode}
+set.seed(5)
+box <- c(rep(1, 3), rep(0, 7))
+trials <- replicate(5000, sum(sample(box, size = 4, replace = TRUE)))
+mean(trials >= 2)    # empirical P(at least 2 successes)
+\end{rcode}
+
+\begin{shortcuts}
+  \ii \textbf{Unions vs.\ complements:} $P(A \cup B) = P(A) + P(B) - P(A \cap B)$; $P(\text{at least one}) = 1 - P(\text{none})$.
+  \ii \textbf{Disjoint vs.\ independent:} Disjoint adds probabilities ($P(A\cap B)=0$); independent multiplies them ($P(A\cap B)=P(A)P(B)$).
+  \ii \textbf{With vs.\ without replacement:} Use \cd{replace = TRUE} for independent draws and \cd{replace = FALSE} for sampling without replacement.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Intersection bounds and union formulas).} Suppose events $A$ and $B$ satisfy $P(A) = 0.65$ and $P(B) = 0.50$.
+\begin{enumerate}[(a)]
+  \ii Find the tightest interval $[L, U]$ guaranteed to contain $P(A \cap B)$.
+  \ii Compute $P(A \cup B)$ assuming $A$ and $B$ are independent. Can $A$ and $B$ be mutually exclusive? Explain in one sentence.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Committees by counting).} A committee of $3$ students is chosen uniformly at random without replacement from $4$ Data Science and $6$ Economics students.
+\begin{enumerate}[(a)]
+  \ii How many distinct $3$-student committees exist?
+  \ii Find the probabilities of selecting: all $3$ Data Science students; at least $1$ Data Science student; and exactly $1$ Data Science with $2$ Economics students.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Two draws without replacement).} A box holds $3$ red tickets and $5$ blue tickets, and $2$ tickets are drawn without replacement. Compute:
+\begin{enumerate}[(a)]
+  \ii $P(R_1 \cap B_2)$ and $P(R_2 \mid B_1)$;
+  \ii unconditional $P(R_2)$ and reversed conditional probability $P(B_1 \mid R_2)$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Independent rolls and complement proof).}
+\begin{enumerate}[(a)]
+  \ii A fair six-sided die is rolled $4$ times independently. Find $P(\text{at least one } 6)$.
+  \ii Events $A$ and $B$ satisfy $P(A) = 0.4$, $P(B) = 0.7$, and $P(A^c \cap B) = 0.42$. Are $A$ and $B$ independent? Justify your answer.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Reversed conditional probabilities).} A security filter triggers for $1\%$ of harmless logins ($P(\text{alert} \mid \text{safe}) = 0.01$) and $100\%$ of intrusions ($P(\text{alert} \mid \text{intrusion}) = 1$). Out of $10{,}001$ logins, $1$ is an intrusion and $10{,}000$ are safe. Given that an alert triggers, compute $P(\text{intrusion} \mid \text{alert})$ and explain why reading $0.01$ as $P(\text{safe} \mid \text{alert})$ is incorrect.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Box model and exact check).} A box holds $3$ red and $7$ blue tickets, and $4$ tickets are drawn without replacement. Describe a $0/1$ box model, write an R expression using \cd{replicate(5000, ...)} to estimate the probability of at least $2$ red tickets, and compute the exact probability.
+\end{prob}
+
+\end{document}

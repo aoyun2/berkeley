@@ -1,0 +1,245 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from coin-toss outcomes to random variables, step-function CDF jumps, named discrete models, and R d/p/q/r calls.
+\title{STAT 20 --- Week 6}
+\subtitle{Probability distributions and random variables}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Axioms and counting (\xlink{stat20}{2026-09-21-probability-computing}{thm-prob-rules}{Rules from the axioms}).} $P(A^c) = 1 - P(A)$, disjoint probabilities add, and selecting $k$ items without replacement from $n$ gives $\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$ subsets.
+  \ii \target{W2}\textbf{Independence and box models (\xlink{stat20}{2026-09-21-probability-computing}{def-indep}{Independence}).} Events $A$ and $B$ satisfy $P(A \cap B) = P(A)P(B)$ when independent; draws with replacement from a box are independent, whereas draws without replacement are dependent.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
+  \end{itemize}
+\end{enumerate}
+
+\section{Random variables and discrete families}
+
+\subsection{Random variables and CDFs}\target{sec-rv}
+
+Toss a fair coin three times and count the heads: $HHH$ gives $3$, $HHT/HTH/THH$ give $2$, $HTT/THT/TTH$ give $1$, and $TTT$ gives $0$. Assigning a number to each chance outcome defines a \vocab{random variable} $X : \Omega \to \mathbb R$. Capital $X$ denotes the random assignment, lowercase $x$ denotes a specific number, and $\{X = x\}$ denotes the event of outcomes mapped to $x$.
+
+The \vocab{probability mass function} (PMF) is $f(x) = P(X = x)$ for each discrete value, with $f(x) \ge 0$ and $\sum_x f(x) = 1$. Drawing bars of width $1$ and height $P(X = x)$ forms a \vocab{probability histogram}, whose total bar area equals $1$. To answer cumulative questions such as $P(X \le x)$ directly, define the \vocab{cumulative distribution function} (CDF) for every real $x$:
+\[
+  F(x) = P(X \le x) = \sum_{y \le x} P(X = y).
+\]
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{axis}[
+    name=pmf,
+    width=6.4cm,height=4.3cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    ybar,bar width=13pt,bar shift=0pt,
+    xmin=-2.8,xmax=3.8,ymin=0,ymax=0.40,
+    xtick={-2,-1,0,1,2,3},
+    ytick={0,0.1,0.2,0.3,0.4},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$x$},
+    ylabel={$P(X=x)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink plot,ink grain=inkslate,draw=figblue!85!black,line width=0.65pt] coordinates {
+      (-2,0.2) (0,0.3) (2,0.3) (3,0.2)
+    };
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:-2,0.2) {\InkLabel{$0.2$}};
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:0,0.3) {\InkLabel{$0.3$}};
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:2,0.3) {\InkLabel{$0.3$}};
+    \node[font=\scriptsize,text=inkblue,above=2pt] at (axis cs:3,0.2) {\InkLabel{$0.2$}};
+    \node[font=\footnotesize,text=black] at (axis description cs:0.5,-0.38) {\InkLabel{(a) PMF of $X$}};
+  \end{axis}
+
+  \begin{axis}[
+    at={(7.5cm,0cm)},anchor=south west,
+    width=7.0cm,height=4.3cm,
+    axis lines*=left,
+    axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.1,xmax=4.1,ymin=-0.06,ymax=1.12,
+    xtick={-2,-1,0,1,2,3,4},
+    ytick={0,0.2,0.5,0.8,1.0},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$x$},
+    ylabel={$F(x) = P(X \le x)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:-3.0,0.0) -- (axis cs:-2.0,0.0)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:-2.0,0.2) -- (axis cs:0.0,0.2)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:0.0,0.5) -- (axis cs:2.0,0.5)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:2.0,0.8) -- (axis cs:3.0,0.8)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:3.0,1.0) -- (axis cs:4.0,1.0)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:-2.0,0.0) -- (axis cs:-2.0,0.2)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:0.0,0.2) -- (axis cs:0.0,0.5)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:2.0,0.5) -- (axis cs:2.0,0.8)}
+    \InkStroke[ink guide,draw=black!45]{(axis cs:3.0,0.8) -- (axis cs:3.0,1.0)}
+    \addplot[only marks,mark=inkdot,mark size=1.9pt,inkblue] coordinates {(-2,0.2) (0,0.5) (2,0.8) (3,1.0)};
+    \addplot[only marks,mark=inkring,mark options={draw=inkblue,fill=white,line width=0.7pt},mark size=1.9pt] coordinates {(-2,0.0) (0,0.2) (2,0.5) (3,0.8)};
+    \node[font=\scriptsize,text=inkred,align=center] (p1zero) at (axis cs:1.0,0.12) {\InkLabel{$P(X=1)=0$}};
+    \InkStroke[ink arrow,draw=inkred,line width=0.68pt,shorten <=2pt,shorten >=2pt]{(p1zero.north) -- (axis cs:1.0,0.47)}
+    \node[font=\footnotesize,text=black] at (axis description cs:0.5,-0.38) {\InkLabel{(b) Step-function CDF $F(x)$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{(a) PMF for $X \in \{-2, 0, 2, 3\}$. (b) Step-function CDF $F(x)$: filled dots give $F(x_k)$, open rings give $F(x_k^-)$, and flat steps give $P(X = 1) = 0$.}
+\end{fig}
+
+\target{sec-cdf}In panel (b) of \ilink{sec-rv}{the CDF figure}, $F$ is nondecreasing from $0$ on the far left to $1$ on the far right and jumps at $x_k$ by $P(X = x_k) = F(x_k) - F(x_k^-)$ (for example, $P(X = 0) = 0.5 - 0.2 = 0.3$). Let $F(a^-)$ denote the left-hand limit at $a$; subtracting steps gives the interval probabilities:
+\begin{align*}
+  P(X < a) &= F(a^-), & P(X > a) &= 1 - F(a), \\*
+  P(a < X \le b) &= F(b) - F(a), & P(a \le X \le b) &= F(b) - F(a^-).
+\end{align*}
+In the figure, $P(0 \le X \le 2) = F(2) - F(0^-) = 0.8 - 0.2 = 0.6$, whereas $P(0 < X \le 2) = F(2) - F(0) = 0.3$. Applying a function $g$ produces a new random variable $Y = g(X)$; for instance, if $X \in \{-1, 0, 1\}$, then $\{X^2 = 1\} = \{X = -1\} \cup \{X = 1\}$. Two random variables $X$ and $Y$ are \vocab{independent} when $\{X = x\}$ and $\{Y = y\}$ are independent for every pair $(x, y)$.
+
+\subsection{Named discrete distributions}\target{sec-named}
+
+Six discrete families cover the standard box models:
+
+\begin{itemize}
+  \ii \textbf{Discrete Uniform$(n)$:} One equally likely draw from $\{1, \dots, n\}$ has $P(X = k) = 1/n$ (a fair die has $n = 6$).
+  \ii \textbf{Bernoulli$(p)$:} One $0/1$ draw with $P(X = 1) = p$ and $P(X = 0) = 1 - p$.
+  \ii \textbf{Binomial$(n, p)$:} The count $X$ of successes in $n$ independent Bernoulli$(p)$ trials (draws \emph{with} replacement). Any sequence with $k$ successes and $n-k$ failures has probability $p^k(1-p)^{n-k}$, and $\binom{n}{k}$ mutually exclusive sequences have $k$ successes, so
+  \[
+    P(X = k) = \binom{n}{k}p^k(1-p)^{n-k}, \qquad k = 0, 1, \dots, n.
+  \]
+  \ii \textbf{Hypergeometric$(N, G, n)$:} The count $X$ of successes in $n$ draws \emph{without} replacement from $N$ tickets containing $G$ ones and $N - G$ zeros. Choosing $k$ ones from $G$ and $n-k$ zeros from $N - G$ among $\binom{N}{n}$ equally likely hands yields
+  \[
+    P(X = k) = \frac{\binom{G}{k}\binom{N-G}{n-k}}{\binom{N}{n}}.
+  \]
+  \ii \textbf{Geometric$(p)$:} The trial number $X \in \{1, 2, \dots\}$ of the first success in independent Bernoulli$(p)$ trials has $P(X = k) = (1-p)^{k-1}p$ (requiring $k-1$ failures then one success); the event $\{X \ge k\}$ requires the first $k-1$ trials to fail, so $P(X \ge k) = (1-p)^{k-1}$.
+  \ii \textbf{Poisson$(\lambda)$:} When the number of independent trials $n$ is large and the per-trial success probability $p$ is small with fixed mean count $\lambda = np$, letting $n \to \infty$ in $(1-\lambda/n)^n \to e^{-\lambda}$ (the full limit derivation uses exponential series from calculus, which is beyond the scope of this course) gives
+  \[
+    P(X = k) = e^{-\lambda}\frac{\lambda^k}{k!}, \qquad k = 0, 1, 2, \dots.
+  \]
+\end{itemize}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Situation & Family \\
+\midrule
+Fixed $n$ independent trials, constant $p$ (with replacement) & $\mathrm{Binomial}(n, p)$ \\
+Fixed $n$ draws without replacement from $N$ items ($G$ good) & $\mathrm{Hypergeometric}(N, G, n)$ \\
+Independent trials until first success (random stopping time) & $\mathrm{Geometric}(p)$ \\
+Rare-event count per unit time or area at mean rate $\lambda$ & $\mathrm{Poisson}(\lambda)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Suppose a box holds $N = 30$ batteries, $G = 18$ charged and $12$ dead, and we draw $n = 10$. Drawing with replacement gives the charged count distribution $\mathrm{Bin}(10, 0.6)$, while drawing without replacement gives $\mathrm{HG}(30, 18, 10)$.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    width=12.0cm, height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    ybar=2pt, bar width=7pt,
+    xmin=1.5, xmax=10.5, ymin=0, ymax=0.46,
+    xtick={2,3,4,5,6,7,8,9,10},
+    ytick={0,0.1,0.2,0.3},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={Number of charged batteries $k$}, ylabel={$P(X = k)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    legend style={at={(0.03,0.97)},anchor=north west,legend columns=1,draw=none,fill=none,font=\scriptsize},
+    clip=false
+  ]
+    \addplot[ink plot,ink grain=inkslate,draw=inkslate!80!black,line width=0.55pt] coordinates {
+      (2,0.0106) (3,0.0425) (4,0.1115) (5,0.2007) (6,0.2508) (7,0.2150) (8,0.1209) (9,0.0403) (10,0.0060)
+    };
+    \addlegendentry{Bin(10, 0.6) (with replacement)}
+    \addplot[ink plot,ink grain=inkblue,draw=inkblue!90!black,line width=0.55pt] coordinates {
+      (2,0.0014) (3,0.0156) (4,0.0752) (5,0.1973) (6,0.3058) (7,0.2621) (8,0.1147) (9,0.0235) (10,0.0015)
+    };
+    \addlegendentry{HG(30, 18, 10) (without replacement)}
+  \end{axis}
+\end{tikzpicture}
+\figcap{PMF of charged batteries out of $10$ from $30$ total ($18$ charged). Sampling without replacement concentrates more probability near $6$ ($0.3058$ vs.\ $0.2508$) because each draw depletes the box.}
+\end{fig}
+
+\subsection{Distribution functions in R}\target{sec-rfun}
+
+R names each distribution function by prefixing \cd{d} (PMF $P(X = x)$), \cd{p} (CDF $P(X \le q)$), \cd{q} (quantile), or \cd{r} (random simulated draws) onto \cd{binom}, \cd{hyper}, \cd{geom} (failures before first success), or \cd{pois}:
+
+\begin{rcode}
+dbinom(6, size = 10, prob = 0.6)          # P(X = 6) = 0.2508
+dhyper(6, m = 18, n = 12, k = 10)         # P(X = 6) = 0.3058 (n = failures, k = draws)
+1 - pbinom(3, size = 12, prob = 0.3)      # P(X >= 4) = 1 - P(X <= 3)
+pbinom(5, 10, 0.4) - pbinom(1, 10, 0.4)   # P(2 <= X <= 5) = P(X <= 5) - P(X <= 1)
+ppois(1, lambda = 2.4)                    # P(X <= 1)
+\end{rcode}
+
+\begin{caution}
+In \cd{dhyper(x, m, n, k)}, argument \cd{m} is total good items $G$, \cd{n} is total bad items $N - G$ (never $N$), and \cd{k} is the sample size. Because \cd{pbinom(q, ...)} computes $P(X \le q)$, discrete events like $P(X \ge 4)$ equal \cd{1 - pbinom(3, ...)}, not \cd{1 - pbinom(4, ...)}.
+\end{caution}
+
+\begin{shortcuts}
+  \ii \textbf{CDF reading:} $P(X = x) = F(x) - F(x^-)$; $P(a \le X \le b) = F(b) - F(a^-)$.
+  \ii \textbf{Binomial vs.\ Hypergeometric:} With replacement uses $\mathrm{Bin}(n, p)$; without replacement uses $\mathrm{HG}(N, G, n)$ with \cd{dhyper(k, m=G, n=N-G, k=n)}.
+  \ii \textbf{R prefixes:} \cd{d} = PMF, \cd{p} = CDF ($\le$), \cd{q} = quantile, \cd{r} = random simulation.
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (PMF and transformed variable).} Let discrete $X \in \{-1, 0, 2, 5\}$ have $P(X = -1) = 0.20$, $P(X = 0) = 0.35$, and $P(X = 5) = 0.15$.
+\begin{enumerate}[(a)]
+  \ii Find $P(X = 2)$ and write the full PMF of $Y = X^2$.
+  \ii Compute $P(Y \ge 4)$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Reading a step-function CDF).} Discrete $X$ has CDF $F(x) = 0$ for $x < 1$, $0.25$ on $[1, 3)$, $0.65$ on $[3, 4)$, $0.90$ on $[4, 7)$, and $1$ for $x \ge 7$. Compute $P(X = 3)$, $P(X = 5)$, $P(1 < X \le 4)$, and $P(3 \le X \le 7)$.
+\end{prob}
+
+\begin{prob}\textbf{P3 (Binomial vs.\ Hypergeometric).} A crate holds $25$ laptops ($15$ working, $10$ faulty), and $5$ laptops are inspected. Compute the probability that exactly $3$ laptops work, and write the exact R call when sampling:
+\begin{enumerate}[(a)]
+  \ii with replacement;
+  \ii without replacement.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Discrete cutoffs in R).} Let $X \sim \mathrm{Bin}(12, 0.3)$ and $Y \sim \mathrm{HG}(30, 8, 5)$ ($8$ successes in $30$ items, $5$ draws). Write single-line R calls using \cd{d*} or \cd{p*} only (no loops) for:
+\begin{enumerate}[(a)]
+  \ii $P(X \ge 4)$;
+  \ii $P(2 \le X \le 5)$;
+  \ii $P(Y = 2)$ (also compute its exact numerical value).
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Geometric and Poisson models).}
+\begin{enumerate}[(a)]
+  \ii Independent free throws each succeed with $p = 0.7$. Find the probability that the first make occurs on shot $3$ ($X = 3$), and the probability that at least $3$ shots are needed ($X \ge 3$).
+  \ii A help desk receives tickets at a mean rate of $\lambda = 2.4$ per hour ($\mathrm{Poisson}(2.4)$). Find $P(\text{at least one ticket in an hour})$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Selecting the distribution family).} Identify the named distribution and parameters for each scenario, and compute the requested probability:
+\begin{enumerate}[(a)]
+  \ii rolling a fair six-sided die repeatedly until the first $6$: probability that more than $2$ rolls are required;
+  \ii typos per page at average rate $1.5$: probability of at most $1$ typo;
+  \ii dealing $4$ cards without replacement from a standard $52$-card deck: probability of exactly $2$ hearts.
+\end{enumerate}
+\end{prob}
+
+\end{document}

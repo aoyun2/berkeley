@@ -1,0 +1,295 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+% Story: from fair vs. weighted dice to E(X), variance shortcut, linearity, tail-sum areas, square-root law/LLN, and Normal/CLT.
+\title{STAT 20 --- Week 7}
+\subtitle{Expected value, variance, and the normal approximation}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Data mean and variance (\xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{thm-center}{Mean and median as best guesses}).} For data $x_1,\dots,x_n$, deviations $x_i - \bar x$ sum to $0$, and rescaling $y_i = a + bx_i$ maps $\bar y = a + b\bar x$ and $s_y = |b|s_x$.
+  \ii \target{W2}\textbf{Discrete distributions and independence (\xlink{stat20}{2026-09-28-probability-distributions-random-variables}{sec-rv}{Random variables and PMFs}).} A discrete \vocab{random variable} $X$ assigns probabilities $P(X = x)$ summing to $1$; \xlink{stat20}{2026-09-21-probability-computing}{def-indep}{independent} $X$ and $Y$ satisfy $P(X = x, Y = y) = P(X = x)P(Y = y)$.
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
+    \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-median}{\textbf{Median}}: the middle value of the sorted data (the average of the two middle values when $n$ is even).
+  \end{itemize}
+\end{enumerate}
+
+\section{Expectation and spread of random variables}
+
+\subsection{Expected value and variance}\target{sec-prob-ev}
+
+Suppose a weighted six-sided die assigns probabilities $(0.1, 0.3, 0.1, 0.2, 0.1, 0.2)$ to faces $1,\dots,6$, whereas a fair die gives $1/6$ to each face. The fair and weighted dice both have probability-weighted average $3.5$, yet the weighted die places less probability on the extreme faces $1$ and $6$. To separate center from spread, we weight values and squared deviations by their probabilities.
+
+\begin{definition*}[Expected value, variance, and SD]\target{def-rv-ev}
+  Let $X$ be a discrete random variable with PMF $P(X = x)$. The \vocab{expected value} (mean), variance, and standard deviation (SD) of $X$ are
+  \[
+    \mu = E(X) = \sum_x x\,P(X = x), \qquad
+    \operatorname{Var}(X) = E\bigl[(X - \mu)^2\bigr] = \sum_x (x - \mu)^2 P(X = x), \qquad
+    \mathrm{SD}(X) = \sqrt{\operatorname{Var}(X)}.
+  \]
+  For any function $g$, $E\bigl[g(X)\bigr] = \sum_x g(x)\,P(X = x)$ (in general, $E[g(X)] \ne g(E(X))$).
+\end{definition*}
+
+Computing $(x - \mu)^2$ directly is tedious when $\mu$ is fractional. Expanding $(X - \mu)^2$ directly yields a faster rule.
+
+\begin{theorem*}[Variance shortcut]\target{thm-var-shortcut}
+  For any random variable $X$ with $\mu = E(X)$, $\operatorname{Var}(X) = E(X^2) - \mu^2$.
+\end{theorem*}
+\begin{proof}
+  Expanding $(x - \mu)^2 = x^2 - 2\mu x + \mu^2$ and using $\sum_x P(X = x) = 1$ together with $\sum_x x\,P(X = x) = \mu$, we obtain
+  \[
+    \operatorname{Var}(X) = \sum_x x^2 P(X = x) - 2\mu \sum_x x\,P(X = x) + \mu^2 \sum_x P(X = x) = E(X^2) - 2\mu^2 + \mu^2 = E(X^2) - \mu^2. \qedhere
+  \]
+\end{proof}
+
+For the fair die, $\mu = 3.5$ and $E(X^2) = \frac{1 + 4 + 9 + 16 + 25 + 36}{6} = \frac{91}{6}$, so $\operatorname{Var}(X) = \frac{91}{6} - 3.5^2 = \frac{35}{12} \approx 2.917$; for the weighted die, $E(X^2) = 15.1$ and $\operatorname{Var}(X) = 15.1 - 3.5^2 = 2.85 < 2.917$.
+
+For nonnegative integers $X \in \{0, 1, 2, \dots\}$, such as the number of trials until a first success, we can also sum tail probabilities $S(k) = P(X > k) = 1 - F(k)$ (the \vocab{survival function}). Consider $X \in \{0, 1, 2, 3\}$ with probabilities $0.1, 0.3, 0.4, 0.2$, so $P(X > 0) = 0.9$, $P(X > 1) = 0.6$, and $P(X > 2) = 0.2$.
+
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    name=tailA, width=6.4cm, height=4.2cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=3.5, ymin=0, ymax=1.08,
+    xtick={0,1,2,3}, ytick={0,0.2,0.6,0.9,1},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={$x$}, ylabel={$S(x)=P(X>x)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkblue]{(axis cs:0,0) rectangle (axis cs:1,0.9)}
+    \InkRegion[inkslate]{(axis cs:1,0) rectangle (axis cs:2,0.6)}
+    \InkRegion[inkblue]{(axis cs:2,0) rectangle (axis cs:3,0.2)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:0,0.9) -- (axis cs:1,0.9)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:1,0.6) -- (axis cs:2,0.6)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:2,0.2) -- (axis cs:3,0.2)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:3,0) -- (axis cs:3.4,0)}
+    \node[font=\scriptsize] at (axis cs:0.5,0.45) {\InkLabel{$0.9$}};
+    \node[font=\scriptsize] at (axis cs:1.5,0.3) {\InkLabel{$0.6$}};
+    \node[font=\scriptsize,anchor=south] at (axis cs:2.5,0.2) {\InkLabel{$0.2$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.38) {\InkLabel{(a) $\sum_k P(X>k)=0.9+0.6+0.2$}};
+  \end{axis}
+  \begin{axis}[
+    at={(7.5cm,0cm)}, anchor=south west, width=6.4cm, height=4.2cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=3.5, ymin=0, ymax=1.08,
+    xtick={0,1,2,3}, ytick={0,0.2,0.6,0.9,1},
+    tick label style={font=\scriptsize,text=black},
+    xlabel={$x$}, ylabel={$S(x)$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \InkRegion[inkred]{(axis cs:0,0) rectangle (axis cs:3,0.2)}
+    \InkRegion[inkslate]{(axis cs:0,0.2) rectangle (axis cs:2,0.6)}
+    \InkRegion[inkred]{(axis cs:0,0.6) rectangle (axis cs:1,0.9)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:0,0.9) -- (axis cs:1,0.9)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:1,0.6) -- (axis cs:2,0.6)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:2,0.2) -- (axis cs:3,0.2)}
+    \InkStroke[inkblue,line width=0.82pt]{(axis cs:3,0) -- (axis cs:3.4,0)}
+    \node[font=\scriptsize] at (axis cs:1.5,0.1) {\InkLabel{$3\times0.2$}};
+    \node[font=\scriptsize] at (axis cs:1.0,0.4) {\InkLabel{$2\times0.4$}};
+    \node[font=\scriptsize] at (axis cs:0.5,0.75) {\InkLabel{$1\times0.3$}};
+    \node[font=\footnotesize] at (axis description cs:0.5,-0.38) {\InkLabel{(b) $\sum_k k\,P(X=k)=0.3+0.8+0.6$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Area under the survival function $S(x) = P(X > x)$ for $X \in \{0, 1, 2, 3\}$ with probabilities $0.1, 0.3, 0.4, 0.2$: slicing into (a) vertical columns vs.\ (b) horizontal rows gives the same total area $1.7 = E(X)$.}
+\end{fig}
+
+\target{sec-tail}Cutting the region under $S$ horizontally into rows of length $k$ and height $P(X = k)$ gives $\sum_k k\,P(X = k) = E(X)$, while cutting vertically into columns of width $1$ and height $P(X \ge j)$ proves the \target{thm-tail-sum}\textbf{tail-sum formula} $E(X) = \sum_{j \ge 1} P(X \ge j)$:
+\[
+  \sum_{k \ge 1} k\,P(X = k) = \sum_{k \ge 1} \sum_{j=1}^k P(X = k) = \sum_{j \ge 1} \sum_{k \ge j} P(X = k) = \sum_{j \ge 1} P(X \ge j).
+\]
+For $X \sim \mathrm{Geometric}(p)$, $P(X \ge j) = (1-p)^{j-1}$, so $E(X) = \sum_{j \ge 1} (1-p)^{j-1} = \frac{1}{p}$.
+
+\subsection{Linear combinations and the square root law}\target{sec-linear}
+
+Converting Celsius $X$ to Fahrenheit $1.8X + 32$ or summing payouts $X + Y$ changes expectation and spread by exact algebraic rules.
+
+\begin{theorem*}[Linearity of expectation and variance scaling]\target{thm-exp-var}
+  For any constants $a, b$ and random variables $X, Y$,
+  \begin{align*}
+    E(aX + b) &= aE(X) + b, & E(aX + bY) &= aE(X) + bE(Y), \\*
+    \operatorname{Var}(aX + b) &= a^2 \operatorname{Var}(X), & \mathrm{SD}(aX + b) &= |a|\,\mathrm{SD}(X).
+  \end{align*}
+  If $X$ and $Y$ are independent, then $\operatorname{Var}(X \pm Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$.
+\end{theorem*}
+\begin{proof}
+  Let $\mu_X = E(X)$ and $\mu_Y = E(Y)$. First, $E(aX + b) = \sum_x (ax + b)P(X = x) = a\mu_X + b$, and subtracting gives $(aX + b) - (a\mu_X + b) = a(X - \mu_X)$, so $\operatorname{Var}(aX + b) = E[a^2(X - \mu_X)^2] = a^2\operatorname{Var}(X)$.
+
+  Next, summing the joint distribution over $y$ leaves $P(X = x)$, so
+  \[
+    E(X + Y) = \sum_{x, y}(x + y)P(X = x, Y = y) = E(X) + E(Y);
+  \]
+  combining with scaling yields $E(aX + bY) = aE(X) + bE(Y)$. Finally, expand $\operatorname{Var}(X \pm Y)$:
+  \[
+    \operatorname{Var}(X \pm Y) = E\bigl[(X - \mu_X)^2\bigr] + E\bigl[(Y - \mu_Y)^2\bigr] \pm 2E\bigl[(X - \mu_X)(Y - \mu_Y)\bigr].
+  \]
+  Since $X$ and $Y$ are independent, $P(X = x, Y = y) = P(X = x)P(Y = y)$ and the cross term factors into $E[X - \mu_X]E[Y - \mu_Y] = 0$.
+\end{proof}
+
+Because $\operatorname{Var}(-Y) = (-1)^2 \operatorname{Var}(Y)$, subtracting $Y$ still adds variances: $\operatorname{Var}(X - Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$, so $\mathrm{SD}(X \pm Y) = \sqrt{\operatorname{Var}(X) + \operatorname{Var}(Y)}$ does not equal $\mathrm{SD}(X) \pm \mathrm{SD}(Y)$.
+
+\target{sec-prob-sums}When random variables $X_1, \dots, X_n$ are independent and identically distributed (\vocab{i.i.d.}) with mean $\mu$ and SD $\sigma$ (such as $n$ draws with replacement from a box), define the sum $S_n = X_1 + \dots + X_n$ and average $\bar X = S_n / n$. We measure the spread of a computed statistic across random repetitions by its \vocab{standard error} ($\mathrm{SE}(S_n) = \mathrm{SD}(S_n)$).
+
+\begin{theorem*}[Sum and average of i.i.d.\ draws]\target{thm-sum-avg}
+  For i.i.d.\ $X_1, \dots, X_n$ with mean $\mu$ and SD $\sigma$,
+  \[
+    E(S_n) = n\mu, \quad \mathrm{SE}(S_n) = \sqrt{n}\,\sigma; \qquad
+    E(\bar X) = \mu, \quad \mathrm{SE}(\bar X) = \frac{\sigma}{\sqrt{n}}.
+  \]
+  In particular, for $n$ i.i.d.\ Bernoulli$(p)$ indicators ($\sigma = \sqrt{p(1-p)}$) and sample proportion $\hat p = S_n / n$, $\mathrm{SE}(\hat p) = \sqrt{\frac{p(1-p)}{n}}$.
+\end{theorem*}
+\begin{proof}
+  By \ilink{thm-exp-var}{linearity and independence}, $E(S_n) = n\mu$ and $\operatorname{Var}(S_n) = n\sigma^2$, so $\mathrm{SE}(S_n) = \sqrt{n}\,\sigma$. Because $\bar X = \frac{1}{n}S_n$, scaling by $a = \frac{1}{n}$ gives $E(\bar X) = \mu$ and $\mathrm{SE}(\bar X) = \frac{1}{n}(\sqrt{n}\,\sigma) = \frac{\sigma}{\sqrt{n}}$.
+\end{proof}
+
+By the \ilink{thm-sum-avg}{square root law}, quadrupling $n$ doubles $\mathrm{SE}(S_n)$ and halves $\mathrm{SE}(\bar X)$. Tracking the running proportion $\hat p_k = S_k / k$ of rolling at least $2$ on a fair die ($p = 5/6$) illustrates the \textbf{law of large numbers}: because $\mathrm{SE}(\hat p_k) = \sqrt{(5/36)/k} \to 0$ and each new roll shifts $\hat p_k$ by at most $1/k$, simulated paths stabilize inside $p \pm 2\,\mathrm{SE}(\hat p_k)$.
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    width=12.0cm, height=4.4cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=0, xmax=205, ymin=0, ymax=1.05,
+    xtick={1,25,50,100,150,200}, ytick={0,0.25,0.5,0.8333,1},
+    yticklabels={$0$,$0.25$,$0.5$,$\tfrac56$,$1$},
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={number of rolls $k$}, ylabel={$\hat p_k$},
+    ylabel style={rotate=-90,at={(axis description cs:0,1.03)},anchor=south west},
+    clip=false
+  ]
+    \addplot[ink guide,draw=black!70,domain=0:200,samples=2] {0.8333};
+    \addplot[ink guide,draw=inkslate,domain=4:200,samples=80] {0.8333-2*sqrt(0.1389/x)};
+    \addplot[ink guide,draw=inkslate,domain=12:200,samples=60] {0.8333+2*sqrt(0.1389/x)};
+    \addplot[ink plot,inkred,line width=0.7pt] coordinates {(1,0.000) (2,0.000) (3,0.333) (4,0.500) (5,0.400) (6,0.500) (7,0.571) (8,0.625) (9,0.667) (10,0.700) (11,0.727) (12,0.750) (13,0.769) (14,0.786) (15,0.800) (16,0.750) (17,0.706) (18,0.722) (19,0.737) (20,0.750) (21,0.762) (22,0.773) (23,0.783) (24,0.792) (25,0.800) (26,0.769) (27,0.778) (28,0.786) (29,0.793) (30,0.800) (31,0.806) (32,0.812) (33,0.818) (34,0.794) (35,0.800) (36,0.806) (37,0.784) (38,0.789) (39,0.795) (40,0.775) (41,0.780) (42,0.786) (43,0.791) (44,0.773) (45,0.756) (46,0.761) (47,0.766) (48,0.771) (49,0.776) (50,0.780) (55,0.782) (60,0.750) (70,0.757) (80,0.762) (90,0.778) (100,0.770) (115,0.791) (130,0.800) (145,0.800) (160,0.800) (180,0.822) (200,0.825)};
+    \addplot[ink plot,inkblue,line width=0.7pt] coordinates {(1,1.000) (2,1.000) (3,0.667) (4,0.750) (5,0.800) (6,0.833) (7,0.857) (8,0.875) (9,0.778) (10,0.800) (15,0.867) (20,0.850) (25,0.880) (30,0.900) (35,0.857) (40,0.875) (45,0.889) (50,0.840) (60,0.850) (70,0.829) (80,0.838) (90,0.833) (100,0.840) (120,0.825) (140,0.829) (160,0.838) (180,0.839) (200,0.840)};
+    \node[font=\scriptsize,text=inkslate,anchor=north] at (axis cs:150,0.68) {\InkLabel{$\tfrac56-2\,\mathrm{SE}(\hat p_k)$}};
+    \node[font=\scriptsize,text=inkslate,anchor=south] at (axis cs:150,0.96) {\InkLabel{$\tfrac56+2\,\mathrm{SE}(\hat p_k)$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Two simulated cumulative proportions $\hat p_k$ for rolling at least $2$ ($p = 5/6$) converging inside the narrowing $\pm 2\,\mathrm{SE}(\hat p_k)$ funnel as $k$ grows.}
+\end{fig}
+
+\subsection{Normal distribution and the Central Limit Theorem}\target{sec-prob-normal}
+
+Continuous random variables take intervals of values, so probability equals area under a nonnegative \vocab{density function} (PDF) $f(x)$ integrating to $1$: $P(a \le X \le b) = \int_a^b f(x)\,dx$, with $P(X = c) = 0$ at any single point. In particular, $X \sim \mathcal N(\mu, \sigma^2)$ has the symmetric bell-shaped Normal density centered at $\mu$ with SD $\sigma$. Converting to \vocab{standard units} $Z = (X - \mu)/\sigma$ maps any Normal random variable to the \vocab{standard Normal} $Z \sim \mathcal N(0, 1)$, where \cd{pnorm(q, mean, sd)} computes $P(X \le q)$ and \cd{qnorm(p, mean, sd)} returns the $p$-quantile.
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[
+    width=12.0cm, height=4.8cm,
+    axis lines*=left, axis on top,
+    axis line style={draw=black!75,line width=0.42pt},
+    tick style={draw=black!50,line width=0.35pt},
+    xmin=-3.8, xmax=3.8, ymin=0, ymax=0.70,
+    xtick={-3,-2,-1,0,1,2,3}, ytick=\empty,
+    tick label style={font=\scriptsize,text=black},
+    label style={font=\footnotesize,text=black},
+    xlabel={$z = (x-\mu)/\sigma$},
+    clip=false
+  ]
+    \addplot[forget plot,domain=-1:1,samples=40,ink grain=inkblue,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=-2:-1,samples=25,ink grain=inkslate,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=1:2,samples=25,ink grain=inkslate,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=-3:-2,samples=25,ink grain=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[forget plot,domain=2:3,samples=25,ink grain=inkred,draw=none] {exp(-0.5*x^2)/sqrt(2*pi)} \closedcycle;
+    \addplot[ink plot,black,line width=0.8pt,domain=-3.7:3.7,samples=120] {exp(-0.5*x^2)/sqrt(2*pi)};
+    \InkStroke[ink guide,draw=black!60]{(axis cs:-1,0.242) -- (axis cs:-1,0.44)}
+    \InkStroke[ink guide,draw=black!60]{(axis cs:1,0.242) -- (axis cs:1,0.44)}
+    \InkStroke[ink guide,draw=black!60]{(axis cs:-2,0.054) -- (axis cs:-2,0.53)}
+    \InkStroke[ink guide,draw=black!60]{(axis cs:2,0.054) -- (axis cs:2,0.53)}
+    \InkStroke[ink guide,draw=black!60]{(axis cs:-3,0.0044) -- (axis cs:-3,0.62)}
+    \InkStroke[ink guide,draw=black!60]{(axis cs:3,0.0044) -- (axis cs:3,0.62)}
+    \InkStroke[ink v3 biarrow,inkblue,line width=0.6pt]{(axis cs:-1,0.44) -- (axis cs:1,0.44)}
+    \InkStroke[ink v3 biarrow,inkslate,line width=0.6pt]{(axis cs:-2,0.53) -- (axis cs:2,0.53)}
+    \InkStroke[ink v3 biarrow,inkred,line width=0.6pt]{(axis cs:-3,0.62) -- (axis cs:3,0.62)}
+    \node[font=\scriptsize,text=inkblue,anchor=south] at (axis cs:0,0.44) {\InkLabel{$68\%$}};
+    \node[font=\scriptsize,text=inkslate,anchor=south] at (axis cs:0,0.53) {\InkLabel{$95\%$}};
+    \node[font=\scriptsize,text=inkred,anchor=south] at (axis cs:0,0.62) {\InkLabel{$99.7\%$}};
+    \node[font=\scriptsize] at (axis cs:-0.5,0.14) {\InkLabel{$34\%$}};
+    \node[font=\scriptsize] at (axis cs:0.5,0.14) {\InkLabel{$34\%$}};
+    \node[font=\scriptsize] at (axis cs:-1.45,0.055) {\InkLabel{$13.5\%$}};
+    \node[font=\scriptsize] at (axis cs:1.45,0.055) {\InkLabel{$13.5\%$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{Standard Normal curve showing the $68$--$95$--$99.7$ rule within $\pm 1$, $\pm 2$, and $\pm 3$ SDs (outer tails hold roughly $16\%$, $2.5\%$, and $0.15\%$ each).}
+\end{fig}
+
+\target{sec-prob-clt}Even when individual box tickets have a skewed distribution, sums and averages of many i.i.d.\ draws follow an approximately Normal distribution.
+
+\begin{theorem*}[Central Limit Theorem (CLT)]\target{thm-clt}
+  Let $X_1, \dots, X_n$ be i.i.d.\ with mean $\mu$ and SD $\sigma$. For large $n$, the standardized sum and average satisfy
+  \[
+    \frac{S_n - n\mu}{\sqrt{n}\,\sigma} = \frac{\bar X - \mu}{\sigma/\sqrt{n}} \approx \mathcal N(0, 1).
+  \]
+\end{theorem*}
+\noindent The full proof is omitted because deriving the limit requires moment generating functions from probability theory, which is beyond the scope of this course. In practice, standardize any event about $S_n$, $\bar X$, or $\hat p$ using its SE from \ilink{thm-sum-avg}{sum and average draws} before applying the $68$--$95$--$99.7$ rule or \cd{pnorm()}.
+
+\begin{caution}
+In R, \cd{pnorm(x, mean, sd)} takes the standard deviation $\sigma$ (or $\mathrm{SE}$ for an average), never the variance $\sigma^2$. Moreover, the CLT applies to histograms of repeated sums or averages across samples, whereas a single large sample retains the skewed shape of the population.
+\end{caution}
+
+\begin{shortcuts}
+  \ii \textbf{Moments:} $\operatorname{Var}(X) = E(X^2) - [E(X)]^2$; $E(aX + bY) = aE(X) + bE(Y)$; for independent $X, Y$, $\operatorname{Var}(X \pm Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$.
+  \ii \textbf{Square root law:} $\mathrm{SE}(S_n) = \sqrt{n}\,\sigma$, $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$, $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$.
+  \ii \textbf{Normal and CLT:} Standardize via $z = (\bar X - \mu)/\mathrm{SE}$ and call \cd{pnorm(z)}; remember $68\%$ ($\pm 1$), $95\%$ ($\pm 2$), $99.7\%$ ($\pm 3$).
+\end{shortcuts}
+
+\section{Exercises}
+
+\begin{prob}\textbf{P1 (Expected value and variance shortcut).} Let discrete $X \in \{-2, 0, 1, 3\}$ have probabilities $0.2, 0.3, 0.4, 0.1$. Compute $E(X)$, $E(X^2)$, $\operatorname{Var}(X)$, and $\mathrm{SD}(X)$.
+\end{prob}
+
+\begin{prob}\textbf{P2 (Scaling and differences of independent variables).} Independent $X$ and $Y$ satisfy $E(X) = 10$, $\mathrm{SD}(X) = 3$, $E(Y) = 6$, and $\mathrm{SD}(Y) = 4$. Find the mean, variance, and SD of:
+\begin{enumerate}[(a)]
+  \ii $W = 2X - 5$;
+  \ii $D = X - Y$, and explain why $\mathrm{SD}(X - Y) \ne \mathrm{SD}(X) - \mathrm{SD}(Y)$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Tail-sum formula).}
+\begin{enumerate}[(a)]
+  \ii Suppose $X \in \{0, 1, 2, 3\}$ satisfies $P(X \ge 1) = 0.85$, $P(X \ge 2) = 0.50$, and $P(X \ge 3) = 0.15$. Use \ilink{thm-tail-sum}{tail-sum expectation} to find $E(X)$, and reconstruct the full PMF of $X$.
+  \ii Apply \ilink{thm-tail-sum}{tail-sum expectation} to verify $E(X) = 2.5$ for a fair four-sided die ($1, 2, 3, 4$).
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Sum and average of box draws).} A box holds three $\fbox{0}$s, five $\fbox{1}$s, and two $\fbox{4}$s ($10$ tickets total). Let $S_{100}$ and $\bar X_{100}$ be the sum and average of $100$ draws with replacement. Compute $\mu$, $\sigma$, $E(S_{100})$, $\mathrm{SE}(S_{100})$, $E(\bar X_{100})$, and $\mathrm{SE}(\bar X_{100})$.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Normal probabilities and R calls).} Commute times follow $X \sim \mathcal N(32, 6^2)$ minutes.
+\begin{enumerate}[(a)]
+  \ii Using the $68$--$95$--$99.7$ rule, approximate $P(26 \le X \le 38)$ and $P(X > 44)$.
+  \ii Find the cutoff time exceeded by only the slowest $16\%$ of commutes.
+  \ii Write exact R calls for $P(X > 44)$ and the $90$th percentile of $X$.
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P6 (CLT for a mean and a proportion).}
+\begin{enumerate}[(a)]
+  \ii Draw $n = 100$ times with replacement from a box with $\mu = 50$ and $\sigma = 20$. Use the CLT and $68$--$95$--$99.7$ rule to approximate $P(\bar X > 54)$.
+  \ii For $n = 300$ independent Bernoulli$(0.25)$ trials, approximate $P(\hat p \le 0.20)$.
+\end{enumerate}
+\end{prob}
+
+\end{document}

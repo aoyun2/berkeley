@@ -7,6 +7,7 @@ LA_ONLY = set()
 LA_ONLY_UNTIL = None
 
 W1='2026-08-24-understanding-data-taxonomy'; W2='2026-08-31-summarizing-categorical-numerical'; W3='2026-09-07-grammar-of-graphics-wrangling'; W4='2026-09-14-numerical-associations-visualization'
+W5='2026-09-21-probability-computing'; W6='2026-09-28-probability-distributions-random-variables'; W7='2026-10-05-expected-value-variance-normal'; W8='2026-10-12-samples-populations-confidence-intervals'
 R='review-weeks-9-12'; C='2026-11-16-causation-experiments'; O='2026-11-30-observational-studies-impromptu-science'
 
 TERMS = [
@@ -16,11 +17,11 @@ TERMS = [
          text='the middle value of the sorted data (the average of the two middle values when $n$ is even).'),
     Term(pattern='standard deviation|\\bsd\\(|\\bSD\\b|\\bvariances?\\b|\\\\mathrm\\{Var\\}|\\\\operatorname\\{Var\\}', name='Variance, standard deviation', slug='var-sd', source=W2, anchor='\\textbf{Sample variance and SD:}',
          text='the variance of $x_1,\\dots,x_n$ is $\\frac1{n-1}\\sum_i(x_i-\\bar x)^2$ (as computed by \\cd{var()}), and the standard deviation (\\cd{sd()}) is its square root, the typical distance of a value from the mean.'),
-    Term(pattern='\\bpopulation\\b|\\bparameters?\\b', name='Population, parameter', slug=None, source=None, anchor=None,
+    Term(pattern='\\bpopulation\\b|\\bparameters?\\b', name='Population, parameter', slug='pop-param', source=W8, anchor='A \\vocab{population}',
          text='the population is the full group of units a question is about; a parameter is a number describing it, such as the population mean.'),
-    Term(pattern='\\bsamples?\\b(?! size)|\\bstatistics?\\b', name='Sample, statistic', slug=None, source=None, anchor=None,
+    Term(pattern='\\bsamples?\\b(?! size)|\\bstatistics?\\b', name='Sample, statistic', slug='sample-stat', source=W8, anchor='A \\vocab{sample}',
          text='a sample is the subset of units actually observed; a statistic is a number computed from the sample, used to estimate a parameter.'),
-    Term(pattern='random(ly)? (sample|sampling|draw)', name='Random sample', slug=None, source=None, anchor=None,
+    Term(pattern='random(ly)? (sample|sampling|draw)', name='Random sample', slug='random-sample', source=W8, anchor='\\vocab{simple random sample}',
          text='a sample drawn by chance so that every unit of the population has a known, nonzero chance of selection (in a simple random sample, every subset of size $n$ is equally likely).'),
     Term(pattern='null hypothes|\\bH_0\\b|alternative hypothes|\\bH_A\\b|\\bH_1\\b', name='Null and alternative hypotheses', slug=None, source=None, anchor=None,
          text='the null hypothesis $H_0$ is the claim being tested (for example, no difference between groups); the alternative $H_A$ is the claim that the data are not explained by $H_0$.'),
@@ -32,7 +33,7 @@ TERMS = [
          text='a test of the null hypothesis that group labels do not matter; it reshuffles the labels many times and recomputes the statistic to build the null distribution.'),
     Term(pattern='type (i|ii|1|2) error|\\bpower\\b', name='Type I error, Type II error, power', slug=None, source=None, anchor=None,
          text='a Type I error rejects a true null hypothesis (probability $\\alpha$), a Type II error fails to reject a false one, and power is the probability of rejecting the null hypothesis when it is false.'),
-    Term(pattern='confidence intervals?|percentile interval', name='Confidence interval', slug=None, source=None, anchor=None,
+    Term(pattern='confidence intervals?|percentile interval', name='Confidence interval', slug='ci', source=W8, anchor='\\vocab{confidence interval}',
          text='a range computed from the sample by a method that captures the parameter in a stated share (the confidence level, such as $95\\%$) of repeated samples.'),
     Term(pattern='bootstrap', name='Bootstrap', slug='boot', source=R, anchor='A \\vocab{bootstrap resample}',
          text='a bootstrap resample draws $n$ values with replacement from the sample of size $n$; the statistic computed on many resamples forms the bootstrap distribution.'),
@@ -42,9 +43,9 @@ TERMS = [
          text='a residual is $y_i-\\hat y_i$; least squares chooses the coefficients minimizing $\\sum_i(y_i-\\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\\sum(y_i-\\hat y_i)^2/\\sum(y_i-\\bar y)^2$ is the share of the variance of $y$ explained by the model.'),
     Term(pattern='\\bassociat|correlat', name='Association, correlation', slug='assoc-corr', source=W4, anchor='\\vocab{associated}',
          text='two variables are associated when the distribution of one changes with the value of the other; the correlation $r\\in[-1,1]$ measures the strength and direction of a linear association.'),
-    Term(pattern='random variable|\\bE\\(|\\bE\\[|expected value|expectation', name='Random variable, expected value', slug=None, source=None, anchor=None,
+    Term(pattern='random variable|\\bE\\(|\\bE\\[|expected value|expectation', name='Random variable, expected value', slug='rv-ev', source=W7, anchor='\\vocab{expected value}',
          text='a random variable is a numerical outcome of a chance process; its expected value $E(Y)$ is the probability-weighted average of its possible values.'),
-    Term(pattern='\\bindependen', name='Independence', slug=None, source=None, anchor=None,
+    Term(pattern='\\bindependen', name='Independence', slug='indep', source=W5, anchor='\\vocab{independent}',
          text='events $A$ and $B$ are independent if $P(A\\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \\perp V$, if knowing one does not change the distribution of the other.'),
     Term(pattern='categorical|numerical', name='Categorical, numerical variables', slug='cat-num', source=W1, anchor='\\textbf{Taxonomy of variables}',
          text='a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).'),
