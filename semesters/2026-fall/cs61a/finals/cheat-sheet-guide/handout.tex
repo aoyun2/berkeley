@@ -25,10 +25,10 @@
 
 \subsection{Environment diagrams and higher-order functions}
 \begin{itemize}
-  \ii \textbf{Defining functions:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function keeps its parent frame after the outer call returns; Such a function, together with its parent frame, is called a closure.
+  \ii \textbf{Defining functions:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function retains its parent frame after the outer call returns; such a function, together with its parent frame, is called a closure.
   \ii \textbf{Name lookup:} Look in the current frame, then in its parent, and so on up to the global frame. The first frame that binds the name gives its value; the frame of the caller and other unrelated frames are never searched.
   \ii \textbf{Assignment inside a function and \cd{UnboundLocalError}:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} a name of that function's frame for the whole body, so reading \cd{x} before the assignment runs raises \cd{UnboundLocalError}. To change a value stored in a parent frame without writing \cd{x = ...}, change the contents of a list stored there, such as \pycd@state[0] += 1@ or \pycd@accepted[:] = [...]@.
-  \ii \textbf{Functions created in a loop:} A \pycd@lambda@ created in a loop body looks up the loop variable \cd{i} when it is \emph{called}, in the frame where the loop ran, so after the loop every such function sees the last value of \cd{i}. To keep the value \cd{i} had when the function was created, make it a default argument, \pycd@lambda x, i=i: ...@, or create the function inside a call to a helper function that takes \cd{i} as a parameter.
+  \ii \textbf{Functions created in a loop:} A \pycd@lambda@ created in a loop body looks up the loop variable \cd{i} when it is \emph{called}, in the frame where the loop ran, so after the loop every such function reads the last value of \cd{i}. To preserve the value \cd{i} had when the function was created, make it a default argument, \pycd@lambda x, i=i: ...@, or create the function inside a call to a helper function that takes \cd{i} as a parameter.
   \ii \textbf{Currying:} Currying turns a function of two arguments into a function of one argument that returns a function of the second argument. Each pair of parentheses is one call: \pycd@f(1)(2)@ calls \cd{f} on \cd{1}, then calls the result on \cd{2}. With \pycd@def add(x):@ followed by \pycd@return lambda y: x + y@, the call \pycd@add(3)@ returns a function whose parent frame binds \cd{x} to \cd{3}, so \pycd@add(3)(4)@ is \cd{7}. The function \cd{echo} in the iterator section has this shape, and the function it returns also prints its argument before returning it.
 \end{itemize}
 
@@ -46,7 +46,7 @@ In a box-and-pointer diagram each list is a box and each name is an arrow to a b
 \toprule
 \textbf{Kind of operation} & \textbf{Operations (\cd{it}: anything a \cd{for} loop can go through)} & \textbf{What happens} \\
 \midrule
-Changes the list \cd{s} & \pycd@s.append(v)@ (adds one item), \pycd@s.extend(it)@, \pycd@s.insert(i, v)@, \pycd@s.pop(i)@, \pycd@s.remove(v)@, \pycd@s.sort()@, \pycd@s[i] = v@, \pycd@s[a:b] = it@, \pycd@s += it@ & The existing box changes, so every alias sees it. Returns \pycd@None@, except \pycd@pop@, which returns the removed item. \\
+Changes the list \cd{s} & \pycd@s.append(v)@ (adds one item), \pycd@s.extend(it)@, \pycd@s.insert(i, v)@, \pycd@s.pop(i)@, \pycd@s.remove(v)@, \pycd@s.sort()@, \pycd@s[i] = v@, \pycd@s[a:b] = it@, \pycd@s += it@ & The existing box changes, so every alias reflects the update. Returns \pycd@None@, except \pycd@pop@, which returns the removed item. \\
 \coderowsep
 Makes a new list & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sorted(s)@, \pycd@[expr for x in s if cond]@ & A new box is created; assigning it to a name moves only that name's arrow. \\
 \bottomrule
@@ -75,7 +75,7 @@ Makes a new list & \pycd@s + t@, \pycd@s[:]@, \pycd@list(s)@, \pycd@sorted(s)@, 
   \ii \textbf{Two ways to call a method:} \pycd@a.f(x)@ passes \pycd@self = a@ automatically; \pycd@C.f(a, x)@ passes \cd{a} as \cd{self} explicitly.
 \end{itemize}
 \begin{caution}
-When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ changes that one list, and every instance sees the appended element.
+When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ modifies that single list, so every instance reads the appended element.
 \end{caution}
 
 \subsection{Inheritance, method resolution order, \cd{super()}, and \cd{@property}}
@@ -89,8 +89,8 @@ When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ changes
 \begin{itemize}
   \ii \textbf{Iterables and iterators:} An \emph{iterable} is a value that \pycd@iter@ accepts (\cd{list}, \cd{tuple}, \cd{str}, \cd{range}, \cd{dict}); each call \pycd@iter(s)@ returns a new iterator. An \emph{iterator} remembers its position: \pycd@next(it)@ returns the next item and raises \cd{StopIteration} when no items are left.
   \ii \textbf{Calling \pycd@iter@ on an iterator, and using one up:} \pycd@iter(it) is it@ is true for every iterator. After \pycd@list(it)@ has gone through all of \cd{it}, a second \pycd@list(it)@ returns \pycd@[]@.
-  \ii \textbf{Built-in functions that return iterators:} \pycd@map(f, s)@, \pycd@filter(p, s)@, \pycd@zip(s, t)@ (stops at the end of the shorter input), and \pycd@reversed(s)@ return iterators. They are lazy: no item is computed until \pycd@next@ asks for it.
-  \ii \textbf{A function returned by another function, used with \pycd@map@:} \pycd@echo(prefix)@ below returns the function \cd{mark}, so \pycd@echo("out")@ is a function of one argument (the curried shape above). \pycd@map@ and the generator \cd{odds} call \cd{mark} only when \pycd@next@ asks for a value, so the printed lines appear one item at a time. \cd{mark} returns \cd{x} (the call to \pycd@print@ returns \pycd@None@, which is discarded), so the value passed on is \cd{x}.
+  \ii \textbf{Built-in functions that return iterators:} \pycd@map(f, s)@, \pycd@filter(p, s)@, \pycd@zip(s, t)@ (stops at the end of the shorter input), and \pycd@reversed(s)@ return iterators. They are lazy: no item is computed until \pycd@next@ requests one.
+  \ii \textbf{A function returned by another function, used with \pycd@map@:} \pycd@echo(prefix)@ below returns the function \cd{mark}, so \pycd@echo("out")@ is a function of one argument (the curried form). \pycd@map@ and the generator \cd{odds} call \cd{mark} only when \pycd@next@ requests a value, so the printed lines appear one item at a time. \cd{mark} returns \cd{x} (the call to \pycd@print@ returns \pycd@None@, which is discarded), so the value passed on is \cd{x}.
   \ii \textbf{Generators (\pycd@yield@ and \pycd@yield from@):} A generator function is a function whose body contains \pycd@yield@. Calling it, as in \pycd@g = gen(args)@, runs \textbf{none} of the body and returns a generator, which is an iterator. Each \pycd@next(g)@ runs the body from where it last stopped until the next \pycd@yield v@, then pauses and returns \cd{v}. Reaching the end of the body or a \pycd@return@ raises \cd{StopIteration}. \pycd@yield from it@ yields the items of the iterable \cd{it} one at a time, each when it is asked for.
 \end{itemize}
 \begin{caution}
@@ -341,7 +341,7 @@ An interpreter is a program that runs programs written in another language. The 
       \ii \textbf{\cd{update(model, msg) -> Model}:} A pure function (its result depends only on its arguments, and it changes nothing) that returns the new model, usually a copy written \gleamcd@Model(..model, ...)@.
       \ii \textbf{\cd{view(model) -> Element(Msg)}:} A pure function that turns the model into page elements; buttons and inputs produce \cd{Msg} values when used.
     \end{itemize}
-  \ii \textbf{Client and server:} The client (the browser) draws the page and keeps state that only affects what is shown. The server keeps the database, user logins, secret keys, and the rules that must hold, such as prices and user roles, because a user can change anything the client sends.
+  \ii \textbf{Client and server:} The client (the browser) draws the page and holds state that only affects what is displayed. The server holds the database, user logins, secret keys, and the rules that must hold, such as prices and user roles, because a user can modify anything the client sends.
 \end{itemize}
 
 \section{SQL and Filling In Partly Written Code}
@@ -350,13 +350,13 @@ An interpreter is a program that runs programs written in another language. The 
 An aggregate function combines the rows of a group into one value: \sqlcd@COUNT@, \sqlcd@SUM@, \sqlcd@AVG@, \sqlcd@MIN@, \sqlcd@MAX@.
 \begin{howto}{The order in which the clauses of a \cd{SELECT} take effect}
 \begin{steps}
-  \ii \sqlcd@FROM@ with several tables forms every combination of one row from each table; \sqlcd@JOIN ... ON@ keeps only the combinations for which the \sqlcd@ON@ condition is true.
-  \ii \sqlcd@WHERE@ keeps or drops \emph{individual rows}, before any grouping, so it cannot use an aggregate function.
+  \ii \sqlcd@FROM@ with several tables forms every combination of one row from each table; \sqlcd@JOIN ... ON@ retains only the combinations for which the \sqlcd@ON@ condition is true.
+  \ii \sqlcd@WHERE@ retains or drops \emph{individual rows}, before any grouping, so it cannot use an aggregate function.
   \ii \sqlcd@GROUP BY@ puts the remaining rows with equal values into one group (group by a unique column such as \cd{sid} when two students can have the same name).
-  \ii \sqlcd@HAVING@ keeps or drops whole \emph{groups}, so it can use an aggregate function.
+  \ii \sqlcd@HAVING@ retains or drops whole \emph{groups}, so it can use an aggregate function.
   \ii \sqlcd@SELECT@ computes the output columns and their names (\sqlcd@DISTINCT@ removes repeated output rows).
   \ii \sqlcd@ORDER BY@ sorts the output rows (\sqlcd@ASC@, increasing, is the default; \sqlcd@DESC@ is decreasing; ties on the first column are sorted by the next column listed).
-  \ii \sqlcd@LIMIT k@ keeps only the first $k$ output rows.
+  \ii \sqlcd@LIMIT k@ outputs at most the first $k$ rows.
 \end{steps}
 \end{howto}
 
@@ -373,7 +373,7 @@ SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
 
 \Needspace{18\baselineskip}
 \subsection{Subqueries}
-A subquery is a \sqlcd@SELECT@ statement in parentheses inside another statement. A subquery that returns one value can be compared directly, as in \sqlcd@WHERE score > (SELECT AVG(score) FROM scores)@. A subquery that mentions a row of the outer query is evaluated again for each outer row. The two queries below use such subqueries: the first finds the rows of one table with no matching row in another table, and the second keeps the two highest scores in each group (all rows tied at the cutoff are kept).
+A subquery is a \sqlcd@SELECT@ statement in parentheses inside another statement. A subquery returning one value can be compared directly, as in \sqlcd@WHERE score > (SELECT AVG(score) FROM scores)@. A correlated subquery refers to a row of the outer query and is evaluated for each outer row. The two queries below use correlated subqueries: the first finds rows of \cd{students} with no matching unreturned row in \cd{loans}, and the second retains the two highest scores in each group (including ties at the cutoff).
 \begin{sql}
 -- Students with no unreturned loan (NOT EXISTS is correct even when there are NULLs)
 SELECT s.name FROM students AS s

@@ -18,7 +18,7 @@ The last line prints \cd{18 18}. Both lambdas look up \cd{box[0]} when they are 
 \cd{f(2)} does not use \cd{5} because creating the lambda stored its parent frame, not the value of \cd{box[0]} at that moment.
 
 \subsection*{P2. Prune Below and Merge Links}
-For \cd{prune\_below}, the recursive case passes the smaller requirement \cd{min\_sum - t.label} to each branch and keeps the branches that are not pruned. A leaf is the base case: its path is complete, so it is kept exactly when its label is at least what is still required.
+For \cd{prune\_below}, the recursive case passes the smaller requirement \cd{min\_sum - t.label} to each branch and retains every branch that is not pruned. A leaf is the base case: its path is complete, so the leaf is retained when its label is at least what is still required.
 \begin{steps}
   \ii An internal node whose branches all prune to \pycd@None@ returns \pycd@None@. Checking \cd{is\_leaf(t)} first is what separates a real leaf from a node that has lost its branches: on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}, the only path sums to $100 - 95 = 5 < 20$, the call \cd{prune\_below(Tree(-95), -80)} returns \pycd@None@, and \cd{kept} is empty. Returning \cd{Tree(100, [])} there would make a new leaf whose path sum $100$ passes.
   \ii For \cd{merge\_links}, the recursive case puts the smaller first element in front of the merge of the rest. When \cd{a} is empty, the function still copies \cd{b} one node at a time, so the result shares no node with either input.
@@ -50,7 +50,7 @@ The first \cd{list(evens)} prints \cd{[50]} and the second prints \cd{[]}.
 \begin{steps}
   \ii Creating the generator expression evaluates its outer iterable \cd{[c.bump(), c.bump()]} at once, before any value is requested.
   \ii \cd{c.bump()} runs \cd{FastCounter.bump}, which calls \cd{Counter.bump} through \cd{super()}. Inside it, \cd{self.step} is looked up starting at \cd{FastCounter}, so it is \cd{2}. The first call sets \cd{c.val} to $3 + 2 = 5$ and returns $50$; the second sets it to $7$ and returns $70$.
-  \ii The first \cd{list(evens)} keeps the values divisible by \cd{25} from \cd{[50, 70]}, which is \cd{[50]}, and uses up the generator. The second finds no values left.
+  \ii The first \cd{list(evens)} retains the values divisible by \cd{25} from \cd{[50, 70]}, which is \cd{[50]}, and exhausts the generator. The second finds no values left.
 \end{steps}
 
 \subsection*{P4. Count the Calls}
@@ -65,14 +65,14 @@ The first \cd{list(evens)} prints \cd{[50]} and the second prints \cd{[]}.
 The left program prints \cd{[1, 1, 77] [5, 2, 2, 77] [77, 99, 99]}, and the right program prints the four lines \cd{1}, \cd{next: 10}, \cd{3}, \cd{rest: [30]}.
 \begin{steps}
   \ii \pycd@acc = acc + [len(items)]@ builds a new list, so the default list is never changed. \cd{f1 = outer(p)} gets \cd{acc = [1]} and appends \cd{99} to \cd{p}; \cd{f2 = outer(p, [5])} gets \cd{acc = [5, 2]} and appends another \cd{99}. After \pycd@p[0] = 77@, \cd{p} is \cd{[77, 99, 99]}, so \cd{f1(1)} is \cd{[1, 1, 77]} and \cd{f2(2)} is \cd{[5, 2, 2, 77]}.
-  \ii \cd{wrap()} runs none of its body. In \pycd@print("next:", next(g))@, Python evaluates \cd{next(g)} before \cd{print} runs: \cd{stream} prints \cd{1} and yields \cd{10}, and then \cd{print} displays \cd{next: 10}. \cd{list(g)} skips \cd{2}, prints \cd{3}, collects \cd{30}, and finishes, and then \cd{print} displays \cd{rest: [30]}.
+  \ii \cd{wrap()} runs none of its body. In \pycd@print("next:", next(g))@, Python evaluates \cd{next(g)} before \cd{print} runs: \cd{stream} prints \cd{1} and yields \cd{10}, and then \cd{print} displays \cd{next: 10}. \cd{list(g)} skips \cd{2}, prints \cd{3}, gathers \cd{30}, and finishes, and then \cd{print} displays \cd{rest: [30]}.
 \end{steps}
 
 \subsection*{P6. Count Non-Adjacent Ways}
 The blanks are (a) \pycd@rem < 0@, (b) \pycd@(rem, prev)@, (c) \pycd@s != prev and s + prev != 4@, and (d) \pycd@rem - s, s@.
 \begin{steps}
   \ii Blank (a) stops a sequence whose sum has gone past \cd{n}; it comes after the test \cd{rem == 0}, which counts a finished sequence.
-  \ii The number of ways to finish depends on the amount left and on the previous step, because the previous step decides which next steps are allowed, so both go in the key.
+  \ii The number of ways to finish depends on the amount left and on the previous step, because the previous step determines which next steps are allowed, so both go in the key.
   \ii Blank (c) allows a step that differs from the previous one and does not add up to \cd{4} with it. The first step has \cd{prev} equal to \pycd@None@ and is always allowed.
   \ii Blank (d) takes the step: the amount left drops by \cd{s}, and \cd{s} becomes the previous step.
 \end{steps}
@@ -81,7 +81,7 @@ With \cd{steps = [1, 2, 3]}, the completed function returns \cd{4} for \cd{n = 6
 \subsection*{P7. Diamond}
 (a) The MRO is \cd{Diamond}, \cd{Left}, \cd{Right}, \cd{Base}, \cd{object}, and \cd{Diamond(4).compute()} returns \cd{"L:18"}. (b) With \cd{class Diamond(Right, Left)}, it returns \cd{"R:28"}.
 \begin{steps}
-  \ii The MRO lists each class before its bases and keeps the bases in the order of the header, so \cd{Left} comes before \cd{Right}, and \cd{Base} comes after both.
+  \ii The MRO lists each class before its bases and preserves the bases in the order of the header, so \cd{Left} comes before \cd{Right}, and \cd{Base} comes after both.
   \ii \cd{self.tag} is looked up from \cd{Diamond} and found first in \cd{Left}, so it is \cd{"L"}. Each \cd{super().compute()} moves one class along the MRO: \cd{Base.compute} returns \cd{4}, \cd{Right.compute} returns $8$, and \cd{Left.compute} returns $18$.
   \ii With the bases swapped, the MRO is \cd{Diamond}, \cd{Right}, \cd{Left}, \cd{Base}, \cd{object}. The tag is \cd{"R"}, \cd{Left} now adds \cd{10} before \cd{Right} doubles, and the value is $(4 + 10) \cdot 2 = 28$.
 \end{steps}
@@ -89,7 +89,7 @@ With \cd{steps = [1, 2, 3]}, the completed function returns \cd{4} for \cd{n = 6
 \subsection*{P8. Bump Unlocked}
 \cd{bump\_unlocked} maps over the boxes and builds a changed copy of each unlocked box with a record update. \cd{sum\_paired\_diffs} processes the two lists one pair of elements at a time with an accumulator.
 \begin{steps}
-  \ii A locked box is returned as it is. An unlocked box becomes \gleamcd@Box(..b, item: b.item + delta)@, which keeps \cd{label} and \cd{locked}.
+  \ii A locked box is returned unchanged. An unlocked box becomes \gleamcd@Box(..b, item: b.item + delta)@, leaving \cd{label} and \cd{locked} unchanged.
   \ii The helper \cd{paired} matches both lists at once. While both have a first element, it adds \cd{int.absolute\_value(x - y)} to the accumulator when that difference is at most \cd{limit}. When either list is empty, it returns the accumulator. The recursive call is the last thing each branch does, so the helper is tail recursive.
 \end{steps}
 \begin{gleam}
@@ -200,8 +200,8 @@ pub fn update(model: Model, msg: Msg) -> Model {
 (a) A \cd{NULL} in the subquery makes \cd{NOT IN} unknown for every student who is not a mentor, so no row is kept; \cd{NOT EXISTS} fixes it. (b) The second query below.
 \begin{steps}
   \ii For a student who mentors nobody, \cd{sid NOT IN (m1, ..., NULL)} is \cd{sid != m1 AND ... AND sid != NULL}. The last comparison is unknown, so the whole condition is unknown and the row is dropped. For a mentor, one comparison is false. No row has a true condition.
-  \ii \cd{NOT EXISTS} asks whether some row has \cd{m.mentor\_sid = s.sid}, and a \cd{NULL} never equals a \cd{sid}.
-  \ii For (b), join \cd{students}, \cd{submissions} and \cd{assignments}, keep lab titles \sqlcd@LIKE 'Lab__'@ (each \cd{\_} matches one character) with a score that is not \cd{NULL}, group by \cd{st.sid} and \cd{st.name} so that two students with the same name stay separate, and keep the groups with at least two scores.
+  \ii \cd{NOT EXISTS} tests whether some row has \cd{m.mentor\_sid = s.sid}, and a \cd{NULL} never equals a \cd{sid}.
+  \ii For (b), join \cd{students}, \cd{submissions} and \cd{assignments}, retain lab titles matching \sqlcd@LIKE 'Lab__'@ (each \cd{\_} matches one character) with a non-\cd{NULL} score, group by \cd{st.sid} and \cd{st.name} so that two students with the same name stay separate, and retain groups with at least two scores.
 \end{steps}
 \begin{sql}
 SELECT s.name FROM students AS s
@@ -221,7 +221,7 @@ ORDER BY total_score DESC, st.name ASC;
 \end{sql}
 
 \subsection*{P14. Top Two per Track}
-(a) The query below keeps a student when fewer than two students in the same track rank above them. (b) A student whose scores are all \cd{NULL} would get a total of \cd{NULL}, no one would compare as ranking above them, and they would be listed in the top two.
+(a) The query retains a student when fewer than two students in the same track rank higher. (b) A student whose scores are all \cd{NULL} would get a total of \cd{NULL}, no student would rank higher under comparison with \cd{NULL}, and the student would appear in the top two.
 \begin{steps}
   \ii The derived table \cd{t1} holds each student's total of graded scores. The filter \sqlcd@sub.score IS NOT NULL@ leaves out students with no graded submission.
   \ii A row of \cd{t2} ranks above a row of \cd{t1} in the same track when its total is larger, or when the totals are equal and its \cd{sid} is smaller. The row of \cd{t1} is kept when fewer than two rows rank above it.
