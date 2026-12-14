@@ -241,7 +241,7 @@ def filter_link(p, s):
 \end{py}
 
 \subsection{Trees (\cd{Tree}) and binary search trees}
-A leaf (a tree with no branches) has height $0$; any other tree has height \pycd@1 + max([height(b) for b in t.branches])@. To mutate a tree in place, edit \cd{t.label} or replace/filter \cd{t.branches} (for instance, \pycd@t.branches = [b for b in t.branches if ...]@). In a binary search tree (BST), every node value in the left subtree is strictly smaller than \cd{t.label}, and every value in the right subtree is strictly larger.
+A leaf (a tree with no branches) has height $0$; any other tree has height \pycd@1 + max([height(b) for b in t.branches])@. Always check \pycd@is_leaf(t)@ before calling \pycd@max(...)@ or \pycd@min(...)@ over \cd{t.branches}, because empty sequences raise \cd{ValueError}. To mutate a tree in place, edit \cd{t.label} or filter/replace \cd{t.branches} (for example, prune branches before recursing: \pycd@t.branches = [b for b in t.branches if keep(b)]@, then recurse on each remaining \cd{b}). In a binary search tree (BST), every node value in the left subtree is strictly smaller than \cd{t.label}, and every value in the right subtree is strictly larger.
 \begin{py}
 class Tree:
     def __init__(self, label, branches=()):
@@ -332,6 +332,17 @@ An interpreter is a program that runs programs written in another language. The 
       \ii \textbf{Calls (\cd{Call(op, args)}):} Evaluate \cd{op} in \cd{env} to get a function value with its stored \cd{def\_env}, and evaluate every argument in the \emph{calling} environment \cd{env}. Then \cd{apply} makes a new frame whose parent is \textbf{\cd{def\_env}} (not the calling \cd{env}), binds each name in \cd{params} to its argument value, and calls \cd{eval(body, new\_env)}.
     \end{itemize}
 \end{itemize}
+\begin{gleam}
+// Pattern for extending eval(expr, env) in Animator with Result propagation:
+Add(left, right) -> {
+  use lv <- result.try(eval(left, env))
+  use rv <- result.try(eval(right, env))
+  case lv, rv {
+    VInt(a), VInt(b) -> Ok(VInt(a + b))
+    _, _ -> Error("type error")
+  }
+}
+\end{gleam}
 
 \subsection{Browsers and applications}
 \begin{itemize}
