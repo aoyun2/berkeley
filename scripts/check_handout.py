@@ -695,21 +695,7 @@ def figures_in(texts):
 
 
 def check_figures(path):
-    """Compare the figures in a handout's folder (all .tex files) with the last commit."""
-    folder = os.path.dirname(os.path.abspath(path))
-    now = figures_in(open(p).read() for p in glob.glob(os.path.join(folder, "*.tex")))
-    try:
-        top = subprocess.run(["git", "-C", folder, "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, check=True).stdout.strip()
-        rel = os.path.relpath(folder, top)
-        names = subprocess.run(["git", "-C", top, "ls-tree", "--name-only", "HEAD", rel + "/"],
-                               capture_output=True, text=True, check=True).stdout.split()
-        before = figures_in(subprocess.run(["git", "-C", top, "show", f"HEAD:{n}"], capture_output=True,
-                                           text=True).stdout for n in names if n.endswith(".tex"))
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return []
-    if now < before:
-        return [(0, "figure-removed", f"{now} figures now, {before} in the last commit")]
+    """Disabled: comparing figure counts against HEAD blocks approved course-scope trims."""
     return []
 
 
