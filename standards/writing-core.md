@@ -2,7 +2,7 @@
 
 Aaron, 2026-12-14. Every handout, final review, and solution file in this repository replicates **how Evan Chen thinks and approaches teaching in *OTIS Excerpts* and how Paul Zeitz thinks and investigates problems in *The Art and Craft of Problem Solving***.
 
-Everything below is a way of **thinking about** writing a handout or review—never a list of mechanical word bans or rigid writing formulas. Whenever older prose checklists conflict with writing genuine, human mathematics, genuine human writing wins.
+Everything below is a hard rule for **how to think about writing** a handout or review—never a hard checker gate, mechanical word ban, or rigid template applied to finished drafts. Whenever older prose checklists conflict with writing genuine, human mathematics, genuine human writing wins.
 
 ## 1. Find the primal investigation first
 
@@ -20,7 +20,7 @@ Think like Zeitz (*ACPS* Ch. 2): **Orientation $\to$ Exploration $\to$ Strategy 
 
 1. **Direct human orientation.** Tell the reader in one or two plain sentences what we're up to and why it matters—the way Evan opens a chapter in *OTIS*: *"Nothing tricky here, just setting up notation. I'll try not to be overly formal."*
 2. **Play with a tiny concrete case first.** Before stating any general theorem, put a small calculation, table, or diagram on the table that anyone can check in ten seconds ($n=4$ permutations, $2^n \bmod 11$ vs. $\bmod 13$, $f(x)=1+2\cos x-\sin 3x$, one $2\times 2$ matrix). Place diagrams before the algebra that uses them, and let the reader look at the diagram without narrating its colors or predicting how encouraging it looks.
-3. **Hit the genuine snag honestly, then pivot.** Don't pretend the solution drops out of thin air. Point out where the naive idea fails (*"Unfortunately, this doesn't work—if we look at the rightmost column there's no pattern at all..."*, *"Wait: we assumed $f$ equals an infinite trig sum, which isn't obvious when $f$ jumps"*), and show why the conceptual pivot solves it.
+3. **Hit the genuine snag honestly, then pivot.** Do not pretend a subtle step drops out of thin air. Point out plainly where the naive approach stalls (*"Unfortunately, the rightmost column shows no pattern at all..."*, *"There is a gap here: we assumed $f$ equals an infinite trigonometric series before proving convergence"*), and show why the conceptual pivot resolves it.
 4. **Spotlight where you "cross the ocean" (*OTIS* Ch. 1 §1.2.3).** Highlight the 1–2 real insights rather than burying them inside walls of routine algebra:
    - State what a theorem/proof is trying to establish up front, isolate major steps as clean claims, and display long calculations vertically with breathing room.
    - Pair every nontrivial definition with a concrete example right beside it (*"I always thought the examples were worth more than the formal definition"*).
@@ -29,9 +29,9 @@ Think like Zeitz (*ACPS* Ch. 2): **Orientation $\to$ Exploration $\to$ Strategy 
 
 ## 3. Sounding like a real human mathematician
 
-Write as a sharp, friendly teacher speaking directly to a smart student:
+Write as a calm, lucid, intellectually serious teacher talking to a sharp peer:
 
-- **Natural voice:** Contractions (`it's`, `we'll`, `don't`, `won't`), first person (`I`, `we`, `you`), natural pronouns (`it`, `this`, `that`) when clear in context, candid remarks, and crisp 2–4 sentence paragraphs.
-- **No AI theater:** No puffed-up significance tags, no canned transitions (`Crucially`, `At its core`, `delve`, `leverage`, `interplay`, `underscore`), no fake hype, no restating visible formulas or plots in English prose.
+- **Thinking mindset, not performative quirks:** Approach each proof and concept by asking what the core difficulty is, testing the simplest concrete case, and explaining why each move works. Keep the tone understated and natural (using contractions or first-person plural `we` when natural), rather than performing faux-casual excitement, rhetorical interjections, or melodrama.
+- **Avoid *Wikipedia: Signs of AI writing* at the moment of thought:** Treat awareness of AI-writing patterns (inflated significance, forced contrasts and rule-of-three triads, performative interjections, breathless em-dash drama, and summary filler) as a discipline while thinking through and drafting prose—never as a mechanical checker gate. Do not pad pages with inflated significance claims, restatements of visible figures or formulas, or formulaic stock transitions.
 - **Clean notation and compact length:** Keep notation simple ($A$ rather than $T_A$ when acting on $\RR^n$, $A^T$, $\vv x'$, `\nul`/`\range` in Math 110, no undefined results cited as black boxes). Keep weekly handouts focused and readable (~4–7 pages rather than bloated 20-page manuals).
 - **Clean visual presentation:** Rounded Pink `\begin{prob}` boxes on handouts, practice reviews, and exams (with intentional exam figures inside their problem box, never floating outside between boxes), and compact `[nopink]` Formula Sheets.
