@@ -5,4 +5,5 @@
   - Opening: moving from single scalar values to ordered sequences and keyed containers requires distinguishing in-place mutation from non-mutating expressions, and position indexing from key lookup.
   - Figures: V4-inked indexing/slicing pipeline diagram and V4-inked list-position vs.\ dictionary-key lookup diagram.
   - Recursive bridge: replacing counting outcomes (`1`/`0`/`+`) with solution-building (`[[]]`/`[]`/`+`) and branching over string splits `s[:k]` + `s[k:]`.
-- **Provenance & Verification:** Adapted from the voice-passed CS 61A review notes (`e1324da`), restructured in OTIS Excerpts walkthrough pacing with 6 original problems (`P1`--`P6`) verified by direct Python execution and compiled with `scripts/ink_figures.py`.
+- **Provenance & Verification:** Adapted from the voice-passed CS 61A review notes (`e1324da`), stripped `qbox` Motivation boxes into running-text story openings, ran separate-context `humanizer` + `declaude_lint.py` pass (`handout.tex` and `solutions.tex`), verified 6 original problems (`P1`--`P6`) in Python 3, compiled with `scripts/ink_figures.py`, verified `check_handout.py` (`0 findings`), and visually inspected at 100 DPI and 240 DPI.
+- **Cold-Read Rubric (1--6):** PASS (running-text story openings with no `qbox`, crisp V4-inked aliasing and recursion figures, clean code/list alignment, `0 findings`).

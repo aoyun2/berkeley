@@ -6,7 +6,7 @@ UNDATED = {"final-review": "zzzz"}
 LA_ONLY = set()
 LA_ONLY_UNTIL = None
 
-F='2026-08-24-functions'; H='2026-08-31-control-higher-order'; L='2026-09-07-lambda-midterm1-review'; RC='2026-09-14-recursion'; SQ='2026-09-21-sequences-containers-objects'; LT='2026-09-28-linked-lists-trees'; MC='2026-10-05-problem-solving-mutation-classes'; II='2026-10-12-attributes-inheritance-iterators'; S='2026-11-16-tables-sql-aggregation'; T='2026-11-23-software-testing'
+F='2026-08-24-functions'; H='2026-08-31-control-higher-order'; L='2026-09-07-lambda-midterm1-review'; RC='2026-09-14-recursion'; SQ='2026-09-21-sequences-containers-objects'; LT='2026-09-28-linked-lists-trees'; MC='2026-10-05-problem-solving-mutation-classes'; II='2026-10-12-attributes-inheritance-iterators'; GE='2026-10-19-generators-efficiency-objects'; S='2026-11-16-tables-sql-aggregation'; T='2026-11-23-software-testing'
 
 TERMS = [
     Term(pattern='call expressions?|\\boperands?\\b', name='Call expression', slug='call-expression', source=F, anchor='A \\vocab{call expression} has the form',
@@ -49,9 +49,9 @@ TERMS = [
          text='a \\cd{Link} has a \\cd{first} element and a \\cd{rest}, which is another \\cd{Link} or \\cd{Link.empty}.'),
     Term(pattern='\\\\cd\\{Tree|\\\\cd\\{tree\\(|\\\\cd\\{(label|branches|is_leaf)|\\bleaf\\b', name='Tree', slug='tree', source=LT, anchor='\\vocab{tree}',
          text='a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.'),
-    Term(pattern='order of growth|\\\\Theta|efficien', name='Order of growth', slug=None, source=None, anchor=None,
+    Term(pattern='order of growth|\\\\Theta|efficien', name='Order of growth', slug='order-of-growth', source=GE, anchor='\\vocab{order of growth}',
          text='$\\Theta(f(n))$ describes how the time or space a process uses grows with input size $n$, ignoring constant factors.'),
-    Term(pattern='memoiz', name='Memoization', slug=None, source=None, anchor=None,
+    Term(pattern='memoiz', name='Memoization', slug='memoization', source=GE, anchor='\\vocab{Memoization}',
          text='storing the result of each call in a dictionary keyed by its arguments, so repeated calls return the stored value instead of recomputing it.'),
     Term(pattern='\\btables?\\b|\\brows?\\b|\\bcolumns?\\b', name='Table, row, column', slug='tables', source=S, anchor='A relational database stores \\vocab{tables}',
          text='a table has named columns, and each row holds one value per column.'),

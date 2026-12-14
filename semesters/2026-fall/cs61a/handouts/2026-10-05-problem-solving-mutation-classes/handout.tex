@@ -34,13 +34,11 @@
 
 \subsection{Sharing, aliasing, and identity}\target{sec-sharing}
 
-\begin{qbox}
-When two variables point to the same list, changing the list through one name updates what the other name evaluates to. Predicting Python mutation problems requires tracking whether an operation modifies an existing box or constructs a fresh copy.
-\end{qbox}
+When two variables point to the same list, mutating that list through one variable changes what the other variable evaluates to. To predict a mutation program, check whether each operation alters an existing object in place or creates a new object.
 
-\target{def-mutable}Lists and dictionaries are \vocab{mutable}: their entries can change after creation. Numbers, strings, and tuples are immutable. A \vocab{mutation} modifies the contents of an existing list or dictionary box, so every variable pointing to that box reflects the update.
+\target{def-mutable}Lists and dictionaries are \vocab{mutable}: their entries can change after creation. Numbers, strings, and tuples are immutable. A \vocab{mutation} modifies the contents of an existing list or dictionary box, so every variable pointing to that box evaluates to the updated contents.
 
-By contrast, \qlink{creating a new list} via \pycd@s = s + [v]@ or \pycd@s = s[:]@ builds a separate box and moves only the arrow for \cd{s}. Compare equality against identity using two operators:
+By contrast, creating a new list via \pycd@s = s + [v]@ or \pycd@s = s[:]@ builds a separate object and updates only the binding for \cd{s}. Compare value equality against identity using two operators:
 \begin{itemize}
   \ii \pycd@a == b@ evaluates to \pycd@True@ when \cd{a} and \cd{b} contain equal values in matching positions.
   \ii \pycd@a is b@ evaluates to \pycd@True@ only when \cd{a} and \cd{b} point to the exact same object box: \pycd@[1, 2] == [1, 2]@ is \pycd@True@, whereas \pycd@[1, 2] is [1, 2]@ is \pycd@False@.
@@ -92,16 +90,14 @@ Because \pycd@u = t[:]@ copies only the outer list, \cd{u[1]} points to the same
 \end{fig}
 
 \begin{caution}
-\pycd@s += t@ mutates the existing list in place like \pycd@s.extend(t)@, whereas \pycd@s = s + t@ allocates a new list and rebinds only \cd{s}. Similarly, Python evaluates default parameter expressions like \pycd@def f(x, log=[]):@ once when the \cd{def} executes, sharing that single default list across every call unless replaced by \cd{log=None} with \pycd@if log is None: log = []@ inside the body.
+\pycd@s += t@ mutates the existing list in place like \pycd@s.extend(t)@, whereas \pycd@s = s + t@ allocates a new list and rebinds only \cd{s}. Similarly, Python evaluates a default parameter expression like \pycd@def f(x, log=[]):@ once when the \cd{def} executes, so every call shares that single default list; use \cd{log=None} with \pycd@if log is None: log = []@ inside the body to create a fresh list on each call.
 \end{caution}
 
 \subsection{Local state and \cd{nonlocal}}\target{sec-state}
 
-\begin{qbox}
-A rate limiter or counter function must remember values across separate calls, yet a local frame vanishes when a call returns. Storing mutable data or rebinding a variable in an enclosing frame preserves state between calls without using globals.
-\end{qbox}
+A counter or rate limiter must retain updated values across separate calls even though each local call frame ends upon return. Storing mutable data in an enclosing frame or rebinding an enclosing name lets inner functions preserve state across calls without global variables.
 
-When an outer function creates a frame binding \cd{accepted = []} and returns an inner function \cd{allow}, every call to \cd{allow} has that outer frame as its parent. Because \cd{allow} mutates the shared list in place with slice assignment \pycd@accepted[:] = [...]@ and \cd{accepted.append(...)}, it preserves state across calls.
+When an outer function creates a frame binding \cd{accepted = []} and returns an inner function \cd{allow}, every call to \cd{allow} has that outer frame as its parent. Because \cd{allow} mutates the shared list in place with slice assignment \pycd@accepted[:] = [...]@ and \cd{accepted.append(...)}, the updated list persists across calls.
 
 \begin{py}
 def make_rate_limiter(limit, window):
@@ -116,19 +112,15 @@ def make_rate_limiter(limit, window):
     return allow
 \end{py}
 
-\target{def-nonlocal}To rebind an immutable value such as an integer stored in an enclosing frame, \qlink{preserving state between calls} requires declaring \vocab{nonlocal} \cd{x} at the top of the inner function; assignments to \cd{x} then update the nearest enclosing function frame that binds \cd{x} instead of creating a fresh local variable.
+\target{def-nonlocal}To rebind an immutable value such as an integer stored in an enclosing frame, preserving state between calls requires declaring \vocab{nonlocal} \cd{x} at the top of the inner function; assignments to \cd{x} then update the nearest enclosing function frame that binds \cd{x} instead of creating a fresh local variable.
 
 \begin{caution}
-Writing \pycd@x = x + 1@ inside an inner function without \cd{nonlocal x} raises \pycd@UnboundLocalError@. Because an assignment makes \cd{x} local throughout that body, evaluating \cd{x + 1} fails before \cd{x} receives a local value.
+Writing \pycd@x = x + 1@ inside an inner function without \cd{nonlocal x} raises \pycd@UnboundLocalError@. Because an assignment to \cd{x} makes \cd{x} local throughout that body, Python raises \pycd@UnboundLocalError@ when evaluating \cd{x + 1} before \cd{x} has a local binding.
 \end{caution}
 
 \subsection{Classes, attributes, and lookup}\target{sec-classes}
 
-\begin{qbox}
-Bundling state inside nested closures becomes awkward once an object supports several actions, such as withdrawing, depositing, and printing a summary. A class groups related data and operations together under one template.
-\end{qbox}
-
-\qlink{Grouping related data and operations} starts with a \target{def-class}\vocab{class} describing a new type of object, and calling the class creates an \vocab{instance}. Statements inside a \cd{class} body execute once when the class is defined and bind \vocab{class attributes}; an \vocab{attribute} is a name accessed via dot syntax \cd{obj.name}, and a \vocab{method} is a function defined inside the class body.
+Bundling state inside nested closures becomes awkward once an object such as a bank account needs multiple operations like withdrawing and depositing. A \target{def-class}\vocab{class} groups attributes and operations into a new object type, and calling the class creates an \vocab{instance}. Statements inside a \cd{class} body execute once when the class is defined and bind \vocab{class attributes}; an \vocab{attribute} is a name accessed via dot syntax \cd{obj.name}, and a \vocab{method} is a function defined inside the class body.
 
 Calling \cd{C(a, b)} creates a new empty instance \cd{obj} and automatically invokes \pycd@C.__init__(obj, a, b)@ to set initial instance attributes such as \pycd@self.name = a@.
 
@@ -145,23 +137,19 @@ Calling \cd{C(a, b)} creates a new empty instance \cd{obj} and automatically inv
 \end{fig}
 
 \begin{caution}
-Assigning \pycd@self.sold += 1@ reads \cd{Ticket.sold} and then creates an instance attribute on \cd{self}, leaving \cd{Ticket.sold} unchanged. Update shared class counters through the class name (\pycd@Ticket.sold += 1@), and append to shared lists via \pycd@Group.items.append(self)@.
+Assigning \pycd@self.sold += 1@ reads \cd{Ticket.sold} and creates an instance attribute on \cd{self}, so \cd{Ticket.sold} stays unchanged. Update shared class counters through the class name (\pycd@Ticket.sold += 1@), and append to shared lists via \pycd@Group.items.append(self)@.
 \end{caution}
 
 \subsection{Methods and string representations}\target{sec-methods}
 
-\begin{qbox}
-Writing \cd{obj.method} returns a bound method even without calling parentheses, whereas calling \cd{Class.method(obj)} passes \cd{obj} directly. Similarly, \cd{print(obj)} and typing \cd{obj} at the prompt invoke two different special methods.
-\end{qbox}
-
-\qlink{Calling a method on \cd{obj} or via \cd{Class}} behaves as follows for a class \cd{Seat} with method \pycd@def sit(self, who): ...@ and instance \cd{b = Seat()}:
+Evaluating \cd{obj.method} returns a bound method without calling the function body yet, whereas \cd{Class.method(obj)} looks up the plain function on the class. For a class \cd{Seat} with \pycd@def sit(self, who): ...@ and instance \cd{b = Seat()}, these three expressions behave differently:
 \begin{itemize}
   \ii \cd{b.sit} evaluates to a \vocab{bound method}: the function \cd{Seat.sit} already paired with \cd{self = b}, without running the body yet.
   \ii \pycd@b.sit('Ann')@ calls that bound method with \cd{self = b} and \cd{who = 'Ann'}.
   \ii \pycd@Seat.sit(b, 'Bo')@ looks up the function directly on the class and requires passing \cd{b} explicitly as the first argument.
 \end{itemize}
 
-Every object exposes two special string-returning methods: \pycd@__str__@ and \pycd@__repr__@.
+For string display, \cd{print(obj)} and interactive evaluation at the prompt invoke two special methods, \pycd@__str__@ and \pycd@__repr__@.
 \begin{py}
 class Card:
     def __init__(self, rank, suit):
@@ -171,7 +159,7 @@ class Card:
     def __str__(self):
         return f'{self.rank} of {self.suit}'
 \end{py}
-With \cd{c = Card(7, 'hearts')}, \cd{print(c)}, \cd{str(c)}, and f-strings invoke \pycd@__str__@ (\cd{7 of hearts}). Typing \cd{c} at the prompt, calling \cd{repr(c)}, or printing a list \cd{print([c])} uses \pycd@__repr__@ (\cd{[Card(7, 'hearts')]}). If a class defines \pycd@__repr__@ without \pycd@__str__@, Python falls back to \pycd@__repr__@ for both; neither method should call \cd{print}.
+With \cd{c = Card(7, 'hearts')}, \cd{print(c)}, \cd{str(c)}, and f-strings invoke \pycd@__str__@ (\cd{7 of hearts}). Typing \cd{c} at the prompt, calling \cd{repr(c)}, or printing a list \cd{print([c])} uses \pycd@__repr__@ (\cd{[Card(7, 'hearts')]}). If a class defines \pycd@__repr__@ without \pycd@__str__@, Python falls back to \pycd@__repr__@ for \cd{str(c)} and \cd{print(c)} as well; neither method should call \cd{print}.
 
 \subsection{Problem solving: code with blanks}\target{sec-blanks}
 
@@ -187,7 +175,7 @@ With \cd{c = Card(7, 'hearts')}, \cd{print(c)}, \cd{str(c)}, and f-strings invok
 \begin{shortcuts}
   \ii \textbf{Equality vs.\ identity:} \cd{==} checks equal contents; \cd{is} checks whether two references point to the exact same object box.
   \ii \textbf{Local state:} Use \cd{nonlocal x} when an inner function must rebind an enclosing variable; mutating an enclosing list in place needs no \cd{nonlocal}.
-  \ii \textbf{Class vs.\ instance:} \cd{self.x = v} always binds on the instance, shadowing any class attribute \cd{x}.
+  \ii \textbf{Class vs.\ instance:} \cd{self.x = v} always binds on the instance and shadows any class attribute \cd{x}.
   \ii \textbf{\cd{\_\_str\_\_} vs.\ \cd{\_\_repr\_\_}:} \cd{print(x)} calls \cd{str(x)}; the prompt and containers (\cd{[x]}) call \cd{repr(x)}.
 \end{shortcuts}
 
@@ -208,7 +196,7 @@ With \cd{c = Card(7, 'hearts')}, \cd{print(c)}, \cd{str(c)}, and f-strings invok
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P2 (Local state and \cd{nonlocal}).}\ (a) What is displayed by the snippet on the left? (b) Why does removing \cd{nonlocal count} on the right raise an error, and which error occurs?
+\begin{prob}\textbf{P2 (Local state and \cd{nonlocal}).}\ (a) What does \cd{make\_counter} display? (b) Why does removing \cd{nonlocal count} raise an error, and which error occurs?
 \begin{py}
 def make_counter(start):
     count = start

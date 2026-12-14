@@ -28,11 +28,7 @@
 
 \subsection{Objects referring to objects and properties}\target{sec-object-links}
 
-\begin{qbox}
-Classes often link instances to other instances—such as a node pointing to its parent—or expose attributes whose values are computed on demand from other attributes. Both patterns mirror linked chains and getter methods while keeping normal dot syntax.
-\end{qbox}
-
-\qlink{An attribute can store a reference to another object}, forming parent chains or fluent method chains where returning \cd{self} lets multiple calls run in sequence:
+An instance attribute can store a reference to another instance to form parent links like a \cd{Link} chain, and a method can return \cd{self} so method calls chain in sequence:
 \begin{py}
 class Counter:
     def __init__(self, parent=None):
@@ -54,7 +50,7 @@ class Path:
 \end{py}
 With \pycd@tot = Counter()@, \pycd@x, y = tot.spawn(), tot.spawn()@, and \pycd@z = x.spawn()@, calling \cd{z.inc()} updates \cd{z}, \cd{x}, and \cd{tot}. Because \cd{go} returns \cd{self}, \pycd@Path().go('N').go('E').steps@ evaluates to \cd{['N', 'E']}.
 
-When an attribute depends directly on other attributes—such as the area of a circle or rectangle—storing a separate attribute risks going stale whenever dimensions change. Decorating a method with \cd{@property} lets callers read \cd{c.area} without parentheses while recomputing the value on each access.
+If an attribute depends on other attributes (such as the area of a circle or rectangle), a separately stored value becomes stale whenever dimensions change. Decorating a zero-argument method with \cd{@property} computes \cd{c.area} on every read without parentheses.
 \begin{py}
 class Circle:
     pi = 3
@@ -68,11 +64,9 @@ On \cd{c = Circle(2)}, evaluating \cd{c.area} returns \cd{12}; after \pycd@c.r =
 
 \subsection{Single and multiple inheritance}\target{sec-inheritance}
 
-\begin{qbox}
-A checking account shares almost all behavior with a plain account except for fees or minimum balances. Duplicating the whole class copies every method; inheritance lets a subclass define only what differs and reuse shared logic without duplication.
-\end{qbox}
+Suppose a \cd{CheckingAccount} shares withdrawal, balance tracking, and minimum balance rules with a standard \cd{Account} except for fees and higher limits. Duplicating the whole class copies every method; inheritance lets a subclass define only what differs and reuse shared logic directly.
 
-\target{def-inheritance}The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A} via \vocab{inheritance}: any attribute not found in the instance or in \cd{B} is looked up in \cd{A}, \qlink{defining only what differs}. Inside an inherited method of \cd{A}, reading \cd{self.attr} still starts at the instance and then checks the class of \cd{self}, so overriding a class attribute in \cd{B} changes what the inherited method computes.
+\target{def-inheritance}The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A} via \vocab{inheritance}: any attribute not found in the instance or in \cd{B} is looked up in \cd{A}. Inside an inherited method of \cd{A}, reading \cd{self.attr} still starts at the instance and then checks the class of \cd{self}, so overriding a class attribute in \cd{B} changes what the inherited method computes.
 
 When a class combines multiple mixins, Python resolves attributes and \cd{super()} calls along the linear \emph{method resolution order} (MRO) stored in \cd{type(obj).\_\_mro\_\_}. Every class appears once in its MRO, each subclass precedes its base classes, and left-to-right base order in the header is preserved.
 
@@ -107,7 +101,7 @@ class CheckingAccount(AuditedMixin, FeeMixin):
     min_balance = 10
 \end{py}
 
-Calling \pycd@super().m(...)@ inside a method of class \cd{K} searches the MRO of \cd{type(self)} starting immediately after \cd{K}. On a \cd{CheckingAccount} with balance \cd{100}, withdrawing \cd{20} invokes \cd{AuditedMixin.withdraw}, whose \cd{super()} moves next in the MRO to \cd{FeeMixin.withdraw} (even though \cd{FeeMixin} is not a parent of \cd{AuditedMixin}). Reading \cd{self.withdraw\_fee} finds \cd{1} on \cd{CheckingAccount}, so \cd{FeeMixin} passes \cd{21} to \cd{Account.withdraw}, leaving balance \cd{79}.
+Calling \pycd@super().m(...)@ inside a method of class \cd{K} searches the MRO of \cd{type(self)} starting immediately after \cd{K}. On a \cd{CheckingAccount} with balance \cd{100}, withdrawing \cd{20} invokes \cd{AuditedMixin.withdraw}, whose \cd{super()} moves next in the MRO to \cd{FeeMixin.withdraw} (even though \cd{FeeMixin} is not a parent of \cd{AuditedMixin}). Reading \cd{self.withdraw\_fee} finds \cd{1} on \cd{CheckingAccount}, so \cd{FeeMixin} passes \cd{21} to \cd{Account.withdraw} and sets the balance to \cd{79}.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -133,16 +127,14 @@ Calling \pycd@super().m(...)@ inside a method of class \cd{K} searches the MRO o
 \end{fig}
 
 \begin{caution}
-Writing \pycd@super().withdraw(self, amount)@ passes \cd{self} twice and raises \pycd@TypeError@; \cd{super()} already binds \cd{self}. Likewise, calling \pycd@super(self)@ fails because the first argument to \cd{super} must be a class, not an instance.
+Writing \pycd@super().withdraw(self, amount)@ passes \cd{self} twice and raises \pycd@TypeError@; \cd{super()} already binds \cd{self}. Likewise, calling \pycd@super(self)@ raises \pycd@TypeError@ because the first argument to \cd{super} must be a class.
 \end{caution}
 
 \subsection{Iterators and the iteration protocol}\target{sec-iterators}
 
-\begin{qbox}
-A \cd{for} loop steps through lists, ranges, dictionaries, and strings with identical syntax even though each stores its data differently. Iterators provide one uniform cursor interface—producing one next value at a time—across all collections.
-\end{qbox}
+A \cd{for} loop steps through lists, ranges, dictionaries, and strings with identical syntax even though each container stores elements differently. Python implements that uniform traversal through one stateful cursor protocol producing one element per step.
 
-\target{def-iterator}An \vocab{iterable} is any object accepted by \cd{iter(s)}. An \vocab{iterator} is an object that supplies elements one at a time via \pycd@next(it)@, raising \pycd@StopIteration@ once exhausted. A \pycd@for x in s:@ loop calls \cd{iter(s)} once at entry and invokes \cd{next} before each pass until \pycd@StopIteration@ stops the loop.
+\target{def-iterator}An \vocab{iterable} is any object accepted by \cd{iter(s)}. An \vocab{iterator} is an object that supplies elements one at a time via \pycd@next(it)@ and raises \pycd@StopIteration@ once exhausted. A \pycd@for x in s:@ loop calls \cd{iter(s)} once at entry and invokes \cd{next} before each pass until \pycd@StopIteration@ stops the loop.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -167,9 +159,9 @@ A \cd{for} loop steps through lists, ranges, dictionaries, and strings with iden
 \end{fig}
 
 \begin{itemize}
-  \ii Calling \cd{iter(it)} on any iterator returns \cd{it} itself (\pycd@iter(it) is it@), so \qlink{one uniform cursor interface} tracks position: a \cd{for} loop that breaks early leaves \cd{it} partially consumed instead of restarting from the beginning.
+  \ii Calling \cd{iter(it)} on any iterator returns \cd{it} itself (\pycd@iter(it) is it@), so one cursor continues from its current position across loops: a \cd{for} loop that breaks early leaves \cd{it} partially consumed instead of restarting from the beginning.
   \ii After an iterator runs out, further calls to \cd{list(it)} return \cd{[]} and \cd{next(it, default)} returns \cd{default} instead of raising \cd{StopIteration}.
-  \ii Mutating a list while iterating over it changes what future \cd{next} calls observe: appending \cd{4} after starting \cd{it = iter([1, 2, 3])} makes \cd{list(it)} include \cd{4}.
+  \ii Mutating a list while iterating over it changes the elements returned by later \cd{next} calls: appending \cd{4} after starting \cd{it = iter([1, 2, 3])} makes \cd{list(it)} include \cd{4}.
 \end{itemize}
 
 To catch \cd{StopIteration} explicitly inside a recursive or iterative step, wrap \cd{next(it)} in \cd{try}/\cd{except}:
@@ -184,11 +176,7 @@ A custom class becomes an iterator by defining \pycd@__iter__(self)@ (returning 
 
 \subsection{Lazy built-in iterators}\target{sec-builtin}
 
-\begin{qbox}
-Applying a transformation to a long sequence when only the first matching result is needed wastes work if the whole sequence is transformed up front. Built-in functions such as \cd{map}, \cd{filter}, and \cd{zip} return lazy iterators that compute values only when requested.
-\end{qbox}
-
-\qlink{Lazy built-in iterators compute values only when requested}: building a pipeline with \cd{map}, \cd{filter}, and \cd{zip} runs zero steps at creation time. Each call to \cd{next} pulls one item through the chain, and stopping early leaves the tail untouched.
+Applying a transformation to a long sequence when only the first matching result is needed wastes work if every element is transformed up front. Built-in functions such as \cd{map}, \cd{filter}, and \cd{zip} compute values only on demand: creating a pipeline runs zero steps at construction time, each call to \cd{next} pulls one item through the chain, and stopping early leaves the rest untouched.
 \begin{py}
 def delay(it):
     for x in it:
@@ -196,7 +184,7 @@ def delay(it):
 
 print(delay(map(print, [1, 2, 3])))
 \end{py}
-Here \cd{for x in it} pulls exactly one value from \cd{map}, triggering \cd{print(1)} (which displays \cd{1} and returns \pycd@None@). Then \cd{delay} returns \pycd@None@ at once, the outer \cd{print} displays \cd{None}, and neither \cd{2} nor \cd{3} is ever passed to \cd{print}.
+Here \cd{for x in it} pulls one value from \cd{map} and calls \cd{print(1)} (which displays \cd{1} and returns \pycd@None@). Then \cd{delay} returns \pycd@None@ at once, the outer \cd{print} displays \cd{None}, and neither \cd{2} nor \cd{3} is ever passed to \cd{print}.
 
 \begin{shortcuts}
   \ii \textbf{MRO rule:} Subclasses precede bases; left-to-right header order breaks ties; \cd{super()} steps to the next class in \cd{type(self).\_\_mro\_\_}.
@@ -234,7 +222,7 @@ print(tot.count, x.count, y.count, z.count)
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P3 (Multiple inheritance MRO).}\ Given the diamond below, list the first four class names in \cd{Child.\_\_mro\_\_} and state what \cd{Child().tag()} returns.
+\begin{prob}\textbf{P3 (Multiple inheritance MRO).}\ Given the inheritance hierarchy for \cd{Child}, list the first four class names in \cd{Child.\_\_mro\_\_} and state what \cd{Child().tag()} returns.
 \begin{py}
 class Base:
     def tag(self):
@@ -279,7 +267,7 @@ class Child(Left, Right):
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P6 (Lazy built-in iterators).}\ (a) Using \cd{next}, \cd{map}, and \cd{filter} (without building an intermediate list), write \cd{first\_long\_upper(words, n)}, returning the first string in \cd{words} of length at least \cd{n} converted with \cd{str.upper}, or \cd{None} if none exists. (b) State what \cd{delay(map(print, [1, 2, 3]))} prints when passed to \cd{print}.
+\begin{prob}\textbf{P6 (Lazy built-in iterators).}\ (a) Using \cd{next}, \cd{map}, and \cd{filter} (without building an intermediate list), write \cd{first\_long\_upper(words, n)} to return the first string in \cd{words} of length at least \cd{n} converted with \cd{str.upper}, or \cd{None} if no such string exists. (b) State what \cd{delay(map(print, [1, 2, 3]))} prints when passed to \cd{print}.
 \begin{py}
 def first_long_upper(words, n):
     """

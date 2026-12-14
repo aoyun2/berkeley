@@ -1,0 +1,67 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\title{CS 61A --- Week 11}
+\subtitle{Solutions to the handout problems}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\begin{prob}\textbf{P1.}\ \cd{list.fold} multiplies $1 \cdot 2 \cdot 3 \cdot 4 = 24$; \cd{list.flat\_map} concatenates \cd{[10, 11]} and \cd{[20, 21]}; \cd{result.all} halts at the first error in left-to-right order.
+\begin{plain}
+24
+[10, 11, 20, 21]
+Error("bad")
+\end{plain}
+\end{prob}
+
+\begin{prob}\textbf{P2.}\ Prepend positive entries onto \cd{acc} in $\Theta(1)$ per step, then call \cd{list.reverse(acc)} once when \cd{xs} becomes empty.
+\begin{gleam}
+pub fn only_positives(xs: List(Int)) -> List(Int) {
+  helper(xs, [])
+}
+
+fn helper(xs: List(Int), acc: List(Int)) -> List(Int) {
+  case xs {
+    [] -> list.reverse(acc)
+    [x, ..rest] if x > 0 -> helper(rest, [x, ..acc])
+    [_, ..rest] -> helper(rest, acc)
+  }
+}
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P3.}\ Wrap the outer binding in \cd{Let}, build the function with \cd{Lambda(["x"], ...)}, and represent \cd{x + 2} as \cd{Call(Var("+"), ...)}.
+\begin{gleam}
+Let(
+  "add2",
+  Lambda(["x"], Call(Var("+"), [Var("x"), LiteralInt(2)])),
+  Call(Var("add2"), [LiteralInt(5)]),
+)
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P4.}\ Under lexical scope, evaluating \cd{fn(y) \{ x * y \}} stores the frame binding \cd{x = 3} inside the \cd{UserFn}. When \cd{f(4)} runs, \cd{apply} creates a local frame whose parent is that captured frame, so \cd{Var("x")} resolves to \cd{3} and \cd{eval} returns \cd{Ok(VInt(12))}. A dynamic-scope evaluator would resolve \cd{x} in the caller's frame (\cd{x = 10}) and return \cd{Ok(VInt(40))}.
+\end{prob}
+
+\begin{prob}\textbf{P5.}\ In the \cd{Add} expression, \cd{use x <- result.try(ev(a))} runs \cd{Div(Lit(8), Lit(0))} first and halts on \cd{Error("zero div")} without inspecting the right operand. In the \cd{If} expression, the condition evaluates to \cd{0}, so \cd{ev} evaluates only the false branch \cd{Lit(9)} and returns \cd{Ok(9)}.
+\begin{plain}
+Error("zero div")
+Ok(9)
+\end{plain}
+\end{prob}
+
+\begin{prob}\textbf{P6.}\ Pattern-match every constructor of \cd{Ex}: replace \cd{Lit(\_)} with \cd{Lit(0)} and rebuild each compound node recursively.
+\begin{gleam}
+pub fn zero_leaves(e: Ex) -> Ex {
+  case e {
+    Lit(_) -> Lit(0)
+    Add(a, b) -> Add(zero_leaves(a), zero_leaves(b))
+    Div(a, b) -> Div(zero_leaves(a), zero_leaves(b))
+    If(c, t, f) -> If(zero_leaves(c), zero_leaves(t), zero_leaves(f))
+  }
+}
+\end{gleam}
+\end{prob}
+
+\end{document}

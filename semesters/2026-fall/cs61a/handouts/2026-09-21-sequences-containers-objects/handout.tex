@@ -27,11 +27,9 @@
 
 \subsection{Lists, indexing, and slicing}\target{sec-listops}
 
-\begin{qbox}
-Up to now a program has passed around one number or one string at a time. To store a collection of values and either inspect part of it or update it in place, we need sequence indexing, slicing, and list operations whose return values and side effects we can predict.
-\end{qbox}
+Earlier functions operated on one number or one string at a time. To hold several values in one object, inspect a slice of them, or update one entry without rebinding separate variables, we need an ordered container that supports indexing and in-place updates.
 
-A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, b, c]}. Every item sits at a nonnegative forward index from \cd{0} to \cd{len(s) - 1} and also at a negative index counting from the end, \cd{-1} down to \cd{-len(s)}.
+A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, b, c]}. Every item is indexed forward from \cd{0} to \cd{len(s) - 1} and backward from \cd{-1} down to \cd{-len(s)}. With \cd{s = [10, 20, 30, 40, 50]}, positive index \cd{s[1]} and negative index \cd{s[-4]} both evaluate to \cd{20}, while the slice \cd{s[1:4]} copies indices $1, 2, 3$ into a new list \cd{[20, 30, 40]} and leaves \cd{s} unchanged.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -72,7 +70,7 @@ A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, 
 \figcap{Indexing and slicing on \cd{s = [10, 20, 30, 40, 50]}: forward indices run $0$ to $4$, backward indices $-5$ to $-1$, and \cd{s[1:4]} copies indices $1, 2, 3$.}
 \end{fig}
 
-\qlink{To inspect part of a sequence or update it}, separate methods that mutate the list in place (and return \pycd@None@ or a removed item) from expressions that build a new list and leave the original untouched.
+Some list methods mutate the list in place (and return \pycd@None@ or a removed item), whereas other operations build a new list and leave the original unchanged.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -100,9 +98,7 @@ A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, 
 
 \subsection{Tuples, dictionaries, and objects}\target{sec-dict}
 
-\begin{qbox}
-Indexing a list requires knowing an item's integer position. Storing word counts or mapping names to records calls for lookup by an arbitrary key, alongside an immutable sequence type that can safely act as a key itself.
-\end{qbox}
+Indexing a list requires an item's integer position. To store word counts or map coordinates to values, we look up entries by key and use an immutable sequence when a key has multiple parts.
 
 A \target{def-tuple}\vocab{tuple} is an immutable sequence written with commas, such as \cd{(3, 5)}. Indexing, slicing, \cd{len}, \cd{in}, and \cd{+} work as they do for lists, while assigning to an index raises \pycd@TypeError@ and tuples have no \cd{append} method.
 \begin{itemize}
@@ -112,7 +108,7 @@ A \target{def-tuple}\vocab{tuple} is an immutable sequence written with commas, 
 \end{itemize}
 
 \begin{caution}
-On a list of pairs \cd{s}, \pycd@s.append((1, 2))@ adds the pair as one element, whereas \pycd@s.extend((3, 4))@ adds \cd{3} and \cd{4} as two separate numbers, giving \cd{[(1, 2), 3, 4]}. To add one pair with \cd{extend}, wrap it in a one-element list: \pycd@s.extend([(3, 4)])@.
+If \cd{s = []}, calling \pycd@s.append((1, 2))@ adds the pair as one element, whereas \pycd@s.extend((3, 4))@ adds \cd{3} and \cd{4} as two separate numbers, so \cd{s} becomes \cd{[(1, 2), 3, 4]}. To add one pair with \cd{extend}, wrap it in a one-element list: \pycd@s.extend([(3, 4)])@.
 \end{caution}
 
 A \target{def-dictionary}\vocab{dictionary} maps distinct immutable keys to values. Keys must be immutable values (numbers, strings, or tuples made of immutable values); passing a list as a key raises \pycd@TypeError@.
@@ -147,7 +143,7 @@ A \target{def-dictionary}\vocab{dictionary} maps distinct immutable keys to valu
 \figcap{Comparing list position lookup \cd{nums[i]} (left) with dictionary key lookup \cd{counts[k]} (right): dictionary keys are unordered names such as strings or immutable tuples instead of consecutive integers.}
 \end{fig}
 
-\qlink{Lookup by an arbitrary key} uses these five dictionary operations:
+Lookup by key uses these five dictionary operations:
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -155,7 +151,7 @@ A \target{def-dictionary}\vocab{dictionary} maps distinct immutable keys to valu
 \toprule
 \textbf{Dictionary operation} & \textbf{Effect and value} \\
 \midrule
-\pycd@d[k]@, \pycd@d[k] = v@ & Value stored for key \cd{k} (\pycd@KeyError@ if absent); bind \cd{k} to \cd{v}, replacing any prior value. \\
+\pycd@d[k]@, \pycd@d[k] = v@ & Value stored for key \cd{k} (\pycd@KeyError@ if absent); bind \cd{k} to \cd{v} and overwrite any prior value. \\
 \coderowsep
 \pycd@d.get(k, default)@ & \cd{d[k]} when \cd{k} is present and \cd{default} otherwise; \cd{d.get(k)} gives \pycd@None@ with no error. \\
 \coderowsep
@@ -181,15 +177,11 @@ swapped = [{t: u, u: t}.get(x, x) for x in [1, 3, 5, 7]]   # [1, 5, 3, 7]
 In the last line, \pycd@{t: u, u: t}@ maps \cd{3} to \cd{5} and \cd{5} to \cd{3}, while \cd{get(x, x)} leaves \cd{1} and \cd{7} untouched.
 \end{example*}
 
-\noindent\textbf{Values as objects.} Lists, dictionaries, strings, and numbers are all objects: each carries data together with operations attached to its type, written with dot syntax such as \cd{s.append(4)} or \cd{d.keys()}. Every dot expression \cd{obj.method(args)} passes \cd{obj} itself as the subject of the operation, which is why \cd{s.append(4)} changes \cd{s} directly instead of taking \cd{s} inside the parentheses. Later work builds custom types of the same kind.
+\noindent\textbf{Values as objects.} Lists, dictionaries, strings, and numbers are all objects: each stores data together with methods attached to its type, written with dot syntax such as \cd{s.append(4)} or \cd{d.keys()}. Every dot expression \cd{obj.method(args)} passes \cd{obj} implicitly as the receiver of the call, so \cd{s.append(4)} mutates \cd{s} without passing \cd{s} inside the parentheses.
 
 \subsection{Comprehensions and sequence built-ins}\target{sec-builtins}
 
-\begin{qbox}
-Many sequence tasks filter items, transform them, or pick an extreme item such as the longest string. List comprehensions and higher-order built-ins express those patterns in a single readable expression without writing a loop and temporary list explicitly.
-\end{qbox}
-
-A comprehension \pycd@[expr for x in s if cond]@ evaluates \cd{s} once, binds \cd{x} to each item in order, keeps the items for which \cd{cond} is a true value, and \qlink{collects \cd{expr}} into a new list. The loop variable \cd{x} is local to the comprehension, so any outer variable named \cd{x} keeps its value.
+Many sequence tasks filter items, transform each element, or select an extreme item such as the longest string. A list comprehension \pycd@[expr for x in s if cond]@ builds a new list in one expression without a manual accumulator loop: it evaluates \cd{s} once, binds \cd{x} to each item in order, keeps every item where \cd{cond} is true, and collects the values of \cd{expr}. The loop variable \cd{x} stays local to the comprehension, so any outer variable named \cd{x} is unchanged.
 
 Two clauses can appear in one comprehension, and comprehensions can be nested inside expressions:
 \begin{py}
@@ -222,16 +214,14 @@ Dictionary comprehensions such as \pycd@{x: x * x for x in range(3)}@ work the s
 \end{tabular}}
 
 \begin{caution}
-Wrapping a comprehension inside \cd{any([...])} or \cd{all([...])} builds the entire list before testing items. Omitting the brackets inside the call—writing \pycd@any(f(x) for x in s)@—lets \cd{any} stop as soon as one true value appears and leaves remaining items uncomputed.
+Writing brackets inside \cd{any([...])} or \cd{all([...])} builds the entire list before testing items. Without brackets, \pycd@any(f(x) for x in s)@ stops as soon as one true value appears and skips the remaining items.
 \end{caution}
 
 \subsection{Building every solution and sequence splits}\target{sec-all-solutions}
 
-\begin{qbox}
-Counting how many ways exist to partition $n$ or match a target sum gives a single number. When a problem asks for the list of all valid combinations instead, the same recursive decomposition applies with numbers replaced by lists of lists.
-\end{qbox}
+Earlier work on tree recursion (\xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{Tree recursion}) counted the partitions of $n$ into parts up to $m$. To list all valid partitions, apply the same recursive decomposition with lists of lists in place of numbers.
 
-In a counting recursion, \cd{1} marks success, \cd{0} marks failure, and \cd{+} combines branches. \qlink{To list every solution explicitly}, make three direct replacements:
+In a counting recursion, \cd{1} marks success, \cd{0} marks failure, and \cd{+} combines branches. To construct every solution explicitly, make three direct replacements:
 \[
   1 \;\longrightarrow\; \cd{[[]]}\ \text{(one solution, the empty list)}, \qquad
   0 \;\longrightarrow\; \cd{[]}\ \text{(no solutions)}, \qquad
@@ -252,13 +242,13 @@ def partitions(n, m):
     with_m = [[m] + p for p in partitions(n - m, m)]
     return with_m + partitions(n, m - 1)
 \end{py}
-Calling \cd{partitions(5, 3)} returns \cd{[[3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1], [1, 1, 1, 1, 1]]}. Its length equals the count of partitions because each branch contributes the exact lists that were counted.
+Calling \cd{partitions(5, 3)} returns \cd{[[3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1], [1, 1, 1, 1, 1]]}. The length of that returned list equals the partition count because each recursive branch constructs the exact partitions counted before.
 
 \begin{caution}
 Returning \cd{[]} on success discards all solutions, because \pycd@[[m] + p for p in []]@ produces \cd{[]}. The successful base case must return \cd{[[]]}, a list containing one empty solution.
 \end{caution}
 
-When splitting a string or list into chunks of varying length—such as inserting \cd{+} signs between digits of \cd{'1234'} to hit a target—the first choice is where the first chunk ends. For each split point \cd{k} from \cd{1} to \cd{len(digits)}, take the prefix \cd{digits[:k]} and solve the smaller problem on \cd{digits[k:]}.
+When splitting a string or list into chunks of varying length (such as inserting \cd{+} signs between digits of \cd{'1234'} to reach a target), the first choice is where the first chunk ends. For each split point \cd{k} from \cd{1} to \cd{len(digits)}, take the prefix \cd{digits[:k]} and solve the smaller problem on \cd{digits[k:]}.
 
 \begin{py}
 def can_make(digits, target):
@@ -267,7 +257,7 @@ def can_make(digits, target):
     return any(can_make(digits[k:], target - int(digits[:k]))
                for k in range(1, len(digits) + 1))
 \end{py}
-The range runs up to \cd{len(digits) + 1} so \cd{k} can consume the entire string, leaving \cd{digits[k:] == ''}, which triggers the base case. Calling \cd{can\_make('1234', 37)} returns \pycd@True@ ($1 + 2 + 34 = 37$), while \cd{can\_make('1234', 11)} returns \pycd@False@.
+The range runs up to \cd{len(digits) + 1} so \cd{k} can equal \cd{len(digits)}; then \cd{digits[k:]} is \cd{''} and triggers the base case. Calling \cd{can\_make('1234', 37)} returns \pycd@True@ ($1 + 2 + 34 = 37$), while \cd{can\_make('1234', 11)} returns \pycd@False@.
 
 \begin{shortcuts}
   \ii \textbf{Mutate vs.\ construct:} \cd{append}, \cd{extend}, \cd{pop}, and slice assignment change the list in place; \cd{+}, \cd{s[i:j]}, \cd{sorted}, and comprehensions return a new list.
@@ -330,7 +320,7 @@ def subsets_with_sum(s, target):
 \end{py}
 \end{prob}
 
-\begin{prob}\textbf{P6 (All string splits).}\ Write a recursive function \cd{all\_splits(s)} that returns a list of every way to split string \cd{s} into non-empty substrings, preserving left-to-right order.
+\begin{prob}\textbf{P6 (All string splits).}\ Write a recursive function \cd{all\_splits(s)} that returns a list of every split of string \cd{s} into non-empty substrings in left-to-right order.
 \begin{py}
 def all_splits(s):
     """

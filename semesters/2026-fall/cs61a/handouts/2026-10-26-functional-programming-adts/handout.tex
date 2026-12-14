@@ -1,0 +1,228 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{CS 61A --- Week 10}
+\subtitle{Functional programming and algebraic data types}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{First-class functions and closures.} An inner function keeps a reference to its parent environment and runs its body only when called (\xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}).
+  \ii \target{W2}\textbf{Recursive decomposition.} Base cases return direct answers while recursive cases construct results from smaller sublists or subtrees (\xlink{cs61a}{2026-09-28-linked-lists-trees}{sec-trees}{Trees}).
+  \ii \target{W3}\textbf{Tuples and immutability.} Ordered fixed-length sequences and immutable bindings prevent aliasing bugs across function boundaries (\xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-tuple}{Tuples}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-class}{\textbf{Class, instance, attribute, method}}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-08-31-control-higher-order}{def-higher-order}{\textbf{Higher-order function}}: a function that takes a function as an argument or returns a function.
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-list}{\textbf{List}}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-mutable}{\textbf{Mutable, mutation}}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it refers to the changed object; an immutable object (a number, a string, a tuple) cannot.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+    \ii \xlink{cs61a}{2026-09-28-linked-lists-trees}{def-tree}{\textbf{Tree}}: a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.
+  \end{itemize}
+\end{enumerate}
+
+\Needspace{30\baselineskip}
+\section{Gleam and algebraic data types}
+
+\subsection{Immutable bindings, operators, and types}\target{sec-gleam-syntax}
+
+In Python, passing the wrong type, mutating a shared container, or omitting an edge case produces an error only when that branch executes. In Gleam, the compiler verifies types, forbids mutation, and checks that \cd{case} expressions cover every variant before the program runs. Values are immutable, repetition uses recursion (Gleam has no \cd{while} or \cd{for} loops), and a \gleamcd@{ ... }@ block evaluates to its final expression (with no \cd{return} keyword).
+
+\begin{itemize}
+  \ii \gleamcd@let x = 5@ binds a name; a second \gleamcd@let x = x + 1@ in the same block introduces a new binding that shadows the earlier \cd{x} without mutating it.
+  \ii Every list \gleamcd@List(a)@ requires all elements to share type \cd{a}, and every arm of a \cd{case} expression must return the same type.
+  \ii A function type is written \gleamcd@fn(a, b) -> c@; a zero-argument thunk has type \gleamcd@fn() -> c@.
+\end{itemize}
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.60\linewidth}@{}}
+\toprule
+\textbf{Gleam expression} & \textbf{Rule} \\
+\midrule
+\gleamcd@7 / 2 == 3@, \gleamcd@-7 / 2 == -3@ & Integer \cd{/} truncates toward $0$ (contrast Python \pycd@-7 // 2 == -4@). \\
+\coderowsep
+\gleamcd@-7 % 2 == -1@ & \cd{\%} keeps the sign of the left operand (Python \pycd@-7 % 2 == 1@). \\
+\coderowsep
+\gleamcd@10 / 0 == 0@, \gleamcd@7 % 0 == 0@ & Division or remainder by zero evaluates to \cd{0} without error. \\
+\coderowsep
+\gleamcd@7.0 /. 2.0 == 3.5@ & Floats use dotted operators \gleamcd@+. -. *. /.@ and never mix with \cd{Int}. \\
+\coderowsep
+\gleamcd@"ab" <> "cd" == "abcd"@ & \cd{<>} concatenates strings (\cd{+} on strings is a compile error). \\
+\coderowsep
+\gleamcd@echo x@ & Displays \cd{x} and evaluates to \cd{x} itself (unlike Python \cd{print}, which returns \cd{None}). \\
+\bottomrule
+\end{tabular}}
+
+\begin{caution}
+Because Gleam evaluates \gleamcd@10 / 0@ to \cd{0}, functions that must treat division by zero as failure check \gleamcd@b == 0@ explicitly and return \gleamcd@Error(...)@.
+\end{caution}
+
+\subsection{Algebraic data types and \cd{case} patterns}\target{sec-case}
+
+Accessing an element of an empty Python list raises an error at runtime unless the caller checks length first. In Gleam, a custom \vocab{algebraic data type} (\cd{pub type}) lists every constructor a value can take, and a \cd{case} expression tests patterns from top to bottom and binds the inner fields inside each matching arm.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  typ/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=center,font=\ttfamily\scriptsize,minimum width=4.0cm},
+  arm/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=4.2cm}]
+  \node[typ] (sh) at (4.5, 1.8) {\InkLabel[inkblue]{\textbf{pub type Shape}}\\[1pt]\InkLabel{Circle(Int) | Rect(Int, Int)}};
+  \node[arm] (carm) at (1.5, 0.0) {\InkLabel{Circle(r) -> 3 * r * r}\\[1pt]\InkLabel{binds \cd{r}}};
+  \node[arm] (rarm) at (7.5, 0.0) {\InkLabel{Rect(w, h) -> w * h}\\[1pt]\InkLabel{binds \cd{w} and \cd{h}}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (sh.south west) -- node[above left=1pt and 2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{match 1}} (carm.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (sh.south east) -- node[above right=1pt and 2pt,font=\rmfamily\scriptsize]{\InkLabel{match 2}} (rarm.north);
+\end{tikzpicture}
+\figcap{A \cd{case} expression checks a \cd{Shape} against each constructor in order and binds \cd{r} or \cd{w, h} locally.}
+\end{fig}
+
+\begin{gleam}
+pub type Nest {
+  Leaf(Int)
+  Nested(List(Nest))
+}
+
+pub fn except_last(xs: List(a)) -> List(a) {
+  case xs {
+    [] | [_] -> []
+    [first, ..rest] -> [first, ..except_last(rest)]
+  }
+}
+
+pub fn eights(items: List(Nest)) -> Int {
+  case items {
+    [] -> 0
+    [Leaf(8), ..rest] -> 1 + eights(rest)
+    [Leaf(_), ..rest] -> eights(rest)
+    [Nested(sub), ..rest] -> eights(sub) + eights(rest)
+  }
+}
+\end{gleam}
+The arm \gleamcd@[Leaf(8), ..rest]@ precedes \gleamcd@[Leaf(_), ..rest]@ because arms execute top to bottom and \cd{Leaf(\_)} matches every leaf. Adding \cd{if} after a pattern guards on values computed from outer names: writing \gleamcd@Var(s) if s == key@ compares against parameter \cd{key}, whereas \gleamcd@Var(key)@ shadows \cd{key} and matches every \cd{Var}.
+
+\begin{caution}
+The compiler rejects any \cd{case} that omits a possible shape. Matching two lists \gleamcd@case xs, ys@ with only \gleamcd@[], []@ and \gleamcd@[x, ..xt], [y, ..yt]@ omits the cases where one list is empty; add a final arm \gleamcd@_, _ -> []@ to cover those remaining shapes.
+\end{caution}
+
+\subsection{Tuples, records, and function values}\target{sec-gleam-closures}
+
+Gleam provides tuples, record updates, and closures for grouping immutable data and deferring evaluation:
+\begin{itemize}
+  \ii \textbf{Tuples \gleamcd@#(x, y)@:} Fixed-size bundles accessed by pattern matching (\gleamcd@let #(x, y) = p@) or zero-based dot access (\cd{p.0}, \cd{p.1}).
+  \ii \textbf{Record update:} Given \gleamcd@pub type Box { Box(label: String, item: Int) }@, \gleamcd@Box(..b, item: 8)@ creates a copy of \cd{b} with \cd{item} changed while leaving \cd{b} unchanged.
+  \ii \textbf{Closures and lazy streams:} Anonymous functions \gleamcd@fn(x) { ... }@ capture outer bindings, and zero-argument thunks \gleamcd@fn() -> Stream@ defer infinite tails until called.
+\end{itemize}
+
+\begin{gleam}
+pub type Stream {
+  Done
+  More(Int, fn() -> Stream)
+}
+
+pub fn from(n: Int) -> Stream {
+  More(n, fn() { from(n + 1) })
+}
+
+pub fn take(s: Stream, k: Int) -> List(Int) {
+  case k == 0, s {
+    True, _ | _, Done -> []
+    False, More(first, rest) -> [first, ..take(rest(), k - 1)]
+  }
+}
+\end{gleam}
+In \cd{More(first, rest)}, \cd{rest} has type \gleamcd@fn() -> Stream@, so evaluating \cd{from(5)} returns immediately without infinite recursion, and \cd{take(from(5), 3)} calls \cd{rest()} three times to collect \cd{[5, 6, 7]}.
+
+\subsection{Pipelines \cd{|>} and the \cd{use} expression}\target{sec-use}
+
+Nested function calls read inside out, and chaining callbacks pushes code to the right. The pipe operator \gleamcd@x |> f(a)@ passes \cd{x} as the first argument of \cd{f}, so it evaluates as \gleamcd@f(x, a)@ (to pass \cd{x} in another position, place \cd{\_} explicitly, as in \gleamcd@f(a, _)@). For callbacks, \cd{use} rewrites the rest of a block into an anonymous function passed as the trailing argument:
+\[
+  \text{\cd{use x <- f(a)} followed by \emph{rest}} \quad\text{desugars to}\quad \text{\cd{f(a, fn(x) \{ rest \})}.}
+\]
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  bx/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=4.6cm},
+  rs/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=4.8cm}]
+  \node[bx] (u1) at (0, 0) {\InkLabel{\textbf{Written with \cd{use}}}\\[2pt]\InkLabel{use x <- f(a)}\\[1pt]\InkLabel{rest}};
+  \node[rs] (u2) at (8.2, 0) {\InkLabel[inkblue]{\textbf{Callback passed to \cd{f}}}\\[2pt]\InkLabel{f(a, fn(x) \{ rest \})}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=4pt,shorten >=4pt] (u1.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{desugars}} (u2.west);
+\end{tikzpicture}
+\figcap{\cd{use x <- f(a)} wraps every expression after it in the block into \cd{fn(x) \{ rest \}} as the trailing argument of \cd{f}.}
+\end{fig}
+
+\begin{gleam}
+pub fn safe_div(a: Int, b: Int) -> Result(Int, String) {
+  case b {
+    0 -> Error("division by zero")
+    _ -> Ok(a / b)
+  }
+}
+
+pub fn sum_quotients(a: Int, b: Int, c: Int) -> Result(Int, String) {
+  use x <- result.try(safe_div(a, c))
+  use y <- result.try(safe_div(b, c))
+  Ok(x + y)
+}
+\end{gleam}
+The function \gleamcd@result.try(r, g)@ calls \cd{g(v)} when \cd{r} is \cd{Ok(v)} and returns \cd{Error(e)} directly when \cd{r} is an error. Thus \cd{sum\_quotients(7, 9, 2)} gives \cd{Ok(7)} ($3 + 4$), while \cd{sum\_quotients(7, 9, 0)} halts at the first \cd{use} line and returns \cd{Error("division by zero")}.
+
+\begin{shortcuts}
+  \ii \textbf{Integer quirks:} Gleam \cd{7 / 2} truncates toward $0$; \cd{x / 0} returns \cd{0}; string join is \cd{<>}.
+  \ii \textbf{Exhaustive \cd{case}:} Every branch returns one shared type; test specific constructors before wildcards \cd{\_}.
+  \ii \textbf{Guards vs.\ shadowing:} A bare lowercase name in a pattern creates a new binding; use \cd{if s == param} to compare.
+  \ii \textbf{Desugaring \cd{|>}, \cd{use}:} \cd{x |> f(a)} $\equiv$ \cd{f(x, a)}; \cd{use v <- g(a); body} $\equiv$ \cd{g(a, fn(v) \{ body \})}.
+\end{shortcuts}
+
+\section{Exercises}
+\begin{prob}\textbf{P1 (Expressions and pipelines).}\ Evaluate each Gleam expression:
+\begin{gleam}
+-7 / 2
+10 / 0
+"cs" <> "61a"
+[1, 2, 3] |> list.map(fn(x) { x * 10 }) |> list.drop(1)
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P2 (List patterns and \cd{case}).}\ Write \cd{keep\_positives(xs: List(Int)) -> List(Int)} using a \cd{case} expression and list pattern \cd{[first, ..rest]} (without \cd{list.filter}) that preserves positive numbers in order.
+\begin{gleam}
+// keep_positives([-2, 3, 0, 5, -1]) == [3, 5]
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Custom algebraic data types).}\ Define \cd{total\_leaves(t: IntTree) -> Int} summing every leaf integer inside \cd{IntTree}, where \cd{Leaf(n)} has one \cd{Int} and \cd{Branch(left, right)} holds two \cd{IntTree} subtrees.
+\begin{gleam}
+pub type IntTree {
+  Leaf(Int)
+  Branch(IntTree, IntTree)
+}
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P4 (Tuples and \cd{Result}).}\ Complete \cd{swap\_if\_ok(r: Result(\#(a, b), String)) -> Result(\#(b, a), String)} so \cd{Ok(\#(x, y))} becomes \cd{Ok(\#(y, x))} and any \cd{Error(msg)} stays \cd{Error(msg)}.
+\end{prob}
+
+\begin{prob}\textbf{P5 (Closures and lazy streams).}\ Using \cd{Stream} (\cd{Done} and \cd{More(Int, fn() -> Stream)}), write \cd{map\_stream(s: Stream, f: fn(Int) -> Int) -> Stream} and evaluate:
+\begin{gleam}
+take(map_stream(from(3), fn(x) { x * x }), 3)
+\end{gleam}
+\end{prob}
+
+\begin{prob}\textbf{P6 (Desugaring \cd{use}).}\ (a) Rewrite the function \cd{twice\_plus} with explicit \cd{fn(x) \{ ... \}} callbacks and zero \cd{use} lines. (b) State what \cd{twice\_plus([2, 5])} returns.
+\begin{gleam}
+pub fn twice_plus(xs: List(Int)) -> List(Int) {
+  use x <- list.map(xs)
+  x + x + 1
+}
+\end{gleam}
+\end{prob}
+
+\end{document}

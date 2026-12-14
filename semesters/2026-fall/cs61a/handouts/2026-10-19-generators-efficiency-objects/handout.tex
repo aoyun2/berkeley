@@ -1,0 +1,279 @@
+\documentclass[10pt]{scrartcl}
+\usepackage[mdthm,colorsec,noauthor,noasy]{evan}
+\usepackage{handout}
+\usepackage{figure-ink}
+% Method box: "How to ..." with numbered steps (standard, Teach every procedure).
+\title{CS 61A --- Week 9}
+\subtitle{Generators, efficiency, and object examples}
+\author{}\date{}\ihead{}
+\begin{document}
+\maketitle
+
+\section{Prerequisites}
+\begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt]
+  \ii \target{W1}\textbf{Iterators and \cd{StopIteration}.} Calling \cd{iter(seq)} creates a cursor advanced one element at a time by \cd{next(it)}; \cd{next(it)} raises \cd{StopIteration} when no items remain (\xlink{cs61a}{2026-10-12-attributes-inheritance-iterators}{def-iterator}{Iterators}).
+  \ii \target{W2}\textbf{Tree recursion and partitioning.} Solving problems with two recursive branches, such as counting partitions or climbing stairs, repeats identical small inputs (\xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{Tree recursion}, \xlink{cs61a}{2026-09-21-sequences-containers-objects}{sec-all-solutions}{Building every solution}).
+  \ii \target{W3}\textbf{Dictionaries and immutable keys.} A dictionary maps immutable tuples or integers to cached outputs in constant time (\xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-dictionary}{Dictionaries}).
+  \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
+  \begin{itemize}[itemsep=1pt,topsep=2pt]
+    \ii \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-class}{\textbf{Class, instance, attribute, method}}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-formal-parameter}{\textbf{Formal parameter}}: a name in a \cd{def} header (or after \cd{lambda}) that is bound to the corresponding argument when the function is called.
+    \ii \xlink{cs61a}{2026-08-24-functions}{def-frame}{\textbf{Frame, environment}}: a frame binds names to values; an environment is a sequence of frames (a local frame, its parent, \dots, up to the global frame), and a name is looked up in the first frame that binds it.
+    \ii \xlink{cs61a}{2026-09-28-linked-lists-trees}{def-linked-list}{\textbf{Linked list}}: a \cd{Link} has a \cd{first} element and a \cd{rest}, which is another \cd{Link} or \cd{Link.empty}.
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-list}{\textbf{List}}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
+    \ii \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-mutable}{\textbf{Mutable, mutation}}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it refers to the changed object; an immutable object (a number, a string, a tuple) cannot.
+    \ii \xlink{cs61a}{2026-09-14-recursion}{def-recursive}{\textbf{Recursive function, base case}}: a function is recursive if its body calls itself; a base case is an input simple enough to answer without a recursive call.
+    \ii \xlink{cs61a}{2026-09-28-linked-lists-trees}{def-tree}{\textbf{Tree}}: a tree has a label and a list of branches, each itself a tree; a leaf is a tree with no branches.
+    \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-tuple}{\textbf{Tuple}}: an ordered, immutable sequence \cd{(a, b)}.
+  \end{itemize}
+\end{enumerate}
+
+\Needspace{30\baselineskip}
+\section{Generators, efficiency, and dynamic programming}
+
+\subsection{Generators and \cd{yield}}\target{sec-generators}
+
+Writing a custom iterator class requires \cd{\_\_init\_\_}, \cd{\_\_iter\_\_}, \cd{\_\_next\_\_}, and attributes that track state across calls. A generator function avoids writing a custom iterator class: the generator pauses its local frame after producing each value and resumes from that point on the next \cd{next} call.
+
+A \vocab{generator} function contains a \pycd@yield@ statement in its body. Calling a generator function returns a generator iterator without executing the function body; each \cd{next(g)} runs until a \pycd@yield@, returns that value, and pauses the local frame until the caller requests another item.
+
+\Needspace{14\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
+  st/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=3.2cm},
+  hl/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=3.2cm}]
+  \node[st] (s0) at (0, 0) {\InkLabel{\textbf{g = count(2)}}\\[1pt]\InkLabel{body not started}};
+  \node[hl] (s1) at (4.5, 0) {\InkLabel[inkblue]{\textbf{next(g) -> 2}}\\[1pt]\InkLabel{paused at yield 2}};
+  \node[hl] (s2) at (9.0, 0) {\InkLabel[inkblue]{\textbf{next(g) -> 1}}\\[1pt]\InkLabel{paused at yield 1}};
+  \node[st] (s3) at (13.3, 0) {\InkLabel{\textbf{next(g)}}\\[1pt]\InkLabel{raises StopIteration}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (s0.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{step 1}} (s1.west);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (s1.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel[inkblue]{step 2}} (s2.west);
+  \draw[ink v3 arrow,->,black!80,line width=0.65pt,shorten <=3pt,shorten >=3pt] (s2.east) -- node[above=2pt,font=\rmfamily\scriptsize]{\InkLabel{ends}} (s3.west);
+\end{tikzpicture}
+\figcap{Lifecycle of generator \cd{count(2)}. Creating \cd{g} executes zero steps; each \cd{next(g)} resumes the paused frame until the next \cd{yield}, and returning ends with \cd{StopIteration}.}
+\end{fig}
+
+\begin{py}
+def gen_mix(seq):
+    for item in seq:
+        yield item * 2
+
+g = gen_mix([1, 2, 3])
+print(next(g), list(g), list(g))     # prints: 2 [4, 6] []
+\end{py}
+The statement \pycd@yield from sub@ delegates requests to sub-generator \cd{sub} and emits all values of \cd{sub} in order. Because a generator computes values only when requested, it can represent an infinite sequence or emit recursive results one by one without building the full list in memory.
+\begin{py}
+def rev(s):
+    if s:
+        yield from rev(s[1:])
+        yield s[0]
+
+def gen_partitions(n, m):
+    if n == 0:
+        yield []
+    elif n > 0 and m > 0:
+        for p in gen_partitions(n - m, m):
+            yield [m] + p
+        yield from gen_partitions(n, m - 1)
+\end{py}
+Evaluating \cd{list(rev([3, 4, 5]))} yields \cd{s[0]} after \pycd@yield from rev(s[1:])@ and produces \cd{[5, 4, 3]}. An iterable class \cd{Bag} can also define \pycd@__iter__@ as a generator with \pycd@for x in self.items: yield x@, so each \cd{for} loop receives a fresh generator cursor.
+
+\begin{caution}
+Inside a generator, writing \pycd@return gen(n - 1)@ terminates the generator immediately and yields none of the inner values; use \pycd@yield from gen(n - 1)@ to emit them. A base case in a generator uses a bare \pycd@return@ or reaches the end of the body.
+\end{caution}
+
+\subsection{Counting calls and orders of growth}\target{sec-growth}
+
+Wall-clock timing varies across computers, and small inputs hide how quickly work grows as $n$ doubles. To compare algorithms independently of hardware, we count primitive calls with a recurrence and classify the dominant growth rate.
+
+For a recursive function \cd{f(n)}, let $C(n)$ count total calls including \cd{f(n)} itself: a base case gives $1$, and any recursive call adds $1$ plus the calls inside each subcall.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.30\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.28\linewidth}@{}}
+\toprule
+\textbf{Recursive pattern} & \textbf{Recurrence} & \textbf{Total calls $C(n)$} \\
+\midrule
+Single call \cd{f(n - 1)}, base $n = 0$ & $C(n) = 1 + C(n-1)$ & $n + 1$ \\
+\coderowsep
+Two calls \cd{f(n - 1)}, base $n = 0$ & $C(n) = 1 + 2C(n-1)$ & $2^{n+1} - 1$ \\
+\coderowsep
+Calls \cd{f(n - 1)} and \cd{f(n - 2)}, base $n \le 1$ & $C(n) = 1 + C(n-1) + C(n-2)$ & $2F_{n+1} - 1$ \\
+\coderowsep
+Single call \cd{f(n // 2)}, base $n \le 1$ & $C(n) = 1 + C(\lfloor n/2\rfloor)$ & $\lfloor \log_2 n\rfloor + 1$ ($n \ge 1$) \\
+\bottomrule
+\end{tabular}}
+
+\begin{caution}
+Two recursive calls written in a function body execute only if short-circuit evaluation reaches both. In \pycd@return has(n - 1) or has(n - 2)@, once \cd{has(n - 1)} returns \pycd@True@, Python skips \cd{has(n - 2)}, so the recursion makes only $n$ calls instead of an exponential tree.
+\end{caution}
+
+For large inputs of size $n$, dropping constant multipliers and smaller terms leaves the \target{def-order-of-growth}\vocab{order of growth}, written $\Theta(f(n))$.
+
+\medskip
+{\small\renewcommand{\arraystretch}{1.22}%
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}@{\hspace{10pt}}>{\raggedright\arraybackslash}p{0.72\linewidth}@{}}
+\toprule
+\textbf{Order of growth} & \textbf{How to recognize it} \\
+\midrule
+Constant, $\Theta(1)$ & Independent of $n$: reading \cd{s[i]}, \cd{len(s)}, \cd{d[k]}, or building \cd{Link(v, s)}. \\
+\coderowsep
+Logarithmic, $\Theta(\log n)$ & Input shrinks by a constant factor per step: \pycd@n = n // 2@ per pass. \\
+\coderowsep
+Linear, $\Theta(n)$ & Constant work per item: one loop, one call on \cd{n - 1}, or visiting every node of a tree once. \\
+\coderowsep
+Quadratic, $\Theta(n^2)$ & Linear work inside every step of an $n$-step loop or recursion (such as slicing \cd{s[1:]} at each level of \cd{total(s)}). \\
+\coderowsep
+Exponential & Two or more recursive calls on inputs smaller by a constant (\cd{f(n - 1)} and \cd{f(n - 2)}). \\
+\bottomrule
+\end{tabular}}
+
+\begin{itemize}
+  \ii List slices copy elements: \cd{total(s[1:])} copies $n - 1, \dots, 0$ items across $n + 1$ calls for $\Theta(n^2)$ total steps; passing an index or walking \cd{s.rest} on a \cd{Link} avoids copying and reduces total work to $\Theta(n)$.
+  \ii Constructor wrapping does not copy children: \cd{Tree(1, [t])} runs in $\Theta(1)$ time regardless of how many nodes \cd{t} contains.
+\end{itemize}
+
+\subsection{Memoization and call counting}\target{sec-memo}
+
+Tree-recursive \cd{ways(19)} makes $13{,}529$ calls while solving only $20$ distinct subproblems ($0$ through $19$). Storing each subproblem result on its first call converts exponential repeated recursion into linear table lookup.
+
+\target{def-memoization}\vocab{Memoization} stores the return value for each distinct argument tuple in a dictionary cache and returns the cached value on later calls. Writing \cd{@memo} as a decorator replaces the global function name so recursive calls inside the body enter the wrapper too.
+\begin{py}
+def memo(f):
+    cache = {}
+    def memoized(n):
+        if n not in cache:
+            cache[n] = f(n)
+        return cache[n]
+    return memoized
+
+@memo
+def ways(n):
+    if n <= 1:
+        return 1
+    return ways(n - 1) + ways(n - 2)
+\end{py}
+
+\begin{caution}
+Binding a second name \pycd@g = memo(ways)@ without rebinding \cd{ways} caches only the outer call to \cd{g}: recursive calls inside \cd{ways} still resolve the unmemoized global \cd{ways} and repeat all exponential work.
+\end{caution}
+
+Calls to \cd{memoized} split into two counts: a \vocab{miss} occurs when \cd{n} is absent from \cd{cache} and \cd{memoized} computes \cd{f(n)}, and a \vocab{hit} occurs when \cd{memoized} returns the stored entry. For \cd{ways(n)} with $n \ge 2$, the $n + 1$ distinct inputs $n, \dots, 0$ cause $n + 1$ misses and $n - 2$ hits, for $2n - 1$ total calls.
+
+\Needspace{16\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[font=\ttfamily\footnotesize,
+  node distance=7mm and 5mm,
+  miss/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkblue!90!black,line width=0.70pt,inner sep=4.5pt,align=center},
+  hit/.style={ink v3 stroke,fill=white,postaction={ink grain=inkslate},draw=inkgreen!90!black,line width=0.70pt,inner sep=4.5pt,align=center},
+  base/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.62pt,inner sep=4.5pt,align=center}]
+  \node[miss] (f4) {\InkLabel{f(4) [miss]}};
+  \node[miss, below left=4.5mm and 10mm of f4] (f3) {\InkLabel{f(3) [miss]}};
+  \node[hit, below right=4.5mm and 10mm of f4] (f2h) {\InkLabel{f(2) [hit]}};
+  \node[miss, below left=4.5mm and 4mm of f3] (f2m) {\InkLabel{f(2) [miss]}};
+  \node[hit, below right=4.5mm and 4mm of f3] (f1h) {\InkLabel{f(1) [hit]}};
+  \node[base, below left=4.5mm and 2mm of f2m] (f1m) {\InkLabel{f(1) [miss]}};
+  \node[base, below right=4.5mm and 2mm of f2m] (f0m) {\InkLabel{f(0) [miss]}};
+
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f4.south west) -- (f3.north);
+  \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f4.south east) -- (f2h.north);
+  \draw[ink v3 arrow,->,inkblue,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f3.south west) -- (f2m.north);
+  \draw[ink v3 arrow,->,inkgreen,line width=0.65pt,shorten <=2pt,shorten >=2pt] (f3.south east) -- (f1h.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (f2m.south west) -- (f1m.north);
+  \draw[ink v3 arrow,->,black!80,line width=0.6pt,shorten <=2pt,shorten >=2pt] (f2m.south east) -- (f0m.north);
+\end{tikzpicture}
+\figcap{Calls of memoized \cd{ways(4)}: $5$ misses (blue and gray) evaluate each subproblem once, and $2$ hits (green) reuse cached values, so total calls drop from $9$ to $7$.}
+\end{fig}
+
+When a helper takes multiple parameters that affect future answers, such as position \cd{i} and remaining picks \cd{rem}, combine all state-determining parameters into an immutable tuple key \pycd@(i, rem)@.
+\begin{py}
+def max_non_adj(nums, k):
+    memo = {}
+    def f(i, rem):
+        if i >= len(nums) or rem == 0:
+            return 0
+        key = (i, rem)
+        if key not in memo:
+            skip = f(i + 1, rem)
+            take = nums[i] + f(i + 2, rem - 1)
+            memo[key] = max(skip, take)
+        return memo[key]
+    return f(0, k)
+\end{py}
+
+\subsection{Bottom-up tables}\target{sec-bottom-up}
+
+Top-down memoization recurses from the large problem down to base cases. When subproblems can be ordered from smallest to largest, filling a table iteratively from the base cases upward avoids recursion depth limits and dictionary overhead.
+
+In a number triangle of $R$ rows, let $B(r, c)$ be the largest path sum from row $r$, column $c$ to the bottom row, so $B(r, c) = \cd{tri[r][c]} + \max(B(r+1, c), B(r+1, c+1))$. Because row $r$ depends only on row $r + 1$, filling rows from bottom to top computes all $R(R + 1)/2$ entries in $\Theta(R^2)$ time.
+\begin{py}
+def best_path(tri):
+    tri = [list(row) for row in tri]
+    for r in range(len(tri) - 2, -1, -1):
+        for c in range(r + 1):
+            tri[r][c] += max(tri[r + 1][c], tri[r + 1][c + 1])
+    return tri[0][0]
+\end{py}
+
+\begin{shortcuts}
+  \ii \textbf{Generators:} \cd{yield v} pauses; \cd{yield from sub} forwards every item of \cd{sub}; \cd{return} stops with \cd{StopIteration}.
+  \ii \textbf{Call counts:} $C(n) = 1 + \text{sum of subcalls}$; short-circuit \cd{and}/\cd{or} skips un-evaluated branches.
+  \ii \textbf{Orders of growth:} Slicing inside an $n$-step recursion makes it $\Theta(n^2)$; index passing keeps it $\Theta(n)$.
+  \ii \textbf{Memoization:} Key the cache with an immutable tuple of every state-changing parameter.
+\end{shortcuts}
+
+\section{Exercises}
+\begin{prob}\textbf{P1 (Generator traces).}\ What is displayed?
+\begin{py}
+def rev(s):
+    if s:
+        yield from rev(s[1:])
+        yield s[0]
+
+def steps():
+    yield 1
+    return 99
+    yield 2
+
+print(list(rev([3, 4, 5])))
+print(list(steps()))
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P2 (Running totals generator).}\ Write a generator function \cd{gen\_running\_totals(it)} that takes any iterable \cd{it} of numbers and lazily yields cumulative sums one at a time.
+\begin{py}
+def gen_running_totals(it):
+    """
+    >>> list(gen_running_totals([3, 1, 4, 1]))
+    [3, 4, 8, 9]
+    """
+\end{py}
+\end{prob}
+
+\begin{prob}\textbf{P3 (Call counts and short-circuiting).}\ Let \cd{ways(n)} return \cd{1} for $n \le 1$ and \cd{ways(n - 1) + ways(n - 2)} otherwise, and let \cd{has(n)} return \cd{n == 1} for $n \le 1$ and \cd{has(n - 1) or has(n - 2)} otherwise. Count total calls made by \cd{ways(5)} and \cd{has(5)}.
+\end{prob}
+
+\begin{prob}\textbf{P4 (Orders of growth).}\ Classify the worst-case runtime of each snippet in terms of $n$ as $\Theta(1)$, $\Theta(\log n)$, $\Theta(n)$, $\Theta(n^2)$, or exponential ($\Theta(2^n)$).
+\begin{enumerate}[(a)]
+  \ii Reading \cd{d[k]} in a dictionary of size $n$
+  \ii \cd{def sum\_list(s): return 0 if not s else s[0] + sum\_list(s[1:])} on a list of length $n$
+  \ii \cd{while n > 1: n //= 2}
+  \ii \cd{def f(n): return 1 if n <= 0 else f(n - 1) + f(n - 1)}
+\end{enumerate}
+\end{prob}
+
+\begin{prob}\textbf{P5 (Memoized calls, misses, and hits).}\ Given \cd{@memo\_counted} wrapping \cd{ways(n)} (with base cases $n \le 1$ returning \cd{1}), trace \cd{ways(4)} and report: (a) total calls to \cd{memoized}, (b) cache misses, and (c) cache hits.
+\end{prob}
+
+\begin{prob}\textbf{P6 (Bottom-up staircase DP).}\ A climber climbs $n \ge 0$ stairs using steps of size $1$, $2$, or $3$. Write an iterative bottom-up function \cd{climb\_dp(n)} returning the number of ways to reach step $n$ in $\Theta(n)$ time without recursion.
+\begin{py}
+def climb_dp(n):
+    """
+    >>> [climb_dp(k) for k in range(6)]
+    [1, 1, 2, 4, 7, 13]
+    """
+\end{py}
+\end{prob}
+
+\end{document}

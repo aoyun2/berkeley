@@ -5,4 +5,5 @@
   - Mutation & aliasing explain why shared containers change across variables and motivate box-and-pointer tracking.
   - `nonlocal` handles persistent enclosing scalar state, leading naturally into classes as a cleaner bundle of data and methods.
   - Figures: preserved V4-inked aliasing/identity diagram and added V4-inked instance-vs-class attribute lookup diagram.
-- **Provenance & Verification:** Adapted from the voice-passed CS 61A review notes (`e1324da`), written in OTIS Excerpts walkthrough pacing with 6 original problems (`P1`--`P6`) verified in Python 3 and compiled via `scripts/ink_figures.py`.
+- **Provenance & Verification:** Adapted from the voice-passed CS 61A review notes (`e1324da`), stripped `qbox` Motivation boxes into running-text story openings, ran separate-context `humanizer` + `declaude_lint.py` pass (`handout.tex` and `solutions.tex`), verified 6 original problems (`P1`--`P6`) in Python 3, compiled via `scripts/ink_figures.py`, verified `check_handout.py` (`0 findings`), and visually inspected at 100 DPI and 240 DPI.
+- **Cold-Read Rubric (1--6):** PASS (running-text story openings with no `qbox`, clear frame/instance-lookup diagrams, `0 findings`).
