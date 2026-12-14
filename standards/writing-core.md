@@ -16,7 +16,7 @@ History goes in only when it states the problem more clearly than a direct examp
 
 - **Picture first.** When an argument has a picture (a projection triangle, an area counted two ways, a kernel with two halves of area $\frac12$), show it before the algebra; then formalize it. Draw a figure whenever the idea is geometric or a process. A caption states what the figure shows in notation.
 - **Idea in notation.** State each step in one to three sentences of mathematics ("Let $S_N$ be the orthogonal projection of $f$ onto $W_N$. Then $\|f-S_N\|\le\|f-g\|$ for all $g\in W_N$."). Everything after it proves, computes or applies it.
-- **Proof.** Every result the course uses is proved or derived where it is used, or its proof idea is given and the omitted part named. Anything outside the course (an omitted proof, a result from a later course, a constant computed elsewhere) is said in the prose, in one plain sentence: what is omitted, what it needs (for example, real analysis for rigor), and that this is beyond the scope of the course. No labels or markers.
+- **Proof (OTIS walkthrough pacing).** Every in-scope proposition or theorem carries an explicit `\begin{proof}...\end{proof}` section (modularizing nontrivial arguments into bite-sized Claims or steps rather than long technical walls of prose). Anything outside the course (an omitted proof, a result from a later course, a constant computed elsewhere) is said in the prose, in one plain sentence: what is omitted, what it needs (for example, real analysis for rigor), and that this is beyond the scope of the course. No labels or markers.
 
 ## Language
 
