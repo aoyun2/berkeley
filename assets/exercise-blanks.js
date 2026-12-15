@@ -617,6 +617,7 @@
     bind: bind,
     blanksReady: blanksReady,
     caretInHole: caretInHole,
-    placeIndex: placeIndex
+    placeIndex: placeIndex,
+    ensureOverlay: ensureOverlay
   };
 })(typeof window !== 'undefined' ? window : globalThis);

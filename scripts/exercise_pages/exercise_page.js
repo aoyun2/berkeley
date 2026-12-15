@@ -27,14 +27,38 @@
   function load(k) { try { return localStorage.getItem(CONFIG.storagePrefix + k); } catch (e) { return null; } }
   function forget(k) { try { localStorage.removeItem(CONFIG.storagePrefix + k); } catch (e) {} }
 
-  function emptyText(k) { return BlankEditor.compose(SEGMENTS[k], null, 'empty'); }
-  function solutionText(k) { return BlankEditor.compose(SEGMENTS[k], EX[k].parts, 'solution'); }
+  const R_FREEFORM = {};
+  KEYS.forEach(k => {
+    const ex = EX[k];
+    R_FREEFORM[k] = ex.lang === 'r' && (!!ex.freeform || ex.template === '{{1}}');
+  });
+
+  function isFreeform(k) { return !!R_FREEFORM[k]; }
+  function emptyText(k) {
+    if (isFreeform(k)) return EX[k].initial != null ? EX[k].initial : '';
+    return BlankEditor.compose(SEGMENTS[k], null, 'empty');
+  }
+  function solutionText(k) {
+    if (isFreeform(k)) return EX[k].solution != null ? EX[k].solution : ((EX[k].parts && EX[k].parts[0]) || '');
+    return BlankEditor.compose(SEGMENTS[k], EX[k].parts, 'solution');
+  }
   function codeOf(k) { return editors[k] ? editors[k].getValue() : document.getElementById('code-' + k).value; }
-  function ready(k) { return BlankEditor.blanksReady(codeOf(k), SEGMENTS[k]); }
+  function ready(k) {
+    if (isFreeform(k)) return codeOf(k).trim().length > 0;
+    return BlankEditor.blanksReady(codeOf(k), SEGMENTS[k]);
+  }
 
   function setCode(k, text) {
-    if (editors[k]) BlankEditor.show(editors[k], SEGMENTS[k], text);
-    else document.getElementById('code-' + k).value = text;
+    if (editors[k]) {
+      if (isFreeform(k)) {
+        editors[k].setValue(text);
+        editors[k].refresh();
+      } else {
+        BlankEditor.show(editors[k], SEGMENTS[k], text);
+      }
+    } else {
+      document.getElementById('code-' + k).value = text;
+    }
   }
 
   function setStatus(k, cls, text) {
@@ -73,8 +97,10 @@
     });
     const enginesUp = (!PY_KEYS.length || pyodide) && (!SQL_KEYS.length || SQL) && (!R_KEYS.length || webR);
     document.getElementById('btn-run-all').disabled = !(enginesUp && !busy && LIVE_KEYS.some(ready));
+    const restartBtn = document.getElementById('btn-restart-r');
+    if (restartBtn) restartBtn.disabled = !webR || busy;
     const st = document.getElementById('engine-status');
-    if (enginesUp) st.textContent = '';
+    if (enginesUp) st.textContent = R_KEYS.length && !PY_KEYS.length && !SQL_KEYS.length ? 'R ready' : '';
   }
 
   function modeFor(lang) {
@@ -141,14 +167,52 @@
   function makeEditors() {
     KEYS.forEach(k => {
       const el = document.getElementById('code-' + k);
+      if (!el) return;
       const saved = load(k);
+      const lang = EX[k].lang;
+      if (isFreeform(k)) {
+        const initial = saved != null ? saved : emptyText(k);
+        el.value = initial;
+        if (!window.CodeMirror) {
+          el.addEventListener('input', () => { invalidate(k); store(k, el.value); updateButtons(); });
+          return;
+        }
+        const cm = CodeMirror.fromTextArea(el, {
+          mode: modeFor(lang),
+          lineNumbers: true,
+          viewportMargin: Infinity,
+          indentUnit: 2,
+          tabSize: 2,
+          smartIndent: true,
+          electricChars: false,
+          lineWrapping: true,
+          matchBrackets: true,
+          autoCloseBrackets: true,
+          extraKeys: {
+            Tab: c => c.somethingSelected() ? c.execCommand('indentMore') : c.replaceSelection('  ', 'end'),
+            'Shift-Tab': c => c.execCommand('indentLess'),
+            Enter: 'newlineAndIndent',
+            'Ctrl-Enter': () => run(k),
+            'Cmd-Enter': () => run(k)
+          }
+        });
+        if (window.BlankEditor && BlankEditor.ensureOverlay) BlankEditor.ensureOverlay();
+        if (lang === 'r' && CodeMirror.modes && CodeMirror.modes['r-course']) cm.setOption('mode', 'r-course');
+        editors[k] = cm;
+        cm.on('change', (c, change) => {
+          if (change.origin === 'setValue') return;
+          invalidate(k);
+          store(k, c.getValue());
+          updateButtons();
+        });
+        return;
+      }
       const initial = saved != null && BlankEditor.locateHoles(saved, SEGMENTS[k]) ? saved : emptyText(k);
       el.value = initial;
       if (!window.CodeMirror) {
         el.addEventListener('input', () => { invalidate(k); store(k, el.value); updateButtons(); });
         return;
       }
-      const lang = EX[k].lang;
       const unit = lang === 'python' || lang === 'r' ? 4 : 2;
       const cm = CodeMirror.fromTextArea(el, {
         mode: modeFor(lang),
@@ -351,6 +415,10 @@
 
   async function startR() {
     const st = document.getElementById('engine-status');
+    webR = null;
+    rEnvs = {};
+    st.textContent = 'loading R…';
+    updateButtons();
     try {
       const { WebR } = await import('https://webr.r-wasm.org/v0.4.2/webr.mjs');
       const w = new WebR();
@@ -396,7 +464,40 @@
     await Promise.all([py, sql]);
   }
 
+  document.addEventListener('toggle', event => {
+    const det = event.target;
+    if (!det || !det.open || !det.querySelectorAll) return;
+    requestAnimationFrame(() => {
+      det.querySelectorAll('.CodeMirror').forEach(wrap => {
+        if (wrap.CodeMirror) wrap.CodeMirror.refresh();
+      });
+    });
+  }, true);
+
   document.addEventListener('click', event => {
+    const toggleBtn = event.target.closest && event.target.closest('button.btn-toggle-answers');
+    if (toggleBtn) {
+      const scope = toggleBtn.closest('section.extra') || document;
+      const answers = Array.from(scope.querySelectorAll('details.answer'));
+      const open = answers.some(d => !d.open);
+      answers.forEach(d => { d.open = open; });
+      toggleBtn.textContent = open ? 'Collapse all solutions' : 'Expand all solutions';
+      return;
+    }
+    const collapseBtn = event.target.closest && event.target.closest('button.collapse-section');
+    if (collapseBtn) {
+      const targetId = collapseBtn.getAttribute('aria-controls');
+      const section = (targetId && document.getElementById(targetId)) || collapseBtn.closest('details.group, details');
+      if (section) {
+        const summary = section.querySelector(':scope > summary');
+        section.open = false;
+        if (summary) {
+          summary.focus({ preventScroll: true });
+          summary.scrollIntoView({ block: 'start' });
+        }
+      }
+      return;
+    }
     const b = event.target.closest && event.target.closest('button[data-target]');
     if (!b) return;
     const k = b.dataset.target;
@@ -414,6 +515,15 @@
     }
   });
 
+  const restartRBtn = document.getElementById('btn-restart-r');
+  if (restartRBtn) {
+    restartRBtn.addEventListener('click', async () => {
+      if (busy) return;
+      if (webR) { try { webR.close(); } catch (e) {} }
+      KEYS.forEach(k => invalidate(k));
+      await startR();
+    });
+  }
   document.getElementById('btn-run-all').addEventListener('click', runAll);
   document.getElementById('btn-reset-all').addEventListener('click', () => {
     if (!confirm('Clear every answer on this page?')) return;

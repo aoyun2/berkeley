@@ -27,8 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215a"
-STORAGE_PREFIX = "stat20_fa26_final_v3_"
+ASSET_VERSION = "20261215c"
+STORAGE_PREFIX = "stat20_fa26_final_v4_"
 
 # Course order (the order of the notes).
 EXTRAS = [
@@ -139,8 +139,14 @@ class Builder:
         main = soup.find("main")
         page_url = BASE + slug + ".html"
         for t in main.select("header#title-block-header, nav, style, .code-copy-button, .callout-icon-container, "
-                             ".screen-reader-only, .callout-btn-toggle, .quarto-title-meta, #quarto-margin-sidebar"):
+                             ".screen-reader-only, .callout-btn-toggle, .quarto-title-meta, #quarto-margin-sidebar, "
+                             ".exercise-loading-indicator"):
             t.decompose()
+        for sc in main.find_all("script"):
+            st_type = sc.get("type") or ""
+            st_txt = sc.get_text()
+            if st_type in ("webr-data", "ojs-module-contents", "vfs-file") or "toggle-all-answers" in st_txt or "collapse-section" in st_txt:
+                sc.decompose()
         # Images and links: absolute URLs.
         for img in main.find_all("img"):
             if img.get("src"):
@@ -172,19 +178,15 @@ class Builder:
                 self.setups.setdefault(envir, []).append(code)
                 cell.decompose()
                 continue
+            starter = data["code"]
+            in_answer = cell.find_parent("details", class_="answer") is not None
+            if in_answer:
+                cell.replace_with(new_tag(soup, f'<pre><code class="language-r">{html.escape(starter.strip())}</code></pre>'))
+                continue
             n += 1
             key = f"{slug.replace('_', '-')}-{n}"
-            starter = data["code"]
             self.prompts[key] = (title, page_url, prompt_text(cell))
-            in_answer = cell.find_parent("details", class_="answer") is not None
-            prev = self.order[-1] if self.order else None
             self.add_exercise(soup, cell, key, envir, starter, page_url)
-            if in_answer:
-                self.answer_cells.add(key)
-                if not self.exercises[key]["parts"][0].strip():
-                    self.exercises[key]["parts"] = [starter]
-                if prev and prev.startswith(slug.replace("_", "-")) and not self.exercises[prev]["parts"][0].strip():
-                    self.exercises[prev]["parts"] = [starter]
 
         # Expected outputs: collapse them.
         for exp in list(main.select("div.expected-output")):
@@ -235,6 +237,11 @@ class Builder:
             if "id" in h.attrs:
                 h["id"] = slug + "-" + h["id"]
         # Strip attributes that only Quarto uses.
+        for btn in main.select("#toggle-all-answers"):
+            del btn["id"]
+            cls = btn.get("class") or []
+            if "btn-toggle-answers" not in cls:
+                btn["class"] = cls + ["btn-toggle-answers"]
         for t in main.find_all(True):
             for attr in list(t.attrs):
                 if (attr.startswith("data-") and attr != "data-target") or attr in ("style", "tabindex", "aria-expanded", "aria-controls",
@@ -243,6 +250,9 @@ class Builder:
             if t.name in ("div", "span") and not t.attrs and t.name == "div" and not t.contents:
                 t.decompose()
         body = main.decode_contents()
+        body = body.replace('class="die-face"', 'class="die-face" style="fill: var(--die-bg, #fff); stroke: var(--die-border, #333); stroke-width: 1.6"')
+        body = body.replace('class="die-pips"', 'class="die-pips" style="fill: var(--die-pip, #111)"')
+        body = body.replace('<symbol id="die-', '<symbol id="die-').replace(' viewbox=', ' viewBox=')
         body = re.sub(r"\\class\{tkt-b\}\{\\fbox\{([^}]+)\}\}", r"\\fcolorbox{#2b4c7e}{#2b4c7e}{\\color{white}\1}", body)
         body = body.replace(r"\mbox{", r"\text{")
         body = re.sub(r"\n{3,}", "\n\n", body)
@@ -285,34 +295,30 @@ class Builder:
         if key in ANSWER_FIXES:
             answer = ANSWER_FIXES[key]
         lines = starter.rstrip("\n").split("\n")
-        fixed = [l for l in lines if not re.match(r"^\s*#\s*(Write|Fix|Your|Edit|Add)\b.*", l)]
-        while fixed and not fixed[-1].strip():
-            fixed.pop()
-        # Lines the answer repeats are not locked: the answer replaces them.
-        if answer is not None:
-            ans_lines = [l.strip() for l in answer.split("\n") if l.strip()]
-            if any(l.strip() and l.strip() in ans_lines for l in fixed):
-                fixed = []
-        skeleton = ""
-        if any(PLACEHOLDER.search(l) for l in fixed):
-            skeleton = "\n".join(fixed)
-            fixed = []
-        template = ("\n".join(fixed) + "\n\n" if fixed else "") + "{{1}}"
-        part = answer if answer is not None else ""
+        generic = {"# Write your code here", "# Write your code here.", "# Open the help page and inspect the data"}
+        init_lines = list(lines)
+        while init_lines and init_lines[-1].strip() in generic:
+            init_lines.pop()
+        while init_lines and not init_lines[-1].strip():
+            init_lines.pop()
+        initial = "\n".join(init_lines)
+        part = answer.strip() if answer is not None else ""
+        if key in ("coding-basics-12", "coding-basics-13", "coding-basics-14"):
+            part = ""
         graded = bool(expected) and not random and image is None
-        self.exercises[key] = {"lang": "r", "template": template, "parts": [part], "envir": envir,
+        self.exercises[key] = {"lang": "r", "template": "{{1}}", "parts": [part], "envir": envir,
                                "expected": expected if graded else "", "graded": graded,
-                               "starter": starter}
+                               "starter": starter, "freeform": True, "initial": initial, "solution": part}
         self.order.append(key)
-        shown = (f'<details class="starter"><summary>Starter code</summary><pre><code class="language-r">'
-                 f'{html.escape(skeleton)}</code></pre></details>') if skeleton else ""
-        block = (f'<div class="exercise-block r-exercise" id="{key}">{shown}'
+        load_btn = f'<button class="btn-load" data-target="{key}">Load solution</button>' if part else ""
+        block = (f'<div class="exercise-block r-exercise" id="{key}">'
                  f'<textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>'
                  f'<div class="exercise-actions">'
                  f'<button class="btn-run" data-target="{key}" disabled>Run{" &amp; check" if graded else ""}</button>'
                  f'<button class="btn-reset" data-target="{key}">Reset</button>'
-                 f'<button class="btn-load" data-target="{key}">Load solution</button>'
-                 f'<span class="exercise-status" id="status-{key}"></span></div>'
+                 f'{load_btn}'
+                 f'<span class="exercise-status" id="status-{key}"></span>'
+                 f'<span class="editor-hint">Ctrl+Enter to run</span></div>'
                  f'<div class="test-output" id="output-{key}" hidden></div></div>')
         cell.replace_with(new_tag(soup, block))
 
@@ -340,6 +346,8 @@ def page(sections, builder):
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/r/r.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/r.min.js"></script>
 </head>
@@ -356,6 +364,7 @@ Questions, answers and R exercises from the <a href="{BASE}../" target="_blank" 
   <div class="top-bar-left">
     <button id="btn-run-all" disabled>Run all</button>
     <button id="btn-reset-all">Reset all</button>
+    <button id="btn-restart-r" disabled>Restart R</button>
   </div>
   <div class="top-bar-right">
     <span id="score" class="sub">0 / {graded} passed</span>
