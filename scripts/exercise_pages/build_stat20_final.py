@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215f"
+ASSET_VERSION = "20261215g"
 STORAGE_PREFIX = "stat20_fa26_final_v4_"
 
 # Course order (the order of the notes).
