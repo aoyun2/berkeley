@@ -25,7 +25,7 @@ import check_cs61a_final as C  # noqa: E402
 import cs61a_final_problems as P  # noqa: E402
 import cs61a_final_text as T  # noqa: E402
 
-ASSET_VERSION = "20261211t"
+ASSET_VERSION = "20261215d"
 STORAGE_PREFIX = "cs61a_fa26_final_v3_"
 
 
@@ -90,23 +90,31 @@ def code_box(text, lang):
 def editor_block(p, lang, runnable):
     key = p["key"]
     hl = {"python": "python", "sql": "sql", "gleam": "gleam"}[lang]
+    lang_label = {"python": "Python", "sql": "SQL", "gleam": "Gleam"}[lang]
     out = [f'<article class="exercise-block" id="{key}">',
-           f'  <h3>{heading(p)}</h3>']
+           f'  <h3><span>{heading(p).split(" <span")[0]}</span><span class="src">{heading(p).split("<span class=\"src\">", 1)[1]}</h3>']
     out += description(p)
     if lang == "sql":
         out.append('  <details class="tables"><summary>Tables</summary>')
         out.append("  " + code_box(p["tables"], "sql"))
         out.append("  </details>")
-    out.append(f'  <textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>')
-    out.append('  <div class="exercise-actions">')
+    out.append('  <div class="code-cell">')
+    out.append('    <div class="cell-toolbar">')
+    out.append('      <div class="cell-meta">')
+    out.append(f'        <span class="cell-lang">{lang_label}</span>')
+    out.append(f'        <span class="exercise-status" id="status-{key}"></span>')
+    out.append('      </div>')
+    out.append('      <div class="cell-actions">')
+    out.append(f'        <button class="btn-ghost btn-reset" data-target="{key}">Reset</button>')
+    out.append(f'        <button class="btn-ghost btn-load" data-target="{key}" title="Load solution into editor">Solution</button>')
     if runnable:
-        out.append(f'    <button class="btn-run" data-target="{key}" disabled>Run &amp; check</button>')
-    out.append(f'    <button class="btn-reset" data-target="{key}">Reset</button>')
-    out.append(f'    <button class="btn-load" data-target="{key}">Load solution</button>')
-    out.append(f'    <span class="exercise-status" id="status-{key}"></span>')
-    out.append("  </div>")
+        out.append(f'        <button class="btn-run" data-target="{key}" disabled title="Run (Ctrl+Enter)">Run &amp; check</button>')
+    out.append('      </div>')
+    out.append('    </div>')
+    out.append(f'    <textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>')
     if runnable:
-        out.append(f'  <div class="test-output" id="output-{key}" hidden></div>')
+        out.append(f'    <div class="test-output" id="output-{key}" hidden></div>')
+    out.append('  </div>')
     out.append("  <details><summary>Solution</summary>")
     out.append("  " + code_box(fill(p["template"], p["parts"]), hl))
     out.append("  </details>")
@@ -115,8 +123,10 @@ def editor_block(p, lang, runnable):
 
 
 def practice_block(q, answers):
+    hdr = heading(q)
+    left, right = hdr.split(' <span class="src">', 1)
     out = [f'<article class="exercise-block" id="{q["key"]}">',
-           f'  <h3>{heading(q)}</h3>',
+           f'  <h3><span>{left}</span><span class="src">{right}</h3>',
            f'  <p>{q["intro"]}</p>']
     if q["setup"]:
         out.append("  " + code_box(q["setup"], "python"))
@@ -195,35 +205,50 @@ def page(answers):
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/python/python.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/sql/sql.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/selection/active-line.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/python.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/sql.min.js"></script>
 </head>
-<body>
+<body class="has-sidebar">
 
-<p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
+<header class="page-header">
+  <p class="breadcrumb"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">COMPSCI 61A</a></p>
+  <h1>Final review</h1>
+  <p class="page-links"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a> &middot; <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a> &middot; <a href="exercises.zip">exercises.zip</a></p>
+</header>
 
-<h1>Final review</h1>
+<div class="workbook">
+  <aside class="sidebar" aria-label="Topics">
+    <nav class="sidebar-nav">
+      <a href="#python"><span>Python</span><span class="nav-count">{len(P.PYTHON)}</span></a>
+      <a href="#sql"><span>SQL</span><span class="nav-count">{len(P.SQL)}</span></a>
+      <a href="#gleam"><span>Gleam</span><span class="nav-count">{len(P.GLEAM)}</span></a>
+      <a href="#display"><span>What Python displays</span><span class="nav-count">{len(P.PRACTICE)}</span></a>
+    </nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-score" id="score">0 / {live} passed</div>
+      <div class="sidebar-status-row"><span class="status-dot is-loading" id="engine-dot"></span><span id="engine-status">Loading Python &amp; SQLite&hellip;</span></div>
+      <div class="sidebar-actions">
+        <button class="btn-link" id="btn-run-all" disabled>Run all</button>
+        <button class="btn-link" id="btn-reset-topic">Reset topic</button>
+        <button class="btn-link" id="btn-show-all">Show all topics</button>
+      </div>
+    </div>
+  </aside>
 
-<p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/cs61a/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a>, <a href="exercises.zip">exercises.zip</a></p>
-
-<div class="top-bar">
-  <div class="top-bar-left">
-    <button id="btn-run-all" disabled>Run all</button>
-    <button id="btn-reset-all">Reset all</button>
-  </div>
-  <div class="top-bar-right">
-    <span id="score" class="sub">0 / {live} passed</span>
-    <span id="engine-status" class="sub">loading Python and SQLite&hellip;</span>
-  </div>
-</div>
-
-<nav class="toc-bar" aria-label="Sections">
-  <a href="#python">Python</a>
-  <a href="#sql">SQL</a>
-  <a href="#gleam">Gleam</a>
-  <a href="#display">What Python displays</a>
-</nav>
+  <main class="workbook-main">
+    <div class="mobile-topic-bar">
+      <label for="topic-select">Topic</label>
+      <select id="topic-select">
+        <option value="python">Python ({len(P.PYTHON)})</option>
+        <option value="sql">SQL ({len(P.SQL)})</option>
+        <option value="gleam">Gleam ({len(P.GLEAM)})</option>
+        <option value="display">What Python displays ({len(P.PRACTICE)})</option>
+      </select>
+    </div>
 
 <section id="python">
 <h2>Python</h2>
@@ -251,6 +276,10 @@ def page(answers):
 
 {pr}
 </section>
+
+    <nav class="topic-pager" aria-label="Topic navigation"></nav>
+  </main>
+</div>
 
 <script id="exercise-config" type="application/json">{cfg}</script>
 <script>

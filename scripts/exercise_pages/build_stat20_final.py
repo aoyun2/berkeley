@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215c"
+ASSET_VERSION = "20261215d"
 STORAGE_PREFIX = "stat20_fa26_final_v4_"
 
 # Course order (the order of the notes).
@@ -256,8 +256,9 @@ class Builder:
         body = re.sub(r"\\class\{tkt-b\}\{\\fbox\{([^}]+)\}\}", r"\\fcolorbox{#2b4c7e}{#2b4c7e}{\\color{white}\1}", body)
         body = body.replace(r"\mbox{", r"\text{")
         body = re.sub(r"\n{3,}", "\n\n", body)
-        return (f'<section class="extra" id="{slug}">\n<h2>{html.escape(title)} '
-                f'<span class="src"><a href="{page_url}" target="_blank" rel="noopener">Stat 20 extras</a></span></h2>\n'
+        body = re.sub(r"<p><strong>(Exercise \d+[^<]*)</strong></p>", r'<p class="ex-title">\1</p>', body)
+        return (f'<section class="extra" id="{slug}">\n<h2><span>{html.escape(title)}</span>'
+                f'<span class="src"><a href="{page_url}" target="_blank" rel="noopener">Source &nearr;</a></span></h2>\n'
                 f'{body}\n</section>')
 
     def collapse_expected(self, soup, exp):
@@ -310,15 +311,16 @@ class Builder:
                                "expected": expected if graded else "", "graded": graded,
                                "starter": starter, "freeform": True, "initial": initial, "solution": part}
         self.order.append(key)
-        load_btn = f'<button class="btn-load" data-target="{key}">Load solution</button>' if part else ""
-        block = (f'<div class="exercise-block r-exercise" id="{key}">'
-                 f'<textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>'
-                 f'<div class="exercise-actions">'
-                 f'<button class="btn-run" data-target="{key}" disabled>Run{" &amp; check" if graded else ""}</button>'
-                 f'<button class="btn-reset" data-target="{key}">Reset</button>'
+        load_btn = f'<button class="btn-ghost btn-load" data-target="{key}" title="Load solution into editor">Solution</button>' if part else ""
+        block = (f'<div class="exercise-block r-exercise code-cell" id="{key}">'
+                 f'<div class="cell-toolbar">'
+                 f'<div class="cell-meta"><span class="cell-lang">R</span><span class="exercise-status" id="status-{key}"></span></div>'
+                 f'<div class="cell-actions">'
+                 f'<button class="btn-ghost btn-reset" data-target="{key}">Reset</button>'
                  f'{load_btn}'
-                 f'<span class="exercise-status" id="status-{key}"></span>'
-                 f'<span class="editor-hint">Ctrl+Enter to run</span></div>'
+                 f'<button class="btn-run" data-target="{key}" disabled title="Run (Ctrl+Enter)">Run{" &amp; check" if graded else ""}</button>'
+                 f'</div></div>'
+                 f'<textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>'
                  f'<div class="test-output" id="output-{key}" hidden></div></div>')
         cell.replace_with(new_tag(soup, block))
 
@@ -329,7 +331,13 @@ def page(sections, builder):
     config = {"storagePrefix": STORAGE_PREFIX, "exercises": builder.exercises,
               "rSetup": builder.setups, "harness": ""}
     cfg = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
-    toc = "\n".join(f'  <a href="#{slug}">{html.escape(t)}</a>' for slug, t in EXTRAS)
+    nav_rows, opt_rows = [], []
+    for slug, t in EXTRAS:
+        cnt = sum(1 for k in builder.order if k.startswith(slug.replace("_", "-") + "-") and k not in builder.answer_cells)
+        nav_rows.append(f'      <a href="#{slug}"><span>{html.escape(t)}</span><span class="nav-count">{cnt}</span></a>')
+        opt_rows.append(f'        <option value="{slug}">{html.escape(t)} ({cnt})</option>')
+    nav_html = "\n".join(nav_rows)
+    opt_html = "\n".join(opt_rows)
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -348,35 +356,47 @@ def page(sections, builder):
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/r/r.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/selection/active-line.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/languages/r.min.js"></script>
 </head>
-<body>
+<body class="has-sidebar">
 
-<p class="sub"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">STAT 20</a></p>
+<header class="page-header">
+  <p class="breadcrumb"><a href="../../../../../index.html">All courses</a> &rsaquo; <a href="../../index.html">STAT 20</a></p>
+  <h1>Final review</h1>
+  <p class="page-links"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/stat20/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a> &middot; <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/stat20/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a> &middot; <a href="exercises.zip">exercises.zip</a> &middot; <a href="solutions/solutions.R" download>R answers</a> &middot; <a href="{BASE}" target="_blank" rel="noopener">Stat 20 extras</a> (CC BY 4.0)</p>
+</header>
 
-<h1>Final review</h1>
+<div class="workbook">
+  <aside class="sidebar" aria-label="Topics">
+    <nav class="sidebar-nav">
+{nav_html}
+    </nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-score" id="score">0 / {graded} passed</div>
+      <div class="sidebar-status-row"><span class="status-dot is-loading" id="engine-dot"></span><span id="engine-status">Loading R&hellip;</span></div>
+      <div class="sidebar-actions">
+        <button class="btn-link" id="btn-restart-r" disabled>Restart R</button>
+        <button class="btn-link" id="btn-reset-topic">Reset topic</button>
+        <button class="btn-link" id="btn-show-all">Show all topics</button>
+      </div>
+    </div>
+  </aside>
 
-<p class="sub"><a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/stat20/handouts/final-review/handout.pdf" target="_blank" rel="noopener">Handout</a>, <a href="../../../../../pdfjs/web/viewer.html?file=../../semesters/2026-fall/stat20/handouts/final-review/solutions.pdf" target="_blank" rel="noopener">Solutions</a>.
-Questions, answers and R exercises from the <a href="{BASE}../" target="_blank" rel="noopener">Stat 20 Fall 2026</a> extras, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
-
-<div class="top-bar">
-  <div class="top-bar-left">
-    <button id="btn-run-all" disabled>Run all</button>
-    <button id="btn-reset-all">Reset all</button>
-    <button id="btn-restart-r" disabled>Restart R</button>
-  </div>
-  <div class="top-bar-right">
-    <span id="score" class="sub">0 / {graded} passed</span>
-    <span id="engine-status" class="sub">loading R&hellip;</span>
-  </div>
-</div>
-
-<nav class="toc-bar" aria-label="Sections">
-{toc}
-</nav>
+  <main class="workbook-main">
+    <div class="mobile-topic-bar">
+      <label for="topic-select">Topic</label>
+      <select id="topic-select">
+{opt_html}
+      </select>
+    </div>
 
 {sections}
+
+    <nav class="topic-pager" aria-label="Topic navigation"></nav>
+  </main>
+</div>
 
 <script id="exercise-config" type="application/json">{cfg}</script>
 <script>

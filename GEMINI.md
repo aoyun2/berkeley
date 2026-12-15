@@ -1,7 +1,7 @@
 # Berkeley Study Materials Workspace Rules
 
 ## Authoritative Standards
-Before creating or editing course files, follow [CLAUDE.md](CLAUDE.md), [standards/writing-core.md](standards/writing-core.md), [standards/handout-standard.md](standards/handout-standard.md), [standards/prose/humanizer.md](standards/prose/humanizer.md), and the declauding guides in `standards/prose/`. When prose rules conflict, [standards/writing-core.md](standards/writing-core.md) wins.
+Before creating or editing course files, follow [CLAUDE.md](CLAUDE.md), [standards/writing-core.md](standards/writing-core.md), [standards/handout-standard.md](standards/handout-standard.md), [standards/programming-exercise-standard.md](standards/programming-exercise-standard.md), [standards/prose/humanizer.md](standards/prose/humanizer.md), and the declauding guides in `standards/prose/`. When prose rules conflict, [standards/writing-core.md](standards/writing-core.md) wins.
 
 ## Course & Template Conventions
 - **Pink vs. Formula Sheets:** Weekly handouts, Finals Practice compendia, and exams use the default Pink theme with rounded `pinkproblem` boxes for `\begin{prob}` (solution PDFs stay unboxed automatically). Formula Sheets (`finals/cheat-sheet-guide/handout.tex`) stay compact and non-Pink via `\usepackage[nopink]{handout}`.

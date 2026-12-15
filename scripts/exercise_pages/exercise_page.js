@@ -1,5 +1,5 @@
 /* Exercise page runner. Reads its exercises from #exercise-config.
-   Python runs in Pyodide, SQL in sql.js; Gleam answers are checked by hand. */
+   Python runs in Pyodide, SQL in sql.js, R in WebR; Gleam answers are checked by hand. */
 (function () {
   const CONFIG = JSON.parse(document.getElementById('exercise-config').textContent);
   const EX = CONFIG.exercises;
@@ -12,6 +12,12 @@
   const SEGMENTS = {};
   KEYS.forEach(k => { SEGMENTS[k] = BlankEditor.parseSegments(EX[k].template); });
 
+  const R_FREEFORM = {};
+  KEYS.forEach(k => {
+    const ex = EX[k];
+    R_FREEFORM[k] = ex.lang === 'r' && (!!ex.freeform || ex.template === '{{1}}');
+  });
+
   const editors = {};
   const passed = {};
   let pyodide = null;
@@ -19,6 +25,7 @@
   let webR = null;
   let rEnvs = {};
   let busy = false;
+  let showAllTopics = false;
 
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -26,12 +33,6 @@
   function store(k, v) { try { localStorage.setItem(CONFIG.storagePrefix + k, v); } catch (e) {} }
   function load(k) { try { return localStorage.getItem(CONFIG.storagePrefix + k); } catch (e) { return null; } }
   function forget(k) { try { localStorage.removeItem(CONFIG.storagePrefix + k); } catch (e) {} }
-
-  const R_FREEFORM = {};
-  KEYS.forEach(k => {
-    const ex = EX[k];
-    R_FREEFORM[k] = ex.lang === 'r' && (!!ex.freeform || ex.template === '{{1}}');
-  });
 
   function isFreeform(k) { return !!R_FREEFORM[k]; }
   function emptyText(k) {
@@ -57,7 +58,8 @@
         BlankEditor.show(editors[k], SEGMENTS[k], text);
       }
     } else {
-      document.getElementById('code-' + k).value = text;
+      const el = document.getElementById('code-' + k);
+      if (el) el.value = text;
     }
   }
 
@@ -82,8 +84,17 @@
   }
 
   function updateScore() {
+    const el = document.getElementById('score');
+    if (!el) return;
     const n = GRADED_KEYS.filter(k => passed[k]).length;
-    document.getElementById('score').textContent = n + ' / ' + GRADED_KEYS.length + ' passed';
+    el.textContent = n + ' / ' + GRADED_KEYS.length + ' passed';
+  }
+
+  function setEngineUi(state, label) {
+    const st = document.getElementById('engine-status');
+    const dot = document.getElementById('engine-dot');
+    if (st) st.textContent = label;
+    if (dot) dot.className = 'status-dot' + (state ? ' is-' + state : '');
   }
 
   function updateButtons() {
@@ -93,14 +104,19 @@
       if (!btn) return;
       const filled = ready(k);
       btn.disabled = !(up[EX[k].lang] && filled);
-      btn.title = filled ? '' : 'Every blank needs code first';
+      btn.title = filled ? 'Run (Ctrl+Enter)' : 'Enter code before running';
     });
+    const runAllBtn = document.getElementById('btn-run-all');
     const enginesUp = (!PY_KEYS.length || pyodide) && (!SQL_KEYS.length || SQL) && (!R_KEYS.length || webR);
-    document.getElementById('btn-run-all').disabled = !(enginesUp && !busy && LIVE_KEYS.some(ready));
-    const restartBtn = document.getElementById('btn-restart-r');
-    if (restartBtn) restartBtn.disabled = !webR || busy;
-    const st = document.getElementById('engine-status');
-    if (enginesUp) st.textContent = R_KEYS.length && !PY_KEYS.length && !SQL_KEYS.length ? 'R ready' : '';
+    if (runAllBtn) runAllBtn.disabled = !(enginesUp && !busy && LIVE_KEYS.some(ready));
+    const restartRBtn = document.getElementById('btn-restart-r');
+    if (restartRBtn) restartRBtn.disabled = !webR || busy;
+    if (enginesUp) {
+      if (R_KEYS.length && !PY_KEYS.length && !SQL_KEYS.length) setEngineUi('ready', 'R ready');
+      else if (PY_KEYS.length && SQL_KEYS.length) setEngineUi('ready', 'Python & SQLite ready');
+      else if (PY_KEYS.length) setEngineUi('ready', 'Python ready');
+      else if (SQL_KEYS.length) setEngineUi('ready', 'SQLite ready');
+    }
   }
 
   function modeFor(lang) {
@@ -164,12 +180,22 @@
     }
   }
 
+  function refreshVisibleEditors(root) {
+    const scope = root || document;
+    requestAnimationFrame(() => {
+      scope.querySelectorAll('.CodeMirror').forEach(wrap => {
+        if (wrap.CodeMirror) wrap.CodeMirror.refresh();
+      });
+    });
+  }
+
   function makeEditors() {
     KEYS.forEach(k => {
       const el = document.getElementById('code-' + k);
       if (!el) return;
       const saved = load(k);
       const lang = EX[k].lang;
+      const unit = lang === 'python' ? 4 : 2;
       if (isFreeform(k)) {
         const initial = saved != null ? saved : emptyText(k);
         el.value = initial;
@@ -181,15 +207,16 @@
           mode: modeFor(lang),
           lineNumbers: true,
           viewportMargin: Infinity,
-          indentUnit: 2,
-          tabSize: 2,
+          indentUnit: unit,
+          tabSize: unit,
           smartIndent: true,
           electricChars: false,
           lineWrapping: true,
+          styleActiveLine: true,
           matchBrackets: true,
           autoCloseBrackets: true,
           extraKeys: {
-            Tab: c => c.somethingSelected() ? c.execCommand('indentMore') : c.replaceSelection('  ', 'end'),
+            Tab: c => c.somethingSelected() ? c.execCommand('indentMore') : c.replaceSelection(' '.repeat(unit), 'end'),
             'Shift-Tab': c => c.execCommand('indentLess'),
             Enter: 'newlineAndIndent',
             'Ctrl-Enter': () => run(k),
@@ -213,7 +240,6 @@
         el.addEventListener('input', () => { invalidate(k); store(k, el.value); updateButtons(); });
         return;
       }
-      const unit = lang === 'python' || lang === 'r' ? 4 : 2;
       const cm = CodeMirror.fromTextArea(el, {
         mode: modeFor(lang),
         lineNumbers: true,
@@ -222,7 +248,10 @@
         tabSize: unit,
         smartIndent: true,
         electricChars: false,
-        lineWrapping: false,
+        lineWrapping: true,
+        styleActiveLine: true,
+        matchBrackets: true,
+        autoCloseBrackets: true,
         extraKeys: {
           Tab: c => c.execCommand('indentMore'),
           'Shift-Tab': c => c.execCommand('indentLess'),
@@ -243,10 +272,129 @@
     });
   }
 
+  function initWorkbook() {
+    const main = document.querySelector('.workbook-main');
+    if (!main) return;
+    const sections = Array.from(main.querySelectorAll(':scope > section[id]'));
+    if (!sections.length) return;
+    const navLinks = Array.from(document.querySelectorAll('.sidebar-nav a[href^="#"]'));
+    const select = document.getElementById('topic-select');
+    const pager = document.querySelector('.topic-pager');
+    const showAllBtn = document.getElementById('btn-show-all');
+
+    const titleOf = sec => {
+      const link = navLinks.find(a => a.getAttribute('href') === '#' + sec.id);
+      if (link) {
+        const clone = link.cloneNode(true);
+        clone.querySelectorAll('.nav-count').forEach(n => n.remove());
+        return clone.textContent.trim();
+      }
+      const h = sec.querySelector('h2');
+      return h ? h.textContent.trim() : sec.id;
+    };
+
+    function activate(id, scrollTop) {
+      let target = sections.find(s => s.id === id);
+      if (!target) {
+        const el = id ? document.getElementById(id) : null;
+        if (el) target = sections.find(s => s.contains(el));
+      }
+      if (!target) target = sections[0];
+
+      sections.forEach(s => {
+        s.hidden = !showAllTopics && s !== target;
+      });
+      navLinks.forEach(a => {
+        a.classList.toggle('is-active', !showAllTopics && a.getAttribute('href') === '#' + target.id);
+      });
+      if (select) select.value = target.id;
+      if (pager) {
+        if (showAllTopics) {
+          pager.hidden = true;
+        } else {
+          pager.hidden = false;
+          const idx = sections.indexOf(target);
+          const prev = idx > 0 ? sections[idx - 1] : null;
+          const next = idx < sections.length - 1 ? sections[idx + 1] : null;
+          pager.innerHTML =
+            (prev ? '<a href="#' + prev.id + '">&larr; ' + escapeHtml(titleOf(prev)) + '</a>' : '<span></span>') +
+            (next ? '<a href="#' + next.id + '">' + escapeHtml(titleOf(next)) + ' &rarr;</a>' : '<span></span>');
+        }
+      }
+      if (scrollTop) window.scrollTo({ top: 0, behavior: 'auto' });
+      refreshVisibleEditors(showAllTopics ? main : target);
+    }
+
+    function applyHash(scrollTop) {
+      const h = location.hash ? location.hash.slice(1) : '';
+      activate(h, scrollTop);
+    }
+
+    navLinks.forEach(a => {
+      a.addEventListener('click', () => {
+        if (showAllTopics) {
+          showAllTopics = false;
+          if (showAllBtn) showAllBtn.textContent = 'Show all topics';
+        }
+        const id = a.getAttribute('href').slice(1);
+        setTimeout(() => activate(id, true), 0);
+      });
+    });
+
+    if (pager) {
+      pager.addEventListener('click', e => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a) return;
+        setTimeout(() => activate(a.getAttribute('href').slice(1), true), 0);
+      });
+    }
+
+    if (select) {
+      select.addEventListener('change', () => {
+        if (showAllTopics) {
+          showAllTopics = false;
+          if (showAllBtn) showAllBtn.textContent = 'Show all topics';
+        }
+        history.replaceState(null, '', '#' + select.value);
+        activate(select.value, true);
+      });
+    }
+
+    if (showAllBtn) {
+      showAllBtn.addEventListener('click', () => {
+        showAllTopics = !showAllTopics;
+        showAllBtn.textContent = showAllTopics ? 'Focus one topic' : 'Show all topics';
+        const cur = (select && select.value) || (location.hash ? location.hash.slice(1) : sections[0].id);
+        activate(cur, false);
+      });
+    }
+
+    const resetTopicBtn = document.getElementById('btn-reset-topic');
+    if (resetTopicBtn) {
+      resetTopicBtn.addEventListener('click', () => {
+        const visibleSections = sections.filter(s => !s.hidden);
+        const targetKeys = [];
+        visibleSections.forEach(s => {
+          s.querySelectorAll('.exercise-block[id]').forEach(el => {
+            if (EX[el.id]) targetKeys.push(el.id);
+          });
+        });
+        if (!targetKeys.length) return;
+        const msg = showAllTopics ? 'Clear saved code for all topics?' : 'Clear saved code in this topic?';
+        if (!confirm(msg)) return;
+        targetKeys.forEach(k => { forget(k); setCode(k, emptyText(k)); invalidate(k); });
+        updateButtons();
+      });
+    }
+
+    window.addEventListener('hashchange', () => applyHash(false));
+    applyHash(false);
+  }
+
   async function runPython(k) {
     busy = true;
     updateButtons();
-    setStatus(k, '', 'running\u2026');
+    setStatus(k, '', 'Running\u2026');
     try {
       pyodide.globals.set('_code', codeOf(k));
       pyodide.globals.set('_extra', EX[k].extra || '');
@@ -256,15 +404,15 @@
       const printed = res.stdout ? '\n\nPrinted:\n' + escapeHtml(res.stdout) : '';
       passed[k] = res.status === 'pass';
       if (passed[k]) {
-        setStatus(k, 'pass', 'passed');
+        setStatus(k, 'pass', 'Passed');
         showOutput(k, '<span class="pass-text">' + escapeHtml(res.detail) + '</span>' + printed);
       } else {
-        setStatus(k, 'fail', res.status === 'error' ? 'error' : 'failed');
+        setStatus(k, 'fail', res.status === 'error' ? 'Error' : 'Failed');
         showOutput(k, '<span class="fail-text">' + escapeHtml(res.detail) + '</span>' + printed);
       }
     } catch (e) {
       passed[k] = false;
-      setStatus(k, 'fail', 'error');
+      setStatus(k, 'fail', 'Error');
       showOutput(k, '<span class="fail-text">' + escapeHtml(e.message || String(e)) + '</span>');
     } finally {
       busy = false;
@@ -319,10 +467,10 @@
       passed[k] = colsOk && rowsMatch(ex, rows);
       const shown = table(cols, rows);
       if (passed[k]) {
-        setStatus(k, 'pass', 'passed');
+        setStatus(k, 'pass', 'Passed');
         showOutput(k, '<span class="pass-text">The table matches.</span>' + shown);
       } else {
-        setStatus(k, 'fail', 'failed');
+        setStatus(k, 'fail', 'Failed');
         const why = !colsOk ? 'The columns should be ' + ex.columns.join(', ') + '.'
           : 'The rows should be' + (ex.order === 'exact' ? ', in this order:' : ex.order === 'groups' ? ', in this order (rows that tie may come in any order):' : ':');
         const want = table(ex.columns || cols, expectedRows(ex));
@@ -330,7 +478,7 @@
       }
     } catch (e) {
       passed[k] = false;
-      setStatus(k, 'fail', 'error');
+      setStatus(k, 'fail', 'Error');
       showOutput(k, '<span class="fail-text">' + escapeHtml(e.message || String(e)) + '</span>');
     } finally {
       if (db) db.close();
@@ -357,7 +505,7 @@
   async function runR(k) {
     busy = true;
     updateButtons();
-    setStatus(k, '', 'running…');
+    setStatus(k, '', 'Running\u2026');
     const out = document.getElementById('output-' + k);
     const shelter = await new webR.Shelter();
     try {
@@ -385,13 +533,13 @@
       });
       if (EX[k].graded) {
         passed[k] = normalizeOutput(printed) === normalizeOutput(EX[k].expected);
-        setStatus(k, passed[k] ? 'pass' : 'fail', passed[k] ? 'matches the expected output' : 'differs from the expected output');
+        setStatus(k, passed[k] ? 'pass' : 'fail', passed[k] ? 'Passed' : 'Mismatch');
       } else {
-        setStatus(k, '', 'ran');
+        setStatus(k, '', 'Ran');
       }
     } catch (e) {
       passed[k] = false;
-      setStatus(k, 'fail', 'error');
+      setStatus(k, 'fail', 'Error');
       showOutput(k, '<span class="fail-text">' + escapeHtml(e.message || String(e)) + '</span>');
     } finally {
       await shelter.purge();
@@ -408,27 +556,25 @@
     else if (EX[k].lang === 'r' && webR) await runR(k);
   }
 
-
   async function runAll() {
     for (const k of LIVE_KEYS) if (ready(k)) await run(k);
   }
 
   async function startR() {
-    const st = document.getElementById('engine-status');
     webR = null;
     rEnvs = {};
-    st.textContent = 'loading R…';
+    setEngineUi('loading', 'Loading R\u2026');
     updateButtons();
     try {
       const { WebR } = await import('https://webr.r-wasm.org/v0.4.2/webr.mjs');
       const w = new WebR();
       await w.init();
-      st.textContent = 'installing R packages…';
+      setEngineUi('loading', 'Installing R packages\u2026');
       await w.installPackages(['dplyr', 'ggplot2', 'broom', 'patchwork', 'tidyr'], { quiet: true });
       await w.evalRVoid('suppressPackageStartupMessages({library(dplyr); library(ggplot2); library(broom); library(patchwork); library(tidyr)}); options(width = 80)');
       webR = w;
     } catch (e) {
-      st.textContent = 'R failed to load';
+      setEngineUi('error', 'R failed to load');
       console.error(e);
     }
     updateButtons();
@@ -437,15 +583,15 @@
   async function startEngines() {
     if (R_KEYS.length) await startR();
     if (!PY_KEYS.length && !SQL_KEYS.length) return;
+    setEngineUi('loading', 'Loading Python & SQLite\u2026');
     const py = (async () => {
       if (!PY_KEYS.length) return;
-
       try {
         pyodide = await loadPyodide();
         await pyodide.runPythonAsync(CONFIG.harness);
       } catch (e) {
         pyodide = null;
-        document.getElementById('engine-status').textContent = 'Python failed to load';
+        setEngineUi('error', 'Python failed to load');
         console.error(e);
       }
       updateButtons();
@@ -456,7 +602,7 @@
         SQL = await initSqlJs({ locateFile: f => 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/' + f });
       } catch (e) {
         SQL = null;
-        document.getElementById('engine-status').textContent = 'SQLite failed to load';
+        setEngineUi('error', 'SQLite failed to load');
         console.error(e);
       }
       updateButtons();
@@ -467,11 +613,7 @@
   document.addEventListener('toggle', event => {
     const det = event.target;
     if (!det || !det.open || !det.querySelectorAll) return;
-    requestAnimationFrame(() => {
-      det.querySelectorAll('.CodeMirror').forEach(wrap => {
-        if (wrap.CodeMirror) wrap.CodeMirror.refresh();
-      });
-    });
+    refreshVisibleEditors(det);
   }, true);
 
   document.addEventListener('click', event => {
@@ -524,15 +666,20 @@
       await startR();
     });
   }
-  document.getElementById('btn-run-all').addEventListener('click', runAll);
-  document.getElementById('btn-reset-all').addEventListener('click', () => {
-    if (!confirm('Clear every answer on this page?')) return;
-    KEYS.forEach(k => { forget(k); setCode(k, emptyText(k)); invalidate(k); });
-    updateButtons();
-  });
+  const runAllBtn = document.getElementById('btn-run-all');
+  if (runAllBtn) runAllBtn.addEventListener('click', runAll);
+  const resetAllBtn = document.getElementById('btn-reset-all');
+  if (resetAllBtn) {
+    resetAllBtn.addEventListener('click', () => {
+      if (!confirm('Clear every answer on this page?')) return;
+      KEYS.forEach(k => { forget(k); setCode(k, emptyText(k)); invalidate(k); });
+      updateButtons();
+    });
+  }
 
   registerGleam();
   makeEditors();
+  initWorkbook();
   if (window.hljs) hljs.highlightAll();
   function renderMath() {
     if (!window.renderMathInElement) return;
