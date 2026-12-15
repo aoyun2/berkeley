@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261211t"
+ASSET_VERSION = "20261215a"
 STORAGE_PREFIX = "stat20_fa26_final_v3_"
 
 # Course order (the order of the notes).
@@ -243,6 +243,8 @@ class Builder:
             if t.name in ("div", "span") and not t.attrs and t.name == "div" and not t.contents:
                 t.decompose()
         body = main.decode_contents()
+        body = re.sub(r"\\class\{tkt-b\}\{\\fbox\{([^}]+)\}\}", r"\\fcolorbox{#2b4c7e}{#2b4c7e}{\\color{white}\1}", body)
+        body = body.replace(r"\mbox{", r"\text{")
         body = re.sub(r"\n{3,}", "\n\n", body)
         return (f'<section class="extra" id="{slug}">\n<h2>{html.escape(title)} '
                 f'<span class="src"><a href="{page_url}" target="_blank" rel="noopener">Stat 20 extras</a></span></h2>\n'

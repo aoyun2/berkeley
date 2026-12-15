@@ -82,8 +82,8 @@ When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ modifie
 
 \subsection{Inheritance, method resolution order, \cd{super()}, and \cd{@property}}
 \begin{itemize}
-  \ii \textbf{Method resolution order:} The method resolution order (MRO) of a class is the list of classes Python searches, in order, when it looks up an attribute; \pycd@C.__mro__@ shows it. Every class comes before its own base classes, and base classes come in the order they are written in the class statement. For \pycd@class D(B, C)@, where \cd{B} and \cd{C} both inherit from \cd{A}, the order is \pycd@[D, B, C, A, object]@: \cd{A} comes after both \cd{B} and \cd{C}.
-  \ii \textbf{\pycd@super().m(args)@ inside class \cd{X}:} Look for \cd{m} in the MRO of \pycd@type(self)@, starting at the class \textbf{after \cd{X}}, and call it with the same \cd{self}. In the example \cd{D(B, C)} with \cd{self} a \cd{D} instance, \pycd@super()@ inside \cd{B} calls the method in \cd{C}, and \pycd@super()@ inside \cd{C} calls the method in \cd{A}, so each class's method runs once.
+  \ii \textbf{Method resolution order:} The method resolution order (MRO) of a class is the list of classes Python searches, in order, when it looks up an attribute; \pycd@C.__mro__@ holds that tuple. Every class comes before its own base classes, and base classes come in the order they are written in the class statement. For \pycd@class D(B, C)@, where \cd{B} and \cd{C} both inherit from \cd{A}, the order is \pycd@[D, B, C, A, object]@: \cd{A} comes after both \cd{B} and \cd{C}.
+  \ii \textbf{\pycd@super().m(args)@ inside class \cd{X}:} Look for \cd{m} in the MRO of \pycd@type(self)@ from the class \textbf{after \cd{X}} onward, and call \cd{m} with the same \cd{self}. In the example \cd{D(B, C)} with \cd{self} a \cd{D} instance, \pycd@super()@ inside \cd{B} calls the method in \cd{C}, and \pycd@super()@ inside \cd{C} calls the method in \cd{A}, so each class's method runs once.
   \ii \textbf{\cd{@property}:} Writing \cd{@property} above \pycd@def p(self):@ makes \pycd@obj.p@, with no parentheses, call \pycd@p(obj)@. If \cd{p} contains \pycd@yield@, every evaluation of \pycd@obj.p@ creates a new generator.
 \end{itemize}
 
@@ -178,7 +178,7 @@ A memo key must be usable as a dictionary key. \pycd@(i, rem)@ works; a list suc
 \end{caution}
 
 \subsection{Counting calls exactly, and memoization}
-Let $C(n)$ be the total number of calls made by \pycd@f(n)@, including that call itself. Write an equation that gives $C(n)$ in terms of $C$ on smaller inputs (a recurrence), adding $1$ for the call \pycd@f(n)@, and check it on $n = 0, 1, 2, 3$. In the table, $F_k$ is the $k$th Fibonacci number: $F_1 = F_2 = 1$ and $F_{k} = F_{k-1} + F_{k-2}$.
+Let $C(n)$ be the total number of calls made by \pycd@f(n)@, counting \pycd@f(n)@ itself as well as its recursive calls. Write an equation that gives $C(n)$ in terms of $C$ on smaller inputs (a recurrence) by adding $1$ for the call \pycd@f(n)@, and check the formula on $n = 0, 1, 2, 3$. In the table, $F_k$ is the $k$th Fibonacci number: $F_1 = F_2 = 1$ and $F_{k} = F_{k-1} + F_{k-2}$.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.20}%
@@ -221,7 +221,9 @@ def memo(f):
 \section{Linked Lists and Trees}
 
 \subsection{Linked lists (\cd{Link}) and mutation}
-The empty linked list is \pycd@()@; a problem that defines \pycd@Link.empty@ means this same \pycd@()@. Test for it with \pycd@s is Link.empty@, \pycd@s == ()@, or \pycd@not isinstance(s, Link)@ before reading \cd{.first}; the test \pycd@s == None@ is always false here, since the empty list is \pycd@()@ and not \pycd@None@. When a function walks two linked lists at once (for example, to merge them), check both \cd{s} and \cd{t} for the empty list before reading \cd{.first}. Functional helpers build and return new \pycd@Link(v, rest)@ objects recursively; \textbf{in-place mutation} reassigns \pycd@s.first = ...@ or \pycd@s.rest = ...@ (take care to save \pycd@nxt = curr.rest@ before reassigning \pycd@curr.rest@, as in in-place reversal: set \pycd@prev, curr = Link.empty, s@, advance \pycd@nxt, curr.rest, prev, curr = curr.rest, prev, curr, nxt@, and return \pycd@prev@). A loop that only reads the list moves forward with \pycd@s = s.rest@.
+The empty linked list is \pycd@()@; a problem that defines \pycd@Link.empty@ means this same \pycd@()@. Test for it with \pycd@s is Link.empty@, \pycd@s == ()@, or \pycd@not isinstance(s, Link)@ before reading \cd{.first}; the test \pycd@s == None@ is always false here, since the empty list is \pycd@()@ and not \pycd@None@. When a function walks two linked lists at once (for example, to merge them), check both \cd{s} and \cd{t} for the empty list before reading \cd{.first}.
+
+Functional helpers build and return new \pycd@Link(v, rest)@ objects recursively; \textbf{in-place mutation} reassigns \pycd@s.first = ...@ or \pycd@s.rest = ...@ (take care to save \pycd@nxt = curr.rest@ before reassigning \pycd@curr.rest@, such as during in-place reversal: set \pycd@prev, curr = Link.empty, s@, advance \pycd@nxt, curr.rest, prev, curr = curr.rest, prev, curr, nxt@, and return \pycd@prev@). A loop that only reads the list moves forward with \pycd@s = s.rest@.
 \begin{py}
 class Link:
     empty = ()
@@ -354,7 +356,7 @@ Add(left, right) -> {
       \ii \textbf{\cd{update(model, msg) -> Model}:} A pure function (its result depends only on its arguments, and it changes nothing) that returns the new model, usually a copy written \gleamcd@Model(..model, ...)@.
       \ii \textbf{\cd{view(model) -> Element(Msg)}:} A pure function that turns the model into page elements; buttons and inputs produce \cd{Msg} values when used.
     \end{itemize}
-  \ii \textbf{Client and server:} The client (the browser) draws the page and holds state that only affects what is displayed. The server holds the database, user logins, secret keys, and the rules that must hold, such as prices and user roles, because a user can modify anything the client sends.
+  \ii \textbf{Client and server:} The client (the browser) draws the page and holds state that only affects what is displayed. The server holds the database, user logins, secret keys, and all security-sensitive data such as prices and user roles, because a user can modify anything the client sends.
 \end{itemize}
 
 \section{SQL and Filling In Partly Written Code}
@@ -374,12 +376,12 @@ An aggregate function combines the rows of a group into one value: \sqlcd@COUNT@
 \end{howto}
 
 \begin{itemize}
-  \ii \textbf{Joins, anti-joins, and \cd{LEFT JOIN} filter trap:} In \sqlcd@FROM a JOIN b ON a.id = b.id@, a row of \cd{a} with no matching row in \cd{b} does not appear in the result, and an \cd{id} that appears $m$ times in \cd{a} and $k$ times in \cd{b} gives $mk$ rows. To keep unmatched rows of \cd{a}, write \sqlcd@FROM a LEFT JOIN b ON a.id = b.id@ (unmatched columns of \cd{b} are \sqlcd@NULL@): \emph{put filters on right-table columns inside \sqlcd@ON@}, because putting \sqlcd@b.col = ...@ in \sqlcd@WHERE@ drops all \sqlcd@NULL@ rows and silently turns the \sqlcd@LEFT JOIN@ into an inner join; use \sqlcd@WHERE b.id IS NULL@ only for an anti-join. To list each pair of different rows of one table once, give the table two names and keep only pairs with \cd{a.id < b.id}.
+  \ii \textbf{Joins, anti-joins, and \cd{LEFT JOIN} filter trap:} In \sqlcd@FROM a JOIN b ON a.id = b.id@, a row of \cd{a} with no matching row in \cd{b} does not appear in the result, and an \cd{id} that appears $m$ times in \cd{a} and $k$ times in \cd{b} gives $mk$ rows. To keep unmatched rows of \cd{a}, write \sqlcd@FROM a LEFT JOIN b ON a.id = b.id@ (unmatched columns of \cd{b} are \sqlcd@NULL@): \emph{put filters on right-table columns inside \sqlcd@ON@}, because putting \sqlcd@b.col = ...@ in \sqlcd@WHERE@ drops all \sqlcd@NULL@ rows and turns the \sqlcd@LEFT JOIN@ into an inner join; use \sqlcd@WHERE b.id IS NULL@ only for an anti-join. To list each pair of different rows of one table once, give the table two names and keep only pairs with \cd{a.id < b.id}.
 \begin{sql}
 SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
 -- Most frequent value shortcut: GROUP BY col ORDER BY COUNT(*) DESC LIMIT 1;
 \end{sql}
-  \ii \textbf{SQL expressions, \cd{CASE}, and \cd{||}:} Conditional expressions write \sqlcd@CASE WHEN cond THEN val1 ELSE val2 END@; string concatenation uses \sqlcd@||@; integer division truncates (\sqlcd@7 / 2 == 3@, so use \sqlcd@1.0 * a / b@ for a decimal quotient). Matching text with \sqlcd@LIKE@ uses \cd{\%} (any number of characters, including none) and \cd{\_} (\emph{exactly one} character), ignoring case for English letters in SQLite.
+  \ii \textbf{SQL expressions, \cd{CASE}, and \cd{||}:} Conditional expressions write \sqlcd@CASE WHEN cond THEN val1 ELSE val2 END@; string concatenation uses \sqlcd@||@; integer division truncates (\sqlcd@7 / 2 == 3@, so use \sqlcd@1.0 * a / b@ for a decimal quotient). Matching text with \sqlcd@LIKE@ uses \cd{\%} (any number of characters, including none) and \cd{\_} (\emph{exactly one} character), and English letter comparisons are case-insensitive in SQLite.
   \ii \textbf{Comparisons with \sqlcd@NULL@:} \sqlcd@NULL@ marks a missing value. Both \sqlcd@x = NULL@ and \sqlcd@x != NULL@ are neither true nor false (SQL calls the result unknown), and \sqlcd@WHERE@ drops the row. Test for a missing value with \sqlcd@IS NULL@ or \sqlcd@IS NOT NULL@.
   \ii \textbf{Aggregate functions and \sqlcd@NULL@:} \sqlcd@COUNT(*)@ counts every row, including rows with \cd{NULL}; \sqlcd@COUNT(col)@, \sqlcd@SUM@, \sqlcd@AVG@, \sqlcd@MIN@, and \sqlcd@MAX@ skip \cd{NULL} values; \sqlcd@COUNT(DISTINCT col)@ counts the different values of \cd{col} that are not \cd{NULL}.
   \ii \textbf{Other columns next to \sqlcd@MAX@ or \sqlcd@MIN@ in SQLite:} \sqlcd@SELECT name, MAX(score) FROM t GROUP BY grp@ takes \cd{name} from a row with the largest score in each group. When several rows tie for the largest score, only one of them appears; to list all of them, compare each score with a subquery.
@@ -417,7 +419,7 @@ WHERE (SELECT COUNT(*) FROM t AS t2
 \end{steps}
 \end{howto}
 \begin{caution}
-A function that builds a list returns \pycd@[]@ when nothing qualifies, and a function that builds a \pycd@Link@ returns \pycd@Link.empty@. A prune function that removes a whole tree returns \pycd@None@; \pycd@Tree(t.label, [])@ is a new leaf, not a removed tree.
+A function that builds a list returns \pycd@[]@ when nothing qualifies, and a function that builds a \pycd@Link@ returns \pycd@Link.empty@. A prune function that removes a whole tree returns \pycd@None@; returning \pycd@Tree(t.label, [])@ keeps a leafless node instead of removing the tree.
 \end{caution}
 
 \subsection{Software testing, tracing, fairness, and $k$-anonymity}
