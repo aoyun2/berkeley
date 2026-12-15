@@ -325,7 +325,7 @@ Under \vocab{causal consistency}, each unit's observed outcome equals the potent
 \end{fig}
 
 \begin{example*}[Clinic follow-up visit: Simpson's reversal and positivity ($n=72$)]
-  Returning to \hyperref[ex-clinic-gap]{the clinic data} (naive difference $-3.11$ from unrounded means), splitting the patients by \cd{severity} reverses the sign in every group. The differences and weighted averages use unrounded group means, so Severe's $56.32 - 54.53$ appears as $+1.78$:
+  Returning to \hyperref[ex-clinic-gap]{the clinic data} (naive difference $-3.11$ from unrounded means), splitting the patients by \cd{severity} reverses the sign in every group. The differences and weighted averages use unrounded group means, so in the Severe group $56.32 - 54.53$ appears as $+1.78$:
   \begin{center}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -348,7 +348,7 @@ For clinic patients aged $73$--$81$, we have no controls of the same age. In tha
 
 \subsection{Matching}
 
-Every treated unit hides its potential outcome under control---when no unit shares identical covariates, how do we find a close enough match to supply it?
+For every treated unit, the potential outcome under control $Y_c$ is unobserved---when no control unit has identical covariates, how do we pick a close control unit to supply an estimate of $Y_c$?
 
 Grouping students by three waking patterns worked for us because every group had both treated and untreated students in it. If we try the same with GPA, a number with many possible values, almost no two students match exactly, and most groups would hold a single student with nobody to compare against.
 
@@ -584,17 +584,17 @@ Does the interval contain $0$, the value for no effect? No, which agrees with th
 \end{longtable}}
 
 \begin{caution}
-Can matching make the balance of a covariate worse? For one covariate it can, while it improves the others. In \cd{grad\_job}, the indicator columns of \cd{rec} are strongly (negatively) associated with each other, since a letter that is \cd{"strong"} is not \cd{"moderate"}, and after matching \cd{love.plot} shows \cd{rec\_strong} balanced while \cd{rec\_moderate} is less balanced than before.
+Can matching make the balance of one covariate worse while improving balance on other covariates? Yes. In \cd{grad\_job}, the indicator columns of \cd{rec} are strongly negatively associated, since a letter with \cd{"strong"} is not \cd{"moderate"}, so after matching \cd{love.plot} shows \cd{rec\_strong} balanced while \cd{rec\_moderate} is less balanced than before.
 \end{caution}
 
 \noindent Matching restores balance only on the covariates we measured. If every confounder was measured (a non-empirical claim, as in the caution after \hyperref[thm-strata-ate]{the confounder theorem}), the matched estimate is a reliable estimate of the ATE.
 
 \medskip\noindent\textbf{Matching treated units only, and other distances.} When we match every unit, as in the examples above, we estimate the ATE. If you match only the treated units, each to one control, you keep all the treated and their matched controls, and you estimate the ATT. If you start with $10$ treated and $90$ control units, you have $20$ rows after matching one-to-one and removing the unmatched controls.
 
-As a concrete data set, \cd{mentorship\_match.csv} tracks $32$ students ($12$ joined peer mentorship, $20$ did not). Mentored students entered with lower \cd{prior\_gpa} ($2.89$ vs.\ $3.24$, $\mathrm{SMD} = -0.85$), fewer enrolled units ($13.83$ vs.\ $14.95$, $\mathrm{SMD} = -0.70$), and a higher \cd{first\_gen} share ($67\%$ vs.\ $50\%$, $\mathrm{SMD} = +0.33$), giving a naive term-GPA difference of $-0.047$.
+In \cd{mentorship\_match.csv}, $12$ of $32$ students joined peer mentorship and $20$ did not. Mentored students entered with lower \cd{prior\_gpa} ($2.89$ vs.\ $3.24$, $\mathrm{SMD} = -0.85$), fewer enrolled units ($13.83$ vs.\ $14.95$, $\mathrm{SMD} = -0.70$), and a higher \cd{first\_gen} share ($67\%$ vs.\ $50\%$, $\mathrm{SMD} = +0.33$); the naive term-GPA difference is $-0.047$.
 
 \Needspace{20\baselineskip}
-\medskip\noindent Besides the scaled Euclidean distance, you will meet three standard ways to measure closeness between a treated unit with covariates $x_t$ and a control unit with covariates $x_c$ are:
+\medskip\noindent Besides the scaled Euclidean distance, three standard ways to measure closeness between a treated unit with covariates $x_t$ and a control unit with covariates $x_c$ are:
 \begin{enumerate}
   \ii \textbf{Exact agreement plus nearest neighbor:} Require exact agreement on key categorical indicators (such as \cd{first\_gen}) and minimize $|x_{t,\text{gpa}} - x_{c,\text{gpa}}|$ on the numerical covariate, either \emph{without replacement} (each control used at most once) or with a maximum allowed distance, called a \vocab{caliper}.
   \ii \textbf{Mahalanobis distance:} Measure the distance $\sqrt{(x_t - x_c)^\top \hat\Sigma^{-1} (x_t - x_c)}$, where $\hat\Sigma$ is the sample covariance matrix of the covariates. Multiplying by $\hat\Sigma^{-1}$ rescales each covariate by its variance, as the scaled Euclidean distance does, and also adjusts for correlations between covariates.
@@ -613,7 +613,7 @@ As a concrete data set, \cd{mentorship\_match.csv} tracks $32$ students ($12$ jo
 \medskip\noindent\textbf{Checking balance with $|\mathrm{SMD}| < 0.1$ and Love plots.} After matching, we check that the treated and matched control groups look alike using the standardized mean difference (\ilink{W3}{W3}):
 \begin{itemize}
   \ii \textbf{Balance rule of thumb:} Values with $|\mathrm{SMD}(X_k)| < 0.1$ are commonly taken as adequate covariate balance; values above $0.25$ signal substantial remaining imbalance.
-  \ii \textbf{Why balance $p$-values mislead after matching:} Matching without replacement discards unmatched controls, shrinking the sample size $n$. Because a hypothesis-test $p$-value depends on $n$ (through a standard error that shrinks like $1/\sqrt{n}$), discarding data can raise the $p$-value above $0.05$ even when the covariate means stay far apart. Balance is a property of the observed sample, so compare SMDs directly in a \vocab{Love plot}.
+  \ii \textbf{Why balance $p$-values mislead after matching:} Matching without replacement discards unmatched controls and shrinks the sample size $n$. Because a test $p$-value grows when $n$ shrinks (its standard error scales as $1/\sqrt{n}$), discarding data can push the $p$-value above $0.05$ even when covariate means stay far apart. Balance is a property of the observed sample, so compare SMDs directly in a \vocab{Love plot}.
 \end{itemize}
 
 \Needspace{16\baselineskip}
@@ -731,7 +731,7 @@ coef(m_pre)["mentorship"]
   \end{steps}
 \end{proof}
 
-\medskip\noindent\textbf{Robustness of the mentorship estimate.} How strong would an unmeasured confounder have to be to account for the whole effect? If it had prevalence gap $\Delta_p = 0.25$, reducing $+0.3275$ to $0$ would require $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points on the $4.0$ scale.
+\medskip\noindent\textbf{Robustness of the mentorship estimate.} How strong must an unmeasured confounder be to account for the whole effect $+0.3275$? At prevalence gap $\Delta_p = 0.25$, reducing $+0.3275$ to $0$ requires effect size $\gamma^* = 0.3275 / 0.25 = 1.31$ full grade points on the $4.0$ scale.
 
 \medskip\noindent\textbf{A mediator in the mentorship data.} Adding the post-enrollment variable \cd{office\_hours} (attended after mentorship began) to the model
 \[\cd{lm(term\_gpa \textasciitilde{} mentorship + prior\_gpa + first\_gen + units\_enrolled)}\]
@@ -743,7 +743,7 @@ Even when we already have every pre-treatment confounder in the mentorship regre
 
 \subsection{Reading a claim made from data}
 
-Suppose a headline claims students who sleep at least 7 hours earn a GPA $0.35$ higher, or an alumni survey with an $18\%$ response rate reports $94\%$ employment. Each states one kind of claim while suggesting another---how do we find the weakest link in a data claim when neither states who was measured?
+Suppose a headline reports that students sleeping at least $7$ hours earn a GPA $0.35$ higher, or an alumni survey with an $18\%$ response rate reports $94\%$ employment. Each sentence states one kind of claim while suggesting another---how do we locate the weakest link in a data claim?
 
 \noindent Headlines often state a summary or a generalization (``people who do $X$ have more $Y$'') while implying a causal claim (``so do $X$''). The questions below help you separate the two and then test the data behind them, so they find the weakest point of such a claim.
 
