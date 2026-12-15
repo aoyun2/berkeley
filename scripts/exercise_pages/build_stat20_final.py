@@ -27,27 +27,31 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215g"
+ASSET_VERSION = "20261215h"
 STORAGE_PREFIX = "stat20_fa26_final_v4_"
 
-# Course order (the order of the notes).
-EXTRAS = [
-    ("types-of-claims", "Types of claims"),
-    ("data-types-data-frames", "Data types and data frames"),
+# Course order within each group: R coding first, then concept & probability.
+R_EXTRAS = [
     ("coding-basics", "Coding basics"),
     ("summarization_code", "Summarization and coding"),
     ("data-wrangling", "Data wrangling"),
-    ("intro-prob", "Intro to probability"),
-    ("box-models", "Box models"),
-    ("mutually-exclusive-vs-independent", "Mutually exclusive vs. independent"),
-    ("distributions-parameters-probabilities", "Distributions, parameters, probabilities"),
     ("coding-probability", "Coding probability"),
-    ("reading-cdfs", "Reading CDFs"),
-    ("ev-var-sd", "Expected value, variance and SD"),
     ("prediction-case-studies", "Prediction case studies"),
     ("prediction-extra-practice", "Prediction extra practice"),
     ("causation-extra-practice", "Causation extra practice"),
 ]
+CONCEPT_EXTRAS = [
+    ("types-of-claims", "Types of claims"),
+    ("data-types-data-frames", "Data types and data frames"),
+    ("intro-prob", "Intro to probability"),
+    ("box-models", "Box models"),
+    ("mutually-exclusive-vs-independent", "Mutually exclusive vs. independent"),
+    ("distributions-parameters-probabilities", "Distributions, parameters, probabilities"),
+    ("reading-cdfs", "Reading CDFs"),
+    ("ev-var-sd", "Expected value, variance and SD"),
+]
+EXTRAS = R_EXTRAS + CONCEPT_EXTRAS
+R_SLUGS = {s for s, _ in R_EXTRAS}
 
 RANDOM_HINT = re.compile(r"will be different|will look a little different|close to|random|for example|usually", re.I)
 
@@ -209,7 +213,7 @@ class Builder:
         for det in main.select("details.answer"):
             s = det.find("summary")
             if s:
-                s.string = "Answer"
+                s.string = "Solution" if det.select_one("code.language-r") else "Answer"
 
         # Collapsible callouts become details.
         for co in list(main.select("div.callout")):
@@ -221,13 +225,22 @@ class Builder:
                 det.append(child.extract())
             co.replace_with(det)
 
-        # Drop the page's own h1 and any "Click to expand" helper lines.
+        # Strip Quarto UI chrome, navigation helpers, and chatter.
+        for t in main.select(".expand-all-wrap, button.collapse-section, button.btn-toggle-answers"):
+            t.decompose()
         for h in main.find_all("h1"):
             h.decompose()
-        for p in main.find_all(["p", "h2"]):
+        for p in main.find_all(["p", "h2", "li"]):
             txt = p.get_text(" ", strip=True)
-            if re.match(r"^(Click (a group|to expand)|Collapse section)", txt):
+            if re.match(r"^(Click (a (group|case study)|to expand)|Collapse section|A good rule of thumb|"
+                        r"Write your code in the editor|You do(?:n’t|'t| not) have to do all of these|"
+                        r"Skip around if you like|Try each problem before opening|"
+                        r"(?:Reminder:\s*)?[Aa]ll libraries and datasets have already|"
+                        r"Each (?:case study below walks|group below is a set)|I recommend looking at the concept)", txt):
                 p.decompose()
+        for ul in main.find_all("ul"):
+            if not ul.get_text(strip=True):
+                ul.decompose()
         for h in main.find_all(["h2", "h3", "h4", "h5"]):
             level = int(h.name[1])
             h.name = "h%d" % min(6, level + 1)
@@ -236,12 +249,6 @@ class Builder:
                     del h[attr]
             if "id" in h.attrs:
                 h["id"] = slug + "-" + h["id"]
-        # Strip attributes that only Quarto uses.
-        for btn in main.select("#toggle-all-answers"):
-            del btn["id"]
-            cls = btn.get("class") or []
-            if "btn-toggle-answers" not in cls:
-                btn["class"] = cls + ["btn-toggle-answers"]
         for t in main.find_all(True):
             for attr in list(t.attrs):
                 if (attr.startswith("data-") and attr != "data-target") or attr in ("style", "tabindex", "aria-expanded", "aria-controls",
@@ -256,10 +263,30 @@ class Builder:
         body = re.sub(r"\\class\{tkt-b\}\{\\fbox\{([^}]+)\}\}", r"\\fcolorbox{#2b4c7e}{#2b4c7e}{\\color{white}\1}", body)
         body = body.replace(r"\mbox{", r"\text{")
         body = re.sub(r"\n{3,}", "\n\n", body)
-        body = re.sub(r"<p><strong>(Exercise \d+[^<]*)</strong></p>", r'<p class="ex-title">\1</p>', body)
+        body = re.sub(r"<p><strong>(Exercise \d+[^<]*)</strong></p>", r'<h3 class="ex-title">\1</h3>', body)
+        problem_tbl = ""
+        if slug in R_SLUGS:
+            prefix = slug.replace("_", "-") + "-"
+            keys = [k for k in self.order if k.startswith(prefix) and k not in self.answer_cells]
+            if keys:
+                rows = []
+                for k in keys:
+                    _, _, pr = self.prompts.get(k, ("", "", k))
+                    lbl = " ".join(pr.splitlines()[0].split()) if pr else k
+                    if len(lbl) > 68:
+                        lbl = lbl[:65].rsplit(" ", 1)[0] + "…"
+                    chk = "Auto-check" if self.exercises[k]["graded"] else "Run"
+                    rows.append(f'      <tr><td><a href="#{k}">{html.escape(lbl)}</a></td><td>{chk}</td></tr>')
+                problem_tbl = (
+                    f'<details class="group"><summary>Problem list ({len(keys)})</summary>\n'
+                    f'<div class="tablewrap">\n  <table class="problem-index">\n'
+                    f'    <thead><tr><th>Exercise</th><th>Check</th></tr></thead>\n    <tbody>\n'
+                    + "\n".join(rows) +
+                    '\n    </tbody>\n  </table>\n</div>\n</details>\n'
+                )
         return (f'<section class="extra" id="{slug}">\n<h2><span>{html.escape(title)}</span>'
                 f'<span class="src"><a href="{page_url}" target="_blank" rel="noopener">Source &nearr;</a></span></h2>\n'
-                f'{body}\n</section>')
+                f'{problem_tbl}{body}\n</section>')
 
     def collapse_expected(self, soup, exp):
         label = exp.find("strong")
@@ -331,11 +358,21 @@ def page(sections, builder):
     config = {"storagePrefix": STORAGE_PREFIX, "exercises": builder.exercises,
               "rSetup": builder.setups, "harness": ""}
     cfg = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
+    ans_counts = {}
+    for m in re.finditer(r'<section class="extra" id="([^"]+)">([\s\S]*?)(?=<section class="extra" id="|\Z)', sections):
+        ans_counts[m.group(1)] = len(re.findall(r'<details class="answer">', m.group(2)))
     nav_rows, opt_rows = [], []
-    for slug, t in EXTRAS:
-        cnt = sum(1 for k in builder.order if k.startswith(slug.replace("_", "-") + "-") and k not in builder.answer_cells)
-        nav_rows.append(f'      <a href="#{slug}"><span>{html.escape(t)}</span><span class="nav-count">{cnt}</span></a>')
-        opt_rows.append(f'        <option value="{slug}">{html.escape(t)} ({cnt})</option>')
+    for label, group in (("R coding", R_EXTRAS), ("Concept & probability", CONCEPT_EXTRAS)):
+        nav_rows.append(f'      <div class="sidebar-group">{html.escape(label)}</div>')
+        opt_rows.append(f'        <optgroup label="{html.escape(label)}">')
+        for slug, t in group:
+            if slug in R_SLUGS:
+                cnt = sum(1 for k in builder.order if k.startswith(slug.replace("_", "-") + "-") and k not in builder.answer_cells)
+            else:
+                cnt = ans_counts.get(slug, 0)
+            nav_rows.append(f'      <a href="#{slug}"><span>{html.escape(t)}</span><span class="nav-count">{cnt}</span></a>')
+            opt_rows.append(f'          <option value="{slug}">{html.escape(t)} ({cnt})</option>')
+        opt_rows.append('        </optgroup>')
     nav_html = "\n".join(nav_rows)
     opt_html = "\n".join(opt_rows)
     return f'''<!doctype html>
@@ -377,6 +414,7 @@ def page(sections, builder):
       <div class="sidebar-score" id="score">0 / {graded} passed</div>
       <div class="sidebar-status-row"><span class="status-dot is-loading" id="engine-dot"></span><span id="engine-status">Loading R&hellip;</span></div>
       <div class="sidebar-actions">
+        <button class="btn-link" id="btn-run-all" disabled>Run all</button>
         <button class="btn-link" id="btn-restart-r" disabled>Restart R</button>
         <button class="btn-link" id="btn-reset-topic">Reset topic</button>
         <button class="btn-link" id="btn-show-all">Show all topics</button>

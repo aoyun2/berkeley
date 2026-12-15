@@ -86,6 +86,10 @@
   function updateScore() {
     const el = document.getElementById('score');
     if (!el) return;
+    if (!GRADED_KEYS.length) {
+      el.textContent = LIVE_KEYS.length + ' exercises';
+      return;
+    }
     const n = GRADED_KEYS.filter(k => passed[k]).length;
     el.textContent = n + ' / ' + GRADED_KEYS.length + ' passed';
   }
@@ -295,11 +299,20 @@
 
     function activate(id, scrollTop) {
       let target = sections.find(s => s.id === id);
-      if (!target) {
-        const el = id ? document.getElementById(id) : null;
+      let el = null;
+      if (!target && id) {
+        el = document.getElementById(id);
         if (el) target = sections.find(s => s.contains(el));
       }
       if (!target) target = sections[0];
+
+      if (el && el !== target) {
+        let cur = el.parentElement;
+        while (cur && cur !== main) {
+          if (cur.tagName === 'DETAILS') cur.open = true;
+          cur = cur.parentElement;
+        }
+      }
 
       sections.forEach(s => {
         s.hidden = !showAllTopics && s !== target;
@@ -321,8 +334,12 @@
             (next ? '<a href="#' + next.id + '">' + escapeHtml(titleOf(next)) + ' &rarr;</a>' : '<span></span>');
         }
       }
-      if (scrollTop) window.scrollTo({ top: 0, behavior: 'auto' });
       refreshVisibleEditors(showAllTopics ? main : target);
+      if (el && el !== target) {
+        requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+      } else if (scrollTop) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     }
 
     function applyHash(scrollTop) {

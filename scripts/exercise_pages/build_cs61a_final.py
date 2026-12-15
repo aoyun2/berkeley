@@ -25,7 +25,7 @@ import check_cs61a_final as C  # noqa: E402
 import cs61a_final_problems as P  # noqa: E402
 import cs61a_final_text as T  # noqa: E402
 
-ASSET_VERSION = "20261215g"
+ASSET_VERSION = "20261215h"
 STORAGE_PREFIX = "cs61a_fa26_final_v3_"
 
 

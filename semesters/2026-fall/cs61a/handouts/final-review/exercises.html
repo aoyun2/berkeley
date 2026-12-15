@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css">
 <link rel="stylesheet" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
 <link rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
-<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261215g">
-<script src="../../../../../assets/exercise-blanks.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261215h">
+<script src="../../../../../assets/exercise-blanks.js?v=20261215h"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
@@ -2800,6 +2800,10 @@ call_thrice = lambda f: lambda x: f(f(f(x)))</code></pre>
   function updateScore() {
     const el = document.getElementById('score');
     if (!el) return;
+    if (!GRADED_KEYS.length) {
+      el.textContent = LIVE_KEYS.length + ' exercises';
+      return;
+    }
     const n = GRADED_KEYS.filter(k => passed[k]).length;
     el.textContent = n + ' / ' + GRADED_KEYS.length + ' passed';
   }
@@ -3009,11 +3013,20 @@ call_thrice = lambda f: lambda x: f(f(f(x)))</code></pre>
 
     function activate(id, scrollTop) {
       let target = sections.find(s => s.id === id);
-      if (!target) {
-        const el = id ? document.getElementById(id) : null;
+      let el = null;
+      if (!target && id) {
+        el = document.getElementById(id);
         if (el) target = sections.find(s => s.contains(el));
       }
       if (!target) target = sections[0];
+
+      if (el && el !== target) {
+        let cur = el.parentElement;
+        while (cur && cur !== main) {
+          if (cur.tagName === 'DETAILS') cur.open = true;
+          cur = cur.parentElement;
+        }
+      }
 
       sections.forEach(s => {
         s.hidden = !showAllTopics && s !== target;
@@ -3035,8 +3048,12 @@ call_thrice = lambda f: lambda x: f(f(f(x)))</code></pre>
             (next ? '<a href="#' + next.id + '">' + escapeHtml(titleOf(next)) + ' &rarr;</a>' : '<span></span>');
         }
       }
-      if (scrollTop) window.scrollTo({ top: 0, behavior: 'auto' });
       refreshVisibleEditors(showAllTopics ? main : target);
+      if (el && el !== target) {
+        requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+      } else if (scrollTop) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     }
 
     function applyHash(scrollTop) {
