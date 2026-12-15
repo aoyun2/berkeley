@@ -1,6 +1,13 @@
 # Repository instructions
 
-Read [the course standard](standards/course-standard.md) before creating or revising course material. For handouts and figures, also follow [the handout standard](standards/handout-standard.md). For code exercises, follow [the programming-exercise standard](standards/programming-exercise-standard.md). Write content and prose by [the writing core](standards/writing-core.md): a handout tells the story of how its ideas were found, picture first, then the idea in notation, then the proof. These documents are the authoritative requirements; do not duplicate their detailed rules here.
+This repository holds Aaron's Berkeley study materials across all semesters. Follow the four core standards below on every future course and packet so the quality is reproducible without micromanagement:
+
+1. [Writing core](standards/writing-core.md) + [voice anchors](standards/voice-anchors.md): the *OTIS Excerpts* + *Art and Craft of Problem Solving* thinking model, and the 3-stage chalkboard anti-AI-voice pipeline (read `voice-anchors.md` before drafting, structure before prose, and run a separate-context adversarial chalkboard critic).
+2. [Programming-exercise standard](standards/programming-exercise-standard.md): the *USACO Guide* thinking/teaching model, `assets/site.css` Palatino monochrome styling inside the `.workbook`/`.code-cell` interactive layout, collapsible problem tables, and live Pyodide/WebR verification.
+3. [Course standard](standards/course-standard.md): the **Finals & Exam-Prep Blueprint (Worst-Case Exam Standard)** — three-layer finals suites (`[nopink]` Formula Sheet + Pink Finals Practice + Pink Practice/Mock Finals) audited 1-to-1 against every weekly topic, trick, and edge case in `audit.md`.
+4. [Handout standard](standards/handout-standard.md): Pink vs `[nopink]` templates, V4 ink figures, exam formatting, and anti-cutoff guards.
+
+These documents are the authoritative requirements; do not duplicate their detailed rules here.
 
 ## Required workflow
 

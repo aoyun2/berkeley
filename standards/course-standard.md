@@ -44,3 +44,16 @@ All course index pages share `assets/site.css` (`Palatino` serif typography, `60
 - Format compact link rows with `.mat-links` using muted middle-dot separators (`<span class="sep">&middot;</span>`) and non-breaking `Exercises (zip)` tokens, and style textbook/lecture parentheticals with muted `.ref`.
 - Stack `.schedule` rows cleanly on narrow viewports (`<= 720px`), and keep code-anatomy first columns wrappable in `assets/exercises.css` so no desktop, split-screen, or mobile page overflows horizontally.
 - Verify HTML/CSS changes visually in a real browser across desktop (`1280px`), split-screen (`768px`), and mobile (`390px`) in both light and dark color schemes, confirming zero horizontal overflow (`scrollWidth <= innerWidth`) and zero 404 assets.
+
+## Finals & Exam-Prep Blueprint (Worst-Case Exam Standard)
+
+Every future course's exam prep is built so Aaron can ace the exam in the **worst possible case** — hardest conceptual traps, canonical constructions/isomorphisms, fastest computational tricks, and full degenerate/edge-case algorithms, without 70–100 page theory monoliths or micromanagement. Organize every course's finals suite in three compact layers:
+
+1. **Formula Sheet (`finals/cheat-sheet-guide/handout.tex`, `\usepackage[nopink]{handout}`):**
+   - Audit 1-to-1 against every weekly handout, syllabus topic, quiz, and past exam so zero in-scope results are missed.
+   - Name and state canonical theorems and constructions explicitly (e.g., First/Second/Third Isomorphism Theorems, universal property of quotients, dual-basis coordinate expansions, canonical double-dual isomorphism $j_V\colon V\xrightarrow{\sim}V''$ vs basis-dependent $V\cong V'$, annihilator and orthogonal-complement lattice identities).
+   - Lead with the **fastest computational method first** (e.g., cyclic vector / $2\times 2$ / trace-det / structural eigenvalue shortcuts before brute-force characteristic polynomials or row reduction) and spell out **all edge-case algorithms** explicitly (zero eigenvalues, singular/incomplete bases, weighted inner products, library/`NULL`/tie/mutation traps in code).
+   - Zero undefined external theorems and zero empty taxonomy that does not help solve exam problems.
+2. **Finals Practice (`final-review/`):** Default Pink theme with rounded `pinkproblem` boxes, separate unboxed `solutions.pdf` with complete intermediate values, and — for programming courses — interactive `exercises.html` pages built to [the programming-exercise standard](programming-exercise-standard.md) (*USACO Guide* thinking model, `assets/site.css` typography and palette, collapsible problem index, and browser-verified Pyodide/WebR checks).
+3. **Practice & Mock Finals (`finals/*-final/`):** Timed mixed exams in Pink `\begin{prob}` boxes with `\tfitem{...}` bracket alignment, zero `"Final Answer"` strips, and official past finals when available.
+4. **Mandatory worst-case coverage audit (`audit.md`):** Before marking any finals suite complete, record a week-by-week syllabus coverage table in `audit.md` verifying that every weekly theorem, trick, and edge case appears both on the Formula Sheet and in independent practice/exam problems, alongside any explicitly approved course scope trims.

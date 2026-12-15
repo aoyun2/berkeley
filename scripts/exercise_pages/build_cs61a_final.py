@@ -25,7 +25,7 @@ import check_cs61a_final as C  # noqa: E402
 import cs61a_final_problems as P  # noqa: E402
 import cs61a_final_text as T  # noqa: E402
 
-ASSET_VERSION = "20261215d"
+ASSET_VERSION = "20261215f"
 STORAGE_PREFIX = "cs61a_fa26_final_v3_"
 
 
@@ -173,9 +173,36 @@ class Tree:
         ...'''
 
 
+def problem_table(items):
+    rows = []
+    for p in items:
+        label = p["src"]["label"]
+        q = label.rsplit("Q", 1)[-1] if ", Q" in label else ""
+        where = label.split(", Q")[0]
+        name = f"Q{q}: {esc(p['title'])}" if q else esc(p["title"])
+        rows.append(
+            f'      <tr><td><a href="#{p["key"]}">{name}</a></td>'
+            f'<td><a href="{esc(p["src"]["url"])}" target="_blank" rel="noopener">{esc(where)}</a></td></tr>'
+        )
+    return (
+        '<details class="group"><summary>Problem list (' + str(len(items)) + ')</summary>\n'
+        '<div class="tablewrap">\n'
+        '  <table class="problem-index">\n'
+        '    <thead><tr><th>Problem</th><th>Source</th></tr></thead>\n'
+        '    <tbody>\n' + "\n".join(rows) + '\n    </tbody>\n'
+        '  </table>\n'
+        '</div>\n'
+        '</details>'
+    )
+
+
 def page(answers):
     harness = open(os.path.join(HERE, "cs61a_harness.py"), encoding="utf-8").read()
     engine = open(os.path.join(HERE, "exercise_page.js"), encoding="utf-8").read()
+    py_tbl = problem_table(P.PYTHON)
+    sql_tbl = problem_table(P.SQL)
+    gl_tbl = problem_table(P.GLEAM)
+    pr_tbl = problem_table(P.PRACTICE)
     py = "\n\n".join(editor_block(p, "python", True) for p in P.PYTHON)
     sql = "\n\n".join(editor_block(p, "sql", True) for p in P.SQL)
     gl = "\n\n".join(editor_block(p, "gleam", False) for p in P.GLEAM)
@@ -252,6 +279,7 @@ def page(answers):
 
 <section id="python">
 <h2>Python</h2>
+{py_tbl}
 <details><summary>The <code>Link</code> and <code>Tree</code> classes</summary>
 {code_box(LINK_TREE, "python")}
 </details>
@@ -261,18 +289,21 @@ def page(answers):
 
 <section id="sql">
 <h2>SQL</h2>
+{sql_tbl}
 
 {sql}
 </section>
 
 <section id="gleam">
 <h2>Gleam</h2>
+{gl_tbl}
 
 {gl}
 </section>
 
 <section id="display">
 <h2>What Python displays</h2>
+{pr_tbl}
 
 {pr}
 </section>
