@@ -14,7 +14,7 @@
   \ii \target{W1}\textbf{Function calls.} A call opens a new local frame, binds parameters, runs the body, and evaluates to the return value (\xlink{cs61a}{2026-08-24-functions}{how-user-call}{How to call a user-defined function}).
   \ii \target{W2}\textbf{Parent frames.} A function's parent is the frame where it was defined; lookup searches local frame, parent, \dots, global (\xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}).
   \ii \target{W3}\textbf{Digit slicing.} For \cd{n} $\ge 0$, \cd{n \% 10} gives the last digit and \cd{n // 10} drops it (\xlink{cs61a}{2026-08-24-functions}{fact-arith}{Arithmetic operators}).
-  \ii \target{W4}\textbf{Short-circuiting.} \cd{and} and \cd{or} stop as soon as the outcome is decided and return the last operand evaluated (\xlink{cs61a}{2026-08-31-control-higher-order}{how-and-or}{How to evaluate and and or}).
+  \ii \target{W4}\textbf{Short-circuiting.} \cd{and} and \cd{or} stop as soon as the outcome is decided and return the last operand evaluated (\xlink{cs61a}{2026-08-31-control-higher-order}{how-and-or}{boolean short-circuiting}).
   \ii \target{W5}\textbf{Nested helpers.} A function defined inside another can read the outer function's names via its parent frame (\xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}).
   \ii \target{W6}\textbf{Smallest factor.} The smallest factor above $1$ of an integer $n\ge2$ is prime, since any smaller factor of it above $1$ would also divide $n$ (\xlink{cs61a}{2026-08-31-control-higher-order}{fact-smallest-factor}{Find-the-first search: smallest factor}).
   \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
@@ -58,7 +58,7 @@ def make_shout(print):
         return print(s + '!')
     return shout
 \end{py}
-\cd{shout} is written inside \cd{make\_shout}, so the environment of a call to \cd{shout} is the \cd{shout} frame, then a \cd{make\_shout} frame, then the global frame. The name \cd{print} is a parameter of \cd{make\_shout}, so it is found in the \cd{make\_shout} frame before the built-in \cd{print} is reached. In \cd{make\_shout(len)('hi')}, the name \cd{print} is bound to \cd{len}: the call returns \cd{len('hi!')}, which is \cd{3}, and nothing is displayed.
+\cd{shout} is written inside \cd{make\_shout}, so the environment of a call to \cd{shout} is the \cd{shout} frame, then a \cd{make\_shout} frame, then the global frame. The name \cd{print} is a parameter of \cd{make\_shout}, so it is found in the \cd{make\_shout} frame before the built-in \cd{print} is reached. In \cd{make\_shout(len)('hi')}, the name \cd{print} is bound to \cd{len}: the call returns \cd{len('hi!')}, which is \cd{3}, with no printed output.
 \end{example*}
 
 \subsection{The anatomy of recursive functions}
@@ -77,10 +77,9 @@ def fact(n):
   \ii \vocab{Recursive case}: the answer is built from the answer to a \emph{smaller} instance of the same problem. $5!=5\cdot4!$.
   \ii Each recursive call must move toward a base case (here \cd{n} decreases by 1).
 \end{itemize}
-The code is the mathematical definition read line by line: the base case is $0! = 1! = 1$, and the recursive case is $n! = (n-1)!\cdot n$. A call never runs an unfinished function, because by the time \cd{fact(n - 1)} is called, the \cd{def} statement has finished and the global name \cd{fact} is bound to the complete function. A name in a body is looked up when the body runs, not when the \cd{def} statement runs (\xlink{cs61a}{2026-08-24-functions}{def-lookup}{lookup rule}), so the name \cd{fact} in the body finds that function.
-\begin{ideabox}
-Nothing new happens in the environment: each call gets its own frame with its own \cd{n} (\ilink{W1}{W1}). \cd{fact(3)} opens a frame with \cd{n = 3} and must wait for \cd{fact(2)}; that opens a second frame with \cd{n = 2} and waits for \cd{fact(1)}, which returns \cd{1} at once. Then the waiting calls finish in reverse order: \cd{1 * 2 = 2}, then \cd{2 * 3 = 6}. The frames do not interfere, because each call looks up \cd{n} in its own frame.
-\end{ideabox}
+The code is the mathematical definition read line by line: the base case is $0! = 1! = 1$, and the recursive case is $n! = (n-1)!\cdot n$. A call cannot run an unfinished function, because by the time \cd{fact(n - 1)} is called, the \cd{def} statement has finished and the global name \cd{fact} is bound to the complete function. A name in a body is looked up when the body runs, not when the \cd{def} statement runs (\xlink{cs61a}{2026-08-24-functions}{def-lookup}{lookup rule}), so the name \cd{fact} in the body finds that function.
+
+In the environment diagram, each call gets its own frame with its own \cd{n} (\ilink{W1}{W1}): \cd{fact(3)} opens a frame with \cd{n = 3} and waits for \cd{fact(2)}, which opens a second frame with \cd{n = 2} and waits for \cd{fact(1)}, which returns \cd{1} at once. The waiting calls then finish in reverse order (\cd{1 * 2 = 2}, then \cd{2 * 3 = 6}), and frames do not interfere because each call looks up \cd{n} in its own frame.
 \Needspace{14\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
@@ -122,9 +121,9 @@ Nothing new happens in the environment: each call gets its own frame with its ow
   \ii \textbf{Recursive case.} Let $n\ge2$ and assume the claim for every smaller non-negative integer, in particular for $n-1$. The body returns \cd{fact(n - 1) * n}, which by the assumption is $(n-1)!\cdot n = n!$.
   \ii \textbf{Every $n$ is covered.} Starting from the base cases $0$ and $1$, the recursive case gives the claim for $2$, then $3$, and so on. This argument is \vocab{mathematical induction}: a claim that holds for the smallest values, and that holds for $n$ whenever it holds for all smaller values, holds for every $n$. The calls also end, because each one decreases $n$ by $1$ until it reaches $1$.
 \end{steps}
-The claim does not cover negative $n$: \cd{fact(-1)} calls \cd{fact(-2)}, \dots\ and never reaches a base case. Python stops a chain of calls once about $1000$ frames are open at the same time and raises a \cd{RecursionError}.
+The claim does not cover negative $n$: \cd{fact(-1)} calls \cd{fact(-2)}, \dots\ and fails to reach a base case. Python stops a chain of calls once about $1000$ frames are open at the same time and raises a \cd{RecursionError}.
 \begin{caution}
-A recursive call on \cd{n} itself, where the case should call \cd{fact(n - 1)}, never reaches a base case and raises \cd{RecursionError}.
+A recursive call on \cd{n} itself, where the case should call \cd{fact(n - 1)}, fails to reach a base case and raises \cd{RecursionError}.
 \end{caution}
 \end{example*}
 Together, decreasing inputs toward a base case and the leap of faith explain why the calls end and how a function can call itself while it is being written: every recursive call moves closer to a base case, and the leap of faith treats the function by what its docstring promises instead of how it runs.
@@ -226,15 +225,12 @@ def fact_tail(n):
 \end{py}
 \cd{fact\_tail(5)} is \cd{120}; \cd{fact\_tail(0)} is \cd{1} because the first call \cd{f(0, 1)} is a base case. Converting the loop directly gives the base case \cd{n == 0}, because the loop runs while \cd{n > 0}. Stopping at \cd{n == 1} as well gives the same answer, since the last pass of the loop multiplies by \cd{1}.
 \end{example*}
-\begin{ideabox}
-Two styles of recursion. In \cd{fact}, work is done \emph{after} the recursive call returns (\cd{... * n}): the answer is assembled on the way back. In \cd{fact\_k}, work is done \emph{before} the call (\cd{k * n} is computed and passed along): the answer is carried forward in an argument and the base case returns it finished.
 
-When the function being defined has too few parameters to carry the state, define an inner helper with the extra parameters and start it with the initial values: \cd{return f(n, 1)}. (For example, tracking both a running total and whose turn it is requires passing both values as helper parameters.)
-\end{ideabox}
+\noindent Comparing the two recursion styles: in \cd{fact}, work runs \emph{after} the recursive call returns (\cd{... * n}), assembling the answer on the way back; in \cd{fact\_tail}, work runs \emph{before} the call (\cd{k * n} is passed along), so the base case returns the finished answer directly. When the outer function lacks parameters to carry that running state, define an inner helper with the extra parameters and start it with the initial values (\cd{return f(n, 1)}).
 
 \subsection{Printing in recursive functions}
 
-A recursive function can run statements both before and after its recursive call---in what order do those two halves execute?
+A recursive function can run statements both before and after its recursive call; in what order do those two halves execute?
 For example, \cd{cascade(n)} prints \cd{n}, calls \cd{cascade(n // 10)}, and then prints \cd{n} again, so \cd{cascade(123)} prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}.
 
 In non-recursive code, each statement finishes before the next line runs. In a recursive body, the caller's body stops at the recursive call and continues only after that call returns. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse.
@@ -311,7 +307,7 @@ shrink = lambda n: f_then_g(print, shrink, n // 10)
 
 \subsection{Helper functions and mutual recursion}
 
-Some recursive tasks track an extra state value (such as the next candidate divisor) that the outer function does not accept, while others alternate between two rules at each step---how do inner helpers and mutual recursion handle both?
+Some recursive tasks track an extra state value (such as the next candidate divisor) that the outer function does not accept, while others alternate between two rules at each step; how do inner helpers and mutual recursion handle both?
 To find the smallest factor of \cd{n}, we try \cd{k = 2, 3, 4, ...} until one divides \cd{n}, so the value that changes is \cd{k}, which \cd{smallest\_factor(n)} does not take. Counting the distinct prime factors of \cd{n} switches between two jobs: finding a divisor, and dividing out every copy of it.
 
 Two patterns handle an extra changing input like \cd{k} and alternating recursive jobs. When recursion needs a changing number \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} and reads the outer arguments from its parent frame (\ilink{W5}{W5}); when two functions call each other, the leap of faith checks each one by assuming both satisfy their docstrings on smaller inputs.
@@ -409,7 +405,7 @@ The parameter \cd{n} of \cd{no\_k} shadows \cd{unique\_prime\_factors}'s \cd{n}.
   \ii \cd{no\_k} divides \cd{k} out as long as it divides (\cd{no\_k(n // k)}).
   \ii When \cd{k} no longer divides what is left, the remaining number has only \emph{other} prime factors: count them with \cd{unique\_prime\_factors}. If nothing is left (\cd{n == 1}) there are none.
 \end{steps}
-For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2, leaving 1125; count 1 for 3, leaving 125; count 1 for 5, leaving 1. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
+For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2 so 1125 remains; count 1 for 3 so 125 remains; count 1 for 5 so 1 remains. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 
 \subsection{Tree recursion}
 Some counting problems branch into multiple disjoint smaller subproblems at the very first choice---such as filling a row of $n$ parking spots where each spot starts empty, holds a motorcycle, or starts a two-spot car. How do multiple recursive calls add up all cases?
@@ -432,7 +428,7 @@ We write an empty spot as \cd{.}, a motorcycle as \cd{\%} and a car as \cd{<>}. 
 \begin{itemize}
   \ii The first spot is empty: the remaining $n-1$ spots can be filled in \cd{count\_park(n - 1)} ways.
   \ii The first spot has a motorcycle: again \cd{count\_park(n - 1)} ways.
-  \ii A car starts at the first spot: it uses two spots, leaving \cd{count\_park(n - 2)} ways.
+  \ii A car starts at the first spot: it uses two spots, so \cd{count\_park(n - 2)} ways remain.
 \end{itemize}
 Base cases come from following the calls down: with $0$ spots there is exactly one way (do nothing); with a negative number (a car that does not fit) there are none.
 \begin{py}
@@ -512,7 +508,7 @@ def count_partitions(n, m):
 \end{caution}
 
 \begin{example*}[Fibonacci: the number of calls grows exponentially]
-\cd{fib(n) = fib(n - 1) + fib(n - 2)} with \cd{fib(0) = 0}, \cd{fib(1) = 1} is the simplest tree recursion. It recomputes the same values many times. We write $C(n)$ for the number of calls made by \cd{fib(n)}, counting the first.
+\cd{fib(n) = fib(n - 1) + fib(n - 2)} with \cd{fib(0) = 0}, \cd{fib(1) = 1} is the simplest tree recursion. It recomputes the same values many times. Write $C(n)$ for the total number of calls made by \cd{fib(n)} (including \cd{fib(n)} itself).
 \begin{steps}
   \ii $C(0)=C(1)=1$, and for $n\ge2$, $C(n) = 1 + C(n-1) + C(n-2)$, because the call makes itself plus the two recursive calls with all of their calls.
   \ii $C$ never decreases: $C(n) \ge C(n-1)$, since $C(n)$ contains $C(n-1)$ as a summand and the other summands are positive.
@@ -597,8 +593,8 @@ The recurrence $C(n) = 1 + C(n-1) + C(n-2)$ looks like the Fibonacci recurrence 
 \begin{shortcuts}
   \ii \textbf{Template for digit recursion}: base case a single digit (\cd{n < 10}); recursive call on \cd{n // 10}; combine with \cd{n \% 10}.
   \ii \textbf{Counting problems}: split by the first choice (or by a yes/no question about one element), make one recursive call per option, add the results. ``One way'' when nothing is left; ``zero ways'' when the count runs past what is left or run out of options.
-  \ii \textbf{Order of base cases}: when one input can pass a success test and a failure test, test success first. In \cd{count\_partitions}, testing \cd{m == 0} first would make \cd{count\_partitions(0, 0)} return \cd{0}.
-  \ii \textbf{Exact call count of \cd{fib}}: \cd{fib(n)} makes $2\,\mathrm{fib}(n+1) - 1$ calls; for small $n$, drawing the call tree and counting boxes gives the same number.
+  \ii \textbf{Order of base cases}: when one input can pass a success test and a failure test, test success first. In \cd{count\_partitions}, testing \cd{m == 0} first makes \cd{count\_partitions(0, 0)} return \cd{0}.
+  \ii \textbf{Exact call count of \cd{fib}}: \cd{fib(n)} makes $2\,\mathrm{fib}(n+1) - 1$ calls; for small $n$, drawing the call tree and counting boxes yield the same number.
   \ii \textbf{Need extra state?} Write a helper with more parameters and call it with the starting values.
   \ii \textbf{One-line recursive booleans}: \cd{base or (guard and local\_check and f(smaller))}, as in \cd{streak}.
   \ii \textbf{Print before or after?} Lines printed before the recursive call appear in call order; lines printed after appear in reverse.

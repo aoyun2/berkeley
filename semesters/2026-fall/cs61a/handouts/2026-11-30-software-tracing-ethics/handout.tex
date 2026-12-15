@@ -14,7 +14,7 @@
 \section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=2pt]
   \ii \textbf{Higher-order functions and decorators (\xlink{cs61a}{2026-08-31-control-higher-order}{def-higher-order}{Higher-order functions}).} A higher-order function takes a function as an argument or returns one. A \vocab{decorator} is a higher-order function \cd{dec} used with the \cd{@} syntax: writing \cd{@dec} above \cd{def f(...)} rebinds \cd{f = dec(f)}, so the function \cd{dec} returns (a wrapper) can intercept the arguments, call the original \cd{f}, and inspect or log the return value.
-  \ii \textbf{Tree recursion (\xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{Tree recursion}).} Functions such as \cd{fib(n)} make multiple recursive calls per frame, forming an exponential tree of repeated subproblems unless cached.
+  \ii \textbf{Tree recursion (\xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{Tree recursion}).} Functions such as \cd{fib(n)} make multiple recursive calls per frame and form an exponential tree of repeated subproblems unless cached.
   \ii \textbf{Dictionaries and \cd{nonlocal} state (\xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-dictionary}{Dictionaries}, \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-nonlocal}{\cd{nonlocal}}).} Looking up a key in a dictionary takes about the same time however many entries it holds, so a dictionary keyed by argument tuples can store (memoize) results already computed, and \cd{nonlocal} allows an inner wrapper to update a counter or depth bound in its enclosing frame.
   \ii \textbf{SQL grouping and \cd{HAVING} (\xlink{cs61a}{2026-11-16-tables-sql-aggregation}{def-group-by}{Splitting into groups and filtering groups}).} \cd{GROUP BY} partitions the rows into groups that share the same values in the key columns, and \cd{HAVING COUNT(*) < k} keeps only the groups with fewer than $k$ rows.
   \Needspace{6\baselineskip}\ii\target{fact-terms}\textbf{Definitions.}
@@ -113,7 +113,7 @@ def count_and_memo(fn):
 \end{py}
 The two counters measure different things:
 \begin{itemize}
-  \ii \textbf{Total invocations (\cd{calls}).} Every entry into the decorated wrapper, including cache hits (the same count as placing \cd{@count\_calls} above \cd{@memoize}). For \cd{fib(n)} with \cd{n = 5}, a memoized recursive \cd{fib} enters the wrapper $9$ times ($1$ top-level call plus $2$ recursive calls for each of \cd{n = 5, 4, 3, 2}).
+  \ii \textbf{Total invocations (\cd{calls}).} Every entry into the decorated wrapper, cache hits included (the same count as placing \cd{@count\_calls} above \cd{@memoize}). For \cd{fib(n)} with \cd{n = 5}, a memoized recursive \cd{fib} enters the wrapper $9$ times ($1$ top-level call plus $2$ recursive calls for each of \cd{n = 5, 4, 3, 2}).
   \ii \textbf{Cache misses (\cd{misses}).} Actual executions of the underlying body when \cd{args} is absent from the cache (the same count as placing a counter below \cd{@memoize}). For \cd{fib(5)}, only $6$ distinct subproblems (\cd{5, 4, 3, 2, 1, 0}) execute the body, compared with $15$ calls without memoization.
 \end{itemize}
 
@@ -193,7 +193,7 @@ A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} gives a r
 
 Software now screens loans and job applications, yet hiding an applicant's group column still leaves disparities intact---for instance, a bank's loan model that is never given an applicant's group may still approve $60\%$ of Group~A and $20\%$ of Group~B. How do we measure fairness across groups, and can every fairness criterion hold simultaneously?
 
-\medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group; such a feature is a \vocab{proxy variable} for the group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces the historical disparity. When the model's own outputs determine which outcomes get recorded (only an approved applicant can show that a loan is repaid), the next model is trained on data shaped by the last one, and the disparity grows; this is a \vocab{feedback loop}.
+\medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group; such a feature is a \vocab{proxy variable} for the group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces the historical disparity. When the model's own outputs determine which outcomes get recorded (only an approved applicant can show that a loan is repaid), the next model trains on data shaped by the last one, and the disparity grows; this is a \vocab{feedback loop}.
 
 \Needspace{12\baselineskip}
 \medskip\noindent\textbf{Four confusion-matrix fairness metrics.} For a binary classifier predicting $\hat{Y} \in \{0, 1\}$ against true outcome $Y \in \{0, 1\}$ inside group $g$, partition the $N_g$ individuals into four confusion-matrix counts: \vocab{true positives} $\mathrm{TP}_g$ ($Y = 1, \hat{Y} = 1$), \vocab{false positives} $\mathrm{FP}_g$ ($Y = 0, \hat{Y} = 1$), \vocab{false negatives} $\mathrm{FN}_g$ ($Y = 1, \hat{Y} = 0$), and \vocab{true negatives} $\mathrm{TN}_g$ ($Y = 0, \hat{Y} = 0$). Then $N_g = \mathrm{TP}_g + \mathrm{FP}_g + \mathrm{FN}_g + \mathrm{TN}_g$ and the base rate of true positives is $p_g = (\mathrm{TP}_g + \mathrm{FN}_g)/N_g$:
@@ -210,7 +210,7 @@ In any group $g$ with $0 < p_g < 1$ and $0 < \mathrm{PPV}_g < 1$, the four rates
 \[
   \mathrm{FPR}_g = \frac{p_g}{1 - p_g} \cdot \frac{1 - \mathrm{PPV}_g}{\mathrm{PPV}_g} \cdot (1 - \mathrm{FNR}_g).
 \]
-Consequently, if two groups have different base rates ($p_A \neq p_B$) and the classifier is imperfect ($0 < \mathrm{PPV} < 1$), equalizing $\mathrm{PPV}_A = \mathrm{PPV}_B$ mathematically prevents equalizing both $\mathrm{FPR}$ and $\mathrm{FNR}$ simultaneously.
+Consequently, if two groups have different base rates ($p_A \neq p_B$) and the classifier is imperfect ($0 < \mathrm{PPV} < 1$), equalizing $\mathrm{PPV}_A = \mathrm{PPV}_B$ makes it algebraically impossible to equalize both $\mathrm{FPR}$ and $\mathrm{FNR}$ simultaneously.
 \end{proposition*}
 
 \Needspace{8\baselineskip}
@@ -373,7 +373,7 @@ List every equivalence class violating $2$-anonymity, explain why checking \cd{z
 \begin{prob}\textbf{P5 (confusion-matrix fairness audit).}\ On a test set of $100$ applicants per group, Group~X has $(\mathrm{TP}, \mathrm{FP}, \mathrm{FN}, \mathrm{TN}) = (30, 10, 10, 50)$ and Group~Y has $(18, 6, 6, 70)$. Compute $\mathrm{PPR}$, $\mathrm{FPR}$, $\mathrm{FNR}$, and $\mathrm{PPV}$ for both groups, compute the disparate impact ratio, and verify that the identity linking $\mathrm{FPR}$, $\mathrm{PPV}$, $\mathrm{FNR}$, and base rate $p$ holds numerically for Group~Y.
 \end{prob}
 
-\begin{prob}\textbf{P6 (synthesis: memoized solver with invariant guard).}\ Write a decorator \cd{require\_nonnegative(fn)} that raises \cd{ValueError} if \cd{fn(*args)} returns a negative number, and combine it with \cd{memoize} on \cd{climb(n)} (ways to climb \cd{n} stairs taking $1$ or $2$ steps, returning \cd{1} for \cd{n == 0} and \cd{0} for \cd{n < 0}). Explain which decorator order avoids re-checking the invariant on cache hits.
+\begin{prob}\textbf{P6 (synthesis: memoized solver with invariant guard).}\ Write a decorator \cd{require\_nonnegative(fn)} that raises \cd{ValueError} if \cd{fn(*args)} returns a negative number, and combine it with \cd{memoize} on \cd{climb(n)} (ways to climb \cd{n} stairs taking $1$ or $2$ steps, where \cd{n == 0} returns \cd{1} and \cd{n < 0} returns \cd{0}). Explain which decorator order avoids re-checking the invariant on cache hits.
 \end{prob}
 
 \Needspace{14\baselineskip}\subsection*{Coding exercises}

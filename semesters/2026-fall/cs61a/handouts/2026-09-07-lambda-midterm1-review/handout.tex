@@ -12,7 +12,7 @@
 \section{Prerequisites}
 \begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=4pt]
   \ii \target{W1}Call expression: evaluate operator, then operands left to right, then apply. \cd{print} returns \cd{None}. (Shown in \xlink{cs61a}{2026-08-24-functions}{how-call-expression}{How to evaluate a call expression} and \xlink{cs61a}{2026-08-24-functions}{sec-print-none}{print, return, and None}.)
-  \ii \target{W2}\cd{and}/\cd{or}: the value is the last operand evaluated; \cd{and} stops at the first false value, \cd{or} at the first true value. False values: \cd{False}, \cd{0}, \cd{None}, \cd{''}. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{how-and-or}{How to evaluate and and or}.)
+  \ii \target{W2}\cd{and}/\cd{or}: the value is the last operand evaluated; \cd{and} stops at the first false value, \cd{or} at the first true value. False values: \cd{False}, \cd{0}, \cd{None}, \cd{''}. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{how-and-or}{boolean short-circuiting}.)
   \ii \target{W3}A function's parent is the frame in which it was defined. A new frame's parent is the parent of the function called. Lookup: local frame, then parent, \dots, then global. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{def-parent}{Environments for higher-order functions}.)
   \ii \target{W4}A name in a function body is looked up when the body runs, not when the function is defined. (Shown in \xlink{cs61a}{2026-08-24-functions}{def-lookup}{Lookup rule}.)
   \ii \target{W5}\cd{summation(n, term)} adds \cd{term(1)}, \dots, \cd{term(n)}. Digit loop: \cd{while n > 0}, \cd{n \% 10}, \cd{n // 10}. (Shown in \xlink{cs61a}{2026-08-31-control-higher-order}{ex-summation}{Example: summation} and \xlink{cs61a}{2026-08-31-control-higher-order}{ex-digit-loop}{The digit loop}.)
@@ -182,9 +182,9 @@ Both versions give \cd{make\_scaler(3)(5) = 15}. The inner function finds \cd{k}
 
 \subsection{Environment diagrams with lambda}
 
-A lambda expression can create a function mid-expression where local names shadow global ones---when it runs later, which frame supplies its free names?
+A lambda expression can create a function mid-expression where local names shadow global ones; when it runs later, which frame supplies its free names?
 
-In the program below, \cd{get\_term(1/3)} returns \cd{lambda k: pow(common\_ratio, k)}. That lambda is called inside \cd{summation}, which has its own local \cd{common\_ratio = 1/4}, after the global \cd{common\_ratio} has been changed to \cd{1/5}.
+In the program below, \cd{get\_term(1/3)} returns \cd{lambda k: pow(common\_ratio, k)}, which is called inside \cd{summation} (with local \cd{common\_ratio = 1/4}) after global \cd{common\_ratio} updates to \cd{1/5}.
 
 A lambda function gets its parent the same way a \cd{def} function does: its parent is the frame that was current when the lambda expression was \emph{evaluated} (\ilink{W3}{W3}). So which binding of \cd{common\_ratio} the \cd{lambda} body uses depends only on where the lambda expression was evaluated, and the frame of the function that later calls it plays no part in the lookup.
 
@@ -265,9 +265,8 @@ print(summation(5, term))
 \end{tikzpicture}
 \figcap{During the first call \cd{term(1)}, three frames bind \cd{common\_ratio}. The lookup from the $\lambda$ frame follows its parent link to \cd{f1} and finds \cd{1/3}; the calling frame \cd{f2} is not on that path.}
 \end{fig}
-\begin{ideabox}
-The caller's frame is never consulted. An environment is the sequence \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram, always trace along parent links instead of jumping into the caller's frame.
-\end{ideabox}
+
+\noindent The caller's frame is never consulted: an environment is the sequence \emph{local frame $\to$ parent $\to$ parent's parent $\to\dots\to$ global}, and parents are fixed where functions are defined. When tracing an environment diagram, always follow parent links instead of jumping into the caller's frame.
 \begin{caution}
 A lambda reads an outer name when it is called (\ilink{W4}{W4}), in the frame where the lambda was created. After \cd{n = 1} and \cd{f = lambda: n} in that frame, \cd{n = 2} makes \cd{f()} return \cd{2}.
 \end{caution}
@@ -286,12 +285,7 @@ def curry(f):
         return h
     return g
 \end{py}
-Equivalently \cd{curry = lambda f: lambda x: lambda y: f(x, y)}.
-\begin{ideabox}
-Supplying the first argument now and the second later turns a two-argument function into a one-argument function: \cd{curry(pow)(3)} is the one-argument function $k\mapsto3^k$.
-
-How to read \cd{curry(pow)(3)(k)}: three calls, left to right. \cd{curry(pow)} returns \cd{g} (remembering \cd{f = pow}). \cd{g(3)} returns \cd{h} (remembering \cd{x = 3}). \cd{h(k)} returns \cd{pow(3, k)}.
-\end{ideabox}
+Equivalently \cd{curry = lambda f: lambda x: lambda y: f(x, y)}. Supplying the first argument now and the second later turns a two-argument function into a one-argument function: \cd{curry(pow)(3)} is $k\mapsto 3^k$. Reading \cd{curry(pow)(3)(k)} proceeds left to right through three calls: \cd{curry(pow)} returns \cd{g} (remembering \cd{f = pow}), \cd{g(3)} returns \cd{h} (remembering \cd{x = 3}), and \cd{h(k)} evaluates \cd{pow(3, k)}.
 
 \begin{howto}{How to fix one argument of a two-argument function}
 \begin{steps}
@@ -329,7 +323,7 @@ curry(uncurry(g))(x)(y) == g(x)(y)
 
 \subsection{Zero-argument functions}
 
-Passing an already-computed value runs the calculation once before the call starts---how do we let the receiving function control when and how often to evaluate it?
+Passing an already-computed value runs the calculation once before the call starts; how do we let the receiving function control when and how often to evaluate it?
 For example, \cd{roll\_twice(dice)} should roll a six-sided die twice and add the two rolls. The call \cd{roll\_twice(randint(1, 6))} rolls the die once, before \cd{roll\_twice} starts, and passes the number rolled.
 
 An operand is evaluated before the call begins (\ilink{W1}{W1}), so \cd{randint(1, 6)} runs exactly once. The body of a function, on the other hand, runs each time the function is called and never before. So to evaluate \cd{randint(1, 6)} anew on each roll, put it in the body of a function with no parameters, \cd{lambda: randint(1, 6)}, and pass that function. This fixes the single roll in \cd{roll\_twice}: each call \cd{dice()} inside \cd{roll\_twice} runs \cd{randint(1, 6)} again.
@@ -349,7 +343,7 @@ def roll_twice(dice):
 \end{example*}
 
 \subsection{Conditional expressions and \cd{bool}}
-A \cd{lambda} body must be a single expression and cannot hold an \cd{if} statement---how do we choose between two branches inside one expression?
+A \cd{lambda} body must be a single expression and cannot hold an \cd{if} statement; how do we choose between two branches inside one expression?
 For example, \cd{lambda x: if x >= 0: x else: -x} is a \cd{SyntaxError}, although absolute value chooses between two cases.
 \begin{howto}{How to evaluate \cd{<a> if <condition> else <b>}}
 \begin{steps}
@@ -382,7 +376,7 @@ def label(x):                      label = lambda x: 'nonneg' if x >= 0 else 'ne
 \end{py}
 The value returned when the test is true goes first, the test goes in the middle, and the value returned otherwise goes after \cd{else}. Both versions give \cd{label(0) = 'nonneg'} and \cd{label(-2) = 'neg'}.
 \end{example*}
-A conditional expression provides the absolute-value lambda without an \cd{if} statement: \[\cd{lambda x: x if x >= 0 else -x}\] evaluates \cd{x >= 0} first and then only the chosen branch, returning \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
+A conditional expression provides the absolute-value lambda without an \cd{if} statement: \[\cd{lambda x: x if x >= 0 else -x}\] evaluates \cd{x >= 0} first and then only the chosen branch; it returns \cd{3} for \cd{3}, \cd{0} for \cd{0}, and \cd{5} for \cd{-5}.
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -425,7 +419,7 @@ An environment diagram shows every frame, every binding in it, and every functio
 \end{itemize}
 \begin{howto}{How to draw lambda functions and rebound names in an environment diagram}
 \begin{steps}
-  \ii When a lambda expression is evaluated, draw \cd{func $\lambda$(}\emph{params}\cd{) <line N> [parent=}\emph{current frame}\cd{]}; its parent is where the lambda is evaluated, not where it is later called.
+  \ii When a lambda expression is evaluated, draw \cd{func $\lambda$(}\emph{params}\cd{) <line N> [parent=}\emph{current frame}\cd{]}; its parent is where the lambda is evaluated rather than where it is later called.
   \ii A call of a lambda function opens a frame labelled \cd{$\lambda$ <line N>} with that parent.
   \ii An assignment to a built-in name (\cd{max = y}) is an ordinary binding in the current frame. From then on, lookup of that name from any frame whose environment reaches this frame finds the new value before the built-in one.
   \ii For every name in a body, follow the parents from the current frame and stop at the first frame that binds it.
@@ -452,9 +446,9 @@ while y < 10:
 \begin{steps}
   \ii First pass, global \cd{y} is \cd{1}. \cd{f(1)}: frame \cd{f1}, \cd{x} is \cd{1}; \cd{y} in \cd{f1} is \cd{max(1, 3) = 3}; \cd{zero} has parent \cd{f1}; returns \cd{zero}.
   \ii The lambda expression is evaluated in the global frame, so its parent is global.
-  \ii \cd{zero($\lambda$)}: frame \cd{f2} with parent \cd{f1}. \cd{t(x)} calls the lambda with \cd{z = 1}; its body \cd{z - y + 10} reads global \cd{y = 1}, giving \cd{10 > 0}, so \cd{zero} returns \cd{y = 3} from \cd{f1}.
+  \ii \cd{zero($\lambda$)}: frame \cd{f2} with parent \cd{f1}. \cd{t(x)} calls the lambda with \cd{z = 1}; its body \cd{z - y + 10} reads global \cd{y = 1}. Since \cd{10 > 0}, \cd{zero} returns \cd{y = 3} from \cd{f1}.
   \ii \cd{3} is a true value, so \cd{max = y} runs in the global frame: \textbf{the global name \cd{max} is now the integer \cd{1}}.
-  \ii Second pass, \cd{y} is \cd{2}: \cd{f(2)} evaluates \cd{max(x * x, 3 * x)}. \cd{max} is not in the local frame; it is found in the global frame, where it is \cd{1}. Calling \cd{1} is the error.
+  \ii Second pass, \cd{y} is \cd{2}: \cd{f(2)} evaluates \cd{max(x * x, 3 * x)}. \cd{max} is absent from the local frame and instead resolves in the global frame, where it is \cd{1}. Calling \cd{1} is the error.
 \end{steps}
 The built-in \cd{max} still exists, but the global binding is found first. The diagram keeps apart the two bindings of \cd{y} (global and \cd{f1}), shows that the lambda reads the global one, and records the rebinding of the built-in name.
 \end{example*}
@@ -511,7 +505,7 @@ The built-in \cd{max} still exists, but the global binding is found first. The d
 
 \subsection{Fill-in-the-blank implementations}
 
-In a fill-in-the-blank question, the blanks constrain each other---how do we fill them in the order that eliminates guessing?
+In a fill-in-the-blank question, the blanks constrain each other; how do we fill them in the order that eliminates guessing?
 The \cd{nearest\_prime(n)} template below is a \cd{while} loop with blanks. Filling the blanks from top to bottom means choosing the loop condition before knowing what the body does.
 
 \begin{howto}{How to answer a fill-in-the-blank implementation question}
@@ -540,7 +534,7 @@ def nearest_prime(n):
 \begin{example*}[Filling in \cd{nearest\_prime}: an offset that alternates sides]
 Apply the five-step template workflow to the \cd{nearest\_prime} template.
 \begin{steps}
-  \ii For \cd{n = 21}, the candidates ordered by distance (larger first on ties) are 21, 22, 20, 23, stopping at the prime \cd{23}.
+  \ii For \cd{n = 21}, the candidates ordered by distance (larger first on ties) are 21, 22, 20, and 23, which stops at the prime \cd{23}.
   \ii So \cd{k} is an offset taking the values \cd{0, 1, -1, 2, -2, 3, \dots}, and the candidate is \cd{n + k}. First blanks: \cd{if is\_prime(n + k): return n + k}.
   \ii Offset update: from a positive \cd{k} go to \cd{-k} (same distance, other side); from \cd{0} or a negative \cd{k} go to \cd{-k + 1} (next distance, larger side first).
 \end{steps}
@@ -564,7 +558,7 @@ def all_digits(n, cond):
         n = n // 10
     return True
 \end{py}
-One failing digit settles the answer immediately, so \cd{return False} goes inside the loop, while \cd{True} can only be returned after the loop. When \cd{n = 0}, the loop runs zero times and returns \cd{True}, so this version treats \cd{0} as having no digits.
+One failing digit fixes the answer immediately, so \cd{return False} goes inside the loop, while \cd{True} can only be returned after the loop. When \cd{n = 0}, the loop runs zero times and returns \cd{True}, so this version treats \cd{0} as having no digits.
 \end{example*}
 
 \begin{example*}[\cd{prefix\_digits}: a lambda that adapts a function to a required shape]
