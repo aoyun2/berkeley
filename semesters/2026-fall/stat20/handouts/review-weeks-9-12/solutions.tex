@@ -292,7 +292,7 @@ null |> get_p_value(obs_stat = obs, direction = "two-sided")
 \begin{prob}\textbf{T5.} $R^2$ compares the model's MSE with the MSE of predicting the mean of the test responses (as in the overfitting tutorial; the prediction extra practice uses the training mean in place of \cd{mean(y)}):
 \begin{rcode}
 r2 <- function(y, y_hat) { 1 - mean((y - y_hat)^2) / mean((y - mean(y))^2) }
-r2(test$y, predict(m, newdata = test))
+r2(pull(test, y), predict(m, newdata = test))
 \end{rcode}
 \end{prob}
 
@@ -324,11 +324,13 @@ set.seed(1)
 shuffled <- slice_sample(d, n = nrow(d), replace = FALSE)
 train_rows <- seq(from = 1, to = nrow(shuffled) * 0.8, by = 1)
 train <- slice(shuffled, train_rows); test <- slice(shuffled, -train_rows)
-m <- lm(y ~ x, data = train); y_hat <- predict(m, newdata = test)
-sqrt(mean((test$y - y_hat)^2))
-1 - mean((test$y - y_hat)^2) / mean((test$y - mean(test$y))^2)
+m <- lm(y ~ x, data = train)
+test |>
+  mutate(y_hat = predict(m, newdata = test)) |>
+  summarize(RMSE = sqrt(mean((y - y_hat)^2)),
+            R2 = 1 - mean((y - y_hat)^2) / mean((y - mean(y))^2))
 \end{rcode}
-The last two lines print the test RMSE and the test $R^2$.
+The summary reports the test RMSE and the test $R^2$.
 \end{prob}
 
 \begin{prob}\textbf{T12.} The mean commute of all Berkeley students is generalization: it's a parameter of a population. Tomorrow's commute of one student is prediction: it's an outcome we'll observe for one person.

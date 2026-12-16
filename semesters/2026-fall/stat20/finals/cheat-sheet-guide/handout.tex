@@ -191,8 +191,8 @@ $P(X > k)$ & \cd{1 - pbinom(k, n, p)} & $0.1503$ \\
 $P(X \ge k)$ & \cd{1 - pbinom(k - 1, n, p)} & $0.3504$ \\
 $P(2 \le X \le 5)$ & \cd{pbinom(5, n, p) - pbinom(1, n, p)} & $0.8033$ \\
 \midrule
-first success on trial $k$ & \cd{dgeom(k - 1, prob = p)} & R counts failures \\
-first success within $k$ trials & \cd{pgeom(k - 1, prob = p)} & $= 1-(1-p)^k$ \\
+first success on trial $k$ & \cd{(1 - p)\textasciicircum(k - 1) * p} & $k-1$ fails, $1$ success \\
+first success within $k$ trials & \cd{1 - (1 - p)\textasciicircum k} & complement of $k$ fails \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -599,7 +599,7 @@ mean(sims >= 10)                                               # estimated P(sum
 # Distribution traps: right tails, Hypergeometric N-G, and Geometric failures-before-success
 1 - pbinom(k - 1, size = n, prob = p)                          # P(X >= k), NOT 1 - pbinom(k, ...)
 dhyper(x = k, m = G, n = N - G, k = n)                         # 2nd failure count is N - G, NOT N
-dgeom(x = k - 1, prob = p)                                     # P(1st success on trial k): k-1 fails
+(1 - p)^(k - 1) * p                                            # P(1st success on trial k): k-1 fails
 \end{rcode}
 \begin{rcode}
 # infer (a) Bootstrap 95% CI: NO hypothesize() call!
@@ -663,7 +663,7 @@ optim(par = c(0, 0), fn = function(b) mean((y - (b[1] + b[2] * x))^2))$par
 # Covariate balance (cobalt): treat must be 0/1 or TRUE/FALSE; binary="std" divides by pooled binary SD
 bal.tab(treat ~ age + gpa + major, data = df, s.d.denom = "pooled", binary = "std", un = TRUE) |>
   plot()                                          # or love.plot(..., thresholds = c(m = 0.1))
-bal.plot(df, var.name = "age", treat = df$treat, which = "both")
+bal.plot(df, var.name = "age", treat = pull(df, treat), which = "both")
 
 # Nearest-neighbor matching (Matching): model.matrix()[,-1] encodes factors & drops intercept
 X <- model.matrix(~ age + gpa + rec, data = df)[, -1]

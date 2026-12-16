@@ -15,6 +15,7 @@ Use this workflow whenever writing or rewriting **any** study surface: weekly ha
    - **First guess & concrete example:** What natural guess and calculation does a solver try first, worked cleanly on a concrete example?
    - **The real "WHY":** What deep idea explains *why* the guess actually works (e.g., orthogonal projection behind Fourier series)? Put this front and center, never buried as a footnote.
    - **Edge cases & exam traps:** What breaks the naive method, and how do we detect/handle it fast?
+   - **Scope, cross-week arc & course idiom check:** Does every proof stay strictly inside course prerequisites (with any higher-course fact flagged cleanly in one sentence rather than proved out-of-scope)? Does any flagship downstream topic get its own named `\subsection` with forward/back `\xlink` bridges? For programming packets, does every snippet, table header, and prompt stay 100% inside the course's own idiom set with zero unadapted lecture-note chatter?
 3. Invoke a fresh-context **Skeptical Student** subagent on the spine alone:
    > Attack only the pedagogical flow and motivation of this ~15-line spine. Answer sharply: (1) Why do I want this object/tool on page 1? (2) Is anything used before it is earned and defined? (3) Does the flow follow desire -> guess -> WHY, or is the real conceptual heart buried as a technical side note? Give zero praise.
 4. Revise the spine until no structural or top-down gap remains, then draft crisp LaTeX prose following `standards/writing-core.md`.
@@ -37,7 +38,9 @@ Hard rules:
    - Fails "what do you even MEAN?" (muddy shorthand, dangling "Throughout...", undefined symbol, unmotivated leap).
    - Wall of text / boredom (dense 5+ line paragraph or `\ii` dump that needs inline definitions, display math, or split sub-bullets).
    - Unusable / vibecoded box, chrome, or standalone glossary (misplaced `timesaver`/`howto`, cute symmetrical title, separate `\section{Definitions}` dump, or problem-list/non-spoiler expandable).
-   - Unlinked course reference (mentions an earlier/same-packet concept, definition, theorem, formula, or worked example without `\xlink` / `\ilink`).
+   - Out-of-scope prerequisite leak or unproved in-scope claim (using analysis machinery like `\sup` / Bolzano--Weierstrass in an algebra packet without citing real analysis, or skipping proof of an in-scope claim).
+   - Unlinked reference or buried arc (mentions *any* numbered Proposition/Definition/Theorem/Example/K1/K2 or earlier/later course concept without `\ilink`/`\xlink`, or buries a major multi-week setup like Markov/PageRank inside a bold paragraph instead of its own `\subsection`).
+   - Off-idiom course code or unadapted external copy (R/Python code reaching outside the course's taught idiom set, vague codebook headers like `Meaning` instead of `Value`, or leftover `"Like in the notes..."` blog banter).
    - Wrong pedagogical order (e.g., missing desire before a guess, or the real WHY buried as a pedantic aside).
    - **Wrong medium / missing figure (`REDUCE ENGLISH`):** English prose doing a job better done by a **picture/diagram** (e.g., Markov transition graph, geometric sketch, tree) or by **math/code** — including TikZ/figure labels. Flag any spatial/structural mechanism explained only in prose with zero figure!
    - Stiff AI-ese / mechanical word-swap artifacts / pre-figure spoilers / figure narration / wasted words.
