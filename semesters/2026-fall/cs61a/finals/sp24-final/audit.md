@@ -13,3 +13,9 @@ Compared with the posted Spring 2024 final. All 7 questions are present. Questio
 - Code answers: every complete Python answer in the key was executed against the exam's doctests (harness: exam reference classes, then the key's code, then `doctest` on each docstring); the A+ fragments were placed in the exam skeleton and run on the doctest inputs. The Gleam code was not changed in this pass (it was compiled and run in the 2026-12-10 final-review check).
 
 - Result (2026-12-11): check_handout 0 findings on all finals sources. The full `check_finals.py` stops on two problems outside this folder: a missing link target `how-and-or` in the week 2026-08-31 handout, and the file list of the final-review starter ZIP. Run on this folder alone, its checks pass: 127 PDF pages are nonblank and inside the margins, every link resolves, and the question numbers match in all six exam/key pairs.
+
+## Parity and correctness audit (2026-12-16)
+
+- Exam and key match 1-to-1; all 35 doctests pass; Q1 WWPD, 3(b)ii, 3(d) SQL (sqlite3), the `eights` A+ answer (simulated) and the `swap` A+ answer were run.
+- Fixed in our explanations: 2(a)(b) said `not result and result[-1] < x` fails because both halves cannot be true (it raises `IndexError` on the first element); 3(a) "a a true value" typo; 3(c)(l,m) wrong-choice text named `max` as if it were the missing key (it is `str` / `lambda s: s`, run: returns '6-1'); 5(b) said `if` instead of `while` stops after removing only 2 (it returns `Tree(1, [Tree(3)])`, run).
+- Rebuilt with `ink_figures.py`; `check_handout.py` 0 findings; `check_finals.py` passes.

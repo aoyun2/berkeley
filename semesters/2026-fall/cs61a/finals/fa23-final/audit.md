@@ -18,3 +18,7 @@ Compared with the posted Fall 2023 final. All 9 questions are present. Questions
 - Code answers: every complete Python answer in the key was executed against the exam's doctests (harness: exam reference classes, then the key's code, then `doctest` on each docstring); the A+ fragments were placed in the exam skeleton and run on the doctest inputs. The Gleam code was not changed in this pass (it was compiled and run in the 2026-12-10 final-review check).
 
 - Result (2026-12-11): check_handout 0 findings on all finals sources. The full `check_finals.py` stops on two problems outside this folder: a missing link target `how-and-or` in the week 2026-08-31 handout, and the file list of the final-review starter ZIP. Run on this folder alone, its checks pass: 127 PDF pages are nonblank and inside the margins, every link resolves, and the question numbers match in all six exam/key pairs.
+
+## Parity and correctness audit (2026-12-16)
+
+- Exam and key match 1-to-1 (question numbers, subparts, point totals). All 26 doctests pass with the key's code; Q1 printed list, Q5 `shrink`, `twos`, Q6 A+ `bigger_first`, Q7 `part(12, 2)`, Q9(a) `fib` and 9(b) `match` were run (Gleam parts simulated in Python); the Q8 SQL was run in sqlite3. No defect found; nothing changed.

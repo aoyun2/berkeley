@@ -43,3 +43,9 @@ Textbook section tags were removed from titles and section headings. A named res
 - Code answers: every complete Python answer in the key was executed against the exam's doctests (harness: exam reference classes, then the key's code, then `doctest` on each docstring); the A+ fragments were placed in the exam skeleton and run on the doctest inputs. The Gleam code was not changed in this pass (it was compiled and run in the 2026-12-10 final-review check).
 
 - Result (2026-12-11): check_handout 0 findings on all finals sources. The full `check_finals.py` stops on two problems outside this folder: a missing link target `how-and-or` in the week 2026-08-31 handout, and the file list of the final-review starter ZIP. Run on this folder alone, its checks pass: 127 PDF pages are nonblank and inside the margins, every link resolves, and the question numbers match in all six exam/key pairs.
+
+## Parity and correctness audit (2026-12-16)
+
+- Exam and key match 1-to-1; all 28 doctests pass; Q1 WWPD, Q2 diagram values, Q5(c)v trace and the Q8 SQL (sqlite3) reproduce the key.
+- Fixed in our explanations: Q1 caution said `-4` is yielded because it is a true value (it is the `0` after it that is yielded for that reason); Q8 caution said every `COUNT(*)` is 2 without `region = place` (each count is at least 2; `enforcer` is 4); Q9(b) used the non-word "perchange" (now "reordering", the exam's word).
+- Rebuilt with `python -B scripts/ink_figures.py`; `check_handout.py` 0 findings; `check_finals.py` passes.

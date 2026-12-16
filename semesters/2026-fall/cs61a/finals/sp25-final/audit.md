@@ -31,3 +31,9 @@ Textbook section tags were removed from titles and section headings. A named res
 - Code answers: every complete Python answer in the key was executed against the exam's doctests (harness: exam reference classes, then the key's code, then `doctest` on each docstring); the A+ fragments were placed in the exam skeleton and run on the doctest inputs. The Gleam code was not changed in this pass (it was compiled and run in the 2026-12-10 final-review check).
 
 - Result (2026-12-11): check_handout 0 findings on all finals sources. The full `check_finals.py` stops on two problems outside this folder: a missing link target `how-and-or` in the week 2026-08-31 handout, and the file list of the final-review starter ZIP. Run on this folder alone, its checks pass: 127 PDF pages are nonblank and inside the margins, every link resolves, and the question numbers match in all six exam/key pairs.
+
+## Parity and correctness audit (2026-12-16)
+
+- Exam and key match 1-to-1; all 29 doctests pass (including `print(hank)` and both A+ answers); Q1, Q2 printed values, 8(a) options and all nine 8(b) options were run in sqlite3 (exactly the three keyed options reproduce the table).
+- Fixed in our explanations: 6(a)(c) said `all` "is impossible" (it returns False even for `can_equal('2', 2)`, run); 5(e) said `claimed[boat] = self` treats `claimed` as an unbound local (it looks up a global name and raises `NameError`); two grammar slips (1(a) "asked for yet", 9(b) "a generator yields").
+- Rebuilt with `ink_figures.py`; `check_handout.py` 0 findings; `check_finals.py` passes.
