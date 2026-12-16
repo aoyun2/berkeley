@@ -1,4 +1,4 @@
-// Repeat (Discussion 8, Q4): https://cs61a.org/fa26/discussions/disc08/
+// Repeat
 // Implement repeat, which takes a function f from Int to Int and a non-
 // negative integer n. It returns a function that takes x and applies f to it n
 // times in a row. Applying it zero times leaves x unchanged.

@@ -44,116 +44,68 @@ class Tree:
 type LinkedList[T] = Link | tuple[()]
 
 
-# Largest Factor (Homework 1, Q3): https://cs61a.org/fa26/hw/hw01/
-# Implement largest_factor, which takes an integer n that is greater than 1
-# and returns the largest integer that is smaller than n and evenly divides n.
-# For example, the factors of 15 are 1, 3, 5 and 15, so largest_factor(15) is
-# 5. A prime such as 13 has no factor between 1 and itself, so the answer is
-# 1.
-# Hint:
-# To check whether b evenly divides a, test a % b == 0.
-def largest_factor(n):
-    """Return the largest factor of n that is smaller than n.
+# Count Divisors
+# Implement count_divisors, which takes a positive integer n and returns the
+# number of positive integers that divide n with no remainder, including 1 and
+# n itself.
+# For example, 12 has the six divisors 1, 2, 3, 4, 6 and 12. A prime has
+# exactly two.
+def count_divisors(n):
+    """Return how many positive integers evenly divide n, for n >= 1.
 
-    >>> largest_factor(15) # factors are 1, 3, 5
-    5
-    >>> largest_factor(80) # factors are 1, 2, 4, 5, 8, 10, 16, 20, 40
-    40
-    >>> largest_factor(13) # factors are 1, 13
+    >>> count_divisors(1)
     1
-    """
-    "*** YOUR CODE HERE ***"
-
-
-# Make Repeater (Homework 2, Q3): https://cs61a.org/fa26/hw/hw02/
-# Implement make_repeater, which takes a one-argument function f and a
-# positive integer n. It returns a one-argument function that, given x,
-# computes f(f(...f(x)...)), the result of applying f to x a total of n times.
-# For example, make_repeater(square, 3)(5) squares 5 three times: 5 becomes
-# 25, then 625, then 390625.
-def square(x):
-    return x * x
-
-def triple(x):
-    return 3 * x
-
-def increment(x):
-    return x + 1
-
-def make_repeater(f, n):
-    """Return the function that computes the nth application of f.
-
-    >>> add_three = make_repeater(increment, 3)
-    >>> add_three(5)
-    8
-    >>> make_repeater(triple, 5)(1) # 3 * (3 * (3 * (3 * (3 * 1))))
-    243
-    >>> make_repeater(square, 2)(5) # square(square(5))
-    625
-    >>> make_repeater(square, 3)(5) # square(square(square(5)))
-    390625
-    """
-    "*** YOUR CODE HERE ***"
-
-
-# Count Cond (Lab 2, Q5): https://cs61a.org/fa26/labs/lab02/
-# The functions count_fives and count_primes below share a structure: both
-# loop over the integers from 1 to n and count how many of them satisfy a
-# condition. count_fives counts the i for which the digits of n * i sum to 5;
-# count_primes counts the i that are prime.
-# Generalize this pattern. Implement count_cond, which takes a two-argument
-# predicate condition(n, i) and returns a one-argument function. That function
-# takes n and counts the integers i from 1 to n for which condition(n, i) is
-# true.
-# For example, count_cond(lambda n, i: is_prime(i)) behaves like count_primes,
-# so applying it to 20 gives 8 (the primes 2, 3, 5, 7, 11, 13, 17, 19).
-def sum_digits(y):
-    """Return the sum of the digits of non-negative integer y."""
-    total = 0
-    while y > 0:
-        total, y = total + y % 10, y // 10
-    return total
-
-def is_prime(n):
-    """Return whether positive integer n is prime."""
-    if n == 1:
-        return False
-    k = 2
-    while k < n:
-        if n % k == 0:
-            return False
-        k += 1
-    return True
-
-def count_cond(condition):
-    """Returns a function with one parameter N that counts all the numbers from
-    1 to N that satisfy the two-argument predicate function Condition, where
-    the first argument for Condition is N and the second argument is the
-    number from 1 to N.
-
-    >>> count_fives = count_cond(lambda n, i: sum_digits(n * i) == 5)
-    >>> count_fives(10)   # 50 (10 * 5)
-    1
-    >>> count_fives(50)   # 50 (50 * 1), 500 (50 * 10), 1400 (50 * 28), 2300 (50 * 46)
-    4
-
-    >>> is_i_prime = lambda n, i: is_prime(i) # need to pass 2-argument function into count_cond
-    >>> count_primes = count_cond(is_i_prime)
-    >>> count_primes(2)    # 2
-    1
-    >>> count_primes(3)    # 2, 3
+    >>> count_divisors(12)   # 1, 2, 3, 4, 6, 12
+    6
+    >>> count_divisors(13)   # 1, 13
     2
-    >>> count_primes(4)    # 2, 3
-    2
-    >>> count_primes(5)    # 2, 3, 5
-    3
-    >>> count_primes(20)   # 2, 3, 5, 7, 11, 13, 17, 19
-    8
     """
     "*** YOUR CODE HERE ***"
 
 
-# Match Maker (Discussion 2, Q5): https://cs61a.org/fa26/discussions/disc02/
+# Apply Until
+# Implement apply_until, which takes a one-argument function f and a one-
+# argument predicate done. It returns a function that, given x, checks
+# done(x); while that is false it replaces x with f(x); it returns the first
+# value for which done is true.
+# For example, with f doubling and done testing x > 100, starting from 3 gives
+# 3, 6, 12, ..., 96, 192, so the result is 192.
+def apply_until(f, done):
+    """Return a function of x that applies f to x again and again and returns
+    the first value v (starting with x itself) for which done(v) is true.
+
+    >>> double = lambda x: 2 * x
+    >>> apply_until(double, lambda x: x > 100)(3)    # 3, 6, 12, 24, 48, 96, 192
+    192
+    >>> apply_until(double, lambda x: x > 100)(500)
+    500
+    >>> apply_until(lambda x: x - 7, lambda x: x < 0)(30)
+    -5
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Sum Cond
+# Implement sum_cond, which takes a two-argument predicate condition(n, i) and
+# returns a one-argument function. That function takes n and returns the sum
+# of the integers i from 1 to n for which condition(n, i) is true.
+# For example, sum_cond(lambda n, i: n % i == 0) adds up the divisors of its
+# argument, so applying it to 12 gives 28.
+def sum_cond(condition):
+    """Return a function of n that adds up every integer i from 1 to n for
+    which condition(n, i) is true.
+
+    >>> sum_divisors = sum_cond(lambda n, i: n % i == 0)
+    >>> sum_divisors(12)    # 1 + 2 + 3 + 4 + 6 + 12
+    28
+    >>> sum_odds = sum_cond(lambda n, i: i % 2 == 1)
+    >>> sum_odds(7)         # 1 + 3 + 5 + 7
+    16
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Match Maker
 # Implement match_k, which takes a positive integer k and returns a function
 # check(x). That function takes a positive integer x and returns whether every
 # pair of digits of x that are exactly k positions apart are equal.
@@ -165,7 +117,8 @@ def count_cond(condition):
 # On each pass of the loop, compare the last digit of x with the digit k
 # places to its left, then remove the last digit.
 def match_k(k):
-    """Returns a function that checks if digits k apart match.
+    """Return a function of x that tests whether every two digits of x
+    that are k positions apart are equal.
 
     >>> match_k(2)(1010)
     True
@@ -190,144 +143,87 @@ def match_k(k):
     return check
 
 
-# Num Eights (Homework 3, Q1): https://cs61a.org/fa26/hw/hw03/
-# Implement num_eights, which takes a positive integer n and returns the
-# number of times the digit 8 appears in n.
-# For example, num_eights(8782089) is 3. The function must be recursive:
-# assignment statements and loops are not allowed (the last doctest checks
-# this).
+# Sum Odd Digits
+# Implement sum_odd_digits, which takes a non-negative integer n and returns
+# the sum of its odd digits. The function must be recursive and use no
+# assignment statements and no loops.
+# For example, the odd digits of 123456 are 1, 3 and 5, so the answer is 9.
 # Hint:
-# The last digit of n is n % 10, and the rest of n is n // 10. Count the last
-# digit, then let the recursive call count the rest.
-def num_eights(n):
-    """Returns the number of times 8 appears as a digit of n.
+# The last digit is n % 10 and the rest of the number is n // 10. Decide
+# whether the last digit counts, then let the recursive call handle the rest.
+def sum_odd_digits(n):
+    """Return the sum of the odd digits of the non-negative integer n.
 
-    >>> num_eights(3)
+    >>> sum_odd_digits(0)
     0
-    >>> num_eights(8)
-    1
-    >>> num_eights(88888888)
-    8
-    >>> num_eights(2638)
-    1
-    >>> num_eights(86380)
-    2
-    >>> num_eights(12345)
-    0
-    >>> num_eights(8782089)
-    3
-    """
-    "*** YOUR CODE HERE ***"
-
-
-# Count Coins (Homework 3, Q4): https://cs61a.org/fa26/hw/hw03/
-# Given a positive integer total, a set of coins makes change for total if the
-# values of the coins add up to total. Using coins of 1, 5, 10 and 25 cents,
-# there are 6 ways to make change for 15 cents:
-# - 15 1-cent coins
-# - 10 1-cent and 1 5-cent coins
-# - 5 1-cent and 2 5-cent coins
-# - 5 1-cent and 1 10-cent coins
-# - 3 5-cent coins
-# - 1 5-cent and 1 10-cent coin
-# Implement the recursive function count_coins, which takes a positive integer
-# total and returns the number of ways to make change for total using these
-# coins. The function next_smaller_coin returns the next smaller coin value,
-# or None if there is none.
-# Hint:
-# This is the structure of count_partitions from Composing Programs 1.7:
-# either use at least one of the largest coin allowed, or use none of it. A
-# helper function can keep track of the largest coin still allowed.
-def next_smaller_coin(coin):
-    """Returns the next smaller coin in order."""
-    if coin == 25:
-        return 10
-    elif coin == 10:
-        return 5
-    elif coin == 5:
-        return 1
-
-def count_coins(total):
-    """Return the number of ways to make change using coins of value of 1, 5, 10, 25.
-
-    >>> count_coins(15)
-    6
-    >>> count_coins(10)
-    4
-    >>> count_coins(20)
+    >>> sum_odd_digits(7)
+    7
+    >>> sum_odd_digits(123456)   # 1 + 3 + 5
     9
-    >>> count_coins(45)
-    39
-    >>> count_coins(100)
-    242
-    >>> count_coins(200)
-    1463
-    """
-    "*** YOUR CODE HERE ***"
-
-
-# Maximum Subsequence (Homework 3, Q5): https://cs61a.org/fa26/hw/hw03/
-# A subsequence of a number is a sequence of its digits, in order, with some
-# digits possibly left out. For example, 1234 has subsequences 1, 12, 134, 234
-# and 1234, among others; 2012 has 22 and 212 as subsequences but not 221.
-# Implement max_subseq, which takes non-negative integers n and t and returns
-# the largest subsequence of n that has at most t digits. For example,
-# max_subseq(2012, 2) is 22 and max_subseq(12345, 1) is 5.
-# Appending a digit d to the end of a number n is 10 * n + d.
-# Hint:
-# Split on the last digit of n: either it is in the subsequence (and t goes
-# down by one for the rest) or it is not (and t stays the same). Return the
-# larger of the two results.
-def max_subseq(n, t):
-    """
-    Return the maximum subsequence of length at most t that can be found in the given number n.
-    For example, for n = 20125 and t = 3, we have that the subsequences are
-        2
-        0
-        1
-        2
-        5
-        20
-        21
-        22
-        25
-        01
-        02
-        05
-        12
-        15
-        25
-        201
-        202
-        205
-        212
-        215
-        225
-        012
-        015
-        025
-        125
-    and of these, the maximum number is 225, so our answer is 225.
-
-    >>> max_subseq(20125, 3)
-    225
-    >>> max_subseq(20125, 5)
-    20125
-    >>> max_subseq(20125, 6) # note that 20125 == 020125
-    20125
-    >>> max_subseq(12345, 3)
-    345
-    >>> max_subseq(12345, 0) # 0 is of length 0
+    >>> sum_odd_digits(2468)
     0
-    >>> max_subseq(12345, 1)
-    5
-    >>> max_subseq(2012, 2)
-    22
     """
     "*** YOUR CODE HERE ***"
 
 
-# Max Product (Discussion 4, Q2): https://cs61a.org/fa26/discussions/disc04/
+# Count Bills
+# Implement count_bills, which takes a positive integer total and returns the
+# number of ways to pay total dollars with 1, 2, 5 and 10 dollar bills. Ways
+# that use the same bills in a different order count once: 2 + 1 + 1 and 1 + 2
+# + 1 are the same way.
+# The function next_smaller_bill returns the next smaller bill value, or None
+# after the 1 dollar bill.
+# Hint:
+# Count with a helper that also knows the largest bill still allowed. Either
+# at least one bill of that size is used, or none is.
+def next_smaller_bill(bill):
+    """Return the next smaller bill value, or None after the $1 bill."""
+    if bill == 10:
+        return 5
+    elif bill == 5:
+        return 2
+    elif bill == 2:
+        return 1
+    return None
+
+def count_bills(total):
+    """Return the number of ways to pay total dollars with $1, $2, $5 and $10
+    bills. Two ways that use the same bills in a different order are the same.
+
+    >>> count_bills(1)    # 1
+    1
+    >>> count_bills(4)    # 2+2, 2+1+1, 1+1+1+1
+    3
+    >>> count_bills(10)
+    11
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Spaced Digit Sum
+# Implement max_spaced_sum, which takes a non-negative integer n and returns
+# the largest sum of digits of n that can be formed by choosing digits no two
+# of which are next to each other in n.
+# For example, in 5135 we may choose the first and last digits, 5 + 5 = 10; in
+# 19 the two digits are neighbors, so the best is 9.
+# Hint:
+# Split on the last digit of n: either it is chosen, and then its neighbor
+# cannot be, or it is not chosen.
+def max_spaced_sum(n):
+    """Return the largest sum of digits of the non-negative integer n that can
+    be formed by choosing digits no two of which are next to each other in n.
+
+    >>> max_spaced_sum(5135)   # 5 and 5, the first and last digits
+    10
+    >>> max_spaced_sum(19)     # 1 and 9 are next to each other: 9 alone
+    9
+    >>> max_spaced_sum(0)
+    0
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Max Product
 # Implement max_product, which takes a list of integers s, each at least 1,
 # and returns the largest product that can be formed by multiplying together
 # elements of s no two of which are next to each other in s. The product of no
@@ -337,7 +233,8 @@ def max_subseq(n, t):
 # Either the first element is used, and then the second cannot be, or the
 # first element is not used. Compute both and return the larger.
 def max_product(s: list[int]) -> int:
-    """Return the maximum product of non-consecutive elements of s.
+    """Return the largest product of elements of s, no two of which are
+    next to each other in s.
 
     >>> max_product([10, 3, 1, 9, 2])   # 10 * 9
     90
@@ -351,7 +248,7 @@ def max_product(s: list[int]) -> int:
     "*** YOUR CODE HERE ***"
 
 
-# Sum Fun (Discussion 4, Q3): https://cs61a.org/fa26/discussions/disc04/
+# Sum Fun
 # Implement sums, which takes positive integers n and m and returns a list of
 # all lists of positive integers, each at most m, that sum to n and have no
 # two equal adjacent elements. Order matters, so [1, 2] and [2, 1] are
@@ -361,8 +258,8 @@ def max_product(s: list[int]) -> int:
 # and put k in front of each one whose first element is not k. When k equals
 # n, the list [k] itself works.
 def sums(n: int, m: int) -> list[list[int]]:
-    """Return lists that sum to n containing positive numbers up to m that
-    have no adjacent repeats.
+    """Return every list of positive integers, each at most m, that adds up
+    to n and has no two equal neighbors.
 
     >>> sums(5, 1)
     []
@@ -385,172 +282,129 @@ def sums(n: int, m: int) -> list[list[int]]:
     return result
 
 
-# Flatten (Lab 3, Q7): https://cs61a.org/fa26/labs/lab03/
-# A nested list of integers is a list whose items are integers or nested lists
-# of integers. Implement flatten, which takes a nested list s and returns a
-# list of the integers that appear anywhere in s, in order.
-# The input must not change: build a new list instead of mutating s.
-# Hint:
-# To test whether x is a list, use type(x) == list (or isinstance(x, list)):
-# it is False for 3 and True for [1, 2, 3].
-def flatten(s):
-    """Returns a flattened version of list s.
+# Deep Reverse
+# A nested list is a list whose items are numbers or nested lists. Implement
+# deep_reverse, which takes a nested list s and returns a new nested list
+# whose items are in reverse order, with every list inside it reversed in the
+# same way.
+# The input must not change, and the result must not share any list with it.
+def deep_reverse(s):
+    """Return a new nested list with the items of s in reverse order and every
+    list inside s reversed in the same way. s itself must not change.
 
-    >>> flatten([1, 2, 3])
-    [1, 2, 3]
-    >>> deep = [1, [[2], 3], 4, [[[[5], 6]], 7]]
-    >>> flatten(deep)
-    [1, 2, 3, 4, 5, 6, 7]
-    >>> flatten(deep[1])
-    [2, 3]
-    >>> deep                                # input list is unchanged
-    [1, [[2], 3], 4, [[[[5], 6]], 7]]
-    """
-    "*** YOUR CODE HERE ***"
-
-
-# Change (Lab 4, Q2): https://cs61a.org/fa26/labs/lab04/
-# Implement change, which takes a linked list s and two values old and new. It
-# returns a new linked list that is s with every element equal to old replaced
-# by new. The original s must not change.
-# Hint:
-# A recursive solution is simplest: change the rest of the list, then put the
-# first element (or new, if the first element is old) in front.
-def change[T](s: LinkedList[T], old: T, new: T) -> LinkedList[T]:
-    """Return a linked list like s but with all old replaced by new.
-
-    >>> s = Link(1, Link(2, Link(3)))
-    >>> t = change(s, 3, 1)
-    >>> print(t)
-    (1 2 1)
-    >>> u = change(t, 1, 2)
-    >>> print(u)
-    (2 2 2)
-    >>> print(change(u, 5, 1))
-    (2 2 2)
-    >>> print(s)
-    (1 2 3)
-    """
-    "*** YOUR CODE HERE ***"
-
-
-# Store Digits (Lab 4, Q5): https://cs61a.org/fa26/labs/lab04/
-# Implement store_digits, which takes a non-negative integer n and returns a
-# linked list of its digits, in the same order as they appear in n. Zeros
-# inside the number are digits too: 20105 gives (2 0 1 0 5).
-# String operations such as str and reversed may not be used (the last doctest
-# checks this).
-# Hint:
-# n % 10 is the last digit, which belongs at the end of the list. Building the
-# list from the end, one digit at a time, keeps the order right.
-def store_digits(n: int) -> LinkedList[int]:
-    """Stores the digits of a positive number n in a linked list.
-
-    >>> s = store_digits(1)
+    >>> s = [1, [2, 3], [4, [5, 6]]]
+    >>> deep_reverse(s)
+    [[[6, 5], 4], [3, 2], 1]
     >>> s
-    Link(first=1, rest=())
-    >>> print(store_digits(2345))
-    (2 3 4 5)
-    >>> print(store_digits(876))
-    (8 7 6)
-    >>> print(store_digits(2450))
-    (2 4 5 0)
-    >>> print(store_digits(20105))
-    (2 0 1 0 5)
+    [1, [2, 3], [4, [5, 6]]]
+    >>> deep_reverse([])
+    []
     """
     "*** YOUR CODE HERE ***"
 
 
-# Interleave (Homework 4, Q2): https://cs61a.org/fa26/hw/hw04/
-# Implement interleave, which takes two linked lists s and t and returns a new
-# linked list whose elements alternate between them: the first element of s,
-# then the first element of t, then the second element of s, and so on. When
-# one list runs out, the rest of the other list follows.
-# Do not use mutation such as s.rest = ...; the inputs must not change.
-def interleave[T](s: LinkedList[T], t: LinkedList[T]) -> LinkedList[T]:
-    """Interleave linked lists s and t to produce a new linked list.
+# Remove All
+# Implement remove_all, which takes a linked list s and a value value and
+# returns a new linked list of the elements of s that are not equal to value,
+# in order. The original s must not change.
+def remove_all(s: LinkedList[int], value: int) -> LinkedList[int]:
+    """Return a new linked list with the elements of s that are not equal to
+    value, in the same order. s itself must not change.
 
-    >>> evens = Link(2, Link(4, Link(6, Link(8))))
-    >>> odds = Link(1, Link(3))
-    >>> print(interleave(odds, evens))
-    (1 2 3 4 6 8)
-    >>> print(interleave(evens, odds))
-    (2 1 4 3 6 8)
-    >>> print(interleave(odds, odds))
-    (1 1 3 3)
-    >>> print(interleave((), odds))
-    (1 3)
-    >>> print(Link(evens, Link(odds)))  # Make sure evens and odds haven't changed
-    ((2 4 6 8) (1 3))
+    >>> s = Link(3, Link(1, Link(3, Link(2))))
+    >>> print(remove_all(s, 3))
+    (1 2)
+    >>> print(s)
+    (3 1 3 2)
+    >>> remove_all(Link(5), 5)
+    ()
     """
     "*** YOUR CODE HERE ***"
 
 
-# Maximum Path Sum (Homework 4, Q5): https://cs61a.org/fa26/hw/hw04/
-# Implement max_path_sum, which takes a tree t whose labels are integers and
-# returns the largest sum of labels along a path that starts at the root. A
-# path goes from a node to one of its branches at each step, and it may stop
-# at any node, including the root itself.
-# For example, in Tree(-3, [Tree(-1), Tree(-2, [Tree(8)])]) the best path is
-# -3, -2, 8 with sum 3; in Tree(-3, [Tree(-1), Tree(-2)]) it is the root
-# alone, with sum -3.
-def max_path_sum(t: Tree[int]) -> int:
-    """Return the maximum sum of labels along a path that starts at the root.
+# Link to Number
+# Implement link_to_number, which takes a non-empty linked list of digits and
+# returns the number whose digits, from left to right, are those elements. str
+# and int may not be used.
+# For example, the list (2 0 2 6) gives 2026.
+def link_to_number(s: LinkedList[int]) -> int:
+    """Return the number whose digits, from left to right, are the elements of
+    the non-empty linked list s.
 
-    >>> t = Tree(1, [Tree(5, [Tree(-1), Tree(-3)]), Tree(4)])
-    >>> max_path_sum(t) # 1, 5
-    6
-    >>> t = Tree(5, [Tree(4, [Tree(1), Tree(3)]), Tree(-2, [Tree(10), Tree(-3)])])
-    >>> max_path_sum(t) # 5, -2, 10
-    13
-    >>> t = Tree(-3, [Tree(-1), Tree(-2, [Tree(8)])])
-    >>> max_path_sum(t) # -3, -2, 8
-    3
-    >>> t = Tree(-3, [Tree(-1), Tree(-2)])
-    >>> max_path_sum(t) # -3
-    -3
+    >>> link_to_number(Link(2, Link(0, Link(2, Link(6)))))
+    2026
+    >>> link_to_number(Link(0, Link(7)))
+    7
     """
     "*** YOUR CODE HERE ***"
 
 
-# Pruning Leaves (Lab 5, Q3): https://cs61a.org/fa26/labs/lab05/
-# Implement prune_leaves, which takes a tree t and a tuple of values vals. It
-# returns a version of t with every leaf whose label is in vals removed. A
-# node that is not a leaf stays even if its label is in vals. If every node is
-# removed, return None.
-# A node can become a leaf when its branches are pruned; the second example
-# shows such a node, 6, being removed in turn.
-# Hint:
-# Handle the leaf case first, then prune each branch and keep the branches
-# that are not None. Tree(t.label, t.branches) builds a tree like t.
-def prune_leaves[T](t: Tree[T], vals: tuple[T, ...]) -> Tree[T] | None:
-    """Return a modified copy of t with all leaves that have a label
-    that appears in vals removed.  Return None if the entire tree is
-    pruned away.
+# Every Other
+# Implement every_other, which takes a linked list s and returns a new linked
+# list of the elements at positions 0, 2, 4, and so on. The original s must
+# not change.
+def every_other[T](s: LinkedList[T]) -> LinkedList[T]:
+    """Return a new linked list of the elements of s at positions 0, 2, 4, ...
+    s itself must not change.
 
-    >>> t = Tree(2)
-    >>> print(prune_leaves(t, (1, 2)))
+    >>> s = Link(1, Link(2, Link(3, Link(4, Link(5)))))
+    >>> print(every_other(s))
+    (1 3 5)
+    >>> print(s)
+    (1 2 3 4 5)
+    >>> every_other(())
+    ()
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Cheapest Path to a Leaf
+# Implement min_leaf_path, which takes a tree t whose labels are numbers and
+# returns the smallest sum of labels along a path from the root to a leaf. A
+# path must end at a leaf.
+# For example, in Tree(1, [Tree(5), Tree(2, [Tree(4), Tree(-3)])]) the
+# cheapest path is 1, 2, -3, with sum 0.
+def min_leaf_path(t):
+    """Return the smallest sum of labels along a path from the root of t to a leaf.
+
+    >>> t = Tree(1, [Tree(5), Tree(2, [Tree(4), Tree(-3)])])
+    >>> min_leaf_path(t)    # 1 + 2 + -3
+    0
+    >>> min_leaf_path(Tree(7))
+    7
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Prune Below
+# Implement prune_below, which takes a tree t and a number k. It returns a new
+# tree in which every node whose label is less than k is gone, together with
+# everything below it. If the root's label is less than k, it returns None.
+# The original t must not change.
+def prune_below(t, k):
+    """Return a new tree with every node of t whose label is less than k
+    removed, together with everything below it. If the root's label is less
+    than k, return None. t itself must not change.
+
+    >>> t = Tree(5, [Tree(2, [Tree(9)]), Tree(7, [Tree(1), Tree(8)])])
+    >>> print(prune_below(t, 5))
+    5
+      7
+        8
+    >>> print(prune_below(t, 6))
     None
-    >>> numbers = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6, [Tree(7)])])
-    >>> print(numbers)
-    1
+    >>> print(t)
+    5
       2
-      3
-        4
-        5
-      6
-        7
-    >>> print(prune_leaves(numbers, (3, 4, 6, 7)))
-    1
-      2
-      3
-        5
-      6
+        9
+      7
+        1
+        8
     """
     "*** YOUR CODE HERE ***"
 
 
-# Only Paths (Discussion 5, Q4): https://cs61a.org/fa26/discussions/disc05/
+# Only Paths
 # Implement only_paths, which takes a tree t of numbers and a number n. It
 # returns a new tree containing only the nodes of t that lie on a path from
 # the root to a leaf whose labels sum to n, or None if there is no such path.
@@ -561,8 +415,8 @@ def prune_leaves[T](t: Tree[T], vals: tuple[T, ...]) -> Tree[T] | None:
 # survives if its recursive result is not None; if none survive (and the root
 # is not itself a matching leaf), the whole tree is None.
 def only_paths(t: Tree[int], n: int) -> Tree[int] | None:
-    """Return a tree with only the nodes of t along paths from the root to a leaf of t
-    for which the node labels of the path sum to n. If no paths sum to n, return None.
+    """Return a new tree that keeps only the nodes of t lying on a path from
+    the root to a leaf whose labels add up to n, or None if there is none.
 
     >>> print(only_paths(Tree(5, [Tree(2), Tree(1, [Tree(2)]), Tree(1, [Tree(1)])]), 7))
     5
@@ -589,114 +443,68 @@ def only_paths(t: Tree[int], n: int) -> Tree[int] | None:
     "*** YOUR CODE HERE ***"
 
 
-# Deep Map (Homework 5, Q1): https://cs61a.org/fa26/hw/hw05/
-# A nested list of numbers is a list whose elements are numbers or nested
-# lists of numbers; for example [1, [2, [3]], 4], [1, 2, 3] and [[1, 2], [],
-# [3, 4]].
-# Implement deep_map, which takes a one-argument function f and a nested list
-# of numbers s, and replaces each number x in s with f(x). It mutates s and
-# returns None; it does not create any new lists (the doctests check that the
-# inner lists are the same objects afterward).
-# Hint:
-# Use type(a) == list to tell lists from numbers. Loop over the indices of s:
-# recurse into a list, and assign s[i] = f(s[i]) for a number.
-def deep_map(f, s: list) -> None:
-    """Replace all non-list elements x with f(x) in the nested list s.
+# Clamp All
+# Implement clamp_all, which takes a nested list of numbers s and two numbers
+# lo <= hi. It replaces each number below lo with lo and each number above hi
+# with hi. It mutates s and returns None; it creates no new lists (the doctest
+# checks that an inner list is the same object afterward).
+def clamp_all(s, lo, hi):
+    """Replace every number x inside the nested list s with lo if x < lo and
+    with hi if x > hi (lo <= hi). Mutate s and the lists inside it, create no
+    new lists, and return None.
 
-    >>> six = [1, 2, [3, [4], 5], 6]
-    >>> deep_map(lambda x: x * x, six)
-    >>> six
-    [1, 4, [9, [16], 25], 36]
-    >>> # Check that you're not making new lists
-    >>> s = [3, [1, [4, [1]]]]
-    >>> s1 = s[1]
-    >>> s2 = s1[1]
-    >>> s3 = s2[1]
-    >>> deep_map(lambda x: x + 1, s)
+    >>> s = [5, [-3, 12], [[8]]]
+    >>> inner = s[1]
+    >>> clamp_all(s, 0, 10)
     >>> s
-    [4, [2, [5, [2]]]]
-    >>> s1 is s[1]
-    True
-    >>> s2 is s1[1]
-    True
-    >>> s3 is s2[1]
+    [5, [0, 10], [[8]]]
+    >>> s[1] is inner
     True
     """
     "*** YOUR CODE HERE ***"
 
 
-# Adder (Homework 5, Q3): https://cs61a.org/fa26/hw/hw05/
-# Implement adder, which takes two lists of digits x and y, each representing
-# a positive number (most significant digit first). It mutates x to hold the
-# digits of the sum of the two numbers and returns x. The list y must not
-# change.
-# For example, if a = [3, 4, 5], then adder(a, [5, 5]) returns [4, 0, 0],
-# because 345 + 55 = 400, and a is now [4, 0, 0]. The sum can have more digits
-# than either number.
-# Hint:
-# - Insert zeros at the front of x until it is at least as long as y.
-# - Add digits from right to left, carrying 1 into the next position when a
-#   digit sum is 10 or more.
-def adder(x: list[int], y: list[int]) -> list[int]:
-    """Adds two numbers represented as lists of digits, mutating x.
+# Add One
+# Implement add_one, which takes a list x of the digits of a non-negative
+# number, most significant digit first, mutates it so that it holds the digits
+# of that number plus 1, and returns x.
+# For example, [1, 2, 9] becomes [1, 3, 0], and [9, 9] becomes [1, 0, 0]: the
+# result can have one more digit.
+def add_one(x):
+    """x is a list of the digits of a non-negative number, most significant
+    digit first. Mutate x so it holds the digits of that number plus 1, and
+    return x.
 
-    >>> a = [3, 4, 5]
-    >>> b = [9, 9, 9, 4, 5]
-    >>> adder(a, [5, 5])
-    [4, 0, 0]
-    >>> adder(a, [8, 3, 4])
-    [1, 2, 3, 4]
-    >>> adder(a, [3, 3, 3, 3, 3])
-    [3, 4, 5, 6, 7]
+    >>> a = [1, 2, 9]
+    >>> add_one(a)
+    [1, 3, 0]
     >>> a
-    [3, 4, 5, 6, 7]
-    >>> adder(b, [5, 5])
-    [1, 0, 0, 0, 0, 0]
-    >>> adder([5, 5], b)
-    [1, 0, 0, 0, 5, 5]
-    >>> b
-    [1, 0, 0, 0, 0, 0]
-    """
-    assert max(x + y) <= 9 and min(x + y) >= 0, 'x and y should contain only digits'
-    "*** YOUR CODE HERE ***"
-
-
-# Insert Items (Lab 6, Q2): https://cs61a.org/fa26/labs/lab06/
-# Implement insert_items, which takes a list s and two values before and
-# after. It inserts after into s just after each element equal to before, and
-# returns s. It mutates s and creates no new lists.
-# When before and after are equal, a careless loop keeps finding the value it
-# just inserted and never ends; if the tests run for more than a few seconds,
-# check for this.
-def insert_items(s: list[int], before: int, after: int) -> list[int]:
-    """Insert after into s after each occurrence of before and then return s.
-
-    >>> test_s = [1, 5, 8, 5, 2, 3]
-    >>> new_s = insert_items(test_s, 5, 7)
-    >>> new_s
-    [1, 5, 7, 8, 5, 7, 2, 3]
-    >>> test_s
-    [1, 5, 7, 8, 5, 7, 2, 3]
-    >>> new_s is test_s
-    True
-    >>> double_s = [1, 2, 1, 2, 3, 3]
-    >>> double_s = insert_items(double_s, 3, 4)
-    >>> double_s
-    [1, 2, 1, 2, 3, 4, 3, 4]
-    >>> large_s = [1, 4, 8]
-    >>> large_s2 = insert_items(large_s, 4, 4)
-    >>> large_s2
-    [1, 4, 4, 8]
-    >>> large_s3 = insert_items(large_s2, 4, 6)
-    >>> large_s3
-    [1, 4, 6, 4, 6, 8]
-    >>> large_s3 is large_s
-    True
+    [1, 3, 0]
+    >>> add_one([9, 9])
+    [1, 0, 0]
     """
     "*** YOUR CODE HERE ***"
 
 
-# Smart Fridge (Discussion 6, Q1): https://cs61a.org/fa26/discussions/disc06/
+# Remove Items
+# Implement remove_items, which removes every element equal to x from the list
+# s and returns s. It mutates s and creates no new lists.
+# Removing elements while a for loop walks over the same list skips the
+# element right after each removal, so [2, 2] would keep one 2.
+def remove_items(s, x):
+    """Remove every element equal to x from the list s and return s. Mutate s;
+    create no new lists.
+
+    >>> s = [1, 2, 2, 3, 2]
+    >>> remove_items(s, 2) is s
+    True
+    >>> s
+    [1, 3]
+    """
+    "*** YOUR CODE HERE ***"
+
+
+# Smart Fridge
 # The SmartFridge class tracks the items in a fridge and warns when one runs
 # out. It keeps a dictionary items from each item's name to its quantity.
 # - add_item(item, quantity) adds quantity of item and returns a message with
@@ -736,91 +544,42 @@ class SmartFridge:
         "*** YOUR CODE HERE ***"
 
 
-# Vending Machine (Lab 6, Q5): https://cs61a.org/fa26/labs/lab06/
-# Complete the VendingMachine class. A vending machine sells one product at
-# one price and starts with no stock and a balance of $0.
-# - restock(n) adds n to the stock and reports the new stock.
-# - add_funds(n) adds n to the balance and reports it; if the machine has no
-#   stock, it returns the money instead.
-# - vend() asks for a restock if there is no stock, asks for the missing
-#   amount if the balance is too low, and otherwise dispenses the product,
-#   giving change when the balance is more than the price.
+# Ticket Machine
+# Complete the TicketMachine class. A machine sells tickets at one price,
+# starts with a balance of 0 dollars, and has sold no tickets.
+# - insert(amount) adds amount to the balance and reports the new balance.
+# - buy(n) sells n tickets if the balance covers them: it returns the change,
+#   resets the balance to 0 and adds n to sold. Otherwise it asks for the
+#   missing amount and changes nothing.
 # Each method returns a string; the doctest shows them exactly.
-class VendingMachine:
-    """A vending machine that vends some product for some price.
+class TicketMachine:
+    """A machine that sells tickets at one price.
 
-    >>> v = VendingMachine('candy', 10)
-    >>> v.vend()
-    'Nothing left to vend. Please restock.'
-    >>> v.add_funds(15)
-    'Nothing left to vend. Please restock. Here is your $15.'
-    >>> v.restock(2)
-    'Current candy stock: 2'
-    >>> v.vend()
-    'Please add $10 more funds.'
-    >>> v.add_funds(7)
-    'Current balance: $7'
-    >>> v.vend()
-    'Please add $3 more funds.'
-    >>> v.add_funds(5)
-    'Current balance: $12'
-    >>> v.vend()
-    'Here is your candy and $2 change.'
-    >>> v.add_funds(10)
-    'Current balance: $10'
-    >>> v.vend()
-    'Here is your candy.'
-    >>> v.add_funds(15)
-    'Nothing left to vend. Please restock. Here is your $15.'
-
-    >>> w = VendingMachine('soda', 2)
-    >>> w.restock(3)
-    'Current soda stock: 3'
-    >>> w.restock(3)
-    'Current soda stock: 6'
-    >>> w.add_funds(2)
-    'Current balance: $2'
-    >>> w.vend()
-    'Here is your soda.'
+    >>> m = TicketMachine(3)
+    >>> m.buy(1)
+    'Insert $3 more.'
+    >>> m.insert(5)
+    'Balance: $5.'
+    >>> m.buy(2)
+    'Insert $1 more.'
+    >>> m.insert(2)
+    'Balance: $7.'
+    >>> m.buy(2)
+    'Sold 2, change $1.'
+    >>> m.balance, m.sold
+    (0, 2)
     """
-    def __init__(self, product, price):
-        """Set the product and its price, as well as other instance attributes."""
+    def __init__(self, price):
         "*** YOUR CODE HERE ***"
 
-    def restock(self, n):
-        """Add n to the stock and return a message about the updated stock level.
-
-        E.g., Current candy stock: 3
-        """
+    def insert(self, amount):
         "*** YOUR CODE HERE ***"
 
-    def add_funds(self, n):
-        """If the machine is out of stock, return a message informing the user to restock
-        (and return their n dollars).
-
-        E.g., Nothing left to vend. Please restock. Here is your $4.
-
-        Otherwise, add n to the balance and return a message about the updated balance.
-
-        E.g., Current balance: $4
-        """
-        "*** YOUR CODE HERE ***"
-
-    def vend(self):
-        """Dispense the product if there is sufficient stock and funds and
-        return a message. Update the stock and balance accordingly.
-
-        E.g., Here is your candy and $2 change.
-
-        If not, return a message suggesting how to correct the problem.
-
-        E.g., Nothing left to vend. Please restock.
-              Please add $3 more funds.
-        """
+    def buy(self, n):
         "*** YOUR CODE HERE ***"
 
 
-# Counter (Discussion 6, Q4): https://cs61a.org/fa26/discussions/disc06/
+# Counter
 # A Counter has a count of how many times inc has been called on it or on any
 # of its offspring. The offspring of a Counter are the Counters created by
 # calling its spawn method, or by calling spawn on one of its offspring, and
@@ -832,7 +591,8 @@ class VendingMachine:
 # Each Counter remembers its parent. inc adds 1 to the counter and then to
 # each ancestor, following the parents up to the top.
 class Counter:
-    """Counts how many times inc has been invoked on itself or any of its descendants.
+    """Count the calls to inc made on this counter or on any counter spawned
+    from it, directly or through other spawned counters.
 
     >>> total = Counter()
     >>> odd, even = total.spawn(), total.spawn()
@@ -854,74 +614,51 @@ class Counter:
         "*** YOUR CODE HERE ***"
 
 
-# Repeated (Lab 7, Q3): https://cs61a.org/fa26/labs/lab07/
-# Implement repeated, which takes an iterator t and an integer k greater than
-# 1. It returns the first value in t that appears k times in a row. Such a
-# value is guaranteed to exist.
-# Call next on t only as many times as needed: calling it past the answer can
-# raise StopIteration, and a later call to repeated on the same iterator
-# continues from where this one stopped.
-def repeated(t: Iterator[int], k: int) -> int:
-    """Return the first value in iterator t that appears k times in a row,
-    calling next on t as few times as possible.
+# First Drop
+# Implement first_drop, which takes an iterator t and returns the first value
+# that is smaller than the value just before it. Such a value is guaranteed to
+# exist.
+# Call next on t only as many times as needed: a later next(t) continues right
+# after the value returned.
+def first_drop(t: Iterator[int]) -> int:
+    """Return the first value of the iterator t that is smaller than the value
+    just before it. Call next(t) only as many times as needed.
 
-    >>> s = iter([10, 9, 10, 9, 9, 10, 8, 8, 8, 7])
-    >>> repeated(s, 2)
-    9
-    >>> t = iter([10, 9, 10, 9, 9, 10, 8, 8, 8, 7])
-    >>> repeated(t, 3)
-    8
-    >>> u = iter([3, 2, 2, 2, 1, 2, 1, 4, 4, 5, 5, 5])
-    >>> repeated(u, 3)
-    2
-    >>> repeated(u, 3)
-    5
-    >>> v = iter([4, 1, 6, 6, 7, 7, 8, 8, 2, 2, 2, 5])
-    >>> repeated(v, 3)
+    >>> t = iter([1, 3, 5, 4, 7, 9, 2])
+    >>> first_drop(t)
+    4
+    >>> next(t)    # the search stopped right after 4
+    7
+    >>> first_drop(t)
     2
     """
-    assert k > 1
     "*** YOUR CODE HERE ***"
 
 
-# Merge (Lab 7, Q5): https://cs61a.org/fa26/labs/lab07/
-# An infinite iterator never stops producing values; sequence(start, step) in
-# the doctest is one.
-# Implement the generator function merge, which takes two infinite iterators a
-# and b, each strictly increasing (so neither has duplicates). It yields every
-# value that appears in either one, in increasing order, with no value yielded
-# twice.
-# Hint:
-# Keep the current value of each iterator. On each pass of the loop, yield the
-# smaller one and advance its iterator; if the two are equal, yield it once
-# and advance both. If a test times out, check that every pass advances at
-# least one iterator.
-def sequence(start, step):
-    while True:
-        yield start
-        start += step
+# Dedupe
+# Implement the generator function dedupe, which takes an iterator t and
+# yields its values in order, skipping each value that equals the value just
+# before it in t. The iterator may be infinite, so the generator must yield
+# values as it goes rather than collect them first.
+def dedupe(t):
+    """Yield the values of the iterator t, skipping every value that equals
+    the value just before it in t. t may be infinite.
 
-def merge(a, b):
-    """Yield the elements of strictly increasing iterables a and b, removing
-    repeats. Assume that a and b have no repeats within them.
-
-    >>> a = sequence(2, 3) # 2, 5, 8, 11, 14, ...
-    >>> b = sequence(3, 2) # 3, 5, 7, 9, 11, 13, 15, ...
-    >>> result = merge(a, b) # 2, 3, 5, 7, 8, 9, 11, 13, 14, 15
-    >>> [next(result) for _ in range(10)]
-    [2, 3, 5, 7, 8, 9, 11, 13, 14, 15]
+    >>> list(dedupe(iter([1, 1, 2, 2, 2, 1, 3, 3])))
+    [1, 2, 1, 3]
+    >>> def thirds():
+    ...     n = 0
+    ...     while True:
+    ...         yield n // 3
+    ...         n += 1
+    >>> d = dedupe(thirds())
+    >>> [next(d) for _ in range(4)]
+    [0, 1, 2, 3]
     """
-    next_a, next_b = next(a), next(b)
-    while True:
-        if next_a == next_b:
-            "*** YOUR CODE HERE ***"
-        elif next_a < next_b:
-            "*** YOUR CODE HERE ***"
-        else:
-            "*** YOUR CODE HERE ***"
+    "*** YOUR CODE HERE ***"
 
 
-# Yield Paths (Discussion 7, Q3): https://cs61a.org/fa26/discussions/disc07/
+# Yield Paths
 # Implement the generator function yield_paths, which takes a tree t and a
 # value value. It yields each path from the root of t to a node labeled value,
 # as a list of the labels along the path. The paths may be yielded in any
@@ -932,8 +669,8 @@ def merge(a, b):
 # If the root matches, the path is just [t.label]. Every path found in a
 # branch becomes a path of t by putting t.label in front.
 def yield_paths[T](t: Tree[T], value: T) -> Iterator[list[T]]:
-    """Yields all possible paths from the root of t to a node with the label
-    value as a list.
+    """Yield, as a list of labels, each path from the root of t to a node
+    labeled value.
 
     >>> t = Tree(1, [Tree(2, [Tree(3), Tree(4, [Tree(6)]), Tree(5)]), Tree(5)])
     >>> next(yield_paths(t, 6))
@@ -950,7 +687,7 @@ def yield_paths[T](t: Tree[T], value: T) -> Iterator[list[T]]:
     "*** YOUR CODE HERE ***"
 
 
-# Stair Ways (Discussion 7, Q4): https://cs61a.org/fa26/discussions/disc07/
+# Stair Ways
 # A staircase of n steps can be climbed one or two steps at a time. Implement
 # the generator function stair_ways, which takes n and yields every way to
 # climb the staircase, each as a list of 1s and 2s. For n = 3 the ways are [1,
@@ -961,8 +698,7 @@ def yield_paths[T](t: Tree[T], value: T) -> Iterator[list[T]]:
 # 2-step). Each way to reach that earlier step, followed by the last move, is
 # a way to reach step n.
 def stair_ways(n: int) -> Iterator[list[int]]:
-    """Yield all the ways to climb a set of n stairs taking
-    1 or 2 steps at a time.
+    """Yield each way to climb n stairs, as a list of steps of size 1 or 2.
 
     >>> list(stair_ways(0))
     [[]]

@@ -1,4 +1,4 @@
-// Group (Discussion 12, Q2): https://cs61a.org/fa26/discussions/disc12/
+// Group
 // Implement group, which takes a list s and a positive integer n and splits s
 // into consecutive lists of n elements, except that the last list may be
 // shorter. For example, group([1, 2, 3, 4, 5, 6, 7, 8], 3) is [[1, 2, 3], [4,

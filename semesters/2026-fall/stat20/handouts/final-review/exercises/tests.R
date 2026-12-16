@@ -1,287 +1,650 @@
-# Check the R exercises:  Rscript tests.R practice.R
-# Every block runs in its setup's environment. A block whose expected output is
-# fixed text is compared with the official output; the others only have to run.
-invisible(tryCatch(Sys.setlocale("LC_CTYPE", "C.UTF-8"), warning = function(w) NULL))
-suppressPackageStartupMessages({library(dplyr); library(ggplot2); library(broom); library(patchwork); library(tidyr)})
+# Check the final-review R exercises:  Rscript tests.R practice.R
+# Each exercise block of the file runs in a fresh environment built from its
+# setup, then its objects are compared with the reference answer's, on the data
+# and on a second dataset with the same columns. A block that still has ___ is
+# reported as not attempted.
+suppressPackageStartupMessages({library(Matching); library(cobalt); library(infer); library(ggplot2); library(dplyr)})
 options(width = 80)
 pdf(NULL)
 args <- commandArgs(trailingOnly = TRUE)
 path <- if (length(args)) args[[1]] else "practice.R"
 lines <- readLines(path, warn = FALSE)
-expected <- jsonlite::fromJSON(r"-----[{
- "data-wrangling-1": "[1] 3.109126",
- "data-wrangling-2": "[1] 3.87",
- "data-wrangling-3": "# A tibble: 4 \u00d7 2\n  name            sleep_total\n  <chr>                 <dbl>\n1 Asian elephant          3.9\n2 Golden hamster         14.3\n3 Tiger                  15.8\n4 Giant armadillo        18.1",
- "data-wrangling-4": "# A tibble: 44 \u00d7 11\n  name                 genus      vore    order           conservation\n  <chr>                <chr>      <chr>   <chr>           <chr>       \n1 Little brown bat     Myotis     insecti Chiroptera      <NA>        \n2 Big brown bat        Eptesicus  insecti Chiroptera      lc          \n3 Thick-tailed opposum Lutreolina carni   Didelphimorphia lc          \n4 Giant armadillo      Priodontes insecti Cingulata       en          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>\n1        19.9       2         0.2     4.1  0.00025  0.01 \n2        19.7       3.9       0.117   4.3  0.0003   0.023\n3        19.4       6.6      NA       4.6 NA        0.37 \n4        18.1       6.1      NA       5.9  0.081   60    \n# \u2139 40 more rows",
- "data-wrangling-5": "# A tibble: 83 \u00d7 2\n  name                       sleep_minutes\n  <chr>                              <dbl>\n1 Cheetah                              726\n2 Owl monkey                          1020\n3 Mountain beaver                      864\n4 Greater short-tailed shrew           894\n# \u2139 79 more rows",
- "data-wrangling-6": "# A tibble: 5 \u00d7 2\n  vore    mean_sleep\n  <chr>        <dbl>\n1 carni        10.4 \n2 herbi         9.51\n3 insecti      14.9 \n4 omni         10.9 \n# \u2139 1 more row",
- "data-wrangling-7": "# A tibble: 1 \u00d7 1\n  mean_minutes\n         <dbl>\n1         571.",
- "data-wrangling-8": "# A tibble: 5 \u00d7 2\n  vore      n\n  <chr> <int>\n1 herbi    32\n2 omni     20\n3 carni    19\n4 <NA>      7\n# \u2139 1 more row",
- "data-wrangling-9": "# A tibble: 3 \u00d7 2\n  vore  sd_sleep\n  <chr>    <dbl>\n1 herbi     4.88\n2 carni     4.67\n3 omni      2.95",
- "data-wrangling-10": "# A tibble: 5 \u00d7 2\n  vore    mean_bodywt_g\n  <chr>           <dbl>\n1 herbi         733186.\n2 carni         153029.\n3 omni           22778.\n4 insecti         2288.\n# \u2139 1 more row",
- "data-wrangling-11": "# A tibble: 83 \u00d7 12\n  name                       genus      vore  order        conservation\n  <chr>                      <chr>      <chr> <chr>        <chr>       \n1 Cheetah                    Acinonyx   carni Carnivora    lc          \n2 Owl monkey                 Aotus      omni  Primates     <NA>        \n3 Mountain beaver            Aplodontia herbi Rodentia     nt          \n4 Greater short-tailed shrew Blarina    omni  Soricomorpha lc          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt bodywt_g\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>    <dbl>\n1        12.1      NA        NA      11.9 NA       50        50000\n2        17         1.8      NA       7    0.0155   0.48       480\n3        14.4       2.4      NA       9.6 NA        1.35      1350\n4        14.9       2.3       0.133   9.1  0.00029  0.019       19\n# \u2139 79 more rows",
- "data-wrangling-12": "# A tibble: 1 \u00d7 1\n  mean_sleep\n       <dbl>\n1       10.4",
- "data-wrangling-13": "# A tibble: 20 \u00d7 11\n  name                       genus      vore    order        conservation\n  <chr>                      <chr>      <chr>   <chr>        <chr>       \n1 Owl monkey                 Aotus      omni    Primates     <NA>        \n2 Greater short-tailed shrew Blarina    omni    Soricomorpha lc          \n3 Chinchilla                 Chinchilla herbi   Rodentia     domesticated\n4 Big brown bat              Eptesicus  insecti Chiroptera   lc          \n  sleep_total sleep_rem sleep_cycle awake brainwt bodywt\n        <dbl>     <dbl>       <dbl> <dbl>   <dbl>  <dbl>\n1        17         1.8      NA       7   0.0155   0.48 \n2        14.9       2.3       0.133   9.1 0.00029  0.019\n3        12.5       1.5       0.117  11.5 0.0064   0.42 \n4        19.7       3.9       0.117   4.3 0.0003   0.023\n# \u2139 16 more rows",
- "data-wrangling-14": "# A tibble: 39 \u00d7 11\n  name                       genus       vore  order        conservation\n  <chr>                      <chr>       <chr> <chr>        <chr>       \n1 Cheetah                    Acinonyx    carni Carnivora    lc          \n2 Owl monkey                 Aotus       omni  Primates     <NA>        \n3 Greater short-tailed shrew Blarina     omni  Soricomorpha lc          \n4 Northern fur seal          Callorhinus carni Carnivora    vu          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>\n1        12.1      NA        NA      11.9 NA       50    \n2        17         1.8      NA       7    0.0155   0.48 \n3        14.9       2.3       0.133   9.1  0.00029  0.019\n4         8.7       1.4       0.383  15.3 NA       20.5  \n# \u2139 35 more rows",
- "data-wrangling-15": "# A tibble: 83 \u00d7 10\n  name                       genus      vore  order        sleep_total sleep_rem\n  <chr>                      <chr>      <chr> <chr>              <dbl>     <dbl>\n1 Cheetah                    Acinonyx   carni Carnivora           12.1      NA  \n2 Owl monkey                 Aotus      omni  Primates            17         1.8\n3 Mountain beaver            Aplodontia herbi Rodentia            14.4       2.4\n4 Greater short-tailed shrew Blarina    omni  Soricomorpha        14.9       2.3\n  sleep_cycle awake  brainwt bodywt\n        <dbl> <dbl>    <dbl>  <dbl>\n1      NA      11.9 NA       50    \n2      NA       7    0.0155   0.48 \n3      NA       9.6 NA        1.35 \n4       0.133   9.1  0.00029  0.019\n# \u2139 79 more rows",
- "data-wrangling-16": "# A tibble: 83 \u00d7 11\n  name             genus         vore  order        conservation sleep_total\n  <chr>            <chr>         <chr> <chr>        <chr>              <dbl>\n1 African elephant Loxodonta     herbi Proboscidea  vu                   3.3\n2 Asian elephant   Elephas       herbi Proboscidea  en                   3.9\n3 Giraffe          Giraffa       herbi Artiodactyla cd                   1.9\n4 Pilot whale      Globicephalus carni Cetacea      cd                   2.7\n  sleep_rem sleep_cycle awake brainwt bodywt\n      <dbl>       <dbl> <dbl>   <dbl>  <dbl>\n1      NA            NA  20.7    5.71  6654 \n2      NA            NA  20.1    4.60  2547 \n3       0.4          NA  22.1   NA      900.\n4       0.1          NA  21.4   NA      800 \n# \u2139 79 more rows",
- "data-wrangling-17": "# A tibble: 83 \u00d7 2\n  name                       vore \n  <chr>                      <chr>\n1 Cheetah                    carni\n2 Owl monkey                 omni \n3 Mountain beaver            herbi\n4 Greater short-tailed shrew omni \n# \u2139 79 more rows",
- "data-wrangling-18": "# A tibble: 19 \u00d7 2\n  order        n_animals\n  <chr>            <int>\n1 Afrosoricida         1\n2 Artiodactyla         6\n3 Carnivora           12\n4 Cetacea              3\n# \u2139 15 more rows",
- "data-wrangling-19": "# A tibble: 32 \u00d7 11\n  name             genus      vore  order        conservation sleep_total\n  <chr>            <chr>      <chr> <chr>        <chr>              <dbl>\n1 Mountain beaver  Aplodontia herbi Rodentia     nt                  14.4\n2 Cow              Bos        herbi Artiodactyla domesticated         4  \n3 Three-toed sloth Bradypus   herbi Pilosa       <NA>                14.4\n4 Roe deer         Capreolus  herbi Artiodactyla lc                   3  \n  sleep_rem sleep_cycle awake brainwt bodywt\n      <dbl>       <dbl> <dbl>   <dbl>  <dbl>\n1       2.4      NA       9.6 NA        1.35\n2       0.7       0.667  20    0.423  600   \n3       2.2       0.767   9.6 NA        3.85\n4      NA        NA      21    0.0982  14.8 \n# \u2139 28 more rows",
- "data-wrangling-20": "# A tibble: 83 \u00d7 12\n  name                       genus      vore  order        conservation\n  <chr>                      <chr>      <chr> <chr>        <chr>       \n1 Cheetah                    Acinonyx   carni Carnivora    lc          \n2 Owl monkey                 Aotus      omni  Primates     <NA>        \n3 Mountain beaver            Aplodontia herbi Rodentia     nt          \n4 Greater short-tailed shrew Blarina    omni  Soricomorpha lc          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt sleep_fraction\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>          <dbl>\n1        12.1      NA        NA      11.9 NA       50              0.504\n2        17         1.8      NA       7    0.0155   0.48           0.708\n3        14.4       2.4      NA       9.6 NA        1.35           0.6  \n4        14.9       2.3       0.133   9.1  0.00029  0.019          0.621\n# \u2139 79 more rows",
- "data-wrangling-21": "# A tibble: 19 \u00d7 11\n  name                 genus    vore  order     conservation sleep_total\n  <chr>                <chr>    <chr> <chr>     <chr>              <dbl>\n1 Arctic fox           Vulpes   carni Carnivora <NA>                12.5\n2 Bottle-nosed dolphin Tursiops carni Cetacea   <NA>                 5.2\n3 Caspian seal         Phoca    carni Carnivora vu                   3.5\n4 Cheetah              Acinonyx carni Carnivora lc                  12.1\n  sleep_rem sleep_cycle awake brainwt bodywt\n      <dbl>       <dbl> <dbl>   <dbl>  <dbl>\n1      NA            NA  11.5  0.0445   3.38\n2      NA            NA  18.8 NA      173.  \n3       0.4          NA  20.5 NA       86   \n4      NA            NA  11.9 NA       50   \n# \u2139 15 more rows",
- "data-wrangling-22": "# A tibble: 83 \u00d7 11\n  name                       genus      vore  order        conservation\n  <chr>                      <chr>      <chr> <chr>        <chr>       \n1 Cheetah                    Acinonyx   carni Carnivora    lc          \n2 Owl monkey                 Aotus      omni  Primates     <NA>        \n3 Mountain beaver            Aplodontia herbi Rodentia     nt          \n4 Greater short-tailed shrew Blarina    omni  Soricomorpha lc          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>\n1         726      NA        NA      11.9 NA       50    \n2        1020       1.8      NA       7    0.0155   0.48 \n3         864       2.4      NA       9.6 NA        1.35 \n4         894       2.3       0.133   9.1  0.00029  0.019\n# \u2139 79 more rows",
- "data-wrangling-23": "# A tibble: 5 \u00d7 2\n  vore    n_animals\n  <chr>       <int>\n1 carni          19\n2 herbi          32\n3 insecti         5\n4 omni           20\n# \u2139 1 more row",
- "data-wrangling-24": "# A tibble: 83 \u00d7 11\n  name        genus         vore  order          conservation sleep_total\n  <chr>       <chr>         <chr> <chr>          <chr>              <dbl>\n1 Giraffe     Giraffa       herbi Artiodactyla   cd                   1.9\n2 Pilot whale Globicephalus carni Cetacea        cd                   2.7\n3 Horse       Equus         herbi Perissodactyla domesticated         2.9\n4 Roe deer    Capreolus     herbi Artiodactyla   lc                   3  \n  sleep_rem sleep_cycle awake brainwt bodywt\n      <dbl>       <dbl> <dbl>   <dbl>  <dbl>\n1       0.4          NA  22.1 NA       900. \n2       0.1          NA  21.4 NA       800  \n3       0.6           1  21.1  0.655   521  \n4      NA            NA  21    0.0982   14.8\n# \u2139 79 more rows",
- "data-wrangling-25": "# A tibble: 7 \u00d7 2\n  conservation mean_sleep\n  <chr>             <dbl>\n1 cd                 2.3 \n2 domesticated       7.58\n3 en                13.0 \n4 lc                11.4 \n# \u2139 3 more rows",
- "data-wrangling-26": "# A tibble: 1 \u00d7 1\n  max_sleep\n      <dbl>\n1      19.9",
- "data-wrangling-27": "# A tibble: 44 \u00d7 11\n  name                       genus      vore  order        conservation\n  <chr>                      <chr>      <chr> <chr>        <chr>       \n1 Cheetah                    Acinonyx   carni Carnivora    lc          \n2 Owl monkey                 Aotus      omni  Primates     <NA>        \n3 Mountain beaver            Aplodontia herbi Rodentia     nt          \n4 Greater short-tailed shrew Blarina    omni  Soricomorpha lc          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>\n1        12.1      NA        NA      11.9 NA       50    \n2        17         1.8      NA       7    0.0155   0.48 \n3        14.4       2.4      NA       9.6 NA        1.35 \n4        14.9       2.3       0.133   9.1  0.00029  0.019\n# \u2139 40 more rows",
- "data-wrangling-28": "# A tibble: 5 \u00d7 2\n  vore    mean_sleep\n  <chr>        <dbl>\n1 carni        10.4 \n2 herbi         9.51\n3 insecti      14.9 \n4 omni         10.9 \n# \u2139 1 more row",
- "data-wrangling-29": "# A tibble: 44 \u00d7 2\n  name                       sleep_total\n  <chr>                            <dbl>\n1 Cheetah                           12.1\n2 Owl monkey                        17  \n3 Mountain beaver                   14.4\n4 Greater short-tailed shrew        14.9\n# \u2139 40 more rows",
- "data-wrangling-30": "# A tibble: 83 \u00d7 12\n  name                       genus      vore  order        conservation\n  <chr>                      <chr>      <chr> <chr>        <chr>       \n1 Cheetah                    Acinonyx   carni Carnivora    lc          \n2 Owl monkey                 Aotus      omni  Primates     <NA>        \n3 Mountain beaver            Aplodontia herbi Rodentia     nt          \n4 Greater short-tailed shrew Blarina    omni  Soricomorpha lc          \n  sleep_total sleep_rem sleep_cycle awake  brainwt bodywt sleep_minutes\n        <dbl>     <dbl>       <dbl> <dbl>    <dbl>  <dbl>         <dbl>\n1        12.1      NA        NA      11.9 NA       50               726\n2        17         1.8      NA       7    0.0155   0.48           1020\n3        14.4       2.4      NA       9.6 NA        1.35            864\n4        14.9       2.3       0.133   9.1  0.00029  0.019           894\n# \u2139 79 more rows",
- "data-wrangling-31": "# A tibble: 9,804 \u00d7 10\n  carat cut     color clarity depth table price     x     y     z\n  <dbl> <ord>   <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.23 Ideal   E     SI2      61.5    55   326  3.95  3.98  2.43\n2  0.21 Premium E     SI1      59.8    61   326  3.89  3.84  2.31\n3  0.23 Good    E     VS1      56.9    65   327  4.05  4.07  2.31\n4  0.29 Premium I     VS2      62.4    58   334  4.2   4.23  2.63\n# \u2139 9,800 more rows",
- "data-wrangling-32": "# A tibble: 40,149 \u00d7 10\n  carat cut       color clarity depth table price     x     y     z\n  <dbl> <ord>     <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.23 Ideal     E     SI2      61.5    55   326  3.95  3.98  2.43\n2  0.23 Good      E     VS1      56.9    65   327  4.05  4.07  2.31\n3  0.31 Good      J     SI2      63.3    58   335  4.34  4.35  2.75\n4  0.24 Very Good J     VVS2     62.8    57   336  3.94  3.96  2.48\n# \u2139 40,145 more rows",
- "data-wrangling-33": "# A tibble: 17,502 \u00d7 10\n  carat cut       color clarity depth table price     x     y     z\n  <dbl> <ord>     <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  1.17 Very Good J     I1       60.2    61  2774  6.83  6.9   4.13\n2  1.01 Premium   F     I1       61.8    60  2781  6.39  6.36  3.94\n3  1.01 Fair      E     I1       64.5    58  2788  6.29  6.21  4.03\n4  1.01 Premium   H     SI2      62.7    59  2788  6.31  6.22  3.93\n# \u2139 17,498 more rows",
- "data-wrangling-34": "# A tibble: 12,258 \u00d7 10\n  carat cut       color clarity depth table price     x     y     z\n  <dbl> <ord>     <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.29 Premium   I     VS2      62.4    58   334  4.2   4.23  2.63\n2  0.22 Fair      E     VS2      65.1    61   337  3.87  3.78  2.49\n3  0.23 Very Good E     VS2      63.8    55   352  3.85  3.92  2.48\n4  0.3  Very Good J     VS2      62.2    57   357  4.28  4.3   2.67\n# \u2139 12,254 more rows",
- "data-wrangling-35": "# A tibble: 36,354 \u00d7 10\n  carat cut       color clarity depth table price     x     y     z\n  <dbl> <ord>     <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.7  Ideal     E     SI1      62.5    57  2757  5.7   5.72  3.57\n2  0.86 Fair      E     SI2      55.1    69  2757  6.45  6.33  3.52\n3  0.7  Ideal     G     VS2      61.6    56  2757  5.7   5.67  3.5 \n4  0.71 Very Good E     VS2      62.4    57  2759  5.68  5.73  3.56\n# \u2139 36,350 more rows",
- "data-wrangling-36": "# A tibble: 17,674 \u00d7 10\n  carat cut     color clarity depth table price     x     y     z\n  <dbl> <ord>   <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.23 Ideal   E     SI2      61.5    55   326  3.95  3.98  2.43\n2  0.21 Premium E     SI1      59.8    61   326  3.89  3.84  2.31\n3  0.23 Good    E     VS1      56.9    65   327  4.05  4.07  2.31\n4  0.29 Premium I     VS2      62.4    58   334  4.2   4.23  2.63\n# \u2139 17,670 more rows",
- "data-wrangling-37": "# A tibble: 3,883 \u00d7 10\n  carat cut     color clarity depth table price     x     y     z\n  <dbl> <ord>   <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.23 Ideal   E     SI2      61.5    55   326  3.95  3.98  2.43\n2  0.21 Premium E     SI1      59.8    61   326  3.89  3.84  2.31\n3  0.23 Good    E     VS1      56.9    65   327  4.05  4.07  2.31\n4  0.29 Premium I     VS2      62.4    58   334  4.2   4.23  2.63\n# \u2139 3,879 more rows",
- "data-wrangling-38": "# A tibble: 14,010 \u00d7 10\n  carat cut     color clarity depth table price     x     y     z\n  <dbl> <ord>   <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.23 Ideal   E     SI2      61.5    55   326  3.95  3.98  2.43\n2  0.21 Premium E     SI1      59.8    61   326  3.89  3.84  2.31\n3  0.29 Premium I     VS2      62.4    58   334  4.2   4.23  2.63\n4  0.23 Ideal   J     VS1      62.8    56   340  3.93  3.9   2.46\n# \u2139 14,006 more rows",
- "data-wrangling-39": "# A tibble: 1,221 \u00d7 10\n  carat cut   color clarity depth table price     x     y     z\n  <dbl> <ord> <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  0.23 Good  E     VS1      56.9    65   327  4.05  4.07  2.31\n2  0.31 Good  J     SI2      63.3    58   335  4.34  4.35  2.75\n3  0.22 Fair  E     VS2      65.1    61   337  3.87  3.78  2.49\n4  0.3  Good  J     SI1      64      55   339  4.25  4.28  2.73\n# \u2139 1,217 more rows",
- "data-wrangling-40": "# A tibble: 11,688 \u00d7 10\n  carat cut       color clarity depth table price     x     y     z\n  <dbl> <ord>     <ord> <ord>   <dbl> <dbl> <int> <dbl> <dbl> <dbl>\n1  1.17 Very Good J     I1       60.2    61  2774  6.83  6.9   4.13\n2  1.01 Premium   H     SI2      62.7    59  2788  6.31  6.22  3.93\n3  1.05 Very Good J     SI2      63.2    56  2789  6.49  6.45  4.09\n4  1.05 Fair      J     SI2      65.8    59  2789  6.41  6.27  4.18\n# \u2139 11,684 more rows",
- "data-wrangling-41": "# A tibble: 26 \u00d7 4\n  manufacturer model        cty   hwy\n  <chr>        <chr>      <int> <int>\n1 volkswagen   jetta         33    44\n2 volkswagen   new beetle    35    44\n3 volkswagen   new beetle    29    41\n4 toyota       corolla       28    37\n# \u2139 22 more rows",
- "data-wrangling-42": "# A tibble: 3 \u00d7 4\n  species mean_height_cm mean_mass_kg n_characters\n  <chr>            <dbl>        <dbl>        <int>\n1 Droid             131.         69.8            6\n2 Human             178          81.3           35\n3 Wookiee           231         124              2",
- "data-wrangling-44": "# A tibble: 5 \u00d7 4\n  state n_counties total_pop_millions mean_county_poverty_pct\n  <chr>      <int>              <dbl>                   <dbl>\n1 IL            28               9.57                    9.56\n2 IN            37               3.96                    9.59\n3 MI            25               7.70                   11.3 \n4 OH            40               8.91                   11.5 \n# \u2139 1 more row",
- "coding-probability-1": "[1] 0.21875",
- "coding-probability-2": "[1] 0.3503893",
- "coding-probability-3": "[1] 0.1251781",
- "coding-probability-4": "[1] 0.6491608",
- "coding-probability-5": "[1] 0.0625 0.2500 0.3750 0.2500 0.0625",
- "coding-probability-6": "[1] 0.3296703",
- "coding-probability-7": "[1] 0.9583156",
- "coding-probability-8": "[1] 0.6698833",
- "coding-probability-12": "[1] 0.04978707\n[1] 0.4231901",
- "coding-probability-13": " [1] \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\"\n[20] \"X\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\"\n[39] \"O\" \"O\"",
- "finals-r-drills-1": "[1] 30",
- "finals-r-drills-2": "3800 3650 5000 | 19 17 15",
- "finals-r-drills-3": "43.2 blue",
- "finals-r-drills-4": "6 5 14 0.26272",
- "finals-r-drills-5": "0.127548 0.105469",
- "finals-r-drills-6": "0.086 0.088",
- "finals-r-drills-7": "4 gpa,units,standingJunior,standingSoph",
- "finals-r-drills-8": "6 0.5905,0.7597"
-}]-----")
-starters <- jsonlite::fromJSON(r"-----[{
- "coding-basics-1": "# Write your code here",
- "coding-basics-2": "# Write your code here",
- "coding-basics-3": "# Write your code here",
- "coding-basics-4": "# Write your code here",
- "coding-basics-5": "# Write your code here",
- "coding-basics-6": "pets <- data.frame(\n  name = __________,\n  age = __________,\n  species = __________\n)",
- "coding-basics-7": "# Write your code here",
- "coding-basics-8": "# Write your code here",
- "coding-basics-9": "# Write your code here",
- "coding-basics-10": "# Write your code here",
- "coding-basics-11": "addup <- function(a, b) {\n  total <- a + b\n  return(total)\n}\n\naddup(7, 10)\naddup(2.4, 3.1)",
- "coding-basics-12": "power <- function(base, exponent) {\n  return(base ^ exponent)\n}\n\npower(10, 2)\npower(2, 4)",
- "coding-basics-13": "sayhi <- function() {\n  print(\"Hi!\")\n}\n\nsayhi()",
- "summarization-code-1": "# Open the help page and inspect the data",
- "summarization-code-2": "# Write your code here",
- "summarization-code-3": "# Write your code here",
- "summarization-code-4": "# Write your code here",
- "summarization-code-5": "# Write your code here",
- "summarization-code-6": "# Open the help page and inspect the data",
- "summarization-code-7": "# Write your code here",
- "summarization-code-8": "# Write your code here",
- "summarization-code-9": "# Write your code here",
- "summarization-code-10": "# Write your code here",
- "summarization-code-11": "# Open the help page and inspect the data",
- "summarization-code-12": "# Write your code here",
- "summarization-code-13": "# Write your code here",
- "summarization-code-14": "# Write your code here",
- "summarization-code-15": "# Write your code here",
- "summarization-code-16": "# Open the help page and inspect the data",
- "summarization-code-17": "# Write your code here",
- "summarization-code-18": "# Write your code here",
- "summarization-code-19": "# Write your code here",
- "summarization-code-20": "# Write your code here",
- "summarization-code-21": "# Open the help page and inspect the data",
- "summarization-code-22": "# Write your code here",
- "summarization-code-23": "# Write your code here",
- "summarization-code-24": "# Write your code here",
- "summarization-code-25": "# Write your code here",
- "data-wrangling-1": "numbers = c(4, 9, 16)\n\n# Write your code here.",
- "data-wrangling-2": "numbers = c(2, 5, 8, 11)\n\n# Write your code here.",
- "data-wrangling-3": "# Write your code here.",
- "data-wrangling-4": "# Write your code here.",
- "data-wrangling-5": "# Write your code here.",
- "data-wrangling-6": "# Write your code here.",
- "data-wrangling-7": "# Write your code here.",
- "data-wrangling-8": "# Write your code here.",
- "data-wrangling-9": "# Write your code here.",
- "data-wrangling-10": "# Write your code here.",
- "data-wrangling-11": "msleep |>\n    ______(bodywt_g = bodywt * 1000)",
- "data-wrangling-12": "msleep |>\n    ______(mean_sleep = mean(sleep_total))",
- "data-wrangling-13": "msleep |>\n    ______(bodywt < 1 & sleep_total > 12)",
- "data-wrangling-14": "msleep |>\n    ______(vore %in% c(\"carni\", \"omni\"))",
- "data-wrangling-15": "msleep |>\n    ______(-conservation)",
- "data-wrangling-16": "msleep |>\n    ______(desc(bodywt))",
- "data-wrangling-17": "msleep |>\n    ______(name, vore)",
- "data-wrangling-18": "msleep |>\n    ______(order) |>\n    summarize(n_animals = n())",
- "data-wrangling-19": "msleep |>\n    ______(vore == \"herbi\")",
- "data-wrangling-20": "msleep |>\n    ______(sleep_fraction = sleep_total / 24)",
- "data-wrangling-21": "msleep |>\n    filter(vore == \"carni\") |>\n    ______(name)",
- "data-wrangling-22": "msleep |>\n    ______(sleep_total = sleep_total * 60)",
- "data-wrangling-23": "msleep |>\n    group_by(vore) |>\n    ______(n_animals = n())",
- "data-wrangling-24": "msleep |>\n    ______(sleep_total)",
- "data-wrangling-25": "msleep |>\n    ______(conservation) |>\n    summarize(mean_sleep = mean(sleep_total))",
- "data-wrangling-26": "msleep |>\n    ______(max_sleep = max(sleep_total))",
- "data-wrangling-27": "msleep |>\n    ______(sleep_total > 10)",
- "data-wrangling-28": "msleep |>\n    ______(vore) |>\n    summarize(mean_sleep = mean(sleep_total))",
- "data-wrangling-29": "msleep |>\n    filter(sleep_total > 10) |>\n    ______(name, sleep_total)",
- "data-wrangling-30": "msleep |>\n    ______(sleep_minutes = sleep_total * 60)",
- "data-wrangling-31": "diamonds |>\n    filter(______)",
- "data-wrangling-32": "diamonds |>\n    filter(______)",
- "data-wrangling-33": "diamonds |>\n    filter(______)",
- "data-wrangling-34": "diamonds |>\n    filter(______)",
- "data-wrangling-35": "diamonds |>\n    filter(______)",
- "data-wrangling-36": "diamonds |>\n    filter(______)",
- "data-wrangling-37": "diamonds |>\n    filter(______)",
- "data-wrangling-38": "diamonds |>\n    filter(______)",
- "data-wrangling-39": "diamonds |>\n    filter(______)",
- "data-wrangling-40": "diamonds |>\n    filter(______)",
- "data-wrangling-41": "# Start your pipeline with mpg.\n# Write your code here.",
- "data-wrangling-42": "# Start your pipeline with starwars.\n# Write your code here.",
- "data-wrangling-43": "# Start your pipeline with economics.\n# Write your code here.",
- "data-wrangling-44": "# Start your pipeline with midwest.\n# Write your code here.",
- "data-wrangling-45": "# Start your pipeline with txhousing.\n# Write your code here.",
- "coding-probability-1": "# Write your code here.",
- "coding-probability-2": "# Write your code here.",
- "coding-probability-3": "# Write your code here.",
- "coding-probability-4": "# Write your code here.",
- "coding-probability-5": "# Write your code here.",
- "coding-probability-6": "# Write your code here.",
- "coding-probability-7": "# Write your code here.",
- "coding-probability-8": "# Write your code here.",
- "coding-probability-9": "dhyper(2, m = 5, n = 15, k = 4)",
- "coding-probability-10": "# Write your code here.",
- "coding-probability-11": "# Write your code here.",
- "coding-probability-12": "# Write your code here.",
- "coding-probability-13": "# Write your code here.",
- "coding-probability-14": "rep(1:3, times = 2)\nrep(1:3, each = 2)",
- "coding-probability-15": "# Write your code here.",
- "coding-probability-16": "# Write your code here.",
- "coding-probability-17": "# Write your code here.",
- "coding-probability-18": "# Write your code here.",
- "coding-probability-19": "# Write your code here.",
- "coding-probability-20": "# Write your code here.",
- "coding-probability-21": "# Write your code here.",
- "coding-probability-22": "# Write your code here.",
- "coding-probability-23": "# Write your code here.",
- "coding-probability-24": "# Write your code here.",
- "coding-probability-25": "# Write your code here.",
- "coding-probability-26": "# Write your code here.",
- "coding-probability-27": "# Write your code here.",
- "coding-probability-28": "# Write your code here.",
- "prediction-case-studies-1": "# You can do your math right here in R, or with a calculator,\n# or on paper, etc. Your choice.",
- "prediction-case-studies-3": "model <- YOUR CODE HERE\nmodel  # Just to confirm we got the right results",
- "prediction-case-studies-4": "icecream <- YOUR CODE HERE\n\nhead(icecream)  # Show the first few rows to check if it worked",
- "prediction-case-studies-5": "# Write your code here.",
- "prediction-case-studies-6": "# Write your code here.",
- "prediction-case-studies-7": "# You can do your math right here in R, or with a calculator,\n# or on paper, etc. Your choice.",
- "prediction-case-studies-8": "",
- "prediction-case-studies-9": "model <- YOUR CODE HERE\nmodel  # Just to confirm we got the right results",
- "prediction-case-studies-10": "driving <- YOUR CODE HERE\n\nhead(driving)  # Show the first few rows to check if it worked",
- "prediction-case-studies-11": "# Write your code here.",
- "prediction-case-studies-12": "# Write your code here.",
- "prediction-case-studies-13": "# You can do your math right here in R, or with a calculator,\n# or on paper, etc. Your choice.",
- "prediction-case-studies-15": "model <- YOUR CODE HERE\nmodel  # Just to confirm we got the right results",
- "prediction-case-studies-16": "cars <- YOUR CODE HERE\n\nhead(cars)  # Show the first few rows to check if it worked",
- "prediction-case-studies-17": "# Write your code here.",
- "prediction-case-studies-18": "# Write your code here.",
- "prediction-case-studies-19": "# You can do your math right here in R, or with a calculator,\n# or on paper, etc. Your choice.",
- "prediction-case-studies-20": "",
- "prediction-case-studies-21": "model <- YOUR CODE HERE\nmodel  # Just to confirm we got the right results",
- "prediction-case-studies-22": "gym <- YOUR CODE HERE\n\nhead(gym)  # Show the first few rows to check if it worked",
- "prediction-case-studies-23": "# Write your code here.",
- "prediction-case-studies-24": "# Write your code here.",
- "prediction-case-studies-25": "# You can do your math right here in R, or with a calculator,\n# or on paper, etc. Your choice.",
- "prediction-case-studies-27": "model <- YOUR CODE HERE\nmodel  # Just to confirm we got the right results",
- "prediction-case-studies-28": "apartments <- YOUR CODE HERE\n\nhead(apartments)  # Show the first few rows to check if it worked",
- "prediction-case-studies-29": "# Write your code here.",
- "prediction-case-studies-30": "# Write your code here.",
- "prediction-extra-practice-1": "# Write your code here.\n\n\nhead(train)\nhead(test)",
- "prediction-extra-practice-2": "# Write your code here.",
- "prediction-extra-practice-3": "# Write your code here.",
- "prediction-extra-practice-4": "# Write your code here.",
- "prediction-extra-practice-5": "# Write your code here.",
- "prediction-extra-practice-6": "# Write your code here.",
- "prediction-extra-practice-7": "# Write your code here.",
- "prediction-extra-practice-8": "# Write your code here.",
- "prediction-extra-practice-9": "# Write your code here.",
- "prediction-extra-practice-10": "# Write your code here.\n\n\nhead(train)",
- "prediction-extra-practice-11": "# Write your code here.",
- "prediction-extra-practice-12": "# Write your code here.",
- "prediction-extra-practice-13": "# Write your code here.",
- "prediction-extra-practice-14": "# Write your code here.",
- "prediction-extra-practice-15": "model_X_2 <- glm(Y ~ X_2, data = train, family = \"binomial\")\ntest_hat <- mutate(test, Y_hat = predict(model_X_2, newdata = test, type = \"response\"))\nhead(test_hat)",
- "prediction-extra-practice-16": "# Write your code here.",
- "prediction-extra-practice-17": "# Write your code here.",
- "prediction-extra-practice-18": "# Write your code here.",
- "prediction-extra-practice-19": "# Write your code here.",
- "causation-extra-practice-1": "# Write your code here.",
- "causation-extra-practice-2": "# Write your code here.",
- "causation-extra-practice-3": "# Write your code here.",
- "finals-r-drills-1": "commuters_df |>\n  ____ |>\n  ____ |>\n  ____ |>\n  pull(avg)",
- "finals-r-drills-2": "med_tbl <- arrange(\n  summarize(____, med_mass = ____),\n  ____\n)\nsorted_tbl <- ____\ncat(med_tbl$med_mass, \"|\", head(sorted_tbl$height, 3), \"\\n\")",
- "finals-r-drills-3": "ans <- penguins_small |>\n  filter(____) |>\n  summarize(avg = ____)\np <- ggplot(penguins_small, aes(x = bill_length_mm, y = body_mass_g)) +\n  ____\ncat(round(ans$avg, 2), p$layers[[1]]$aes_params$colour, \"\\n\")",
- "finals-r-drills-4": "set.seed(20)\nd4_prod <- ____\nd6_sum  <- ____\ncalls25 <- ____\np_ge_2  <- ____\ncat(d4_prod, d6_sum, calls25, round(p_ge_2, 5), \"\\n\")",
- "finals-r-drills-5": "p_hyp  <- ____\np_geom <- ____\ncat(round(p_hyp, 6), round(p_geom, 6), \"\\n\")",
- "finals-r-drills-6": "p_coffee <- null_dist_coffee |> ____ |> pull(p_val)\np_trial  <- null_dist_trial  |> ____ |> pull(p_val)\ncat(round(p_coffee, 4), round(p_trial, 4), \"\\n\")",
- "finals-r-drills-7": "X <- ____\ncat(ncol(X), paste(colnames(X), collapse = \",\"), \"\\n\")",
- "finals-r-drills-8": "m1 <- lm(____, data = ad_train)\nm2 <- glm(____, data = ad_train, family = \"binomial\")\np_hat <- predict(m2, newdata = ad_test, ____)\ncat(length(coef(m1)), paste(round(p_hat, 4), collapse = \",\"), \"\\n\")"
-}]-----")
-norm <- function(s) {
-  s <- gsub("×", "x", gsub("\r", "", s))
-  s <- sub("[[:space:]]+$", "", strsplit(paste(s, collapse = "\n"), "\n")[[1]])
-  paste(s[nzchar(s)], collapse = "\n")
+
+# ---- grader (the same code the web page runs) ----
+# Grader for the Stat 20 final-review R exercises.
+# The browser page (WebR) and the offline tests.R both load this file, so a
+# check means the same thing in both places. Students never see or call it.
+#
+# .grade(stu, sol, setup, fixtures, targets, tol, check) runs the student code
+# and the reference solution in fresh environments built from `setup`, then
+# compares every object named in `targets`. Each fixture is extra R code run
+# after the setup that changes the data; the comparison is repeated on it, so
+# typing the numbers in instead of computing them fails. `check` is extra R
+# code evaluated with the student's objects in scope and the reference
+# environment as `ref`; it returns a character vector of problems. .grade
+# returns a character vector: empty means every check passed.
+
+.new_env <- function(setup, fixture = "") {
+  env <- new.env(parent = globalenv())
+  for (code in setup) if (nzchar(code)) eval(parse(text = code), envir = env)
+  if (length(fixture) && nzchar(fixture)) eval(parse(text = fixture), envir = env)
+  env
 }
+
+.quiet_run <- function(code, env) {
+  tryCatch({
+    utils::capture.output(suppressWarnings(suppressMessages(
+      eval(parse(text = code), envir = env))))
+    NULL
+  }, error = function(e) conditionMessage(e))
+}
+
+.show <- function(x) {
+  if (is.data.frame(x)) return(paste0("a table with ", nrow(x), " rows"))
+  if (is.factor(x)) x <- as.character(x)
+  if (is.numeric(x)) x <- signif(as.vector(x), 4)
+  if (length(x) > 6) return(paste0(paste(head(x, 6), collapse = ", "), ", ..."))
+  if (is.character(x)) return(paste0('"', x, '"', collapse = ", "))
+  paste(x, collapse = ", ")
+}
+
+.close <- function(a, b, tol) {
+  if (length(a) != length(b)) return(FALSE)
+  if (any(is.na(a) != is.na(b))) return(FALSE)
+  ok <- !is.na(b)
+  all(abs(a[ok] - b[ok]) <= tol + 1e-8 * abs(b[ok]))
+}
+
+.compare <- function(s, r, nm, tol) {
+  if (inherits(r, c("lm", "glm"))) {
+    if (!inherits(s, class(r)[1])) return(sprintf("`%s` should be a model fitted with %s().", nm, class(r)[1]))
+    cs <- coef(s); cr <- coef(r)
+    if (!setequal(names(cs), names(cr)))
+      return(sprintf("`%s` should have the coefficients %s; yours has %s.", nm,
+                     paste(names(cr), collapse = ", "), paste(names(cs), collapse = ", ")))
+    if (!.close(cs[names(cr)], cr, max(tol, 1e-6)))
+      return(sprintf("`%s` has the right terms but different coefficients: check the data and the formula.", nm))
+    return(NULL)
+  }
+  if (is.data.frame(r)) {
+    if (!is.data.frame(s)) return(sprintf("`%s` should be a table (a data frame).", nm))
+    s <- as.data.frame(s); r <- as.data.frame(r)
+    miss <- setdiff(names(r), names(s))
+    if (length(miss)) return(sprintf("`%s` should have the column%s %s.", nm,
+                                     if (length(miss) > 1) "s" else "", paste(miss, collapse = ", ")))
+    if (nrow(s) != nrow(r)) return(sprintf("`%s` should have %d row%s; yours has %d.", nm, nrow(r),
+                                           if (nrow(r) == 1) "" else "s", nrow(s)))
+    for (col in names(r)) {
+      a <- s[[col]]; b <- r[[col]]
+      if (is.numeric(b) || is.logical(b)) {
+        if (!(is.numeric(a) || is.logical(a)) || !.close(as.double(a), as.double(b), tol))
+          return(sprintf("Column `%s` of `%s` should be %s; yours is %s.", col, nm, .show(b), .show(a)))
+      } else if (!identical(as.character(a), as.character(b))) {
+        return(sprintf("Column `%s` of `%s` should be %s (in this order); yours is %s.", col, nm, .show(b), .show(a)))
+      }
+    }
+    return(NULL)
+  }
+  if (is.numeric(r) || is.logical(r)) {
+    if (!(is.numeric(s) || is.logical(s))) return(sprintf("`%s` should be a number; yours is %s.", nm, class(s)[1]))
+    if (!.close(as.double(as.vector(s)), as.double(as.vector(r)), tol))
+      return(sprintf("`%s` should be %s; yours is %s.", nm, .show(r), .show(s)))
+    return(NULL)
+  }
+  if (is.character(r) || is.factor(r)) {
+    if (!identical(as.character(s), as.character(r)))
+      return(sprintf("`%s` should be %s; yours is %s.", nm, .show(r), .show(s)))
+    return(NULL)
+  }
+  NULL
+}
+
+# Plot helpers for `check` code.
+.geoms <- function(p) unname(vapply(p$layers, function(l) class(l$geom)[1], ""))
+.aes_of <- function(p, a) {
+  maps <- c(list(p$mapping), lapply(p$layers, function(l) l$mapping))
+  for (m in maps) if (!is.null(m[[a]])) return(rlang::as_label(m[[a]]))
+  NA_character_
+}
+
+.grade <- function(stu, sol, setup, fixtures, targets, tol, check) {
+  runs <- c("", fixtures[nzchar(fixtures)])
+  for (i in seq_along(runs)) {
+    where <- if (i == 1) "" else "On a second dataset with the same columns and different values: "
+    se <- .new_env(setup, runs[i])
+    re <- .new_env(setup, runs[i])
+    err <- .quiet_run(stu, se)
+    if (!is.null(err)) return(paste0(where, "your code stopped with an error: ", err))
+    rerr <- .quiet_run(sol, re)
+    if (!is.null(rerr)) return(paste0("The reference solution failed (please report this): ", rerr))
+    msgs <- character(0)
+    for (nm in targets[nzchar(targets)]) {
+      if (!exists(nm, envir = se, inherits = FALSE)) {
+        msgs <- c(msgs, sprintf("Create an object named `%s`.", nm))
+        next
+      }
+      m <- .compare(get(nm, envir = se), get(nm, envir = re), nm, tol)
+      if (!is.null(m)) msgs <- c(msgs, paste0(where, m))
+    }
+    if (!length(msgs) && nzchar(check)) {
+      ce <- new.env(parent = se)
+      assign("ref", re, envir = ce)
+      out <- tryCatch(eval(parse(text = check), envir = ce),
+                      error = function(e) paste0("Check could not inspect your objects: ", conditionMessage(e)))
+      out <- as.character(out[nzchar(out)])
+      if (length(out)) msgs <- c(msgs, paste0(where, out))
+    }
+    if (length(msgs)) return(msgs)
+  }
+  character(0)
+}
+
+# ---- data setups ----
+SETUPS <- list(
+  r"-[commuters]-" = c(r"-[library(dplyr)
+library(ggplot2)]-", r"-[set.seed(2026)
+commuters <- data.frame(
+  badge_id = 5001:5120,
+  mode = rep(c("Bus", "Bike"), times = c(70, 50)),
+  commute_min = round(c(rnorm(70, mean = 31, sd = 6), rnorm(50, mean = 22, sd = 5))),
+  late = c(rep(c("Yes", "No"), times = c(28, 42)), rep(c("Yes", "No"), times = c(8, 42)))
+)]-"),
+  r"-[orders]-" = c(r"-[library(dplyr)
+library(ggplot2)]-", r"-[set.seed(7)
+tier <- rep(c("Basic", "Silver", "Gold"), times = 20)
+dist_km <- round(5 + 1.8 * rnorm(60), 1)
+wait_min <- round(8 + 2.5 * dist_km - 1.2 * (tier == "Silver") - 3 * (tier == "Gold") + 3 * rnorm(60))
+orders_df <- data.frame(
+  order_id = 101:160,
+  tier = tier,
+  dist_km = dist_km,
+  wait_min = wait_min,
+  on_time = ifelse(wait_min <= 22, "Yes", "No"),
+  rating = c(4, 5, NA, 3, 4, 5, 2, 4, NA, 5, 3, 4, 5, 4, 3, NA, 4, 5, 3, 4,
+             rep(c(4, 5, 3, 4, 5), times = 8))
+)
+rm(tier, dist_km, wait_min)]-"),
+  r"-[plain]-" = c(r"-[invisible(NULL)]-"),
+  r"-[inference]-" = c(r"-[library(dplyr)
+library(infer)]-", r"-[tasters <- data.frame(pref = rep(c("A", "B"), times = c(34, 16)))
+set.seed(144)
+waits <- data.frame(wait = round(10 + 14 * rnorm(40)^2, 1))
+set.seed(31)
+bootcamp <- data.frame(
+  student = 1:40,
+  group = rep(c("bootcamp", "control"), each = 20),
+  score = round(c(rnorm(20, mean = 76, sd = 9), rnorm(20, mean = 70, sd = 9)))
+)
+rehab <- data.frame(
+  patient = 1:12,
+  before = c(52, 61, 47, 70, 58, 64, 49, 55, 67, 60, 53, 62),
+  after  = c(57, 66, 49, 75, 59, 71, 55, 54, 74, 63, 60, 65)
+)]-"),
+  r"-[apartments]-" = c(r"-[library(dplyr)]-", r"-[set.seed(110)
+district <- rep(c("Downtown", "Eastside", "Northside", "Westside"), times = 25)
+sqft <- round(850 + 220 * rnorm(100))
+transit_min <- round(18 + 7 * rnorm(100))
+rent <- round(400 + 2.1 * sqft - 18 * transit_min + 300 * (district == "Downtown") -
+              150 * (district == "Eastside") + 180 * rnorm(100))
+apartments <- data.frame(apt_id = 1:100, district = district, sqft = sqft,
+                         transit_min = transit_min, rent = rent)
+rm(district, sqft, transit_min, rent)
+set.seed(10)
+shuffled <- slice_sample(apartments, replace = FALSE, n = nrow(apartments))
+apt_train <- slice(shuffled, seq(from = 1, to = 80))
+apt_test <- slice(shuffled, -seq(from = 1, to = 80))
+rm(shuffled)]-"),
+  r"-[churn]-" = c(r"-[library(dplyr)]-", r"-[set.seed(12)
+months_active <- round(2 + 22 * (rnorm(300)^2 / 3))
+support_tickets <- rbinom(300, size = 8, prob = 0.3)
+p_churn <- 1 / (1 + exp(-(-1.0 - 0.15 * months_active + 0.6 * support_tickets)))
+churned <- rbinom(300, size = 1, prob = p_churn)
+churn <- data.frame(customer = 1:300, months_active = months_active,
+                    support_tickets = support_tickets, churned = churned)
+rm(months_active, support_tickets, p_churn, churned)
+churn_train <- slice(churn, 1:200)
+churn_test <- slice(churn, 201:300)]-"),
+  r"-[causation]-" = c(r"-[library(dplyr)
+library(infer)
+library(Matching)
+library(cobalt)]-", r"-[set.seed(31)
+bootcamp <- data.frame(
+  student = 1:40,
+  group = rep(c("bootcamp", "control"), each = 20),
+  score = round(c(rnorm(20, mean = 76, sd = 9), rnorm(20, mean = 70, sd = 9)))
+)
+clinic <- data.frame(
+  severity = rep(c("Mild", "Mild", "Severe", "Severe"), times = c(20, 80, 80, 20)),
+  treated = rep(c("Yes", "No", "Yes", "No"), times = c(20, 80, 80, 20)),
+  success = c(rep(c(1, 0), times = c(18, 2)), rep(c(1, 0), times = c(68, 12)),
+              rep(c(1, 0), times = c(48, 32)), rep(c(1, 0), times = c(10, 10)))
+)
+set.seed(14)
+joined <- rep(c(1, 0), times = c(30, 60))
+age <- round(c(rnorm(30, mean = 47, sd = 7), rnorm(60, mean = 43, sd = 9)))
+fitness <- round(c(rnorm(30, mean = 44, sd = 8), rnorm(60, mean = 51, sd = 9)))
+health <- round(20 + 0.8 * fitness - 0.2 * age + 4 * joined + 4 * rnorm(90), 1)
+wellness <- data.frame(employee = 1:90, joined = joined, age = age,
+                       fitness = fitness, health = health)
+rm(joined, age, fitness, health)]-")
+)
+
+# ---- reference answers and checks ----
+EX <- list(
+  r"-[build-frame]-" = list(setup = r"-[plain]-", sol = r"-[commuters_small <- data.frame(
+  badge_id = c(5001, 5002, 5003, 5004, 5005),
+  mode = c("Bus", "Bike", "Bus", "Bus", "Bike"),
+  late = c("Yes", "No", "No", "Yes", "No")
+)
+commuters_small]-",
+    targets = c(r"-[commuters_small]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[late-rate]-" = list(setup = r"-[commuters]-", sol = r"-[late_rate <- mean(commuters$late == "Yes")
+n_bus <- sum(commuters$mode == "Bus")
+late_rate
+n_bus]-",
+    targets = c(r"-[late_rate]-", r"-[n_bus]-"), tol = 1e-06,
+    fixtures = c(r"-[commuters$late[71:90] <- "Yes"
+commuters$commute_min <- commuters$commute_min + c(5, -3)]-"), check = r"-[]-"),
+  r"-[top-gold]-" = list(setup = r"-[orders]-", sol = r"-[top_gold <- orders_df |>
+  filter(tier == "Gold") |>
+  arrange(desc(wait_min)) |>
+  slice(1:3) |>
+  select(order_id, dist_km, wait_min)
+top_gold]-",
+    targets = c(r"-[top_gold]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[wait-by-tier]-" = list(setup = r"-[orders]-", sol = r"-[wait_by_tier <- orders_df |>
+  group_by(tier) |>
+  summarize(mean_wait = mean(wait_min), n = n())
+wait_by_tier]-",
+    targets = c(r"-[wait_by_tier]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[late-by-mode]-" = list(setup = r"-[commuters]-", sol = r"-[late_by_mode <- commuters |>
+  group_by(mode) |>
+  summarize(prop_late = mean(late == "Yes"))
+bus_given_late <- commuters |>
+  filter(late == "Yes") |>
+  summarize(prop_bus = mean(mode == "Bus"))
+late_by_mode
+bus_given_late]-",
+    targets = c(r"-[late_by_mode]-", r"-[bus_given_late]-"), tol = 1e-06,
+    fixtures = c(r"-[commuters$late[71:90] <- "Yes"
+commuters$commute_min <- commuters$commute_min + c(5, -3)]-"), check = r"-[]-"),
+  r"-[long-orders]-" = list(setup = r"-[orders]-", sol = r"-[long_waits <- orders_df |>
+  filter(dist_km >= 5) |>
+  group_by(tier) |>
+  summarize(avg_wait = mean(wait_min))
+long_waits]-",
+    targets = c(r"-[long_waits]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[fix-pipeline]-" = list(setup = r"-[commuters]-", sol = r"-[bus_avg <- commuters |>
+  filter(mode == "Bus") |>
+  group_by(mode) |>
+  summarize(avg = mean(commute_min)) |>
+  pull(avg)
+bus_avg]-",
+    targets = c(r"-[bus_avg]-"), tol = 1e-06,
+    fixtures = c(r"-[commuters$late[71:90] <- "Yes"
+commuters$commute_min <- commuters$commute_min + c(5, -3)]-"), check = r"-[]-"),
+  r"-[in-and-na]-" = list(setup = r"-[orders]-", sol = r"-[gs_rating <- orders_df |>
+  filter(tier %in% c("Gold", "Silver")) |>
+  summarize(avg = mean(rating, na.rm = TRUE))
+gs_rating]-",
+    targets = c(r"-[gs_rating]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$rating <- c(rep(c(1, 5), times = 29), NA, NA)]-"), check = r"-[]-"),
+  r"-[nested]-" = list(setup = r"-[orders]-", sol = r"-[med_tbl <- arrange(
+  summarize(group_by(orders_df, tier), med_wait = median(wait_min)),
+  desc(med_wait)
+)
+sorted_orders <- arrange(orders_df, tier, desc(dist_km))
+med_tbl
+head(sorted_orders, 3)]-",
+    targets = c(r"-[med_tbl]-", r"-[sorted_orders]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[ontime-share]-" = list(setup = r"-[orders]-", sol = r"-[ontime_tbl <- orders_df |>
+  mutate(fast = wait_min < 15) |>
+  group_by(tier) |>
+  summarize(prop_on_time = mean(on_time == "Yes"),
+            prop_fast = mean(fast)) |>
+  arrange(desc(prop_on_time))
+ontime_tbl]-",
+    targets = c(r"-[ontime_tbl]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[histogram]-" = list(setup = r"-[commuters]-", sol = r"-[p <- ggplot(commuters, aes(x = commute_min, fill = mode)) +
+  geom_histogram(binwidth = 5)
+p]-",
+    targets = character(0), tol = 1e-06,
+    fixtures = character(0), check = r"-[c(if (!identical(.geoms(p), "GeomBar") || !inherits(p$layers[[1]]$stat, "StatBin")) "Use one layer, geom_histogram().",
+  if (length(p$layers) && !identical(p$layers[[1]]$stat_params$binwidth, 5)) "Set binwidth = 5 in geom_histogram().",
+  if (!identical(.aes_of(p, "x"), "commute_min")) "Map commute_min to x.",
+  if (!identical(.aes_of(p, "fill"), "mode")) "Map mode to fill.")]-"),
+  r"-[box-by-tier]-" = list(setup = r"-[orders]-", sol = r"-[p <- ggplot(orders_df, aes(x = tier, y = wait_min)) +
+  geom_boxplot()
+p]-",
+    targets = character(0), tol = 1e-06,
+    fixtures = character(0), check = r"-[c(if (!identical(.geoms(p), "GeomBoxplot")) "Use one layer, geom_boxplot().",
+  if (!identical(.aes_of(p, "x"), "tier")) "Map tier to x.",
+  if (!identical(.aes_of(p, "y"), "wait_min")) "Map wait_min to y.")]-"),
+  r"-[fill-bars]-" = list(setup = r"-[orders]-", sol = r"-[p <- ggplot(orders_df, aes(x = tier, fill = on_time)) +
+  geom_bar(position = "fill")
+p]-",
+    targets = character(0), tol = 1e-06,
+    fixtures = character(0), check = r"-[c(if (!identical(.geoms(p), "GeomBar")) "Use one layer, geom_bar().",
+  if (identical(.geoms(p), "GeomBar") && !inherits(p$layers[[1]]$position, "PositionFill")) "Give geom_bar() the argument position = \"fill\" so each bar has height 1.",
+  if (!identical(.aes_of(p, "x"), "tier")) "Map tier to x.",
+  if (!identical(.aes_of(p, "fill"), "on_time")) "Map on_time to fill.")]-"),
+  r"-[fix-labels]-" = list(setup = r"-[orders]-", sol = r"-[p <- ggplot(orders_df, aes(x = dist_km, y = wait_min)) +
+  geom_point(color = "darkblue") +
+  labs(x = "Distance (km)", y = "Wait (min)")
+p]-",
+    targets = character(0), tol = 1e-06,
+    fixtures = character(0), check = r"-[lab <- function(a) { v <- p$labels[[a]]; if (is.null(v)) "" else as.character(v) }
+col <- if (length(p$layers)) p$layers[[1]]$aes_params$colour else NULL
+c(if (!identical(.geoms(p), "GeomPoint")) "Use one layer, geom_point().",
+  if (!is.na(.aes_of(p, "colour"))) "Take color out of aes(): inside aes() it maps a constant to a legend.",
+  if (is.null(col) || !identical(col, "darkblue")) "Give geom_point() the fixed color \"darkblue\".",
+  if (!grepl("dist", lab("x"), ignore.case = TRUE)) "The x title should describe distance (km).",
+  if (!grepl("wait", lab("y"), ignore.case = TRUE)) "The y title should describe the wait (min).")]-"),
+  r"-[binom-four]-" = list(setup = r"-[plain]-", sol = r"-[p_exact <- dbinom(3, size = 10, prob = 0.4)
+p_at_most <- pbinom(3, size = 10, prob = 0.4)
+p_at_least <- 1 - pbinom(3, size = 10, prob = 0.4)
+p_between <- sum(dbinom(2:5, size = 10, prob = 0.4))
+c(p_exact, p_at_most, p_at_least, p_between)]-",
+    targets = c(r"-[p_exact]-", r"-[p_at_most]-", r"-[p_at_least]-", r"-[p_between]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[sensor-crate]-" = list(setup = r"-[plain]-", sol = r"-[p_five <- dhyper(5, m = 15, n = 10, k = 8)
+p_six_up <- sum(dhyper(6:8, m = 15, n = 10, k = 8))
+c(p_five, p_six_up)]-",
+    targets = c(r"-[p_five]-", r"-[p_six_up]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[first-defect]-" = list(setup = r"-[plain]-", sol = r"-[p_fourth <- (1 - 0.2)^3 * 0.2
+mean_tests <- 1 / 0.2
+c(p_fourth, mean_tests)]-",
+    targets = c(r"-[p_fourth]-", r"-[mean_tests]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[dice-product]-" = list(setup = r"-[plain]-", sol = r"-[set.seed(20)
+products <- replicate(10000, sample(1:4, size = 1) * sample(1:4, size = 1))
+p_four <- mean(products == 4)
+p_four]-",
+    targets = c(r"-[p_four]-"), tol = 0.015,
+    fixtures = character(0), check = r"-[if (length(products) != 10000 || !all(products %in% c(1, 2, 3, 4, 6, 8, 9, 12, 16))) "Every product should be one of 1, 2, 3, 4, 6, 8, 9, 12, 16: multiply two separate rolls of 1:4." else character(0)]-"),
+  r"-[three-dice]-" = list(setup = r"-[plain]-", sol = r"-[set.seed(3)
+sums <- replicate(10000, sum(sample(1:6, size = 3, replace = TRUE)))
+p_ten <- mean(sums == 10)
+p_ten]-",
+    targets = c(r"-[p_ten]-"), tol = 0.015,
+    fixtures = character(0), check = r"-[if (length(sums) != 10000 || !all(sums %in% 3:18)) "Every sum should be between 3 and 18." else if (mean(sums == 3) > 0.02) "A sum of 3 needs three 1s (probability 1/216); roll three dice and add them." else character(0)]-"),
+  r"-[coffee-box]-" = list(setup = r"-[plain]-", sol = r"-[set.seed(8)
+box <- c("A", "A", "A", "A", "B")
+counts <- replicate(2000, sum(sample(box, size = 50, replace = TRUE) == "A"))
+p_low <- mean(counts <= 34)
+p_low]-",
+    targets = c(r"-[p_low]-"), tol = 0.015,
+    fixtures = character(0), check = r"-[c(if (!is.character(box) || abs(mean(box == "A") - 0.8) > 1e-9) "The box should be 80% \"A\" tickets, for example c(\"A\", \"A\", \"A\", \"A\", \"B\").",
+  if (length(counts) != 2000 || max(counts) > 50) "Each count should be the number of A's in one sample of 50.")]-"),
+  r"-[pmf-ev]-" = list(setup = r"-[plain]-", sol = r"-[x <- c(-2, 1, 4, 5)
+p <- c(0.10, 0.40, 0.30, 0.20)
+ev <- sum(x * p)
+var_x <- sum((x - ev)^2 * p)
+c(ev, var_x)]-",
+    targets = c(r"-[p]-", r"-[ev]-", r"-[var_x]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[attendance]-" = list(setup = r"-[plain]-", sol = r"-[ev_T <- 72 * 5/6 + 4
+sd_T <- sqrt(72 * 5/6 * 1/6)
+set.seed(72)
+totals <- rbinom(10000, size = 72, prob = 5/6) + 4
+c(ev_T, sd_T, mean(totals), sd(totals))]-",
+    targets = c(r"-[ev_T]-", r"-[sd_T]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[if (length(totals) != 10000 || abs(mean(totals) - 64) > 0.2 || abs(sd(totals) - sqrt(10)) > 0.2) "totals should hold 10000 simulated values of T: the binomial count plus 4." else character(0)]-"),
+  r"-[obs-prop]-" = list(setup = r"-[inference]-", sol = r"-[obs_prop <- tasters |>
+  specify(response = pref, success = "A") |>
+  calculate(stat = "prop")
+obs_prop]-",
+    targets = c(r"-[obs_prop]-"), tol = 1e-06,
+    fixtures = c(r"-[tasters$pref[1:5] <- "B"]-"), check = r"-[]-"),
+  r"-[normal-approx]-" = list(setup = r"-[plain]-", sol = r"-[se <- 12 / sqrt(144)
+p_over_26 <- 1 - pnorm(26, mean = 24, sd = se)
+n_third <- 144 * 3^2
+c(se, p_over_26, n_third)]-",
+    targets = c(r"-[se]-", r"-[p_over_26]-", r"-[n_third]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[coffee-test]-" = list(setup = r"-[inference]-", sol = r"-[set.seed(50)
+null_dist <- tasters |>
+  specify(response = pref, success = "A") |>
+  hypothesize(null = "point", p = 0.8) |>
+  generate(reps = 1000, type = "draw") |>
+  calculate(stat = "prop")
+p_two <- null_dist |>
+  summarize(p_value = 2 * mean(stat <= 0.68))
+p_two]-",
+    targets = c(r"-[p_two]-"), tol = 0.03,
+    fixtures = character(0), check = r"-[if (abs(mean(null_dist$stat) - 0.8) > 0.02) "The null distribution should be centered at 0.8: draw from the null with hypothesize(null = \"point\", p = 0.8) and type = \"draw\"." else character(0)]-"),
+  r"-[perm-test]-" = list(setup = r"-[inference]-", sol = r"-[obs_diff <- bootcamp |>
+  specify(response = score, explanatory = group) |>
+  calculate(stat = "diff in means", order = c("bootcamp", "control"))
+set.seed(1996)
+null_diffs <- bootcamp |>
+  specify(response = score, explanatory = group) |>
+  hypothesize(null = "independence") |>
+  generate(reps = 1000, type = "permute") |>
+  calculate(stat = "diff in means", order = c("bootcamp", "control"))
+p_val <- get_p_value(null_diffs, obs_stat = obs_diff, direction = "greater")
+obs_diff
+p_val]-",
+    targets = c(r"-[obs_diff]-", r"-[p_val]-"), tol = 0.01,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[boot-ci]-" = list(setup = r"-[inference]-", sol = r"-[set.seed(6)
+ci <- waits |>
+  specify(response = wait) |>
+  generate(reps = 1000, type = "bootstrap") |>
+  calculate(stat = "mean") |>
+  get_ci(level = 0.95, type = "percentile")
+ci]-",
+    targets = c(r"-[ci]-"), tol = 0.6,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[paired-gain]-" = list(setup = r"-[inference]-", sol = r"-[set.seed(5)
+gain_ci <- rehab |>
+  mutate(gain = after - before) |>
+  specify(response = gain) |>
+  generate(reps = 1000, type = "bootstrap") |>
+  calculate(stat = "mean") |>
+  get_ci(level = 0.95, type = "percentile")
+excludes_zero <- gain_ci$lower_ci > 0 | gain_ci$upper_ci < 0
+gain_ci
+excludes_zero]-",
+    targets = c(r"-[gain_ci]-", r"-[excludes_zero]-"), tol = 0.4,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[fit-coef]-" = list(setup = r"-[orders]-", sol = r"-[m_wait <- lm(wait_min ~ dist_km + tier, data = orders_df)
+n_coef <- length(coef(m_wait))
+coef(m_wait)
+n_coef]-",
+    targets = c(r"-[m_wait]-", r"-[n_coef]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[split]-" = list(setup = r"-[apartments]-", sol = r"-[set.seed(10)
+shuffled <- slice_sample(apartments, replace = FALSE, n = nrow(apartments))
+train_rows <- seq(from = 1, to = 80)
+train <- slice(shuffled, train_rows)
+test <- slice(shuffled, -train_rows)
+c(nrow(train), nrow(test))]-",
+    targets = c(r"-[train]-", r"-[test]-"), tol = 1e-06,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[gold-silver]-" = list(setup = r"-[orders]-", sol = r"-[m_wait <- lm(wait_min ~ dist_km + tier, data = orders_df)
+new_orders <- data.frame(dist_km = c(4, 4), tier = c("Gold", "Silver"))
+preds <- predict(m_wait, newdata = new_orders)
+gap <- preds[1] - preds[2]
+preds
+gap]-",
+    targets = c(r"-[gap]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[cor-slope]-" = list(setup = r"-[orders]-", sol = r"-[r <- cor(orders_df$dist_km, orders_df$wait_min)
+slope <- r * sd(orders_df$wait_min) / sd(orders_df$dist_km)
+c(r, slope)]-",
+    targets = c(r"-[r]-", r"-[slope]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[test-score]-" = list(setup = r"-[apartments]-", sol = r"-[m_rent <- lm(rent ~ sqft + transit_min + district, data = apt_train)
+Y_bar <- mean(apt_train$rent)
+scores <- apt_test |>
+  mutate(Y_hat = predict(m_rent, newdata = apt_test)) |>
+  summarize(MSE = mean((rent - Y_hat)^2),
+            RMSE = sqrt(MSE),
+            R2 = 1 - MSE / mean((rent - Y_bar)^2))
+scores]-",
+    targets = c(r"-[scores]-"), tol = 1e-06,
+    fixtures = c(r"-[apt_train$rent <- apt_train$rent + rep(c(120, -80, 40, -60), times = 20)
+apt_test$rent <- apt_test$rent + rep(c(-50, 90), times = 10)]-"), check = r"-[]-"),
+  r"-[interaction]-" = list(setup = r"-[orders]-", sol = r"-[m_int <- lm(wait_min ~ dist_km * tier, data = orders_df)
+n_int <- length(coef(m_int))
+X <- model.matrix(~ dist_km + tier, data = orders_df)[, -1]
+n_int
+colnames(X)]-",
+    targets = c(r"-[m_int]-", r"-[n_int]-", r"-[X]-"), tol = 1e-06,
+    fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
+orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
+orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
+  r"-[overfit]-" = list(setup = r"-[apartments]-", sol = r"-[small_train <- slice(apt_train, 1:15)
+m1 <- lm(rent ~ sqft, data = small_train)
+m6 <- lm(rent ~ poly(sqft, 6), data = small_train)
+train_mse <- small_train |>
+  mutate(Y_hat_1 = predict(m1), Y_hat_6 = predict(m6)) |>
+  summarize(train_1 = mean((rent - Y_hat_1)^2), train_6 = mean((rent - Y_hat_6)^2))
+test_mse <- apt_test |>
+  mutate(Y_hat_1 = predict(m1, newdata = apt_test),
+         Y_hat_6 = predict(m6, newdata = apt_test)) |>
+  summarize(test_1 = mean((rent - Y_hat_1)^2), test_6 = mean((rent - Y_hat_6)^2))
+mse_tbl <- data.frame(train_mse, test_mse)
+mse_tbl]-",
+    targets = c(r"-[mse_tbl]-"), tol = 1,
+    fixtures = character(0), check = r"-[]-"),
+  r"-[churn-prob]-" = list(setup = r"-[churn]-", sol = r"-[m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = "binomial")
+new_customer <- data.frame(months_active = 10, support_tickets = 5)
+p_new <- predict(m_churn, newdata = new_customer, type = "response")
+b <- coef(m_churn)
+p_formula <- 1 / (1 + exp(-(b["(Intercept)"] + b["months_active"] * 10 + b["support_tickets"] * 5)))
+c(p_new, p_formula)]-",
+    targets = c(r"-[m_churn]-", r"-[p_new]-", r"-[p_formula]-"), tol = 1e-06,
+    fixtures = c(r"-[churn_train$churned[c(3, 8, 15, 22, 40, 51)] <- 1 - churn_train$churned[c(3, 8, 15, 22, 40, 51)]
+churn_test$churned[1:12] <- 1 - churn_test$churned[1:12]]-"), check = r"-[]-"),
+  r"-[confusion]-" = list(setup = r"-[churn]-", sol = r"-[m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = "binomial")
+rates <- churn_test |>
+  mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),
+         decision = ifelse(p_hat > 0.5, 1, 0)) |>
+  summarize(TP = sum(churned == 1 & decision == 1),
+            FP = sum(churned == 0 & decision == 1),
+            TN = sum(churned == 0 & decision == 0),
+            FN = sum(churned == 1 & decision == 0)) |>
+  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),
+         Precision = TP / (TP + FP),
+         Recall = TP / (TP + FN))
+rates]-",
+    targets = c(r"-[rates]-"), tol = 1e-06,
+    fixtures = c(r"-[churn_train$churned[c(3, 8, 15, 22, 40, 51)] <- 1 - churn_train$churned[c(3, 8, 15, 22, 40, 51)]
+churn_test$churned[1:12] <- 1 - churn_test$churned[1:12]]-"), check = r"-[]-"),
+  r"-[threshold]-" = list(setup = r"-[churn]-", sol = r"-[m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = "binomial")
+rates_50 <- churn_test |>
+  mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),
+         decision = ifelse(p_hat > 0.5, 1, 0)) |>
+  summarize(TP = sum(churned == 1 & decision == 1),
+            FP = sum(churned == 0 & decision == 1),
+            FN = sum(churned == 1 & decision == 0)) |>
+  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))
+rates_70 <- churn_test |>
+  mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),
+         decision = ifelse(p_hat > 0.7, 1, 0)) |>
+  summarize(TP = sum(churned == 1 & decision == 1),
+            FP = sum(churned == 0 & decision == 1),
+            FN = sum(churned == 1 & decision == 0)) |>
+  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))
+precision_up <- rates_70$Precision > rates_50$Precision
+recall_up <- rates_70$Recall > rates_50$Recall
+rates_70
+c(precision_up, recall_up)]-",
+    targets = c(r"-[rates_70]-", r"-[precision_up]-", r"-[recall_up]-"), tol = 1e-06,
+    fixtures = c(r"-[churn_train$churned[c(3, 8, 15, 22, 40, 51)] <- 1 - churn_train$churned[c(3, 8, 15, 22, 40, 51)]
+churn_test$churned[1:12] <- 1 - churn_test$churned[1:12]]-"), check = r"-[]-"),
+  r"-[experiment]-" = list(setup = r"-[causation]-", sol = r"-[group_means <- bootcamp |>
+  group_by(group) |>
+  summarize(mean_score = mean(score))
+ate_hat <- bootcamp |>
+  specify(response = score, explanatory = group) |>
+  calculate(stat = "diff in means", order = c("bootcamp", "control"))
+group_means
+ate_hat]-",
+    targets = c(r"-[group_means]-", r"-[ate_hat]-"), tol = 1e-06,
+    fixtures = c(r"-[bootcamp$score[1:20] <- bootcamp$score[1:20] - 5]-"), check = r"-[]-"),
+  r"-[simpson]-" = list(setup = r"-[causation]-", sol = r"-[pooled <- clinic |>
+  group_by(treated) |>
+  summarize(rate = mean(success))
+by_severity <- clinic |>
+  group_by(severity, treated) |>
+  summarize(rate = mean(success), n = n())
+pooled
+by_severity]-",
+    targets = c(r"-[pooled]-", r"-[by_severity]-"), tol = 1e-06,
+    fixtures = c(r"-[clinic$success[c(19, 20, 121:124)] <- 1]-"), check = r"-[]-"),
+  r"-[smd]-" = list(setup = r"-[causation]-", sol = r"-[bal <- bal.tab(joined ~ age + fitness, data = wellness,
+               s.d.denom = "pooled", binary = "std")
+bal]-",
+    targets = character(0), tol = 1e-06,
+    fixtures = character(0), check = r"-[if (!inherits(bal, "bal.tab")) "bal should be the result of bal.tab()." else {
+  s <- bal$Balance; r <- ref$bal$Balance
+  if (!identical(sort(rownames(s)), sort(rownames(r)))) "Check balance on age and fitness: the formula is joined ~ age + fitness." else
+  if (!.close(s[rownames(r), "Diff.Un"], r$Diff.Un, 1e-6)) "The SMDs differ from the pooled-SD values: use s.d.denom = \"pooled\"." else character(0)
+}]-"),
+  r"-[match]-" = list(setup = r"-[causation]-", sol = r"-[X <- model.matrix(~ age + fitness, data = wellness)[, -1]
+out <- with(wellness,
+  Match(Y = health,
+        Tr = joined,
+        X = X,
+        estimand = "ATT",
+        M = 1,
+        replace = TRUE,
+        Weight = 1))
+att_hat <- out$est
+att_hat]-",
+    targets = c(r"-[att_hat]-"), tol = 1e-06,
+    fixtures = c(r"-[wellness$health <- wellness$health + 2 * wellness$joined]-"), check = r"-[]-")
+)
+
 marks <- grep("^# (====|----) ", lines)
-envs <- list(global = globalenv())
-counts <- c(pass = 0, fail = 0, error = 0, ran = 0, todo = 0)
+counts <- c(pass = 0, fail = 0, todo = 0)
 for (i in seq_along(marks)) {
-  start <- marks[i]
+  hdr <- lines[marks[i]]
+  if (!startsWith(hdr, "# ==== ")) next
+  key <- sub("^# ==== (.*) ====$", "\\1", hdr)
   stop_ <- if (i < length(marks)) marks[i + 1] - 1 else length(lines)
-  hdr <- lines[start]
-  body <- paste(lines[seq_len(stop_ - start) + start], collapse = "\n")
-  if (startsWith(hdr, "# ---- setup ")) {
-    name <- sub("^# ---- setup (.*) ----$", "\\1", hdr)
-    if (is.null(envs[[name]])) envs[[name]] <- new.env(parent = globalenv())
-    eval(parse(text = gsub("library\\(tidyverse\\)", "library(dplyr); library(ggplot2); library(tidyr)", body)), envir = envs[[name]])
-    next
-  }
-  key <- sub("^# ==== (.*) \\[(.*)\\] ====$", "\\1", hdr)
-  name <- sub("^# ==== (.*) \\[(.*)\\] ====$", "\\2", hdr)
-  env <- if (is.null(envs[[name]])) envs$global else envs[[name]]
-  code <- paste(grep("^#", strsplit(body, "\n")[[1]], value = TRUE, invert = TRUE), collapse = "\n")
-  starter <- starters[[key]]
-  unchanged <- !is.null(starter) && norm(code) == norm(paste(grep("^#", strsplit(starter, "\n")[[1]], value = TRUE, invert = TRUE), collapse = "\n"))
-  if (!nzchar(norm(code)) || unchanged || grepl("YOUR CODE|_{3,}|\\.\\.\\.", code)) {
+  body <- lines[seq(marks[i] + 1, stop_)]
+  code <- paste(body[!grepl("^#", body)], collapse = "\n")
+  ex <- EX[[key]]
+  if (is.null(ex)) next
+  if (grepl("___", code, fixed = TRUE)) {
     counts["todo"] <- counts["todo"] + 1
+    cat(sprintf("TODO  %s\n", key))
     next
   }
-  got <- tryCatch(paste(capture.output(source(textConnection(code), local = env, print.eval = TRUE, echo = FALSE)), collapse = "\n"),
-                  error = function(e) structure(conditionMessage(e), class = "err"))
-  if (inherits(got, "err")) {
-    counts["error"] <- counts["error"] + 1
-    cat(sprintf("ERROR  %s: %s\n", key, got))
-  } else if (!is.null(expected[[key]])) {
-    ok <- norm(got) == norm(expected[[key]])
-    counts[if (ok) "pass" else "fail"] <- counts[if (ok) "pass" else "fail"] + 1
-    if (!ok) cat(sprintf("WRONG  %s: the output differs from the official output\n", key))
+  msgs <- .grade(code, ex$sol, SETUPS[[ex$setup]], ex$fixtures, ex$targets, ex$tol, ex$check)
+  if (length(msgs)) {
+    counts["fail"] <- counts["fail"] + 1
+    cat(sprintf("FAIL  %s\n%s\n", key, paste0("      ", msgs, collapse = "\n")))
   } else {
-    counts["ran"] <- counts["ran"] + 1
+    counts["pass"] <- counts["pass"] + 1
+    cat(sprintf("PASS  %s\n", key))
   }
 }
-cat(sprintf("%d match the official output, %d differ, %d errors, %d ran (no fixed output to compare), %d not attempted\n",
-            counts["pass"], counts["fail"], counts["error"], counts["ran"], counts["todo"]))
+cat(sprintf("%d passed, %d not yet, %d not attempted\n", counts["pass"], counts["fail"], counts["todo"]))

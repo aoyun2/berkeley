@@ -25,8 +25,8 @@ import check_cs61a_final as C  # noqa: E402
 import cs61a_final_problems as P  # noqa: E402
 import cs61a_final_text as T  # noqa: E402
 
-ASSET_VERSION = "20261215j"
-STORAGE_PREFIX = "cs61a_fa26_final_v3_"
+ASSET_VERSION = "20261216b"
+STORAGE_PREFIX = "cs61a_fa26_final_v4_"
 
 
 def esc(s):
@@ -42,18 +42,9 @@ def starter(template):
     return re.sub(r"\{\{\d+\}\}", "", template)
 
 
-def source_link(p):
-    return f'<a href="{esc(p["src"]["url"])}" target="_blank" rel="noopener">{esc(p["src"]["label"])}</a>'
-
-
 def heading(p):
-    """Course-style heading: 'Q3: Largest Factor', then the source (e.g. 'Homework 1')."""
-    label = p["src"]["label"]
-    q = label.rsplit("Q", 1)[-1] if ", Q" in label else ""
-    where = label.split(", Q")[0]
-    name = f"Q{q}: {esc(p['title'])}" if q else esc(p["title"])
-    link = f'<a href="{esc(p["src"]["url"])}" target="_blank" rel="noopener">{esc(where)}</a>'
-    return f'{name} <span class="src">{link}</span>'
+    """The problem's title. Provenance stays in cs61a_final_problems.py; the page links nowhere else."""
+    return esc(p["title"])
 
 
 def description(p):
@@ -92,7 +83,7 @@ def editor_block(p, lang, runnable, show_tables=True):
     hl = {"python": "python", "sql": "sql", "gleam": "gleam"}[lang]
     lang_label = {"python": "Python", "sql": "SQL", "gleam": "Gleam"}[lang]
     out = [f'<article class="exercise-block" id="{key}">',
-           f'  <h3><span>{heading(p).split(" <span")[0]}</span><span class="src">{heading(p).split("<span class=\"src\">", 1)[1]}</h3>']
+           f'  <h3><span>{heading(p)}</span></h3>']
     out += description(p)
     if lang == "sql" and show_tables:
         out.append('  <div class="sql-tables">')
@@ -127,10 +118,8 @@ def editor_block(p, lang, runnable, show_tables=True):
 
 
 def practice_block(q, answers):
-    hdr = heading(q)
-    left, right = hdr.split(' <span class="src">', 1)
     out = [f'<article class="exercise-block" id="{q["key"]}">',
-           f'  <h3><span>{left}</span><span class="src">{right}</h3>',
+           f'  <h3><span>{heading(q)}</span></h3>',
            f'  <p>{q["intro"]}</p>']
     if q["setup"]:
         out.append("  " + code_box(q["setup"], "python"))
@@ -139,6 +128,8 @@ def practice_block(q, answers):
         out.append(f'    <li><code>{esc(expr)}</code>'
                    f'<details><summary>Answer</summary><pre class="plain">{esc(ans)}</pre></details></li>')
     out.append("  </ol>")
+    if T.EDITORIALS.get(q["key"]):
+        out.append(f'  <details><summary>Solution</summary><p class="solution-editorial">{T.EDITORIALS[q["key"]]}</p></details>')
     out.append("</article>")
     return "\n".join(out)
 
@@ -280,7 +271,7 @@ def page(answers):
 
 <section id="gleam">
 <h2>Gleam</h2>
-<p class="section-note">Gleam exercises do not run in the browser; run them locally with <code>gleam build</code> inside <code>exercises.zip</code> or check your code against the doctests and hidden Solution below. Only Python and SQL count toward the live browser score.</p>
+<p class="section-note">The Gleam editors are not run here and do not count toward the score. Compare your code with the Solution, or compile it with <code>gleam build</code> in the <code>gleam</code> folder of exercises.zip.</p>
 
 {gl}
 </section>
@@ -306,7 +297,7 @@ def page(answers):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
 
 
@@ -364,7 +355,7 @@ def python_file(answers):
             body = fill(p["template"], p["parts"])
         else:
             body = re.sub(r"\{\{(\d+)\}\}", lambda m: blank_line(p, m), p["template"])
-        blocks.append(f"# {p['title']} ({p['src']['label']}): {p['src']['url']}\n" + plain_comment(p, "#") + body)
+        blocks.append(f"# {p['title']}\n" + plain_comment(p, "#") + body)
     return HARNESS_HEADER + "\n\n" + "\n\n\n".join(blocks) + "\n"
 
 
@@ -382,7 +373,7 @@ def blank_line(p, m):
 def sql_file(answers):
     out = ["-- CS 61A Fall 2026 final review: SQL exercises.", "-- Run in sqlite3:  .read final_review.sql", ""]
     for p in P.SQL:
-        out.append(f"-- {p['title']} ({p['src']['label']}): {p['src']['url']}")
+        out.append(f"-- {p['title']}")
         out.append(plain_comment(p, "--").rstrip("\n"))
         setup = p["tables"] + ("\n" + p["setup_extra"] if p.get("setup_extra") else "")
         made = re.findall(r"CREATE TABLE (\w+)", setup + p["template"])
@@ -403,7 +394,7 @@ def gleam_project(base, answers):
           '[dependencies]\ngleam_stdlib = ">= 0.44.0 and < 2.0.0"\n')
     for p in P.GLEAM:
         text = fill(p["template"], p["parts"]) if answers else re.sub(r"\{\{\d+\}\}", "  todo", p["template"])
-        head = f"// {p['title']} ({p['src']['label']}): {p['src']['url']}\n" + plain_comment(p, "//")
+        head = f"// {p['title']}\n" + plain_comment(p, "//")
         write(os.path.join(base, "src", f"{p['key']}.gleam"), head + text + "\n")
 
 

@@ -1,8 +1,10 @@
 """Problems on the CS 61A Fall 2026 final-review exercise page.
 
-Every problem is an official Fall 2026 homework, lab or discussion problem
-(https://cs61a.org/fa26/). Each entry keeps the official name, signature and
-examples; the prompt is one sentence describing the same task.
+Problems with "src": None are written for this page. The others follow
+Fall 2026 discussion problems (src gives which one, for the audit; the page
+does not link to it). Homework and lab problems are not used: the handout
+standard (section 5b) forbids publishing solutions to them, so each was
+replaced by an original problem on the same technique.
 
 Template syntax: ``{{n}}`` marks blank n. ``parts[n - 1]`` is the reference
 text for blank n, written with its full indentation.
@@ -22,129 +24,89 @@ def src(kind, num, q):
 
 PYTHON = [
     {
-        "key": "largest_factor", "title": "Largest Factor", "src": src("hw", 1, 3),
-        "prompt": "Write a function <code>largest_factor</code> that takes an integer <code>n</code> greater than 1 and returns the largest integer smaller than <code>n</code> that evenly divides <code>n</code>.",
-        "template": '''def largest_factor(n):
-    """Return the largest factor of n that is smaller than n.
+        "key": "count_divisors", "title": "Count Divisors", "src": None,
+        "prompt": "Write a function <code>count_divisors</code> that takes a positive integer <code>n</code> and returns how many positive integers evenly divide it.",
+        "template": '''def count_divisors(n):
+    """Return how many positive integers evenly divide n, for n >= 1.
 
-    >>> largest_factor(15) # factors are 1, 3, 5
-    5
-    >>> largest_factor(80) # factors are 1, 2, 4, 5, 8, 10, 16, 20, 40
-    40
-    >>> largest_factor(13) # factors are 1, 13
+    >>> count_divisors(1)
     1
+    >>> count_divisors(12)   # 1, 2, 3, 4, 6, 12
+    6
+    >>> count_divisors(13)   # 1, 13
+    2
     """
 {{1}}''',
-        "parts": ['''    factor = n - 1
-    while factor > 0:
-        if n % factor == 0:
-            return factor
-        factor -= 1'''],
-        "extra": '''>>> [largest_factor(n) for n in [2, 9, 49, 100, 97]]
-[1, 3, 7, 50, 1]''',
+        "parts": ['''    k, total = 1, 0
+    while k <= n:
+        if n % k == 0:
+            total += 1
+        k += 1
+    return total'''],
+        "extra": '''>>> [count_divisors(n) for n in [2, 16, 36, 97, 100]]
+[2, 5, 9, 2, 9]''',
     },
     {
-        "key": "make_repeater", "title": "Make Repeater", "src": src("hw", 2, 3),
-        "prompt": "Write a function <code>make_repeater</code> that takes a one-argument function <code>f</code> and a positive integer <code>n</code> and returns a function that applies <code>f</code> to its argument <code>n</code> times.",
-        "template": '''def square(x):
-    return x * x
+        "key": "apply_until", "title": "Apply Until", "src": None,
+        "prompt": "Write a function <code>apply_until</code> that takes a one-argument function <code>f</code> and a predicate <code>done</code> and returns a function of <code>x</code> that applies <code>f</code> repeatedly until the value satisfies <code>done</code>.",
+        "template": '''def apply_until(f, done):
+    """Return a function of x that applies f to x again and again and returns
+    the first value v (starting with x itself) for which done(v) is true.
 
-def triple(x):
-    return 3 * x
-
-def increment(x):
-    return x + 1
-
-def make_repeater(f, n):
-    """Return the function that computes the nth application of f.
-
-    >>> add_three = make_repeater(increment, 3)
-    >>> add_three(5)
-    8
-    >>> make_repeater(triple, 5)(1) # 3 * (3 * (3 * (3 * (3 * 1))))
-    243
-    >>> make_repeater(square, 2)(5) # square(square(5))
-    625
-    >>> make_repeater(square, 3)(5) # square(square(square(5)))
-    390625
+    >>> double = lambda x: 2 * x
+    >>> apply_until(double, lambda x: x > 100)(3)    # 3, 6, 12, 24, 48, 96, 192
+    192
+    >>> apply_until(double, lambda x: x > 100)(500)
+    500
+    >>> apply_until(lambda x: x - 7, lambda x: x < 0)(30)
+    -5
     """
 {{1}}''',
-        "parts": ['''    def repeated(x):
-        for _ in range(n):
+        "parts": ['''    def g(x):
+        while not done(x):
             x = f(x)
         return x
-    return repeated'''],
-        "extra": '''>>> make_repeater(increment, 1)(0)
-1
->>> add_two = make_repeater(increment, 2)
->>> add_two(1), add_two(10)
-(3, 12)''',
+    return g'''],
+        "extra": '''>>> apply_until(lambda x: x + 1, lambda x: x % 5 == 0)(11)
+15
+>>> h = apply_until(lambda x: x * 3, lambda x: x > 10)
+>>> h(1), h(4), h(20)
+(27, 12, 20)''',
     },
     {
-        "key": "count_cond", "title": "Count Cond", "src": src("lab", 2, 5),
-        "prompt": "Write a function <code>count_cond</code> that takes a two-argument predicate <code>condition</code> and returns a function of <code>n</code> that counts the integers <code>i</code> from 1 to <code>n</code> for which <code>condition(n, i)</code> is true.",
-        "template": '''def sum_digits(y):
-    """Return the sum of the digits of non-negative integer y."""
-    total = 0
-    while y > 0:
-        total, y = total + y % 10, y // 10
-    return total
+        "key": "sum_cond", "title": "Sum Cond", "src": None,
+        "prompt": "Write a function <code>sum_cond</code> that takes a two-argument predicate <code>condition</code> and returns a function of <code>n</code> that adds up the integers <code>i</code> from 1 to <code>n</code> for which <code>condition(n, i)</code> is true.",
+        "template": '''def sum_cond(condition):
+    """Return a function of n that adds up every integer i from 1 to n for
+    which condition(n, i) is true.
 
-def is_prime(n):
-    """Return whether positive integer n is prime."""
-    if n == 1:
-        return False
-    k = 2
-    while k < n:
-        if n % k == 0:
-            return False
-        k += 1
-    return True
-
-def count_cond(condition):
-    """Returns a function with one parameter N that counts all the numbers from
-    1 to N that satisfy the two-argument predicate function Condition, where
-    the first argument for Condition is N and the second argument is the
-    number from 1 to N.
-
-    >>> count_fives = count_cond(lambda n, i: sum_digits(n * i) == 5)
-    >>> count_fives(10)   # 50 (10 * 5)
-    1
-    >>> count_fives(50)   # 50 (50 * 1), 500 (50 * 10), 1400 (50 * 28), 2300 (50 * 46)
-    4
-
-    >>> is_i_prime = lambda n, i: is_prime(i) # need to pass 2-argument function into count_cond
-    >>> count_primes = count_cond(is_i_prime)
-    >>> count_primes(2)    # 2
-    1
-    >>> count_primes(3)    # 2, 3
-    2
-    >>> count_primes(4)    # 2, 3
-    2
-    >>> count_primes(5)    # 2, 3, 5
-    3
-    >>> count_primes(20)   # 2, 3, 5, 7, 11, 13, 17, 19
-    8
+    >>> sum_divisors = sum_cond(lambda n, i: n % i == 0)
+    >>> sum_divisors(12)    # 1 + 2 + 3 + 4 + 6 + 12
+    28
+    >>> sum_odds = sum_cond(lambda n, i: i % 2 == 1)
+    >>> sum_odds(7)         # 1 + 3 + 5 + 7
+    16
     """
 {{1}}''',
-        "parts": ['''    def count(n):
-        i, total = 1, 0
+        "parts": ['''    def total(n):
+        i, s = 1, 0
         while i <= n:
             if condition(n, i):
-                total += 1
+                s += i
             i += 1
-        return total
-    return count'''],
-        "extra": '''>>> count_cond(lambda n, i: n % i == 0)(12)   # divisors of 12
-6
->>> count_cond(lambda n, i: False)(5)
-0''',
+        return s
+    return total'''],
+        "extra": '''>>> sum_cond(lambda n, i: False)(9)
+0
+>>> sum_cond(lambda n, i: i * i <= n)(30)   # 1 + 2 + 3 + 4 + 5
+15''',
     },
     {
         "key": "match_k", "title": "Match Maker", "src": src("disc", 2, 5),
         "prompt": "Write a function <code>match_k</code> that takes a positive integer <code>k</code> and returns a function of <code>x</code> that returns whether every two digits of <code>x</code> that are <code>k</code> positions apart are equal, without using strings or indexing.",
         "template": '''def match_k(k):
-    """Returns a function that checks if digits k apart match.
+    """Return a function of x that tests whether every two digits of x
+    that are k positions apart are equal.
 
     >>> match_k(2)(1010)
     True
@@ -175,140 +137,93 @@ True
 (True, False)''',
     },
     {
-        "key": "num_eights", "title": "Num Eights", "src": src("hw", 3, 1),
-        "prompt": "Write a function <code>num_eights</code> that takes a positive integer <code>n</code> and returns the number of times the digit 8 appears in <code>n</code>, using recursion and no assignment statements or loops.",
-        "template": '''def num_eights(n):
-    """Returns the number of times 8 appears as a digit of n.
+        "key": "sum_odd_digits", "title": "Sum Odd Digits", "src": None,
+        "prompt": "Write a recursive function <code>sum_odd_digits</code> that takes a non-negative integer <code>n</code> and returns the sum of its odd digits, with no assignment statements and no loops.",
+        "template": '''def sum_odd_digits(n):
+    """Return the sum of the odd digits of the non-negative integer n.
 
-    >>> num_eights(3)
+    >>> sum_odd_digits(0)
     0
-    >>> num_eights(8)
-    1
-    >>> num_eights(88888888)
-    8
-    >>> num_eights(2638)
-    1
-    >>> num_eights(86380)
-    2
-    >>> num_eights(12345)
+    >>> sum_odd_digits(7)
+    7
+    >>> sum_odd_digits(123456)   # 1 + 3 + 5
+    9
+    >>> sum_odd_digits(2468)
     0
-    >>> num_eights(8782089)
-    3
     """
 {{1}}''',
-        "parts": ['''    if n % 10 == 8:
-        return 1 + num_eights(n // 10)
-    elif n < 10:
+        "parts": ['''    if n == 0:
         return 0
-    else:
-        return num_eights(n // 10)'''],
-        "extra": '''>>> num_eights(80808), num_eights(18), num_eights(81)
-(3, 1, 1)''',
+    if n % 10 % 2 == 1:
+        return n % 10 + sum_odd_digits(n // 10)
+    return sum_odd_digits(n // 10)'''],
+        "extra": '''>>> sum_odd_digits(97531), sum_odd_digits(10101), sum_odd_digits(20)
+(25, 3, 0)''',
     },
     {
-        "key": "count_coins", "title": "Count Coins", "src": src("hw", 3, 4),
-        "prompt": "Write a function <code>count_coins</code> that takes a positive integer <code>total</code> and returns the number of ways to make change for <code>total</code> with coins worth 1, 5, 10 and 25 cents, using recursion and <code>next_smaller_coin</code>.",
-        "template": '''def next_smaller_coin(coin):
-    """Returns the next smaller coin in order."""
-    if coin == 25:
-        return 10
-    elif coin == 10:
+        "key": "count_bills", "title": "Count Bills", "src": None,
+        "prompt": "Write a function <code>count_bills</code> that takes a positive integer <code>total</code> and returns the number of ways to pay <code>total</code> dollars with 1, 2, 5 and 10 dollar bills.",
+        "template": '''def next_smaller_bill(bill):
+    """Return the next smaller bill value, or None after the $1 bill."""
+    if bill == 10:
         return 5
-    elif coin == 5:
+    elif bill == 5:
+        return 2
+    elif bill == 2:
         return 1
+    return None
 
-def count_coins(total):
-    """Return the number of ways to make change using coins of value of 1, 5, 10, 25.
+def count_bills(total):
+    """Return the number of ways to pay total dollars with $1, $2, $5 and $10
+    bills. Two ways that use the same bills in a different order are the same.
 
-    >>> count_coins(15)
-    6
-    >>> count_coins(10)
-    4
-    >>> count_coins(20)
-    9
-    >>> count_coins(45)
-    39
-    >>> count_coins(100)
-    242
-    >>> count_coins(200)
-    1463
+    >>> count_bills(1)    # 1
+    1
+    >>> count_bills(4)    # 2+2, 2+1+1, 1+1+1+1
+    3
+    >>> count_bills(10)
+    11
     """
 {{1}}''',
-        "parts": ['''    def constrained_count(total, largest):
+        "parts": ['''    def ways(total, largest):
         if total == 0:
             return 1
         if total < 0 or largest is None:
             return 0
-        with_largest = constrained_count(total - largest, largest)
-        without_largest = constrained_count(total, next_smaller_coin(largest))
-        return with_largest + without_largest
-    return constrained_count(total, 25)'''],
-        "extra": '''>>> [count_coins(n) for n in [1, 4, 5, 25]]
-[1, 1, 2, 13]''',
+        return ways(total - largest, largest) + ways(total, next_smaller_bill(largest))
+    return ways(total, 10)'''],
+        "extra": '''>>> [count_bills(n) for n in [2, 5, 7, 20]]
+[2, 4, 6, 40]''',
     },
     {
-        "key": "max_subseq", "title": "Maximum Subsequence", "src": src("hw", 3, 5),
-        "prompt": "Write a function <code>max_subseq</code> that takes a non-negative integer <code>n</code> and a non-negative integer <code>t</code> and returns the largest number whose digits are at most <code>t</code> digits of <code>n</code> taken in their original order, using recursion and no loops.",
-        "template": '''def max_subseq(n, t):
-    """
-    Return the maximum subsequence of length at most t that can be found in the given number n.
-    For example, for n = 20125 and t = 3, we have that the subsequences are
-        2
-        0
-        1
-        2
-        5
-        20
-        21
-        22
-        25
-        01
-        02
-        05
-        12
-        15
-        25
-        201
-        202
-        205
-        212
-        215
-        225
-        012
-        015
-        025
-        125
-    and of these, the maximum number is 225, so our answer is 225.
+        "key": "max_spaced_sum", "title": "Spaced Digit Sum", "src": None,
+        "prompt": "Write a function <code>max_spaced_sum</code> that takes a non-negative integer <code>n</code> and returns the largest sum of digits of <code>n</code> in which no two chosen digits are next to each other.",
+        "template": '''def max_spaced_sum(n):
+    """Return the largest sum of digits of the non-negative integer n that can
+    be formed by choosing digits no two of which are next to each other in n.
 
-    >>> max_subseq(20125, 3)
-    225
-    >>> max_subseq(20125, 5)
-    20125
-    >>> max_subseq(20125, 6) # note that 20125 == 020125
-    20125
-    >>> max_subseq(12345, 3)
-    345
-    >>> max_subseq(12345, 0) # 0 is of length 0
+    >>> max_spaced_sum(5135)   # 5 and 5, the first and last digits
+    10
+    >>> max_spaced_sum(19)     # 1 and 9 are next to each other: 9 alone
+    9
+    >>> max_spaced_sum(0)
     0
-    >>> max_subseq(12345, 1)
-    5
-    >>> max_subseq(2012, 2)
-    22
     """
 {{1}}''',
-        "parts": ['''    if n == 0 or t == 0:
-        return 0
-    with_last = max_subseq(n // 10, t - 1) * 10 + n % 10
-    without_last = max_subseq(n // 10, t)
+        "parts": ['''    if n < 10:
+        return n
+    with_last = n % 10 + max_spaced_sum(n // 100)
+    without_last = max_spaced_sum(n // 10)
     return max(with_last, without_last)'''],
-        "extra": '''>>> max_subseq(9, 1), max_subseq(91827, 2), max_subseq(10, 1)
-(9, 98, 1)''',
+        "extra": '''>>> max_spaced_sum(91919), max_spaced_sum(1000), max_spaced_sum(2718281)
+(27, 1, 23)''',
     },
     {
         "key": "max_product", "title": "Max Product", "src": src("disc", 4, 2),
         "prompt": "Write a function <code>max_product</code> that takes a list <code>s</code> of integers that are at least 1 and returns the largest product of elements of <code>s</code> in which no two chosen elements are next to each other.",
         "template": '''def max_product(s: list[int]) -> int:
-    """Return the maximum product of non-consecutive elements of s.
+    """Return the largest product of elements of s, no two of which are
+    next to each other in s.
 
     >>> max_product([10, 3, 1, 9, 2])   # 10 * 9
     90
@@ -330,8 +245,8 @@ def count_coins(total):
         "key": "sums", "title": "Sum Fun", "src": src("disc", 4, 3),
         "prompt": "Write a function <code>sums</code> that takes positive integers <code>n</code> and <code>m</code> and returns a list of all lists of positive integers up to <code>m</code> that add up to <code>n</code> with no two adjacent numbers equal.",
         "template": '''def sums(n: int, m: int) -> list[list[int]]:
-    """Return lists that sum to n containing positive numbers up to m that
-    have no adjacent repeats.
+    """Return every list of positive integers, each at most m, that adds up
+    to n and has no two equal neighbors.
 
     >>> sums(5, 1)
     []
@@ -357,195 +272,170 @@ def count_coins(total):
 ([[1]], [], [[1, 2], [2, 1]])''',
     },
     {
-        "key": "flatten", "title": "Flatten", "src": src("lab", 3, 7),
-        "prompt": "Write a function <code>flatten</code> that takes a nested list <code>s</code> of integers and returns a new flat list of the integers in <code>s</code> in order, without changing <code>s</code>.",
-        "template": '''def flatten(s):
-    """Returns a flattened version of list s.
+        "key": "deep_reverse", "title": "Deep Reverse", "src": None,
+        "prompt": "Write a function <code>deep_reverse</code> that takes a nested list <code>s</code> and returns a new nested list with every level reversed, without changing <code>s</code>.",
+        "template": '''def deep_reverse(s):
+    """Return a new nested list with the items of s in reverse order and every
+    list inside s reversed in the same way. s itself must not change.
 
-    >>> flatten([1, 2, 3])
-    [1, 2, 3]
-    >>> deep = [1, [[2], 3], 4, [[[[5], 6]], 7]]
-    >>> flatten(deep)
-    [1, 2, 3, 4, 5, 6, 7]
-    >>> flatten(deep[1])
-    [2, 3]
-    >>> deep                                # input list is unchanged
-    [1, [[2], 3], 4, [[[[5], 6]], 7]]
+    >>> s = [1, [2, 3], [4, [5, 6]]]
+    >>> deep_reverse(s)
+    [[[6, 5], 4], [3, 2], 1]
+    >>> s
+    [1, [2, 3], [4, [5, 6]]]
+    >>> deep_reverse([])
+    []
     """
 {{1}}''',
         "parts": ['''    result = []
     for x in s:
         if type(x) == list:
-            result += flatten(x)
+            result = [deep_reverse(x)] + result
         else:
-            result.append(x)
+            result = [x] + result
     return result'''],
-        "extra": '''>>> flatten([]), flatten([[], [[]]]), flatten([[1], 2])
-([], [], [1, 2])''',
+        "extra": '''>>> deep_reverse([[], [[1]], 2])
+[2, [[1]], []]
+>>> t = [[1, 2]]
+>>> r = deep_reverse(t)
+>>> r[0] is t[0], t
+(False, [[1, 2]])''',
     },
     {
-        "key": "change", "title": "Change", "src": src("lab", 4, 2),
-        "prompt": "Write a function <code>change</code> that takes a linked list <code>s</code> and values <code>old</code> and <code>new</code> and returns a new linked list like <code>s</code> with every <code>old</code> replaced by <code>new</code>, without changing <code>s</code>.",
-        "template": '''def change[T](s: LinkedList[T], old: T, new: T) -> LinkedList[T]:
-    """Return a linked list like s but with all old replaced by new.
+        "key": "remove_all", "title": "Remove All", "src": None,
+        "prompt": "Write a function <code>remove_all</code> that takes a linked list <code>s</code> and a value and returns a new linked list of the elements of <code>s</code> not equal to that value, without changing <code>s</code>.",
+        "template": '''def remove_all(s: LinkedList[int], value: int) -> LinkedList[int]:
+    """Return a new linked list with the elements of s that are not equal to
+    value, in the same order. s itself must not change.
 
-    >>> s = Link(1, Link(2, Link(3)))
-    >>> t = change(s, 3, 1)
-    >>> print(t)
-    (1 2 1)
-    >>> u = change(t, 1, 2)
-    >>> print(u)
-    (2 2 2)
-    >>> print(change(u, 5, 1))
-    (2 2 2)
+    >>> s = Link(3, Link(1, Link(3, Link(2))))
+    >>> print(remove_all(s, 3))
+    (1 2)
     >>> print(s)
-    (1 2 3)
+    (3 1 3 2)
+    >>> remove_all(Link(5), 5)
+    ()
     """
 {{1}}''',
         "parts": ['''    if s == ():
         return ()
-    first = new if s.first == old else s.first
-    return Link(first, change(s.rest, old, new))'''],
-        "extra": '''>>> change((), 1, 2)
-()
->>> s = Link(4)
->>> change(s, 4, 4) is s
-False''',
+    rest = remove_all(s.rest, value)
+    if s.first == value:
+        return rest
+    return Link(s.first, rest)'''],
+        "extra": '''>>> print(remove_all(Link(1, Link(2)), 9))
+(1 2)
+>>> print(remove_all(Link(4, Link(4, Link(5))), 4))
+(5)''',
     },
     {
-        "key": "store_digits", "title": "Store Digits", "src": src("lab", 4, 5),
-        "prompt": "Write a function <code>store_digits</code> that takes a non-negative integer <code>n</code> and returns a linked list of its digits from left to right, without using <code>str</code> or <code>reversed</code>.",
-        "template": '''def store_digits(n: int) -> LinkedList[int]:
-    """Stores the digits of a positive number n in a linked list.
+        "key": "link_to_number", "title": "Link to Number", "src": None,
+        "prompt": "Write a function <code>link_to_number</code> that takes a non-empty linked list of digits and returns the number they spell from left to right, without using <code>str</code> or <code>int</code>.",
+        "template": '''def link_to_number(s: LinkedList[int]) -> int:
+    """Return the number whose digits, from left to right, are the elements of
+    the non-empty linked list s.
 
-    >>> s = store_digits(1)
-    >>> s
-    Link(first=1, rest=())
-    >>> print(store_digits(2345))
-    (2 3 4 5)
-    >>> print(store_digits(876))
-    (8 7 6)
-    >>> print(store_digits(2450))
-    (2 4 5 0)
-    >>> print(store_digits(20105))
-    (2 0 1 0 5)
+    >>> link_to_number(Link(2, Link(0, Link(2, Link(6)))))
+    2026
+    >>> link_to_number(Link(0, Link(7)))
+    7
     """
 {{1}}''',
-        "parts": ['''    result = ()
-    while n >= 10:
-        result = Link(n % 10, result)
-        n //= 10
-    return Link(n, result)'''],
-        "extra": '''>>> print(store_digits(0))
-(0)
->>> print(store_digits(10))
-(1 0)''',
+        "parts": ['''    total = 0
+    while s != ():
+        total = 10 * total + s.first
+        s = s.rest
+    return total'''],
+        "extra": '''>>> link_to_number(Link(9)), link_to_number(Link(1, Link(0, Link(0))))
+(9, 100)''',
     },
     {
-        "key": "interleave", "title": "Interleave", "src": src("hw", 4, 2),
-        "prompt": "Write a function <code>interleave</code> that takes linked lists <code>s</code> and <code>t</code> and returns a new linked list that alternates elements of <code>s</code> and <code>t</code>, starting with <code>s</code>, followed by the rest of the longer list, without changing either input.",
-        "template": '''def interleave[T](s: LinkedList[T], t: LinkedList[T]) -> LinkedList[T]:
-    """Interleave linked lists s and t to produce a new linked list.
+        "key": "every_other", "title": "Every Other", "src": None,
+        "prompt": "Write a function <code>every_other</code> that takes a linked list <code>s</code> and returns a new linked list of the elements at positions 0, 2, 4, ..., without changing <code>s</code>.",
+        "template": '''def every_other[T](s: LinkedList[T]) -> LinkedList[T]:
+    """Return a new linked list of the elements of s at positions 0, 2, 4, ...
+    s itself must not change.
 
-    >>> evens = Link(2, Link(4, Link(6, Link(8))))
-    >>> odds = Link(1, Link(3))
-    >>> print(interleave(odds, evens))
-    (1 2 3 4 6 8)
-    >>> print(interleave(evens, odds))
-    (2 1 4 3 6 8)
-    >>> print(interleave(odds, odds))
-    (1 1 3 3)
-    >>> print(interleave((), odds))
-    (1 3)
-    >>> print(Link(evens, Link(odds)))  # Make sure evens and odds haven't changed
-    ((2 4 6 8) (1 3))
+    >>> s = Link(1, Link(2, Link(3, Link(4, Link(5)))))
+    >>> print(every_other(s))
+    (1 3 5)
+    >>> print(s)
+    (1 2 3 4 5)
+    >>> every_other(())
+    ()
     """
 {{1}}''',
         "parts": ['''    if s == ():
-        return t
-    return Link(s.first, interleave(t, s.rest))'''],
-        "extra": '''>>> interleave((), ())
-()
->>> print(interleave(Link(1), ()))
-(1)''',
+        return ()
+    if s.rest == ():
+        return Link(s.first)
+    return Link(s.first, every_other(s.rest.rest))'''],
+        "extra": '''>>> print(every_other(Link(6, Link(7))))
+(6)
+>>> print(every_other(Link(1, Link(2, Link(3, Link(4))))))
+(1 3)''',
     },
     {
-        "key": "max_path_sum", "title": "Maximum Path Sum", "src": src("hw", 4, 5),
-        "prompt": "Write a function <code>max_path_sum</code> that takes a tree <code>t</code> of numbers and returns the largest sum of labels on a path that starts at the root and ends at any node.",
-        "template": '''def max_path_sum(t: Tree[int]) -> int:
-    """Return the maximum sum of labels along a path that starts at the root.
+        "key": "min_leaf_path", "title": "Cheapest Path to a Leaf", "src": None,
+        "prompt": "Write a function <code>min_leaf_path</code> that takes a tree <code>t</code> of numbers and returns the smallest sum of labels along a path from the root to a leaf.",
+        "template": '''def min_leaf_path(t):
+    """Return the smallest sum of labels along a path from the root of t to a leaf.
 
-    >>> t = Tree(1, [Tree(5, [Tree(-1), Tree(-3)]), Tree(4)])
-    >>> max_path_sum(t) # 1, 5
-    6
-    >>> t = Tree(5, [Tree(4, [Tree(1), Tree(3)]), Tree(-2, [Tree(10), Tree(-3)])])
-    >>> max_path_sum(t) # 5, -2, 10
-    13
-    >>> t = Tree(-3, [Tree(-1), Tree(-2, [Tree(8)])])
-    >>> max_path_sum(t) # -3, -2, 8
-    3
-    >>> t = Tree(-3, [Tree(-1), Tree(-2)])
-    >>> max_path_sum(t) # -3
-    -3
-    """
-{{1}}''',
-        "parts": ['''    best_below = max([0] + [max_path_sum(b) for b in t.branches])
-    return t.label + best_below'''],
-        "extra": '''>>> max_path_sum(Tree(7)), max_path_sum(Tree(-7))
-(7, -7)
->>> max_path_sum(Tree(1, [Tree(-5, [Tree(10)]), Tree(2)]))
-6''',
-    },
-    {
-        "key": "prune_leaves", "title": "Pruning Leaves", "src": src("lab", 5, 3),
-        "prompt": "Write a function <code>prune_leaves</code> that takes a tree <code>t</code> and a tuple <code>vals</code> and returns a tree like <code>t</code> with every leaf whose label is in <code>vals</code> removed, or <code>None</code> if nothing is left.",
-        "template": '''def prune_leaves[T](t: Tree[T], vals: tuple[T, ...]) -> Tree[T] | None:
-    """Return a modified copy of t with all leaves that have a label
-    that appears in vals removed.  Return None if the entire tree is
-    pruned away.
-
-    >>> t = Tree(2)
-    >>> print(prune_leaves(t, (1, 2)))
-    None
-    >>> numbers = Tree(1, [Tree(2), Tree(3, [Tree(4), Tree(5)]), Tree(6, [Tree(7)])])
-    >>> print(numbers)
-    1
-      2
-      3
-        4
-        5
-      6
-        7
-    >>> print(prune_leaves(numbers, (3, 4, 6, 7)))
-    1
-      2
-      3
-        5
-      6
+    >>> t = Tree(1, [Tree(5), Tree(2, [Tree(4), Tree(-3)])])
+    >>> min_leaf_path(t)    # 1 + 2 + -3
+    0
+    >>> min_leaf_path(Tree(7))
+    7
     """
 {{1}}''',
         "parts": ['''    if t.is_leaf():
-        if t.label in vals:
-            return None
-        return Tree(t.label)
-    kept = [prune_leaves(b, vals) for b in t.branches]
+        return t.label
+    return t.label + min([min_leaf_path(b) for b in t.branches])'''],
+        "extra": '''>>> min_leaf_path(Tree(-1, [Tree(10, [Tree(-20)]), Tree(0)]))
+-11
+>>> min_leaf_path(Tree(3, [Tree(-1, [Tree(9)]), Tree(4)]))
+7''',
+    },
+    {
+        "key": "prune_below", "title": "Prune Below", "src": None,
+        "prompt": "Write a function <code>prune_below</code> that takes a tree <code>t</code> and a number <code>k</code> and returns a new tree without the nodes whose label is less than <code>k</code> (and everything below them), or <code>None</code> if the root itself goes.",
+        "template": '''def prune_below(t, k):
+    """Return a new tree with every node of t whose label is less than k
+    removed, together with everything below it. If the root's label is less
+    than k, return None. t itself must not change.
+
+    >>> t = Tree(5, [Tree(2, [Tree(9)]), Tree(7, [Tree(1), Tree(8)])])
+    >>> print(prune_below(t, 5))
+    5
+      7
+        8
+    >>> print(prune_below(t, 6))
+    None
+    >>> print(t)
+    5
+      2
+        9
+      7
+        1
+        8
+    """
+{{1}}''',
+        "parts": ['''    if t.label < k:
+        return None
+    kept = [prune_below(b, k) for b in t.branches]
     return Tree(t.label, [b for b in kept if b is not None])'''],
-        "extra": '''>>> print(prune_leaves(Tree(1, [Tree(2)]), ()))
+        "extra": '''>>> print(prune_below(Tree(1, [Tree(0), Tree(3)]), 1))
 1
-  2
->>> numbers = Tree(1, [Tree(2)])
->>> print(prune_leaves(numbers, (2,)))
-1
->>> print(numbers)
-1
-  2''',
+  3
+>>> prune_below(Tree(4), 4).is_leaf()
+True''',
     },
     {
         "key": "only_paths", "title": "Only Paths", "src": src("disc", 5, 4),
         "prompt": "Write a function <code>only_paths</code> that takes a tree <code>t</code> of numbers and a number <code>n</code> and returns a tree of only the nodes of <code>t</code> on a root-to-leaf path whose labels add to <code>n</code>, or <code>None</code> if there is no such path.",
         "template": '''def only_paths(t: Tree[int], n: int) -> Tree[int] | None:
-    """Return a tree with only the nodes of t along paths from the root to a leaf of t
-    for which the node labels of the path sum to n. If no paths sum to n, return None.
+    """Return a new tree that keeps only the nodes of t lying on a path from
+    the root to a leaf whose labels add up to n, or None if there is none.
 
     >>> print(only_paths(Tree(5, [Tree(2), Tree(1, [Tree(2)]), Tree(1, [Tree(1)])]), 7))
     5
@@ -581,122 +471,88 @@ False''',
 None''',
     },
     {
-        "key": "deep_map", "title": "Deep Map", "src": src("hw", 5, 1),
-        "prompt": "Write a function <code>deep_map</code> that takes a one-argument function <code>f</code> and a list <code>s</code> and replaces every element of <code>s</code> that is not a list, including those inside nested lists, with <code>f</code> applied to it, without creating any new lists.",
-        "template": '''def deep_map(f, s: list) -> None:
-    """Replace all non-list elements x with f(x) in the nested list s.
+        "key": "clamp_all", "title": "Clamp All", "src": None,
+        "prompt": "Write a function <code>clamp_all</code> that moves every number inside a nested list <code>s</code> into the range from <code>lo</code> to <code>hi</code>, by mutation, creating no new lists and returning <code>None</code>.",
+        "template": '''def clamp_all(s, lo, hi):
+    """Replace every number x inside the nested list s with lo if x < lo and
+    with hi if x > hi (lo <= hi). Mutate s and the lists inside it, create no
+    new lists, and return None.
 
-    >>> six = [1, 2, [3, [4], 5], 6]
-    >>> deep_map(lambda x: x * x, six)
-    >>> six
-    [1, 4, [9, [16], 25], 36]
-    >>> # Check that you're not making new lists
-    >>> s = [3, [1, [4, [1]]]]
-    >>> s1 = s[1]
-    >>> s2 = s1[1]
-    >>> s3 = s2[1]
-    >>> deep_map(lambda x: x + 1, s)
+    >>> s = [5, [-3, 12], [[8]]]
+    >>> inner = s[1]
+    >>> clamp_all(s, 0, 10)
     >>> s
-    [4, [2, [5, [2]]]]
-    >>> s1 is s[1]
-    True
-    >>> s2 is s1[1]
-    True
-    >>> s3 is s2[1]
+    [5, [0, 10], [[8]]]
+    >>> s[1] is inner
     True
     """
 {{1}}''',
         "parts": ['''    for i in range(len(s)):
         if type(s[i]) == list:
-            deep_map(f, s[i])
-        else:
-            s[i] = f(s[i])'''],
-        "extra": '''>>> s = [-1, [[-2]]]
->>> print(deep_map(abs, s))
-None
->>> s
-[1, [[2]]]''',
+            clamp_all(s[i], lo, hi)
+        elif s[i] < lo:
+            s[i] = lo
+        elif s[i] > hi:
+            s[i] = hi'''],
+        "extra": '''>>> t = [[[-1]], 20]
+>>> clamp_all(t, 1, 3) is None, t
+(True, [[[1]], 3])''',
     },
     {
-        "key": "adder", "title": "Adder", "src": src("hw", 5, 3),
-        "prompt": "Write a function <code>adder</code> that takes lists <code>x</code> and <code>y</code> holding the digits of two positive numbers, changes <code>x</code> to hold the digits of their sum, and returns <code>x</code>, without changing <code>y</code>.",
-        "template": '''def adder(x: list[int], y: list[int]) -> list[int]:
-    """Adds two numbers represented as lists of digits, mutating x.
+        "key": "add_one", "title": "Add One", "src": None,
+        "prompt": "Write a function <code>add_one</code> that takes a list of the digits of a number and mutates it to hold the digits of that number plus 1, returning the same list.",
+        "template": '''def add_one(x):
+    """x is a list of the digits of a non-negative number, most significant
+    digit first. Mutate x so it holds the digits of that number plus 1, and
+    return x.
 
-    >>> a = [3, 4, 5]
-    >>> b = [9, 9, 9, 4, 5]
-    >>> adder(a, [5, 5])
-    [4, 0, 0]
-    >>> adder(a, [8, 3, 4])
-    [1, 2, 3, 4]
-    >>> adder(a, [3, 3, 3, 3, 3])
-    [3, 4, 5, 6, 7]
+    >>> a = [1, 2, 9]
+    >>> add_one(a)
+    [1, 3, 0]
     >>> a
-    [3, 4, 5, 6, 7]
-    >>> adder(b, [5, 5])
-    [1, 0, 0, 0, 0, 0]
-    >>> adder([5, 5], b)
-    [1, 0, 0, 0, 5, 5]
-    >>> b
-    [1, 0, 0, 0, 0, 0]
+    [1, 3, 0]
+    >>> add_one([9, 9])
+    [1, 0, 0]
     """
-    assert max(x + y) <= 9 and min(x + y) >= 0, 'x and y should contain only digits'
 {{1}}''',
-        "parts": ['''    while len(x) < len(y):
-        x.insert(0, 0)
-    carry = 0
-    for i in range(1, len(x) + 1):
-        digit = x[-i] + carry
-        if i <= len(y):
-            digit += y[-i]
-        x[-i], carry = digit % 10, digit // 10
-    if carry:
-        x.insert(0, carry)
+        "parts": ['''    i = len(x) - 1
+    while i >= 0 and x[i] == 9:
+        x[i] = 0
+        i -= 1
+    if i < 0:
+        x.insert(0, 1)
+    else:
+        x[i] += 1
     return x'''],
-        "extra": '''>>> a = [9]
->>> adder(a, [1]) is a
-True
->>> a
-[1, 0]''',
+        "extra": '''>>> b = [0]
+>>> add_one(b) is b, b
+(True, [1])
+>>> add_one([4, 9, 9, 9])
+[5, 0, 0, 0]''',
     },
     {
-        "key": "insert_items", "title": "Insert Items", "src": src("lab", 6, 2),
-        "prompt": "Write a function <code>insert_items</code> that takes a list <code>s</code> and values <code>before</code> and <code>after</code>, inserts <code>after</code> right after each element of <code>s</code> equal to <code>before</code>, and returns <code>s</code>, without creating a new list.",
-        "template": '''def insert_items(s: list[int], before: int, after: int) -> list[int]:
-    """Insert after into s after each occurrence of before and then return s.
+        "key": "remove_items", "title": "Remove Items", "src": None,
+        "prompt": "Write a function <code>remove_items</code> that removes every element equal to <code>x</code> from the list <code>s</code> by mutation and returns <code>s</code>.",
+        "template": '''def remove_items(s, x):
+    """Remove every element equal to x from the list s and return s. Mutate s;
+    create no new lists.
 
-    >>> test_s = [1, 5, 8, 5, 2, 3]
-    >>> new_s = insert_items(test_s, 5, 7)
-    >>> new_s
-    [1, 5, 7, 8, 5, 7, 2, 3]
-    >>> test_s
-    [1, 5, 7, 8, 5, 7, 2, 3]
-    >>> new_s is test_s
+    >>> s = [1, 2, 2, 3, 2]
+    >>> remove_items(s, 2) is s
     True
-    >>> double_s = [1, 2, 1, 2, 3, 3]
-    >>> double_s = insert_items(double_s, 3, 4)
-    >>> double_s
-    [1, 2, 1, 2, 3, 4, 3, 4]
-    >>> large_s = [1, 4, 8]
-    >>> large_s2 = insert_items(large_s, 4, 4)
-    >>> large_s2
-    [1, 4, 4, 8]
-    >>> large_s3 = insert_items(large_s2, 4, 6)
-    >>> large_s3
-    [1, 4, 6, 4, 6, 8]
-    >>> large_s3 is large_s
-    True
+    >>> s
+    [1, 3]
     """
 {{1}}''',
         "parts": ['''    i = 0
     while i < len(s):
-        if s[i] == before:
-            s.insert(i + 1, after)
+        if s[i] == x:
+            s.pop(i)
+        else:
             i += 1
-        i += 1
     return s'''],
-        "extra": '''>>> insert_items([], 1, 2), insert_items([1, 1], 1, 1)
-([], [1, 1, 1, 1])''',
+        "extra": '''>>> remove_items([5, 5, 5], 5), remove_items([], 1), remove_items([1, 2], 3)
+([], [], [1, 2])''',
     },
     {
         "key": "smart_fridge", "title": "Smart Fridge", "src": src("disc", 6, 1),
@@ -739,110 +595,56 @@ True
 ('I now have 2 Milk', 'I have 1 Milk left', 'Oh no, we need more Milk!')''',
     },
     {
-        "key": "vending_machine", "title": "Vending Machine", "src": src("lab", 6, 5),
-        "prompt": "Write the class <code>VendingMachine</code>, which sells one product at a fixed price, so that <code>restock</code>, <code>add_funds</code> and <code>vend</code> change its stock and balance and return the messages shown in the examples.",
-        "template": '''class VendingMachine:
-    """A vending machine that vends some product for some price.
+        "key": "ticket_machine", "title": "Ticket Machine", "src": None,
+        "prompt": "Complete the <code>TicketMachine</code> class, which sells tickets at one price, keeps a balance of inserted money, and counts the tickets sold.",
+        "template": '''class TicketMachine:
+    """A machine that sells tickets at one price.
 
-    >>> v = VendingMachine('candy', 10)
-    >>> v.vend()
-    'Nothing left to vend. Please restock.'
-    >>> v.add_funds(15)
-    'Nothing left to vend. Please restock. Here is your $15.'
-    >>> v.restock(2)
-    'Current candy stock: 2'
-    >>> v.vend()
-    'Please add $10 more funds.'
-    >>> v.add_funds(7)
-    'Current balance: $7'
-    >>> v.vend()
-    'Please add $3 more funds.'
-    >>> v.add_funds(5)
-    'Current balance: $12'
-    >>> v.vend()
-    'Here is your candy and $2 change.'
-    >>> v.add_funds(10)
-    'Current balance: $10'
-    >>> v.vend()
-    'Here is your candy.'
-    >>> v.add_funds(15)
-    'Nothing left to vend. Please restock. Here is your $15.'
-
-    >>> w = VendingMachine('soda', 2)
-    >>> w.restock(3)
-    'Current soda stock: 3'
-    >>> w.restock(3)
-    'Current soda stock: 6'
-    >>> w.add_funds(2)
-    'Current balance: $2'
-    >>> w.vend()
-    'Here is your soda.'
+    >>> m = TicketMachine(3)
+    >>> m.buy(1)
+    'Insert $3 more.'
+    >>> m.insert(5)
+    'Balance: $5.'
+    >>> m.buy(2)
+    'Insert $1 more.'
+    >>> m.insert(2)
+    'Balance: $7.'
+    >>> m.buy(2)
+    'Sold 2, change $1.'
+    >>> m.balance, m.sold
+    (0, 2)
     """
-    def __init__(self, product, price):
-        """Set the product and its price, as well as other instance attributes."""
+    def __init__(self, price):
 {{1}}
 
-    def restock(self, n):
-        """Add n to the stock and return a message about the updated stock level.
-
-        E.g., Current candy stock: 3
-        """
+    def insert(self, amount):
 {{2}}
 
-    def add_funds(self, n):
-        """If the machine is out of stock, return a message informing the user to restock
-        (and return their n dollars).
-
-        E.g., Nothing left to vend. Please restock. Here is your $4.
-
-        Otherwise, add n to the balance and return a message about the updated balance.
-
-        E.g., Current balance: $4
-        """
-{{3}}
-
-    def vend(self):
-        """Dispense the product if there is sufficient stock and funds and
-        return a message. Update the stock and balance accordingly.
-
-        E.g., Here is your candy and $2 change.
-
-        If not, return a message suggesting how to correct the problem.
-
-        E.g., Nothing left to vend. Please restock.
-              Please add $3 more funds.
-        """
-{{4}}''',
-        "parts": ['''        self.product = product
-        self.price = price
-        self.stock = 0
-        self.balance = 0''',
-                  '''        self.stock += n
-        return f'Current {self.product} stock: {self.stock}\'''',
-                  '''        if self.stock == 0:
-            return f'Nothing left to vend. Please restock. Here is your ${n}.'
-        self.balance += n
-        return f'Current balance: ${self.balance}\'''',
-                  '''        if self.stock == 0:
-            return 'Nothing left to vend. Please restock.'
-        difference = self.price - self.balance
-        if difference > 0:
-            return f'Please add ${difference} more funds.'
-        message = f'Here is your {self.product}'
-        if difference != 0:
-            message += f' and ${-difference} change'
+    def buy(self, n):
+{{3}}''',
+        "parts": ['''        self.price = price
         self.balance = 0
-        self.stock -= 1
-        return message + '.\''''],
-        "extra": '''>>> m = VendingMachine('gum', 1)
->>> m.restock(1), m.add_funds(1), m.vend(), m.vend()
-('Current gum stock: 1', 'Current balance: $1', 'Here is your gum.', 'Nothing left to vend. Please restock.')''',
+        self.sold = 0''', '''        self.balance += amount
+        return f"Balance: ${self.balance}."''', '''        cost = n * self.price
+        if self.balance < cost:
+            return f"Insert ${cost - self.balance} more."
+        change = self.balance - cost
+        self.balance = 0
+        self.sold += n
+        return f"Sold {n}, change ${change}."'''],
+        "extra": '''>>> t = TicketMachine(4)
+>>> t.insert(4), t.buy(1), t.balance, t.sold
+('Balance: $4.', 'Sold 1, change $0.', 0, 1)
+>>> u = TicketMachine(2)
+>>> u.buy(3), u.insert(1), u.buy(3), u.sold
+('Insert $6 more.', 'Balance: $1.', 'Insert $5 more.', 0)''',
     },
     {
         "key": "counter", "title": "Counter", "src": src("disc", 6, 4),
         "prompt": "Write the class <code>Counter</code> so that each counter's <code>count</code> is the number of times <code>inc</code> has been called on it or on any counter created from it by <code>spawn</code>, directly or through other spawned counters.",
         "template": '''class Counter:
-    """Counts how many times inc has been invoked on itself or any of its descendants.
+    """Count the calls to inc made on this counter or on any counter spawned
+    from it, directly or through other spawned counters.
 
     >>> total = Counter()
     >>> odd, even = total.spawn(), total.spawn()
@@ -874,86 +676,64 @@ True
 (2, 1)''',
     },
     {
-        "key": "repeated", "title": "Repeated", "src": src("lab", 7, 3),
-        "prompt": "Write a function <code>repeated</code> that takes an iterator <code>t</code> and an integer <code>k</code> greater than 1 and returns the first value in <code>t</code> that appears <code>k</code> times in a row, calling <code>next</code> on <code>t</code> as few times as possible.",
-        "template": '''def repeated(t: Iterator[int], k: int) -> int:
-    """Return the first value in iterator t that appears k times in a row,
-    calling next on t as few times as possible.
+        "key": "first_drop", "title": "First Drop", "src": None,
+        "prompt": "Write a function <code>first_drop</code> that takes an iterator <code>t</code> and returns the first value smaller than the value just before it, calling <code>next</code> on <code>t</code> only as many times as needed.",
+        "template": '''def first_drop(t: Iterator[int]) -> int:
+    """Return the first value of the iterator t that is smaller than the value
+    just before it. Call next(t) only as many times as needed.
 
-    >>> s = iter([10, 9, 10, 9, 9, 10, 8, 8, 8, 7])
-    >>> repeated(s, 2)
-    9
-    >>> t = iter([10, 9, 10, 9, 9, 10, 8, 8, 8, 7])
-    >>> repeated(t, 3)
-    8
-    >>> u = iter([3, 2, 2, 2, 1, 2, 1, 4, 4, 5, 5, 5])
-    >>> repeated(u, 3)
-    2
-    >>> repeated(u, 3)
-    5
-    >>> v = iter([4, 1, 6, 6, 7, 7, 8, 8, 2, 2, 2, 5])
-    >>> repeated(v, 3)
+    >>> t = iter([1, 3, 5, 4, 7, 9, 2])
+    >>> first_drop(t)
+    4
+    >>> next(t)    # the search stopped right after 4
+    7
+    >>> first_drop(t)
     2
     """
-    assert k > 1
 {{1}}''',
-        "parts": ['''    count, last = 0, None
+        "parts": ['''    last = next(t)
     while True:
         x = next(t)
-        if x == last:
-            count += 1
-        else:
-            last, count = x, 1
-        if count == k:
-            return x'''],
-        "extra": '''>>> w = iter([1, 1, 2, 3])
->>> repeated(w, 2), next(w)
-(1, 2)''',
+        if x < last:
+            return x
+        last = x'''],
+        "extra": '''>>> u = iter([5, 5, 1, 9])
+>>> first_drop(u), next(u)
+(1, 9)''',
     },
     {
-        "key": "merge", "title": "Merge", "src": src("lab", 7, 5),
-        "prompt": "Write a generator function <code>merge</code> that takes two infinite iterators <code>a</code> and <code>b</code>, each strictly increasing, and yields every value that appears in either one, in increasing order and without repeats.",
-        "template": '''def sequence(start, step):
-    while True:
-        yield start
-        start += step
+        "key": "dedupe", "title": "Dedupe", "src": None,
+        "prompt": "Write a generator function <code>dedupe</code> that takes an iterator <code>t</code>, possibly infinite, and yields its values, skipping each value equal to the one just before it.",
+        "template": '''def dedupe(t):
+    """Yield the values of the iterator t, skipping every value that equals
+    the value just before it in t. t may be infinite.
 
-def merge(a, b):
-    """Yield the elements of strictly increasing iterables a and b, removing
-    repeats. Assume that a and b have no repeats within them.
-
-    >>> a = sequence(2, 3) # 2, 5, 8, 11, 14, ...
-    >>> b = sequence(3, 2) # 3, 5, 7, 9, 11, 13, 15, ...
-    >>> result = merge(a, b) # 2, 3, 5, 7, 8, 9, 11, 13, 14, 15
-    >>> [next(result) for _ in range(10)]
-    [2, 3, 5, 7, 8, 9, 11, 13, 14, 15]
+    >>> list(dedupe(iter([1, 1, 2, 2, 2, 1, 3, 3])))
+    [1, 2, 1, 3]
+    >>> def thirds():
+    ...     n = 0
+    ...     while True:
+    ...         yield n // 3
+    ...         n += 1
+    >>> d = dedupe(thirds())
+    >>> [next(d) for _ in range(4)]
+    [0, 1, 2, 3]
     """
-    next_a, next_b = next(a), next(b)
-    while True:
-        if next_a == next_b:
-{{1}}
-        elif next_a < next_b:
-{{2}}
-        else:
-{{3}}''',
-        "parts": ['''            yield next_a
-            next_a, next_b = next(a), next(b)''',
-                  '''            yield next_a
-            next_a = next(a)''',
-                  '''            yield next_b
-            next_b = next(b)'''],
-        "extra": '''>>> m = merge(sequence(1, 1), sequence(1, 1))
->>> [next(m) for _ in range(4)]
-[1, 2, 3, 4]
->>> type(merge(sequence(0, 1), sequence(0, 2))).__name__
-'generator\'''',
+{{1}}''',
+        "parts": ['''    started = False
+    for x in t:
+        if not started or x != last:
+            yield x
+        started, last = True, x'''],
+        "extra": '''>>> list(dedupe(iter([]))), list(dedupe(iter([None, None, 0])))
+([], [None, 0])''',
     },
     {
         "key": "yield_paths", "title": "Yield Paths", "src": src("disc", 7, 3),
         "prompt": "Write a generator function <code>yield_paths</code> that takes a tree <code>t</code> and a value and yields, as a list of labels, every path from the root of <code>t</code> to a node labeled with that value.",
         "template": '''def yield_paths[T](t: Tree[T], value: T) -> Iterator[list[T]]:
-    """Yields all possible paths from the root of t to a node with the label
-    value as a list.
+    """Yield, as a list of labels, each path from the root of t to a node
+    labeled value.
 
     >>> t = Tree(1, [Tree(2, [Tree(3), Tree(4, [Tree(6)]), Tree(5)]), Tree(5)])
     >>> next(yield_paths(t, 6))
@@ -980,8 +760,7 @@ def merge(a, b):
         "key": "stair_ways", "title": "Stair Ways", "src": src("disc", 7, 4),
         "prompt": "Write a generator function <code>stair_ways</code> that takes a non-negative integer <code>n</code> and yields every way to climb <code>n</code> stairs taking 1 or 2 steps at a time, each as a list of 1s and 2s.",
         "template": '''def stair_ways(n: int) -> Iterator[list[int]]:
-    """Yield all the ways to climb a set of n stairs taking
-    1 or 2 steps at a time.
+    """Yield each way to climb n stairs, as a list of steps of size 1 or 2.
 
     >>> list(stair_ways(0))
     [[]]
@@ -1008,30 +787,30 @@ def merge(a, b):
 
 # ------------------------------------------------------------------- SQL ---
 
-DOGS = """CREATE TABLE parents AS
-  SELECT "ace" AS parent, "bella" AS child UNION
-  SELECT "ace"          , "charlie"        UNION
-  SELECT "daisy"        , "hank"           UNION
-  SELECT "finn"         , "ace"            UNION
-  SELECT "finn"         , "daisy"          UNION
-  SELECT "finn"         , "ginger"         UNION
-  SELECT "ellie"        , "finn";
+RIDES = """CREATE TABLE riders AS
+  SELECT "ana" AS name, "monthly" AS plan UNION
+  SELECT "ben", "single" UNION
+  SELECT "cy", "monthly" UNION
+  SELECT "dee", "single" UNION
+  SELECT "eli", "monthly";
 
-CREATE TABLE dogs AS
-  SELECT "ace" AS name, "long" AS fur, 26 AS height UNION
-  SELECT "bella"      , "short"      , 52           UNION
-  SELECT "charlie"    , "long"       , 47           UNION
-  SELECT "daisy"      , "long"       , 46           UNION
-  SELECT "ellie"      , "short"      , 35           UNION
-  SELECT "finn"       , "curly"      , 32           UNION
-  SELECT "ginger"     , "short"      , 28           UNION
-  SELECT "hank"       , "curly"      , 31;
+CREATE TABLE stations AS
+  SELECT "oak" AS station, 1 AS zone UNION
+  SELECT "elm", 1 UNION
+  SELECT "bay", 2 UNION
+  SELECT "pier", 2 UNION
+  SELECT "hill", 3;
 
-CREATE TABLE sizes AS
-  SELECT "toy" AS size, 24 AS min, 28 AS max UNION
-  SELECT "mini"       , 28       , 35        UNION
-  SELECT "medium"     , 35       , 45        UNION
-  SELECT "standard"   , 45       , 60;"""
+CREATE TABLE trips AS
+  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
+  SELECT "ana", "bay", 25 UNION ALL
+  SELECT "ana", "elm", 9 UNION ALL
+  SELECT "ben", "oak", 8 UNION ALL
+  SELECT "ben", "oak", 30 UNION ALL
+  SELECT "cy", "elm", 15 UNION ALL
+  SELECT "cy", "bay", 40 UNION ALL
+  SELECT "cy", "oak", 5 UNION ALL
+  SELECT "dee", "hill", 22;"""
 
 PIZZAS = """CREATE TABLE pizzas AS
   SELECT "Artichoke" AS name, 12 AS open, 15 AS close UNION
@@ -1076,80 +855,76 @@ ROOMS = """CREATE TABLE sizes AS
 # "groups" (groups in this order, rows within a group in any order).
 SQL = [
     {
-        "key": "by_parent_height", "title": "By Parent Height", "src": src("hw", 9, 1),
-        "tables": DOGS, "data": "dogs",
-        "prompt": "Write a query that creates the table <code>by_parent_height</code> with one column <code>child</code>, listing every dog that has a parent, ordered by the height of its parent from tallest to shortest.",
-        "template": '''-- The size of each dog
-CREATE TABLE by_parent_height AS
-{{1}};''',
-        "parts": ['''  SELECT child FROM parents, dogs WHERE name = parent ORDER BY height DESC'''],
-        "result": "by_parent_height", "columns": ["child"], "order": "groups",
-        "rows": [[["hank"]], [["finn"]], [["ace"], ["daisy"], ["ginger"]], [["bella"], ["charlie"]]],
+        "key": 'long_trips', "title": 'Long Trips', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>long_trips</code> with columns <code>rider</code> and <code>minutes</code>: every trip longer than 20 minutes, longest first.',
+        "template": 'CREATE TABLE long_trips AS\n{{1}};',
+        "parts": ['  SELECT rider, minutes FROM trips WHERE minutes > 20 ORDER BY minutes DESC'],
+        "result": 'long_trips', "columns": ['rider', 'minutes'], "order": 'exact',
+        "rows": [['cy', 40], ['ben', 30], ['ana', 25], ['dee', 22]],
     },
     {
-        "key": "size_of_dogs", "title": "Size of Dogs", "src": src("hw", 9, 2),
-        "tables": DOGS, "data": "dogs",
-        "prompt": "Write a query that creates the table <code>size_of_dogs</code> with columns <code>name</code> and <code>size</code>, giving each dog the size whose <code>min</code> is less than the dog's height and whose <code>max</code> is at least the dog's height.",
-        "template": '''CREATE TABLE size_of_dogs AS
-{{1}};''',
-        "parts": ['''  SELECT name, size FROM dogs, sizes WHERE height > min AND height <= max'''],
-        "result": "size_of_dogs", "columns": ["name", "size"], "order": "any",
-        "rows": [["ace", "toy"], ["bella", "standard"], ["charlie", "standard"], ["daisy", "standard"],
-                 ["ellie", "mini"], ["finn", "mini"], ["ginger", "toy"], ["hank", "mini"]],
-        "needs": ["size_of_dogs"],
+        "key": 'trip_zones', "title": 'Trip Zones', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>trip_zones</code> with columns <code>rider</code>, <code>start</code> and <code>zone</code>: one row per trip, with the fare zone of the station where it started.',
+        "template": 'CREATE TABLE trip_zones AS\n{{1}};',
+        "parts": ['  SELECT rider, start, zone FROM trips, stations WHERE start = station'],
+        "result": 'trip_zones', "columns": ['rider', 'start', 'zone'], "order": 'any',
+        "rows": [['ana', 'oak', 1], ['ana', 'bay', 2], ['ana', 'elm', 1], ['ben', 'oak', 1], ['ben', 'oak', 1], ['cy', 'elm', 1], ['cy', 'bay', 2], ['cy', 'oak', 1], ['dee', 'hill', 3]],
     },
     {
-        "key": "sentences", "title": "Sentences", "src": src("hw", 9, 3),
-        "tables": DOGS, "data": "dogs",
-        "prompt": "Write a query that creates the table <code>sentences</code> with one column of sentences, one for each pair of siblings of the same size, in the form shown in the comment.",
-        "template": '''-- [The two siblings, X and Y, have the same size: SIZE]
--- Write a query for siblings first, with the two names of each pair in alphabetical order.
-CREATE TABLE siblings AS
-{{1}};
-
-CREATE TABLE sentences AS
-{{2}};''',
-        "parts": ['''  SELECT a.child AS first, b.child AS second
-    FROM parents AS a, parents AS b
-    WHERE a.parent = b.parent AND a.child < b.child''',
-                  '''  SELECT "The two siblings, " || first || " and " || second || ", have the same size: " || x.size
-    FROM siblings, size_of_dogs AS x, size_of_dogs AS y
-    WHERE first = x.name AND second = y.name AND x.size = y.size'''],
-        "result": "sentences", "columns": None, "order": "any",
-        "rows": [["The two siblings, bella and charlie, have the same size: standard"],
-                 ["The two siblings, ace and ginger, have the same size: toy"]],
-        "setup_extra": "CREATE TABLE size_of_dogs AS SELECT name, size FROM dogs, sizes WHERE height > min AND height <= max;",
+        "key": 'rider_totals', "title": 'Rider Totals', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>rider_totals</code> with columns <code>rider</code>, <code>trips</code> and <code>total</code>: for each rider with at least one trip, the number of trips and the total minutes.',
+        "template": 'CREATE TABLE rider_totals AS\n{{1}};',
+        "parts": ['  SELECT rider, COUNT(*) AS trips, SUM(minutes) AS total FROM trips GROUP BY rider'],
+        "result": 'rider_totals', "columns": ['rider', 'trips', 'total'], "order": 'any',
+        "rows": [['ana', 3, 46], ['ben', 2, 38], ['cy', 3, 60], ['dee', 1, 22]],
     },
     {
-        "key": "low_variance", "title": "Low Variance", "src": src("hw", 9, 4),
-        "tables": DOGS, "data": "dogs",
-        "prompt": "Write a query that creates the table <code>low_variance</code> with columns <code>fur</code> and <code>height_range</code>, giving the tallest height minus the shortest height for each fur type in which every dog's height is within 30% of that fur type's average height.",
-        "template": '''CREATE TABLE low_variance AS
-{{1}};''',
-        "parts": ['''  SELECT fur, MAX(height) - MIN(height) FROM dogs GROUP BY fur
-    HAVING MIN(height) >= 0.7 * AVG(height) AND MAX(height) <= 1.3 * AVG(height)'''],
-        "result": "low_variance", "columns": None, "order": "any",
-        "rows": [["curly", 1]],
+        "key": 'busy_starts', "title": 'Busy Starts', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>busy_starts</code> with columns <code>start</code> and <code>n</code>: each station where at least two trips started, with the number of trips.',
+        "template": 'CREATE TABLE busy_starts AS\n{{1}};',
+        "parts": ['  SELECT start, COUNT(*) AS n FROM trips GROUP BY start HAVING COUNT(*) >= 2'],
+        "result": 'busy_starts', "columns": ['start', 'n'], "order": 'any',
+        "rows": [['bay', 2], ['elm', 2], ['oak', 4]],
     },
     {
-        "key": "opening", "title": "Open Early", "src": src("lab", 10, 1),
-        "tables": PIZZAS, "data": "pizzas",
-        "prompt": "Write a query that creates the table <code>opening</code> with one column <code>name</code>, listing the pizza places that open before 13 o'clock in reverse alphabetical order.",
-        "template": '''CREATE TABLE opening AS
-{{1}};''',
-        "parts": ['''  SELECT name FROM pizzas WHERE open < 13 ORDER BY name DESC'''],
-        "result": "opening", "columns": ["name"], "order": "exact",
-        "rows": [["Sliver"], ["La Val's"], ["Artichoke"]],
+        "key": 'plan_minutes', "title": 'Minutes by Plan', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>plan_minutes</code> with columns <code>plan</code> and <code>avg_minutes</code>: the average trip length for each plan, rounded to one decimal place.',
+        "template": 'CREATE TABLE plan_minutes AS\n{{1}};',
+        "parts": ['  SELECT plan, ROUND(AVG(minutes), 1) AS avg_minutes\n    FROM trips, riders WHERE rider = name GROUP BY plan'],
+        "result": 'plan_minutes', "columns": ['plan', 'avg_minutes'], "order": 'any',
+        "rows": [['monthly', 17.7], ['single', 20.0]],
     },
     {
-        "key": "study", "title": "Study Session", "src": src("lab", 10, 2),
-        "tables": PIZZAS, "data": "pizzas",
-        "prompt": "Write a query that creates the table <code>study</code> with columns <code>name</code> and <code>duration</code>, giving each pizza place that opens before 14 o'clock and the number of hours from its opening until 14 o'clock.",
-        "template": '''CREATE TABLE study AS
-{{1}};''',
-        "parts": ['''  SELECT name, 14 - open AS duration FROM pizzas WHERE open < 14'''],
-        "result": "study", "columns": ["name", "duration"], "order": "any",
-        "rows": [["La Val's", 3], ["Sliver", 3], ["Artichoke", 2], ["Emilia's", 1]],
+        "key": 'shared_start', "title": 'Shared Start', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>shared_start</code> with columns <code>first</code> and <code>second</code>: each pair of different riders who both started a trip at the same station, alphabetical within the pair, with no pair repeated.',
+        "template": 'CREATE TABLE shared_start AS\n{{1}};',
+        "parts": ['  SELECT DISTINCT a.rider AS first, b.rider AS second\n    FROM trips AS a, trips AS b\n    WHERE a.start = b.start AND a.rider < b.rider'],
+        "result": 'shared_start', "columns": ['first', 'second'], "order": 'any',
+        "rows": [['ana', 'ben'], ['ana', 'cy'], ['ben', 'cy']],
+    },
+    {
+        "key": 'no_trips', "title": 'No Trips', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>no_trips</code> with one column <code>name</code>: the riders who never took a trip.',
+        "template": 'CREATE TABLE no_trips AS\n{{1}};',
+        "parts": ['  SELECT name FROM riders WHERE name NOT IN (SELECT rider FROM trips)'],
+        "result": 'no_trips', "columns": ['name'], "order": 'any',
+        "rows": [['eli']],
+    },
+    {
+        "key": 'zone_trips', "title": 'Trips per Zone', "src": None,
+        "tables": RIDES, "data": "rides",
+        "prompt": 'Create the table <code>zone_trips</code> with columns <code>zone</code> and <code>trips</code>: the number of trips that started in each zone, in increasing order of zone.',
+        "template": 'CREATE TABLE zone_trips AS\n{{1}};',
+        "parts": ['  SELECT zone, COUNT(*) AS trips FROM trips, stations\n    WHERE start = station GROUP BY zone ORDER BY zone'],
+        "result": 'zone_trips', "columns": ['zone', 'trips'], "order": 'exact',
+        "rows": [[1, 6], [2, 2], [3, 1]],
     },
     {
         "key": "late", "title": "Late Night Snack", "src": src("disc", 11, 1),
@@ -1207,61 +982,14 @@ CREATE TABLE sentences AS
                  [["Li Ka Shing and Wheeler together have 1000 seats"], ["Morgan and RSF together have 1000 seats"],
                   ["Stanley and Wheeler together have 1000 seats"]]],
     },
-    {
-        "key": "seats", "title": "Total Seats", "src": src("lab", 11, 4),
-        "tables": FINALS + "\n\n" + ROOMS, "data": "finals_rooms",
-        "prompt": "Write a query that creates the table <code>seats</code> with columns <code>course</code> and <code>total</code>, giving the total number of seats in the rooms of each course that holds its final in at least two rooms.",
-        "template": '''CREATE TABLE seats AS
-{{1}};''',
-        "parts": ['''  SELECT course, SUM(seats) AS total FROM finals, sizes
-    WHERE hall = room GROUP BY course HAVING COUNT(*) > 1'''],
-        "result": "seats", "columns": ["course", "total"], "order": "any",
-        "rows": [["61A", 2700], ["61B", 1700], ["61C", 1240]],
-    },
-    {
-        "key": "shared", "title": "Shared Rooms", "src": src("lab", 11, 5),
-        "tables": FINALS, "data": "finals",
-        "prompt": "Write a query that creates the table <code>shared</code> with columns <code>course</code> and <code>shared</code>, giving for each course the number of its halls that some other course also uses.",
-        "template": '''CREATE TABLE shared AS
-{{1}};''',
-        "parts": ['''  SELECT a.course, COUNT(DISTINCT a.hall) AS shared FROM finals AS a, finals AS b
-    WHERE a.hall = b.hall AND a.course != b.course GROUP BY a.course'''],
-        "result": "shared", "columns": ["course", "shared"], "order": "any",
-        "rows": [["61A", 3], ["61B", 2], ["61C", 2], ["70", 1]],
-    },
 ]
 
 # ----------------------------------------------------------------- Gleam ---
 
-HW8_TYPES = '''pub type Operator {
-  Add
-  Sub
-  Mul
-  Div
-}
-
-pub type Expr {
-  Var(String)
-  N(Int)
-  Binary(Operator, Expr, Expr)
-}
-
-pub fn symbol(operator: Operator) -> String {
-  case operator {
-    Add -> "+"
-    Sub -> "-"
-    Mul -> "*"
-    Div -> "/"
-  }
-}
-
-pub fn calculate(operator: Operator, a: Int, b: Int) -> Int {
-  case operator {
-    Add -> a + b
-    Sub -> a - b
-    Mul -> a * b
-    Div -> a / b
-  }
+SHAPE = '''pub type Shape {
+  Square(side: Int)
+  Rect(width: Int, height: Int)
+  Group(List(Shape))
 }'''
 
 GLEAM = [
@@ -1284,109 +1012,106 @@ pub fn repeat(f: fn(Int) -> Int, n: Int) -> fn(Int) -> Int {
                   'repeat(square, 1)(7) == 49', 'repeat(square, 0)(7) == 7', 'repeat(fn(x) { x + 3 }, 4)(1) == 13'],
     },
     {
-        "key": "smallest_factor", "title": "Smallest Factor", "src": src("hw", 7, 2),
-        "prompt": "Write a function <code>smallest_factor</code> that takes an integer <code>n</code> greater than 1 and returns the smallest factor of <code>n</code> greater than 1, with any helper function defined outside it.",
-        "template": '''// smallest_factor(51) == 3
-// smallest_factor(49) == 7
-// smallest_factor(13) == 13
-pub fn smallest_factor(n: Int) -> Int {
+        "key": "largest_digit", "title": "Largest Digit", "src": None,
+        "prompt": "Write a function <code>largest_digit</code> that takes a non-negative integer <code>n</code> and returns its largest digit, with the recursion in a helper function defined outside it.",
+        "template": '''// largest_digit(3820) == 8
+// largest_digit(7) == 7
+// largest_digit(0) == 0
+pub fn largest_digit(n: Int) -> Int {
 {{1}}
 }
 {{2}}''',
-        "parts": ["  factor_from(n, 2)",
+        "parts": ["  largest_from(n / 10, n % 10)",
                   '''
-fn factor_from(n: Int, k: Int) -> Int {
-  case n % k == 0 {
-    True -> k
-    False -> factor_from(n, k + 1)
+fn largest_from(n: Int, best: Int) -> Int {
+  case n {
+    0 -> best
+    _ ->
+      case n % 10 > best {
+        True -> largest_from(n / 10, n % 10)
+        False -> largest_from(n / 10, best)
+      }
   }
 }'''],
-        "tests": ['smallest_factor(51) == 3', 'smallest_factor(49) == 7', 'smallest_factor(13) == 13',
-                  'smallest_factor(2) == 2', 'smallest_factor(91) == 7'],
+        "tests": ['largest_digit(3820) == 8', 'largest_digit(7) == 7', 'largest_digit(0) == 0',
+                  'largest_digit(19) == 9', 'largest_digit(90001) == 9'],
     },
     {
-        "key": "pairs_gleam", "title": "Pairs", "src": src("hw", 7, 4),
-        "prompt": "Write a function <code>pairs</code> that takes a list <code>s</code> and returns whether <code>s</code> has even length and each element at an even index equals the element after it.",
-        "template": '''// pairs([1, 1, 5, 5, 3, 3]) == True
-// pairs([5, 5, 5, 5]) == True
-// pairs([1, 2, 1, 2]) == False
-// pairs([1, 2, 2, 3, 3, 1]) == False
-// pairs([1, 1, 2]) == False
-// pairs([]) == True
-pub fn pairs(s: List(a)) -> Bool {
+        "key": "is_sorted", "title": "Is Sorted", "src": None,
+        "prompt": "Write a function <code>is_sorted</code> that takes a list of integers and returns whether each element is at most the one after it.",
+        "template": '''// is_sorted([1, 2, 2, 5]) == True
+// is_sorted([3, 1]) == False
+// is_sorted([]) == True
+pub fn is_sorted(s: List(Int)) -> Bool {
 {{1}}
 }''',
         "parts": ['''  case s {
-    [] -> True
-    [_] -> False
-    [a, b, ..tail] -> a == b && pairs(tail)
+    [a, b, ..rest] -> a <= b && is_sorted([b, ..rest])
+    _ -> True
   }'''],
-        "tests": ['pairs([1, 1, 5, 5, 3, 3]) == True', 'pairs([5, 5, 5, 5]) == True', 'pairs([1, 2, 1, 2]) == False',
-                  'pairs([1, 2, 2, 3, 3, 1]) == False', 'pairs([1, 1, 2]) == False', 'pairs([]) == True'],
+        "tests": ['is_sorted([1, 2, 2, 5]) == True', 'is_sorted([3, 1]) == False', 'is_sorted([]) == True',
+                  'is_sorted([4]) == True', 'is_sorted([1, 3, 2, 4]) == False'],
     },
     {
-        "key": "longest_increasing", "title": "Longest Increasing Sublist", "src": src("hw", 7, 5),
-        "prompt": "Write a function <code>longest_increasing</code> that takes a list <code>s</code> of integers and returns its longest strictly increasing sublist, keeping the elements in their original order.",
-        "template": '''import gleam/list
+        "key": "longest_run", "title": "Longest Run", "src": None,
+        "prompt": "Write a function <code>longest_run</code> that takes a list and returns the length of its longest run of equal adjacent elements (0 for an empty list).",
+        "template": '''// longest_run([1, 1, 2, 2, 2, 1]) == 3
+// longest_run([5]) == 1
+// longest_run([]) == 0
+pub fn longest_run(s: List(a)) -> Int {
+  case s {
+    [] -> 0
+    [first, ..rest] -> run(rest, first, 1, 1)
+  }
+}
 
-// longest_increasing([1, 2, 3, 4, 9, 3, 4, 1, 10, 5]) == [1, 2, 3, 4, 9, 10]
-// longest_increasing([3, 1, 2]) == [1, 2]
-// longest_increasing([2, 2, 2]) == [2]
-pub fn longest_increasing(s: List(Int)) -> List(Int) {
+fn run(s: List(a), last: a, current: Int, best: Int) -> Int {
 {{1}}
 }''',
         "parts": ['''  case s {
-    [] -> []
-    [first, ..rest] -> {
-      let with_first = [first, ..longest_increasing(list.filter(rest, fn(x) { x > first }))]
-      let without_first = longest_increasing(rest)
-      case list.length(with_first) >= list.length(without_first) {
-        True -> with_first
-        False -> without_first
+    [] -> best
+    [x, ..rest] if x == last -> {
+      let current = current + 1
+      case current > best {
+        True -> run(rest, x, current, current)
+        False -> run(rest, x, current, best)
       }
     }
+    [x, ..rest] -> run(rest, x, 1, best)
   }'''],
-        "tests": ['longest_increasing([1, 2, 3, 4, 9, 3, 4, 1, 10, 5]) == [1, 2, 3, 4, 9, 10]',
-                  'longest_increasing([3, 1, 2]) == [1, 2]', 'longest_increasing([2, 2, 2]) == [2]',
-                  'longest_increasing([]) == []'],
+        "tests": ['longest_run([1, 1, 2, 2, 2, 1]) == 3', 'longest_run([5]) == 1', 'longest_run([]) == 0',
+                  'longest_run(["a", "b", "b"]) == 2', 'longest_run([4, 4, 4, 4]) == 4'],
     },
     {
-        "key": "remove", "title": "Remove", "src": src("lab", 8, 2),
-        "prompt": "Write a function <code>remove</code> that takes a list <code>s</code> and a value <code>x</code> and returns the elements of <code>s</code> not equal to <code>x</code>, in their original order.",
-        "template": '''// remove([3, 4, 3, 4, 4, 3], 3) == [4, 4, 4]
-// remove([3, 4, 3, 4, 4, 3], 4) == [3, 3, 3]
-// remove([1, 3, 2], 42) == [1, 3, 2]
-pub fn remove(s: List(Int), x: Int) -> List(Int) {
+        "key": "remove_first", "title": "Remove First", "src": None,
+        "prompt": "Write a function <code>remove_first</code> that takes a list <code>s</code> and a value <code>x</code> and returns <code>s</code> without the first element equal to <code>x</code>; later copies stay.",
+        "template": '''// remove_first([3, 4, 3, 4], 3) == [4, 3, 4]
+// remove_first([1, 2], 9) == [1, 2]
+pub fn remove_first(s: List(Int), x: Int) -> List(Int) {
   case s {
     [] -> []
 {{1}}
   }
 }''',
-        "parts": ['''    [first, ..rest] if first == x -> remove(rest, x)
-    [first, ..rest] -> [first, ..remove(rest, x)]'''],
-        "tests": ['remove([3, 4, 3, 4, 4, 3], 3) == [4, 4, 4]', 'remove([3, 4, 3, 4, 4, 3], 4) == [3, 3, 3]',
-                  'remove([1, 3, 2], 42) == [1, 3, 2]', 'remove([], 1) == []'],
+        "parts": ['''    [first, ..rest] if first == x -> rest
+    [first, ..rest] -> [first, ..remove_first(rest, x)]'''],
+        "tests": ['remove_first([3, 4, 3, 4], 3) == [4, 3, 4]', 'remove_first([1, 2], 9) == [1, 2]',
+                  'remove_first([], 1) == []', 'remove_first([5, 5], 5) == [5]'],
     },
     {
-        "key": "pair_up", "title": "Pair Up", "src": src("lab", 8, 3),
-        "prompt": "Write a function <code>pair_up</code> that takes a list <code>s</code> and returns its elements in order, split into lists of 2 except the last list, which has 2 or 3 elements, or is <code>s</code> itself when <code>s</code> has fewer than 2 elements.",
-        "template": '''// pair_up([3, 4, 5, 6, 7, 8]) == [[3, 4], [5, 6], [7, 8]]
-// pair_up([3, 4, 5, 6, 7, 8, 9]) == [[3, 4], [5, 6], [7, 8, 9]]
-// pair_up([1, 2, 3]) == [[1, 2, 3]]
-// pair_up([1]) == [[1]]
-// pair_up([]) == [[]]
-pub fn pair_up(s: List(a)) -> List(List(a)) {
+        "key": "swap_pairs", "title": "Swap Pairs", "src": None,
+        "prompt": "Write a function <code>swap_pairs</code> that takes a list and swaps the first and second elements, the third and fourth, and so on; a last element without a partner stays where it is.",
+        "template": '''// swap_pairs([1, 2, 3, 4, 5]) == [2, 1, 4, 3, 5]
+// swap_pairs([7]) == [7]
+pub fn swap_pairs(s: List(a)) -> List(a) {
 {{1}}
 }''',
         "parts": ['''  case s {
-    [first, second, third, fourth, ..rest] ->
-      [[first, second], ..pair_up([third, fourth, ..rest])]
-    _ -> [s]
+    [a, b, ..rest] -> [b, a, ..swap_pairs(rest)]
+    _ -> s
   }'''],
-        "tests": ['pair_up([3, 4, 5, 6, 7, 8]) == [[3, 4], [5, 6], [7, 8]]',
-                  'pair_up([3, 4, 5, 6, 7, 8, 9]) == [[3, 4], [5, 6], [7, 8, 9]]',
-                  'pair_up([1, 2, 3]) == [[1, 2, 3]]', 'pair_up([1]) == [[1]]', 'pair_up([]) == [[]]',
-                  'pair_up([1, 2, 3, 4]) == [[1, 2], [3, 4]]'],
+        "tests": ['swap_pairs([1, 2, 3, 4, 5]) == [2, 1, 4, 3, 5]', 'swap_pairs([7]) == [7]', 'swap_pairs([]) == []',
+                  'swap_pairs(["x", "y"]) == ["y", "x"]'],
     },
     {
         "key": "no_repeats", "title": "No Repeats", "src": src("disc", 9, 2),
@@ -1435,59 +1160,41 @@ pub fn finder(s: List(a), n: Int, counts: Dict(a, Int)) -> Result(a, Nil) {
                   'find_repeated([7], 1) == Ok(7)', 'find_repeated([3, 1, 3, 1, 1], 3) == Ok(1)'],
     },
     {
-        "key": "to_string", "title": "Expression to String", "src": src("hw", 8, 1),
-        "prompt": "Write a function <code>to_string</code> that takes an <code>Expr</code> and returns it as a string, with every <code>Binary</code> in parentheses and one space on each side of its operator.",
-        "template": "import gleam/int\n\n" + HW8_TYPES + '''
+        "key": "total_area", "title": "Total Area", "src": None,
+        "prompt": "Write a function <code>total_area</code> that takes a <code>Shape</code> and returns its area, where a <code>Group</code>'s area is the sum of the areas of its shapes.",
+        "template": "import gleam/list\n\n" + SHAPE + '''
 
-// to_string(Binary(Mul, Var("x"), Binary(Add, N(2), N(3)))) == "(x * (2 + 3))"
-// to_string(Binary(Add, Binary(Add, N(1), N(2)), Binary(Add, N(3), N(4)))) == "((1 + 2) + (3 + 4))"
-pub fn to_string(expr: Expr) -> String {
+// total_area(Square(3)) == 9
+// total_area(Group([Rect(2, 5), Group([Square(1), Square(2)])])) == 15
+pub fn total_area(shape: Shape) -> Int {
 {{1}}
 }''',
-        "parts": ['''  case expr {
-    Var(name) -> name
-    N(n) -> int.to_string(n)
-    Binary(operator, left, right) ->
-      "(" <> to_string(left) <> " " <> symbol(operator) <> " " <> to_string(right) <> ")"
+        "parts": ['''  case shape {
+    Square(side) -> side * side
+    Rect(width, height) -> width * height
+    Group(shapes) -> list.fold(shapes, 0, fn(acc, s) { acc + total_area(s) })
   }'''],
-        "tests": ['to_string(Binary(Mul, Var("x"), Binary(Add, N(2), N(3)))) == "(x * (2 + 3))"',
-                  'to_string(Binary(Add, Binary(Add, N(1), N(2)), Binary(Add, N(3), N(4)))) == "((1 + 2) + (3 + 4))"',
-                  'to_string(N(7)) == "7"'],
+        "tests": ['total_area(Square(3)) == 9', 'total_area(Group([Rect(2, 5), Group([Square(1), Square(2)])])) == 15',
+                  'total_area(Group([])) == 0', 'total_area(Rect(4, 0)) == 0'],
     },
     {
-        "key": "eval_expr", "title": "Evaluate", "src": src("hw", 8, 2),
-        "prompt": "Write a function <code>eval</code> that takes an <code>Expr</code> and a dictionary of variable values and returns <code>Ok</code> of the expression's value, or <code>Error(NameNotFound(name))</code> for the first variable it reaches that has no value.",
-        "template": "import gleam/dict.{type Dict}\n\n" + HW8_TYPES + '''
+        "key": "scale_shape", "title": "Scale a Shape", "src": None,
+        "prompt": "Write a function <code>scale</code> that takes a <code>Shape</code> and a positive integer <code>k</code> and returns the same shape with every length multiplied by <code>k</code>.",
+        "template": "import gleam/list\n\n" + SHAPE + '''
 
-pub type EvalError {
-  NameNotFound(String)
-  WrongArgumentCount(want: Int, got: Int)
-}
-
-// let bindings = dict.from_list([#("x", 3)])
-// eval(Binary(Mul, Var("x"), Binary(Add, N(2), N(3))), bindings) == Ok(15)
-// eval(Binary(Add, Var("x"), Var("y")), bindings) == Error(NameNotFound("y"))
-pub fn eval(expr: Expr, bindings: Dict(String, Int)) -> Result(Int, EvalError) {
-  case expr {
+// scale(Square(3), 2) == Square(6)
+// scale(Group([Rect(1, 2), Square(5)]), 3) == Group([Rect(3, 6), Square(15)])
+pub fn scale(shape: Shape, k: Int) -> Shape {
 {{1}}
-    Binary(operator, left, right) ->
-      case eval(left, bindings), eval(right, bindings) {
-        Ok(a), Ok(b) -> Ok(calculate(operator, a, b))
-        Error(e), _ -> Error(e)
-        _, Error(e) -> Error(e)
-      }
-  }
 }''',
-        "parts": ['''    N(n) -> Ok(n)
-    Var(name) ->
-      case dict.get(bindings, name) {
-        Ok(value) -> Ok(value)
-        Error(Nil) -> Error(NameNotFound(name))
-      }'''],
-        "tests": ['let bindings = dict.from_list([#("x", 3)])',
-                  'eval(Binary(Mul, Var("x"), Binary(Add, N(2), N(3))), bindings) == Ok(15)',
-                  'eval(Binary(Add, Var("x"), Var("y")), bindings) == Error(NameNotFound("y"))',
-                  'eval(Binary(Div, N(7), N(2)), bindings) == Ok(3)'],
+        "parts": ['''  case shape {
+    Square(side) -> Square(side * k)
+    Rect(width, height) -> Rect(width * k, height * k)
+    Group(shapes) -> Group(list.map(shapes, fn(s) { scale(s, k) }))
+  }'''],
+        "tests": ['scale(Square(3), 2) == Square(6)',
+                  'scale(Group([Rect(1, 2), Square(5)]), 3) == Group([Rect(3, 6), Square(15)])',
+                  'scale(Group([Group([Square(1)])]), 4) == Group([Group([Square(4)])])'],
     },
     {
         "key": "remove_lets", "title": "Remove Lets", "src": src("disc", 10, 4),
@@ -1557,50 +1264,43 @@ pub fn group(s: List(a), n: Int) -> List(List(a)) {
 
 PRACTICE = [
     {
-        "key": "short_circuit", "title": "The Truth Will Prevail", "src": src("lab", 2, 1),
+        "key": "short_circuit", "title": "And, Or, Not", "src": None,
         "intro": "What does Python display for each expression? Write <code>Error</code> if evaluating it raises an error.",
         "setup": "",
-        "parts": ["True and 13", "False or 0", "not 10", "not None", "True and 1 / 0", "True or 1 / 0",
-                  "-1 and 1 > 0", "-1 or 5", "(1 + 1) and 1", "print(3) or \"\""],
+        "parts": ["0 and 5", "3 and 5", "0 or ''", "'' or 'hi'", "not []", "False or 1 / 0", "0 and 1 / 0",
+                  "[] or [0]", "print('a') and 4", "(2 > 1) or print('b')"],
     },
     {
-        "key": "short_circuit_f", "title": "The Truth Will Prevail, continued", "src": src("lab", 2, 1),
-        "intro": "With the function <code>f</code> below defined, what does Python display for each expression?",
-        "setup": '''def f(x):
-    if x == 0:
-        return "zero"
-    elif x > 0:
-        return "positive"
-    else:
-        return ""''',
-        "parts": ["0 or f(1)", "f(0) or f(-1)", "f(0) and f(-1)"],
+        "key": "short_circuit_f", "title": "And, Or with Function Calls", "src": None,
+        "intro": "With the function <code>g</code> below defined, what does Python display for each expression?",
+        "setup": '''def g(x):
+    print(x)
+    return x > 1''',
+        "parts": ["g(0) and g(2)", "g(2) or g(3)", "g(0) or g(2)"],
     },
     {
-        "key": "lambda_wwpd", "title": "Lambda", "src": src("lab", 2, 3),
+        "key": "lambda_wwpd", "title": "Lambda Expressions", "src": None,
         "intro": "After the lines below run, what does Python display for each expression?",
-        "setup": '''b = lambda x, y: lambda: x + y
-c = b(8, 4)
-d = lambda f: f(4)
-def square(x):
-    return x * x
-higher_order_lambda = lambda f: lambda x: f(x)
-g = lambda x: x * x
-call_thrice = lambda f: lambda x: f(f(f(x)))''',
-        "parts": ["(lambda: 3)()", "c()", "d(square)", "higher_order_lambda(g)(2)",
-                  "call_thrice(lambda y: y + 2)(5)"],
+        "setup": '''add = lambda x: lambda y: x + y
+add3 = add(3)
+twice = lambda f: lambda x: f(f(x))
+k = 10
+get_k = lambda: k
+k = 20''',
+        "parts": ["add3(4)", "add(1)(2)", "twice(add3)(0)", "twice(twice(add(1)))(0)", "get_k()"],
     },
     {
-        "key": "lists_ranges", "title": "Lists and Ranges", "src": src("lab", 3, 1),
+        "key": "lists_ranges", "title": "Lists, Slices and Ranges", "src": None,
         "intro": "After the line below runs, what does Python display for each expression?",
-        "setup": "s = [7//3, 5, [4, 0, 1], 2]",
-        "parts": ["s[0]", "s[2]", "s[-1]", "len(s)", "4 in s", "4 in s[2]", "s[2] + [3 + 2]", "5 in s[2]",
-                  "s[2] * 2", "list(range(3, 6))", "range(4)[-1]"],
+        "setup": "t = [1, [2, 3], 4, [5]]",
+        "parts": ["t[1]", "t[1][0]", "t[-1]", "len(t)", "3 in t", "3 in t[1]", "t[1:3]", "t[::2]",
+                  "t[1] + t[3]", "list(range(2, 9, 3))", "range(5)[2:][0]"],
     },
     {
-        "key": "comprehensions", "title": "List Comprehensions", "src": src("lab", 3, 4),
+        "key": "comprehensions", "title": "List Comprehensions", "src": None,
         "intro": "What does Python display for each expression?",
         "setup": "",
-        "parts": ["[2 * x for x in range(4)]", "[y for y in [6, 1, 6, 1] if y > 2]",
-                  "[[1] + s for s in [[4], [5, 6]]]", "[z + 1 for z in range(10) if z % 3 == 0]"],
+        "parts": ["[x * x for x in range(5) if x % 2 == 1]", "[len(w) for w in ['ab', '', 'cde']]",
+                  "[[x, y] for x in [1, 2] for y in [3, 4]]", "[s[0] for s in [[9], [8, 7]]]"],
     },
 ]

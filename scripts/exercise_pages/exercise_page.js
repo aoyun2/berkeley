@@ -8,7 +8,7 @@
   const SQL_KEYS = KEYS.filter(k => EX[k].lang === 'sql');
   const R_KEYS = KEYS.filter(k => EX[k].lang === 'r');
   const LIVE_KEYS = [...PY_KEYS, ...SQL_KEYS, ...R_KEYS];
-  const GRADED_KEYS = LIVE_KEYS.filter(k => EX[k].lang !== 'r' || EX[k].graded);
+  const GRADED_KEYS = LIVE_KEYS.filter(k => EX[k].lang !== 'r' || EX[k].graded || EX[k].targets || EX[k].check);
   const SEGMENTS = {};
   KEYS.forEach(k => { SEGMENTS[k] = BlankEditor.parseSegments(EX[k].template); });
 
@@ -519,6 +519,74 @@
     return env;
   }
 
+  function rArgs(list) { return list && list.length ? list : ['']; }
+
+  async function runRChecked(k) {
+    // Fresh environment from the setup, run and show the code, then grade it with .grade().
+    busy = true;
+    updateButtons();
+    setStatus(k, '', 'Running…');
+    const out = document.getElementById('output-' + k);
+    const shelter = await new webR.Shelter();
+    const ex = EX[k];
+    const setup = rArgs((CONFIG.rSetup || {})[ex.envir || 'global']);
+    try {
+      const args = await new shelter.REnvironment({ setup });
+      const env = await shelter.evalR('.new_env(setup, "")', { env: args });
+      const res = await shelter.captureR(codeOf(k), {
+        env, withAutoprint: true, captureStreams: true, captureConditions: false,
+        captureGraphics: { width: 600, height: 400 }
+      });
+      const printed = res.output.filter(o => o.type === 'stdout' || o.type === 'stderr').map(o => o.data).join('\n');
+      out.hidden = false;
+      out.innerHTML = '';
+      if (printed || !res.images.length) {
+        const pre = document.createElement('pre');
+        pre.className = 'plain';
+        pre.textContent = printed || '(nothing printed)';
+        out.appendChild(pre);
+      }
+      res.images.forEach(img => {
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        c.className = 'r-plot';
+        c.getContext('2d').drawImage(img, 0, 0);
+        out.appendChild(c);
+      });
+      setStatus(k, '', 'Checking…');
+      const gargs = await new shelter.REnvironment({
+        stu: codeOf(k), sol: solutionText(k), setup,
+        fixtures: rArgs(ex.fixtures), targets: rArgs(ex.targets),
+        tol: ex.tol == null ? 1e-6 : ex.tol, check: ex.check || ''
+      });
+      const verdict = await shelter.evalR('.grade(stu, sol, setup, fixtures, targets, tol, check)', { env: gargs });
+      const msgs = (await verdict.toArray()).filter(m => m);
+      passed[k] = msgs.length === 0;
+      const note = document.createElement('div');
+      note.className = passed[k] ? 'pass-text' : 'fail-text';
+      if (passed[k]) {
+        note.textContent = 'All checks passed' + (ex.fixtures && ex.fixtures.length ? ', on this data and on a second dataset.' : '.');
+      } else {
+        const ul = document.createElement('ul');
+        msgs.forEach(m => { const li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
+        note.appendChild(ul);
+      }
+      out.appendChild(note);
+      const crashed = msgs.some(m => /stopped with an error/.test(m));
+      setStatus(k, passed[k] ? 'pass' : 'fail', passed[k] ? 'Passed' : crashed ? 'Error' : 'Not yet');
+    } catch (e) {
+      passed[k] = false;
+      setStatus(k, 'fail', 'Error');
+      showOutput(k, '<span class="fail-text">' + escapeHtml(e.message || String(e)) + '</span>');
+    } finally {
+      await shelter.purge();
+      busy = false;
+      updateScore();
+      updateButtons();
+    }
+  }
+
   async function runR(k) {
     busy = true;
     updateButtons();
@@ -570,7 +638,7 @@
     if (busy || !ready(k)) return;
     if (EX[k].lang === 'python' && pyodide) await runPython(k);
     else if (EX[k].lang === 'sql' && SQL) runSql(k);
-    else if (EX[k].lang === 'r' && webR) await runR(k);
+    else if (EX[k].lang === 'r' && webR) await (EX[k].targets || EX[k].check ? runRChecked(k) : runR(k));
   }
 
   async function runAll() {
@@ -587,8 +655,9 @@
       const w = new WebR();
       await w.init();
       setEngineUi('loading', 'Installing R packages\u2026');
-      await w.installPackages(['dplyr', 'ggplot2', 'broom', 'patchwork', 'tidyr'], { quiet: true });
-      await w.evalRVoid('suppressPackageStartupMessages({library(dplyr); library(ggplot2); library(broom); library(patchwork); library(tidyr)}); options(width = 80)');
+      await w.installPackages(CONFIG.rPackages || ['dplyr', 'ggplot2', 'broom', 'patchwork', 'tidyr'], { quiet: true });
+      await w.evalRVoid(CONFIG.rLoad || 'suppressPackageStartupMessages({library(dplyr); library(ggplot2); library(broom); library(patchwork); library(tidyr)}); options(width = 80)');
+      if (CONFIG.rPrelude) await w.evalRVoid(CONFIG.rPrelude);
       webR = w;
     } catch (e) {
       setEngineUi('error', 'R failed to load');
@@ -711,5 +780,17 @@
 
   updateScore();
   updateButtons();
+  // Hook for automated browser tests: run an exercise, load a solution, read results.
+  window.ExercisePage = {
+    keys: () => LIVE_KEYS.slice(),
+    run: k => run(k),
+    setCode: (k, text) => { setCode(k, text); invalidate(k); updateButtons(); },
+    solution: k => solutionText(k),
+    empty: k => emptyText(k),
+    ready: k => ready(k),
+    passed: k => !!passed[k],
+    engines: () => ({ python: !!pyodide, sql: !!SQL, r: !!webR }),
+    busy: () => busy
+  };
   startEngines();
 })();

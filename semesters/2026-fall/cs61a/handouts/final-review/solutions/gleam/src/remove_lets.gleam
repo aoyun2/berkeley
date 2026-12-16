@@ -1,4 +1,4 @@
-// Remove Lets (Discussion 10, Q4): https://cs61a.org/fa26/discussions/disc10/
+// Remove Lets
 // A let can always be replaced by a call to an anonymous function: let y = 3
 // followed by y * y has the same value as fn(y) { y * y }(3), since both
 // evaluate y * y with y bound to 3.

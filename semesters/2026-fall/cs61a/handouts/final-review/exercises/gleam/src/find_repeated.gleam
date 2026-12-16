@@ -1,4 +1,4 @@
-// Find Repeated (Discussion 9, Q3): https://cs61a.org/fa26/discussions/disc09/
+// Find Repeated
 // Implement find_repeated, which takes a list s and a positive integer n. It
 // returns Ok(x) for the first item x to reach n appearances as the list is
 // read from the front, or Error(Nil) if no item appears n times.

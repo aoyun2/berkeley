@@ -1,4 +1,4 @@
-// No Repeats (Discussion 9, Q2): https://cs61a.org/fa26/discussions/disc09/
+// No Repeats
 // Implement no_repeats, which takes a list of integers s and returns the
 // distinct elements of s in the order they first appear: the first copy of
 // each element is kept and the later copies are removed.
