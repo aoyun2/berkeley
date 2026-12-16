@@ -148,17 +148,17 @@ pub fn subst(e: Expr, target: String, val: Int) -> Expr {
 \end{gleam}
 
 \subsection*{P10. Child Frame Lookup}
-(a) \cd{x} is found in the child (\cd{2}); \cd{ys} is found in the global frame after the child (\cd{[4, 6]}); \cd{z} is looked for in the child and the global frame and gives \cd{Error(UnboundVar("z"))}. (b) The list evaluates to \cd{Ok(VList([2, 4, 6]))}; with tail \cd{x}, evaluation fails.
+(a) \cd{x} is found in the child (\cd{2}); \cd{ys} is found in the global frame after the child (\cd{[4, 6]}); \cd{z} is looked for in the child and the global frame and gives \cd{Error(UnboundVar("z"))}. (b) The list evaluates to \cd{Ok(VList([VInt(2), VInt(4), VInt(6)]))}; with tail \cd{x}, evaluation fails.
 \begin{steps}
   \ii Lookup checks the child's bindings and follows \cd{parent} to \cd{Global} only when the name is missing.
-  \ii The head \cd{x} gives \cd{VInt(2)}, and the tail \cd{ys} gives \cd{VList([4, 6])}, so the result is the head followed by the tail.
+  \ii The head \cd{x} gives \cd{VInt(2)}, and the tail \cd{ys} gives \cd{VList([VInt(4), VInt(6)])}, so the result is the head followed by the tail.
   \ii With tail \cd{x}, the lookup succeeds and gives \cd{VInt(2)}. The evaluator can see that the tail is not a \cd{VList} only after it has evaluated the tail, and then it returns a type error.
 \end{steps}
 
 \subsection*{P11. Let and Lambda}
-(a) The call frame's parent is \cd{e1}, the frame where \cd{f} was created, and \cd{f(5)} returns \cd{8}; under dynamic scope it would return \cd{105}. (b) The argument \cd{a} is looked up in the caller's frame \cd{e2}, and \cd{f(a)} returns \cd{103}.
+Each \cd{let} creates a frame: \cd{e1} binds \cd{a = 3}, \cd{e2} binds \cd{f}, and \cd{e3} binds \cd{a = 100}. (a) The call frame's parent is \cd{e1}, the frame where \cd{f} was created, and \cd{f(5)} returns \cd{8}; under dynamic scope it would return \cd{105}. (b) The argument \cd{a} is looked up in the caller's frame \cd{e3}, and \cd{f(a)} returns \cd{103}.
 \begin{steps}
-  \ii Evaluating \cd{fn(x) \{ x + a \}} in frame \cd{e1}, where \cd{a = 3}, stores \cd{e1} in the function value. The call \cd{f(5)} happens in \cd{e2}, where \cd{a = 100}, and \cd{apply} creates a frame with \cd{x = 5} whose parent is \cd{e1}. So \cd{a} is \cd{3} and the body returns $5 + 3 = 8$. With the caller's frame as the parent, \cd{a} would be \cd{100} and the result $105$.
+  \ii Evaluating \cd{fn(x) \{ x + a \}} in frame \cd{e1}, where \cd{a = 3}, stores \cd{e1} in the function value. The call \cd{f(5)} happens in \cd{e3}, where \cd{a = 100}, and \cd{apply} creates a frame with \cd{x = 5} whose parent is \cd{e1}. So \cd{a} is \cd{3} and the body returns $5 + 3 = 8$. With the caller's frame as the parent, \cd{a} would be \cd{100} and the result $105$.
   \ii Operands are evaluated in the caller's frame before \cd{apply} runs, so \cd{a} is \cd{100} and \cd{x} is bound to \cd{100}. The body still finds \cd{a = 3} through \cd{e1} and returns $103$.
   \ii \cd{apply} checks that the number of arguments equals the number of parameters before it evaluates the body, so a call with two arguments returns an error.
 \end{steps}
@@ -166,14 +166,14 @@ pub fn subst(e: Expr, target: String, val: Int) -> Expr {
 \subsection*{P12. Quiz Model}
 (a) The score is determined by \cd{answers} and \cd{correct}, so storing it too lets it disagree with them; remove \cd{score} and compute it in \cd{view}. (b) \cd{update} inserts the new answer with a record update. (c) The server should own the turns and the dice so that a player cannot change them by editing the page's code.
 \begin{steps}
-  \ii An update that changes an answer and forgets to recompute \cd{score} leaves a wrong score on the page. The function \cd{score} below computes it from the stored answers each time.
+  \ii An update that changes an answer and forgets to recompute \cd{score} leaves a wrong score on the page. The function \cd{score} below computes it from the stored answers, and \cd{view(model)} displays \cd{score(model)}, so the score shown always matches the answers.
   \ii \gleamcd@Model(..model, answers: dict.insert(model.answers, qid, choice))@ replaces any earlier answer for \cd{qid}, so answering a question twice counts it once.
   \ii The code that runs in the browser can be changed by the player. With the turn order and the random rolls on the server, both players see the same record of rolls, and a changed client cannot invent rolls or move out of turn.
 \end{steps}
 \begin{gleam}
 import gleam/dict.{type Dict}
 
-pub type Msg { SubmitAnswer(String, Int) }
+pub type Msg { SubmitAnswer(qid: String, choice: Int) }
 
 pub type Model {
   Model(answers: Dict(String, Int), correct: Dict(String, Int))
@@ -276,7 +276,7 @@ def iter_leaves(t):
 (a) Field access for \cd{pages} returns \cd{12}, and for \cd{price} it returns an unknown-field error. (b) \cd{mk(7)} creates the inner function, which captures the frame where \cd{a = 7}; the addition runs only in the second call, which returns \cd{15}.
 \begin{steps}
   \ii The schema for \cd{Book} is \cd{["author", "pages"]}. The name \cd{pages} is at position $1$, and the value at position $1$ of \cd{["Ada", 12]} is \cd{12}. The name \cd{price} is not in the schema. Another tag may list its fields in another order, so the position has to come from the schema for that tag.
-  \ii \cd{mk} is \cd{UserFn("", ["a"], Lambda(["b"], a + b), env0)}. Calling it on \cd{7} creates frame \cd{f1} with \cd{a = 7} and parent \cd{env0}, and evaluating the inner \cd{Lambda} returns \cd{VFunc(UserFn("", ["b"], a + b, f1))} without evaluating \cd{a + b}.
+  \ii \cd{mk} is \cd{UserFn("", ["a"], Lambda(["b"], a + b), env0)}, where \cd{env0} is the frame in which the outer \cd{fn} was evaluated. Calling it on \cd{7} creates frame \cd{f1} with \cd{a = 7} and parent \cd{env0}, and evaluating the inner \cd{Lambda} returns \cd{VFunc(UserFn("", ["b"], a + b, f1))} without evaluating \cd{a + b}.
   \ii Calling that function on \cd{8} creates frame \cd{f2} with \cd{b = 8} and parent \cd{f1}. Now \cd{a + b} runs, finds \cd{a} in \cd{f1} and \cd{b} in \cd{f2}, and returns \cd{15}.
 \end{steps}
 

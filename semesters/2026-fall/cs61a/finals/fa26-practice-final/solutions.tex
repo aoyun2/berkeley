@@ -169,7 +169,7 @@ def tally(eq, ans):
 \coderowsep
 (e) & \pycd@x = next(ans)@ & Pulls the next replacement integer from \cd{ans} in place so \pycd@multiplier * x@ uses it. & Calling \pycd@next(ans)@ without assigning to \cd{x} leaves \cd{x == '?'} and multiplies a string. \\
 \coderowsep
-(f) & \mcsel \pycd@return total@ & Exits the first \cd{tally} call right after consuming \pycd@'='@, leaving the RHS unread in \cd{eq}. & Calling \pycd@tally@ recursively inside (f) consumes the RHS prematurely. \\
+(f) & \mcsel \pycd@return total@ & Exits the first \cd{tally} call right after consuming \pycd@'='@, leaving the RHS unread in \cd{eq}, so each call returns the value of one side, as the docstring says. & \pycd@total += tally(eq, ans)@ makes the first call return LHS $+$ RHS and the second return \cd{0}. \pycd@total -= tally(eq, ans)@ still makes \cd{evaluate} correct (LHS $-$ RHS against \cd{0}), but \cd{tally} no longer returns the value of one side. \\
 \coderowsep
 (g) & \pycd@{'+': 1, '-': -1}@ & Maps each arithmetic operator to the sign of the next term. & Using \cd{0} or forgetting to rebind \cd{multiplier} after a subtraction. \\
 \bottomrule
@@ -295,7 +295,7 @@ def one_cut(t: Tree[int], n: int) -> Tree[int]:
 \coderowsep
 (d) & \mcsel \pycd@return Tree(t.label,@ \newline \pycd@[cut(b) for b in t.branches@ \newline \pycd@if b.label != target])@ & Recursively builds a new \pycd@Tree@ (the original is not changed), filtering out \cd{target} and recursing into kept branches. & Reassigning \cd{t.branches} changes the input tree; omitting \cd{cut(b)} fails to cut deeper nodes. \\
 \coderowsep
-(e) & \mcsel \pycd@return cut(t)@ & Returns the newly constructed root produced by \cd{cut(t)}. & Returning \pycd@t@ ignores \cd{cut}; mapping \cd{cut} over \cd{t.branches} misses a top-level \cd{target} branch! \\
+(e) & \mcsel \pycd@return cut(t)@ & Returns the newly constructed root produced by \cd{cut(t)}. & Returning \pycd@t@ ignores \cd{cut}; mapping \cd{cut} over \cd{t.branches} misses a top-level \cd{target} branch. \\
 \bottomrule
 \end{tabular}
 \end{minipage}\par\smallskip
@@ -317,10 +317,10 @@ def one_cut(t: Tree[int], n: int) -> Tree[int]:
   \begin{itemize}
     \ii The outer call \cd{square(3 + does\_not\_exist(5))} runs \cd{eval} on \cd{Var("square")}, which returns \cd{VFunc(...)}, and then runs \cd{eval} on its operand \cd{3 + does\_not\_exist(5)}.
     \ii The call \cd{3 + does\_not\_exist(5)} runs \cd{eval} on \cd{Var("+")}, which succeeds, then on \cd{LiteralInt(3)}, which returns \cd{VInt(3)}, and then on \cd{does\_not\_exist(5)}.
-    \ii The call \cd{does\_not\_exist(5)} runs \cd{eval} on \cd{Var("does\_not\_exist")}, which returns an unbound-variable \cd{Error}. Operand evaluation stops there, before \cd{LiteralInt(5)}, so none of \cd{5}, \cd{*}, \cd{x} and \cd{x * x} is ever passed to \cd{eval}.
+    \ii The call \cd{does\_not\_exist(5)} runs \cd{eval} on its function expression \cd{Var("does\_not\_exist")} first, which returns an unbound-variable \cd{Error}. The call stops there, before it evaluates its operand \cd{LiteralInt(5)}, and the error passes up through \cd{+} and \cd{square}, so none of \cd{5}, \cd{*}, \cd{x} and \cd{x * x} is ever passed to \cd{eval}.
   \end{itemize}
   \ii (Q5.4) Selected: \cbsel \cd{None}.
-  \newline To call \cd{apply(fn\_val, arg\_vals)}, the evaluator must first finish evaluating \emph{every} operand expression. Because evaluating \cd{does\_not\_exist(5)} errors during operand evaluation, no call finishes evaluating its operands: neither \cd{does\_not\_exist}, \cd{+}, \cd{*}, nor \cd{square} is ever passed to \cd{apply}.
+  \newline To call \cd{apply(fn\_val, arg\_vals)}, the evaluator must first finish evaluating \emph{every} operand expression. The call \cd{does\_not\_exist(5)} fails while evaluating its function expression, and that failure makes the operand evaluation of \cd{+} and then of \cd{square} fail, so no call reaches \cd{apply}: neither \cd{does\_not\_exist}, \cd{+}, \cd{*}, nor \cd{square} is ever passed to \cd{apply}.
   \ii (Q5.5) A \gleamcd@VList@ represents a list value in the program being evaluated, whereas the second argument to \gleamcd@VData@ is the evaluator's own Gleam list holding the field values of the data variant.
 \end{steps}
 
@@ -494,7 +494,7 @@ def two_cut(t: Tree[int], n: int) -> Tree[int]:
 \end{py}
 
 \begin{steps}
-  \ii The first loop tries every possible first cut. Calling \pycd@one_cut(t, k)@ chooses a single non-root cut leaving remaining sum closest to \cd{k}. Sweeping \cd{k} over \pycd@range(g(t))@ hits every achievable first-cut sum $k$ with $|k - \text{rem}| = 0$.
+  \ii The comprehension tries one first cut for each remaining sum. When $k$ is a sum that one cut can leave, \pycd@one_cut(t, k)@ cuts a node whose subtree sum is $g(t) - k$, so the tree it returns has sum exactly $k$; sweeping \cd{k} over \pycd@range(g(t))@ reaches every such sum.
   \ii For each first cut, the second cut is chosen the same way: \cd{one\_cut(t, k)} returns a valid cut for each sum $k$, after which \pycd@one_cut(..., n)@ removes a second non-root node (either on a sibling branch or a surviving node within another subtree) whose remaining sum minimizes $|n - g(t)|$.
   \ii The doctest checks out. For \cd{t} with total \cd{g(t) = 36}:
   \begin{itemize}
@@ -503,5 +503,8 @@ def two_cut(t: Tree[int], n: int) -> Tree[int]:
     \ii \cd{two\_cut(t, 6)}: cuts branch \cd{4} (sum \cd{12}) and branch \cd{5} (sum \cd{18}), leaving \cd{2 -> 3 -> 1} with sum \cd{6}.
   \end{itemize}
 \end{steps}
+\begin{caution}
+The expression passes the doctests, but it fails on two kinds of trees. When the root has one child, a small \cd{k} makes \cd{one\_cut(t, k)} cut that child and leave only the root, and the second \cd{one\_cut} then calls \pycd@min@ on an empty dictionary and raises \pycd@ValueError@; \cd{Tree(1, [Tree(2, [Tree(3)])])} fails this way for every \cd{n}. Also, \cd{one\_cut(t, k)} gives only one first cut for each remaining sum. On \cd{Tree(2, [Tree(3, [Tree(1)]), Tree(6, [Tree(4)])])}, the subtrees at \cd{3} and at \cd{4} both have sum \cd{4}, \cd{one\_cut} always picks \cd{3}, and \cd{two\_cut(t, 6)} returns a tree with sum \cd{5}, although cutting \cd{4} and then \cd{6} leaves \cd{Tree(2, [Tree(3, [Tree(1)])])} with sum \cd{6}.
+\end{caution}
 
 \end{document}
