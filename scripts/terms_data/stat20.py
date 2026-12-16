@@ -41,7 +41,7 @@ TERMS = [
     Term(pattern='linear (model|regression)|\\blm\\(|\\bslopes?\\b|\\bintercepts?\\b|coefficients?', name='Linear model', slug='linear-model', source=W11, anchor='The \\vocab{linear model}',
          text='$\\hat y=b_0+b_1x_1+\\dots+b_px_p$; $b_0$ is the intercept, and the coefficient (slope) $b_j$ is the predicted change in $y$ per unit increase in $x_j$ with the other predictors held fixed.'),
     Term(pattern='residuals?|least squares|\\bR\\^2\\b|R-squared|\\\\mathrm\\{MSE\\}|mean squared error', name='Residual, least squares, $R^2$', slug='ls-r2', source=W11, anchor='a \\vocab{residual}',
-         text='a residual is $y_i-\\hat y_i$; least squares chooses the coefficients minimizing $\\sum_i(y_i-\\hat y_i)^2$; the mean squared error is that sum divided by $n$, and $R^2=1-\\sum(y_i-\\hat y_i)^2/\\sum(y_i-\\bar y)^2$ is the share of the variance of $y$ explained by the model.'),
+         text='a residual is $y_i-\\hat y_i$; least squares chooses the coefficients minimizing $\\sum_i(y_i-\\hat y_i)^2$; $\\mathrm{MSE}=\\frac{1}{n}\\sum_i(y_i-\\hat y_i)^2$, and $R^2=1-\\sum(y_i-\\hat y_i)^2/\\sum(y_i-\\bar y)^2$ is the share of the variance of $y$ explained by the model.'),
     Term(pattern='\\bassociat|correlat', name='Association, correlation', slug='assoc-corr', source=W4, anchor='\\vocab{associated}',
          text='two variables are associated when the distribution of one changes with the value of the other; the correlation $r\\in[-1,1]$ measures the strength and direction of a linear association.'),
     Term(pattern='random variable|\\bE\\(|\\bE\\[|expected value|expectation', name='Random variable, expected value', slug='rv-ev', source=W7, anchor='\\vocab{expected value}',

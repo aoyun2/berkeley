@@ -99,5 +99,5 @@ TERMS = [
     Term(pattern='singular values?', name='Singular values', slug='54', source=W12, anchor=None,
          text='the nonnegative square roots of the eigenvalues of $T^*T$, listed with multiplicity.'),
     Term(pattern='complexification|V_\\{?\\\\CC', name='Complexification', slug='complexification', source=W13, anchor=None,
-         text='$V_{\\CC}=\\{u+iv:u,v\\in V\\}$, where the complex scalar $a+bi$ times $u+iv$ is $(au-bv)+i(av+bu)$.'),
+         text='$V_{\\CC}=\\{u+iv:u,v\\in V\\}$ with $(a+bi)(u+iv)=(au-bv)+i(av+bu)$.'),
 ]
