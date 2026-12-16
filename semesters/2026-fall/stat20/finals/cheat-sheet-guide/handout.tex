@@ -429,7 +429,7 @@ An unmeasured $0/1$ confounder $U$ can explain away $\hat\tau_{\text{matched}}$ 
 
 \medskip\noindent\textbf{1. Base R, types, vectors, and missing values.}
 \begin{itemize}[itemsep=1pt,topsep=2pt]
-  \ii \textbf{Vectors and coercion:} Vectors hold one atomic type (mixing coerces toward character; \cd{TRUE}/\cd{FALSE} coerce to $1/0$), so \rcd@mean(cond)@ gives the proportion where \cd{cond} holds. Compare \rcd@rep(1:2, times = 3)@ ($1,2,1,2,1,2$) with \rcd@rep(1:2, each = 3)@ ($1,1,1,2,2,2$).
+  \ii \textbf{Vectors and coercion:} Vectors hold one atomic type (mixing coerces toward character; \cd{TRUE}/\cd{FALSE} coerce to $1/0$), so \rcd@mean(cond)@ gives the proportion where \cd{cond} holds and \rcd@sum(cond)@ gives the count. Compare \rcd@rep(1:2, times = 3)@ ($1,2,1,2,1,2$) with \rcd@rep(1:2, each = 3)@ ($1,1,1,2,2,2$).
   \ii \textbf{\cd{NA} handling and plug-in SD:} Any operation with \cd{NA} returns \cd{NA} unless you pass \rcd@na.rm = TRUE@ or filter via \rcd@drop_na(x)@; test missingness with \rcd@is.na(x)@ (never \rcd@x == NA@). Base \rcd@sd()@/\rcd@var()@ divide by $n-1$; multiply \cd{sd(x)} by $\sqrt{(n-1)/n}$ for divisor $n$.
 \end{itemize}
 
@@ -460,7 +460,7 @@ Classic \cd{dplyr} exam bugs:
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
   \ii \cd{filter()} errors on \cd{=} (needs \cd{==}) and unquoted text (\rcd@filter(mode == Bus)@); quoting a column name in \rcd@mean("commute_min")@ averages text and returns \cd{NA}.
   \ii \rcd@== c("A", "B")@ cycles across rows and misses matches; use \rcd@%in% c("A", "B")@.
-  \ii \cd{select()} before \cd{filter()} drops the column you filter on; \cd{summarize()} before \cd{group\_by()} collapses to one row; piping a data frame into bare \cd{mean(weight)} fails (needs \cd{summarize()}).
+  \ii \cd{select()} before \cd{filter()} drops the column you filter on; \cd{group\_by()} alone does not collapse rows and \cd{summarize()} before \cd{group\_by()} collapses to one row; \cd{slice(1:5)} without \cd{arrange()} takes row position rather than top values; piping a data frame into bare \cd{mean(weight)} fails (needs \cd{summarize()}).
   \ii Filtering before vs.\ after \cd{group\_by()} agrees for row conditions like \cd{score > 10} and differs for group conditions like \cd{score > mean(score)}; \cd{select(col)} keeps a data frame whereas \cd{pull(col)} returns a vector.
 \end{itemize}
 \end{caution}
@@ -519,7 +519,8 @@ null_dist <- df |>
   calculate(stat = "diff in props", order = c("treat", "ctrl"))
 null_dist |> visualize() + shade_p_value(obs_stat, direction = "both")  # uses +, not |>
 null_dist |> get_p_value(obs_stat = obs_stat, direction = "both")
-null_dist |> summarize(p = 2 * mean(stat <= obs_stat))  # manual 2-sided p when obs < null
+null_dist |> summarize(p = mean(stat >= obs_stat))               # right-tailed (left: <=)
+null_dist |> summarize(p = mean(abs(stat - null_val) >= abs(obs_stat - null_val))) # or 2 * mean(stat <= obs_stat)
 \end{rcode}
 
 \Needspace{12\baselineskip}

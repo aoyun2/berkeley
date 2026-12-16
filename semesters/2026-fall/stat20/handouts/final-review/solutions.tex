@@ -2,8 +2,8 @@
 \usepackage[mdthm,colorsec,noauthor,noasy]{evan}
 \usepackage{handout}
 \usepackage{booktabs}
-\title{STAT 20 --- Final Review}
-\subtitle{Solutions to the practice problems P1--P22}
+\title{STAT 20 --- Finals Practice Solutions}
+\subtitle{Worked solutions to practice problems (P1--P17)}
 \author{}\date{}\ihead{}
 \begin{document}
 \maketitle
@@ -27,10 +27,6 @@
   \end{tabular}
   \end{center}
   ``Late bus riders'' out of everyone uses the grand total $120$; ``late commuters'' out of everyone uses $120$ too; ``bus riders among late commuters'' restricts the denominator to the $36$ late commuters.
-  \ii Each of the four errors breaks one rule. \cd{select()} chooses columns, so keeping bus rows needs \cd{filter()}. The condition needs \cd{==} and quotes around the value \cd{"Bus"}. \cd{group\_by(mode)} has to come before \cd{summarize()}, because \cd{summarize()} reduces the table to one row and drops \cd{mode}. And \cd{mean("commute\_min")} averages a character string and returns \cd{NA}, so the column name goes in without quotes. We correct the pipeline to
-  \begin{rcode}
-df |> filter(mode == "Bus") |> group_by(mode) |> summarize(avg = mean(commute_min))
-  \end{rcode}
 \end{enumerate}
 
 \subsection*{P2. Delivery wait times}
@@ -52,10 +48,6 @@ df |> filter(mode == "Bus") |> group_by(mode) |> summarize(avg = mean(commute_mi
   \[
     P(K = 5) = \frac{\binom{15}{5}\binom{10}{3}}{\binom{25}{8}} = \frac{3003 \times 120}{1{,}081{,}575} \approx 0.3332.
   \]
-  \cd{sample(x = 1:25, size = 30)} uses the default \cd{replace = FALSE}, and $30$ different tickets cannot come from a box of $25$, so R gives an error. For two dice, each face is equally likely on each of two independent draws:
-  \begin{rcode}
-sample(x = 1:6, size = 2, replace = TRUE)
-  \end{rcode}
   \ii $P(X = 3) = 0$, $E(X) = 2.15$ and $\operatorname{Var}(2X + 7) = 19.71$. The CDF is flat between $2$ and $5$, so $X$ never equals $3$. The jumps give the probabilities:
   \begin{center}
   \small
@@ -99,11 +91,7 @@ sample(x = 1:6, size = 2, replace = TRUE)
 
 \subsection*{P5. Dice products and a CDF}
 \begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii Both calls draw one number uniformly, but products and sums of dice are not uniform, so we draw each die separately. \cd{sample(1:16, size = 1)} gives each of $1$ to $16$ probability $1/16$, but a product of two $4$-sided dice is never $5$, $7$, $11$ or $13$, and it is $4$ in three ways: $(1,4)$, $(2,2)$, $(4,1)$. \cd{sample(2:12, size = 1)} gives each sum $1/11$, but a sum of $7$ has probability $6/36$ and a sum of $2$ has $1/36$. The corrected trials are
-  \begin{rcode}
-prod(sample(1:4, size = 2, replace = TRUE))
-sum(sample(1:6, size = 2, replace = TRUE))
-  \end{rcode}
+  \ii Both calls draw one number uniformly, whereas products and sums of two dice are not equally likely. Drawing one number uniformly from $\{1,\dots,16\}$ gives every outcome probability $1/16$, yet a product of two $4$-sided dice is never $5,7,11$, or $13$ and equals $4$ in three ways: $(1,4),(2,2),(4,1)$. Likewise, a uniform draw on $\{2,\dots,12\}$ gives every sum probability $1/11$, yet for two $6$-sided dice a sum of $7$ has probability $6/36$ while $2$ has $1/36$.
   \ii $P(X = 2) = 0$, $P(1 < X \le 4) = 0.30$, $E(X) = 2.40$ and $\operatorname{Var}(X) = 4.84$. $F$ is flat at height $0.50$ on $[1, 4)$, so $X$ never equals $2$. For the interval $(1, 4]$,
   \[
     P(1 < X \le 4) = F(4) - F(1) = 0.80 - 0.50 = 0.30.
@@ -134,11 +122,7 @@ sum(sample(1:6, size = 2, replace = TRUE))
 \subsection*{P8. Coffee tasters}
 \begin{enumerate}[label=(\alph*),itemsep=4pt]
   \ii We draw $50$ cards with replacement from a box in which $80\%$ of the cards read ``Blend A''. For example, put $4$ ``Blend A'' cards and $1$ ``Other'' card in the box, draw $50$ times with replacement, and record the proportion of ``Blend A'' draws. Drawing with replacement keeps the probability of ``Blend A'' at $0.80$ on every draw, as $H_0$ specifies.
-  \ii We call \cd{summarize()} on \cd{null\_dist}:
-\begin{rcode}
-summarize(null_dist, p = min(1, 2 * mean(stat <= obs_stat)))
-\end{rcode}
-  \noindent The observed $\hat p = 0.68$ is below $0.80$, so the smaller tail is the lower one, and the two-sided $p$-value doubles it. If you used \cd{mean(stat >= obs\_stat)}, you would count the upper tail, which holds more than half of the null distribution, and doubling it would exceed $1$.
+  \ii Because the null center is $0.80$ and the observed statistic is $\hat p = 0.68 < 0.80$, the tail beyond the observation is the \emph{lower} tail ($p_L = P(\hat P \le 0.68 \mid H_0)$). Doubling the opposite upper tail ($P(\hat P \ge 0.68 \mid H_0)$) would double a probability larger than $0.5$, exceeding $1$.
   \ii Fail to reject $H_0$ at $\alpha = 0.05$; reject it at $\alpha = 0.10$. Under $H_0$, the number of tasters choosing Blend A is $\mathrm{Binomial}(50, 0.8)$, and $P(X \le 34) \approx 0.0308$, so $p \approx 0.0616$. Because $0.0616$ lies above $0.05$ and below $0.10$, the decision flips between the two cutoffs. Raising $\alpha$ from $0.05$ to $0.10$ changes only the cutoff.
   \begin{center}
   \small
@@ -283,80 +267,13 @@ ggplot(clinic_df, aes(x = severity, y = recovery)) + geom_boxplot()
   so adjusting for it leaves only the part of the effect that does not go through adherence. Even inside the range where both groups have patients, an unmeasured confounder such as support from a caregiver at home could affect both attending follow-up and recovery.
 \end{enumerate}
 
-\subsection*{P17. Wrangling and plotting traps (\cd{tidyverse})}
+\subsection*{P17. Claims, bias, CI scaling, and sensitivity}
 \begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii The nested call passes \cd{group\_by(penguins, species)} straight into \cd{summarize()}:
-  \begin{rcode}
-summarize(group_by(penguins, species),
-          med_mass = median(body_mass_g, na.rm = TRUE))
-arrange(year, desc(height))
-  \end{rcode}
-  Sorting alphabetically uses bare \cd{arrange(species)}; passing multiple columns sorts by \cd{year} ascending first and breaks ties by \cd{height} descending.
-  \ii Three bugs and the bar-position rule:
-  \begin{enumerate}[label=(\arabic*)]
-    \ii \cd{== c("Adelie", "Gentoo")} recycles the $2$-element vector across rows, testing odd rows for \cd{"Adelie"} and even rows for \cd{"Gentoo"}, dropping half the matches. Replace with \cd{species \%in\% c("Adelie", "Gentoo")}.
-    \ii \cd{mean("bill\_length\_mm")} takes the mean of a character string and returns \cd{NA}; omit quotes on column names: \cd{mean(bill\_length\_mm, na.rm = TRUE)}.
-    \ii \cd{color = "blue"} inside \cd{aes()} maps a constant text category named \cd{"blue"}, drawing salmon-red points with a legend; move \cd{color = "blue"} outside \cd{aes()} into \cd{geom\_point(color = "blue")}.
-    \ii \cd{position = "fill"} scales each bar to height $1$ so segments show conditional proportions of \cd{island} within each \cd{species}; \cd{position = "dodge"} places bars for each \cd{island} side by side with raw counts on the $y$-axis.
-  \end{enumerate}
-\end{enumerate}
-
-\subsection*{P18. Small boxes, \cd{sample()}, \cd{dhyper()}, and \cd{dgeom()}}
-\begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii \cd{sample()} defaults to \cd{replace = FALSE}, so drawing $25$ tickets from a $4$-ticket box errors. Either $4$-ticket or weighted-$2$-ticket expression works:
-  \begin{rcode}
-sum(sample(c(0, 1, 1, 1), size = 25, replace = TRUE))
-sum(sample(c(0, 1), size = 25, replace = TRUE, prob = c(0.25, 0.75)))
-  \end{rcode}
-  For $X \sim \mathrm{Binomial}(5, 0.20)$,
+  \ii The claim is a prediction: it estimates an unknown outcome for one specific individual (Priya) from available data. The emailed survey suffers from nonresponse bias (the $28\%$ of subscribers who reply can differ systematically from silent subscribers) and sampling variability. Mailing twice as many subscribers reduces sampling variability (by roughly $1/\sqrt{2}$ in standard error) while leaving systematic nonresponse bias unchanged.
+  \ii Because confidence-interval width scales as $1/\sqrt{n}$, cutting $n$ by a factor of $4$ ($400 \to 100$) multiplies the width by $\sqrt{4} = 2$, raising the expected width from $30$ to $60$. A box plot collapsed to a single horizontal line (with no whiskers or outlier dots) means every value in that group is identical (or $n = 1$).
+  \ii The confounding bias is $+3.0$ points and the tipping point is $\gamma^* = 24$ points. Because $U=1$ occurs at a rate $\Delta_p = 0.25$ higher among matched treated units than among matched controls, and each unit with $U=1$ raises potential untreated outcomes $Y(0)$ by $\gamma = +12$, the matched comparison $\widehat{\mathrm{ATT}}$ overstates the true $\mathrm{ATT}$ by $\gamma\,\Delta_p = 12 \times 0.25 = +3.0$ points. Setting $\gamma^*\Delta_p = 6.0$ so that confounding alone accounts for the entire $+6.0$ estimate gives
   \[
-    P(X \ge 2) = 1 - P(X \le 1) = 1 - \bigl(0.8^5 + 5(0.2)(0.8)^4\bigr) = 1 - (0.32768 + 0.40960) = 0.26272,
-  \]
-  computed in R by \cd{1 - pbinom(1, size = 5, prob = 0.20)}.
-  \ii Out of $N = 30$ laptops, $G = 12$ are defective and $N - G = 18$ are non-defective, so $6$ draws without replacement give
-  \begin{rcode}
-dhyper(x = 4, m = 12, n = 18, k = 6)
-  \end{rcode}
-  with exact value $\binom{12}{4}\binom{18}{2}/\binom{30}{6} = 495 \times 153 / 593{,}775 \approx 0.1275$. Passing \cd{n = 30} tells R there are $30$ non-defective units, modeling a batch of $12 + 30 = 42$ laptops instead of $30$.
-  \ii In R, \cd{dgeom(x = 4, prob = 0.25)} returns the probability of $4$ \emph{failures before} the first defective part, which places the first defect on the $5$th test: $(0.75)^4(0.25) \approx 0.0791$. The probability that the first defect occurs on the $4$th test is \cd{dgeom(x = 3, prob = 0.25)} $= (0.75)^3(0.25) \approx 0.1055$.
-\end{enumerate}
-
-\subsection*{P19. \cd{library(infer)} pipelines}
-\begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii Four bugs appear across the two pipelines and plot:
-  \begin{enumerate}[label=(\arabic*)]
-    \ii The bootstrap CI pipeline should \emph{omit} \cd{hypothesize(null = "point", p = 0.5)}; resampling the sample estimates variability around $\hat p$, not around a null hypothesis.
-    \ii Testing \cd{null = "independence"} requires \cd{type = "permute"} inside \cd{generate()}, not \cd{"draw"} (which applies to a one-proportion point null).
-    \ii Because \cd{"control"} precedes \cd{"treated"} alphabetically, omitting \cd{order = c("treated", "control")} inside \cd{calculate()} subtracts in the opposite order, flipping the sign relative to \cd{obs\_diff = 0.14}.
-    \ii In \cd{visualize() |> shade\_p\_value(...)}, \cd{ggplot2} layers join with \cd{+}, not \cd{|>}.
-  \end{enumerate}
-  \ii Because \cd{obs\_diff = 0.14 > 0} sits in the right tail above $0$, double the upper tail and cap at $1$:
-  \begin{rcode}
-null_dist |> summarize(p_val = min(1, 2 * mean(stat >= 0.14)))
-  \end{rcode}
-\end{enumerate}
-
-\subsection*{P20. Covariate balance and matching (\cd{cobalt}, \cd{Matching}, \cd{MatchIt})}
-\begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii \cd{bal.tab()} requires the left-hand treatment variable to be binary numeric (\cd{0}/\cd{1}) or logical (\cd{TRUE}/\cd{FALSE}), so a character column \cd{group} fails. Setting \cd{s.d.denom = "pooled"} divides mean differences by the pooled SD, $\sqrt{\frac{1}{2}(\hat\sigma_t^2 + \hat\sigma_c^2)}$, while \cd{binary = "std"} standardizes binary indicators by pooled SDs using $p(1-p)$ instead of raw differences, and \cd{un = TRUE} retains the pre-matching (unadjusted) SMDs so \cd{love.plot()} shows both before and after matching.
-  \ii \cd{X} has $4$ columns: \cd{gpa}, \cd{units}, and $3 - 1 = 2$ indicator columns for \cd{standing} (\cd{"Frosh"} is the alphabetical reference level). Calling \cd{[, -1]} drops the constant intercept column of $1$s generated by \cd{model.matrix()}, which has zero variance and cannot be standardized by \cd{Weight = 1} (scaled Euclidean distance).
-  \ii Matching all $18$ treated students $1$-to-$1$ without replacement pairs each treated student with $1$ unique control, leaving $18 + 18 = 36$ rows in \cd{m\_df}. Calling \cd{plot(m\_out, type = "density")} overlays the treated and control covariate distributions before and after matching so you can inspect overlap and balance visually.
-\end{enumerate}
-
-\subsection*{P21. Interactions, polynomials, and \cd{predict()} traps}
-\begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii Without \cd{poly()}, \cd{ad\_k * region} expands to \cd{ad\_k + region + ad\_k:region}, estimating $1$ (intercept) $+ 1$ (\cd{ad\_k}) $+ 2$ (\cd{region} indicators) $+ 2$ (interaction slopes) $= 6$ coefficients. Because \cd{"East"} is alphabetically first (the reference level), \cd{"North"} has an intercept $4.0$ higher and a slope $0.5$ lower than \cd{"East"}.
-  \ii By default \cd{poly(ad\_k, 2)} builds orthogonalized columns whose coefficients do not correspond to $b_1\,\cd{ad\_k} + b_2\,\cd{ad\_k}^2$; passing \cd{raw = TRUE} keeps standard powers. If \cd{ad\_k = 10} for every training row, $S_{xx} = 0$, so the slope is undefined and \cd{lm()} reports \cd{NA} while predicting $\bar y$.
-  \ii Because \cd{"South"} never appeared during training, \cd{predict(m1, newdata = test\_df)} throws an error (\cd{factor region has new levels South}). Omitting \cd{type = "response"} on \cd{glm()} returns the predicted log-odds $\eta$ rather than predicted probabilities $\hat p \in (0, 1)$, so comparing directly to cutoff $0.5$ tests $\eta \ge 0.5$ instead of $\hat p \ge 0.5$.
-\end{enumerate}
-
-\subsection*{P22. Claims, bias, CI scaling, and sensitivity}
-\begin{enumerate}[label=(\alph*),itemsep=4pt]
-  \ii This is a \textbf{Prediction}: it estimates an unknown outcome for one specific individual (Priya) using available data. The emailed survey suffers from \textbf{selection/nonresponse bias} (subscribers who choose to reply can differ systematically from silent subscribers and non-subscribers) and \textbf{sampling variability}. Mailing twice as many subscribers reduces sampling variability (roughly by $1/\sqrt{2}$ in SE) while leaving systematic nonresponse bias unchanged.
-  \ii Because CI width scales as $1/\sqrt{n}$, cutting $n$ by a factor of $4$ ($400 \to 100$) multiplies the width by $\sqrt{4} = 2$, raising the expected width from $30$ to $60$. A box plot collapsed to a single horizontal line indicates zero spread ($\mathrm{IQR} = 0$): all values in that group are identical (or $n = 1$).
-  \ii The confounding bias is $\gamma\,\Delta_p = 12 \times 0.25 = +3.0$ points. Explaining away the entire matched estimate $\hat\tau_{\text{matched}} = +6.0$ requires
-  \[
-    \gamma^* = \frac{\hat\tau_{\text{matched}}}{\Delta_p} = \frac{6.0}{0.25} = 24 \text{ points}.
+    \gamma^* = \frac{6.0}{\Delta_p} = \frac{6.0}{0.25} = 24 \text{ points}.
   \]
 \end{enumerate}
 

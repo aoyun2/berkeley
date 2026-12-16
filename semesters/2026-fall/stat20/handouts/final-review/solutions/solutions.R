@@ -1987,3 +1987,121 @@ students |>
     mean_first_year = mean(first_year),
     var_first_year = var(first_year)
   )
+
+##############################################################################
+# Finals R drills  (Finals practice sheet)
+##############################################################################
+
+# ---- setup finals_r_drills ----
+library(dplyr)
+library(ggplot2)
+options(scipen = 999, width = 80)
+commuters_df <- tibble(
+  badge_id = 5001:5006,
+  mode = c("Bus", "Bus", "Bike", "Bus", "Bike", "Bus"),
+  commute_min = c(32, 24, 18, 28, 22, 36)
+)
+penguins_small <- tibble(
+  species = c("Adelie", "Chinstrap", "Gentoo", "Adelie", "Gentoo", "Chinstrap"),
+  year = c(2008, 2008, 2007, 2007, 2008, 2007),
+  body_mass_g = c(3700, 3500, 5000, 3900, NA, 3800),
+  bill_length_mm = c(39.1, 46.5, 46.1, 38.9, 48.7, 50.0),
+  height = c(18, 17, 15, 19, 16, 17)
+)
+set.seed(20)
+null_dist_coffee <- tibble(stat = rbinom(1000, size = 50, prob = 0.80) / 50)
+null_dist_trial <- tibble(stat = rnorm(1000, mean = 0, sd = 0.08))
+study <- tibble(
+  treat = c(rep(TRUE, 6), rep(FALSE, 6)),
+  gpa = c(3.2, 3.5, 3.8, 3.1, 3.6, 3.4, 3.0, 3.3, 3.7, 2.9, 3.5, 3.2),
+  units = c(15, 16, 14, 13, 17, 15, 14, 16, 13, 15, 16, 14),
+  standing = factor(rep(c("Frosh", "Soph", "Junior"), 4))
+)
+ad_train <- tibble(
+  ad_k = c(2, 4, 6, 3, 5, 7, 2, 5, 8, 3, 6, 4),
+  region = factor(rep(c("East", "North", "West"), each = 4)),
+  sales = c(12, 18, 25, 15, 22, 27, 16, 23, 31, 14, 24, 19),
+  converted = c(0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1)
+)
+ad_test <- tibble(ad_k = c(4, 6), region = factor(c("East", "North"), levels = c("East", "North", "West")))
+
+# ==== finals-r-drills-1 [finals_r_drills] ====
+# This broken pipeline has four errors: commuters_df |> select(mode == Bus) |>
+# summarize(avg = mean("commute_min")) |> group_by(mode). Fill the three
+# blanks so it keeps "Bus" rows, groups by mode, computes avg =
+# mean(commute_min), and pulls avg.
+commuters_df |>
+  filter(mode == "Bus") |>
+  group_by(mode) |>
+  summarize(avg = mean(commute_min)) |>
+  pull(avg)
+
+# ==== finals-r-drills-2 [finals_r_drills] ====
+# Rewrite penguins_small |> group_by(species) |> summarize(med_mass =
+# median(body_mass_g, na.rm = TRUE)) as a non-piped nested call, sort
+# alphabetically by species, and also sort penguins_small ascending by year
+# then descending by height.
+med_tbl <- arrange(
+  summarize(group_by(penguins_small, species), med_mass = median(body_mass_g, na.rm = TRUE)),
+  species
+)
+sorted_tbl <- arrange(penguins_small, year, desc(height))
+cat(med_tbl$med_mass, "|", head(sorted_tbl$height, 3), "\n")
+
+# ==== finals-r-drills-3 [finals_r_drills] ====
+# Fix the recycling filter species == c("Adelie", "Gentoo"), the quoted mean
+# mean("bill_length_mm"), and the constant color bug so points are plotted in
+# real blue rather than mapped inside aes().
+ans <- penguins_small |>
+  filter(species %in% c("Adelie", "Gentoo")) |>
+  summarize(avg = mean(bill_length_mm, na.rm = TRUE))
+p <- ggplot(penguins_small, aes(x = bill_length_mm, y = body_mass_g)) +
+  geom_point(color = "blue")
+cat(round(ans$avg, 2), p$layers[[1]]$aes_params$colour, "\n")
+
+# ==== finals-r-drills-4 [finals_r_drills] ====
+# Keeping set.seed(20), fill the four blanks: (1) single product of two fair
+# \(4\)-sided dice, (2) single sum of two fair \(6\)-sided dice, (3) count of
+# resolved calls in \(25\) independent trials with a \(75\%\) resolution rate
+# using the 4-ticket box c(0, 1, 1, 1), and (4) exact \(P(X\ge 2)\) for
+# \(X\sim\mathrm{Binomial}(5, 0.20)\) using pbinom().
+set.seed(20)
+d4_prod <- prod(sample(1:4, size = 2, replace = TRUE))
+d6_sum  <- sum(sample(1:6, size = 2, replace = TRUE))
+calls25 <- sum(sample(c(0, 1, 1, 1), size = 25, replace = TRUE))
+p_ge_2  <- 1 - pbinom(1, size = 5, prob = 0.20)
+cat(d4_prod, d6_sum, calls25, round(p_ge_2, 5), "\n")
+
+# ==== finals-r-drills-5 [finals_r_drills] ====
+# Fill the two blanks: (1) \(P(4\text{ defective})\) when \(6\) laptops are
+# drawn without replacement from \(30\) laptops containing \(12\) defective
+# units, and (2) \(P(\text{first defect on the }4\text{th test})\) when parts
+# fail independently with rate \(p=0.25\).
+p_hyp  <- dhyper(x = 4, m = 12, n = 18, k = 6)
+p_geom <- dgeom(x = 3, prob = 0.25)
+cat(round(p_hyp, 6), round(p_geom, 6), "\n")
+
+# ==== finals-r-drills-6 [finals_r_drills] ====
+# Compute the two-sided \(p\)-value (twice the smaller one-sided tail, capped
+# at \(1\)) using summarize(p_val = ...) on case (1) null_dist_coffee centered
+# at \(0.80\) with obs_stat = 0.68, and case (2) null_dist_trial centered at
+# \(0\) with obs_diff = 0.14.
+p_coffee <- null_dist_coffee |> summarize(p_val = min(1, 2 * mean(stat <= 0.68))) |> pull(p_val)
+p_trial  <- null_dist_trial  |> summarize(p_val = min(1, 2 * mean(stat >= 0.14))) |> pull(p_val)
+cat(round(p_coffee, 4), round(p_trial, 4), "\n")
+
+# ==== finals-r-drills-7 [finals_r_drills] ====
+# Construct the numeric predictor matrix X on study from predictors gpa,
+# units, and 3-level factor standing ("Frosh", "Soph", "Junior"), dropping the
+# intercept column of \(1\)s for Match(..., Weight = 1).
+X <- model.matrix(~ gpa + units + standing, data = study)[, -1]
+cat(ncol(X), paste(colnames(X), collapse = ","), "\n")
+
+# ==== finals-r-drills-8 [finals_r_drills] ====
+# Fit (1) m1 predicting sales from ad_k interacting with region on ad_train,
+# (2) logistic model m2 predicting converted from ad_k + region, and (3)
+# predicted probabilities on ad_test.
+m1 <- lm(sales ~ ad_k * region, data = ad_train)
+m2 <- glm(converted ~ ad_k + region, data = ad_train, family = "binomial")
+p_hat <- predict(m2, newdata = ad_test, type = "response")
+cat(length(coef(m1)), paste(round(p_hat, 4), collapse = ","), "\n")

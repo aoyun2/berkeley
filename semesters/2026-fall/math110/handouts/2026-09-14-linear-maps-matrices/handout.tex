@@ -792,11 +792,50 @@ For $P(x,y)=(0,y)$ and $N(x,y)=(y,0)$ on $\RR^2$, $NP=N$ while $PN=0$, so $\MM(S
   Over any field, $x+y=1$, $2x+2y=3$ has no solution: subtracting twice the first equation from the second gives $0=3-2=1$, which is false. Over $\FF_2$, where $2=0$ and $3=1$, the second equation reads $0=1$ directly.
 \end{example*}
 
-\textbf{Stochastic matrices and Markov chains.} Modeling one random step on $n$ states as $p\mapsto Pp$ turns $k$ steps into $P^k p_0$. Write $p\in\RR^n$ for a \vocab{probability vector} ($p_j=\Pr(\text{state }j)\ge 0$, $\sum_{j=1}^n p_j=1$) and $P=(p_{ij})\in\RR^{n\times n}$ for a (column-)\vocab{stochastic matrix} ($p_{ij}=\Pr(\text{state }j\to\text{state }i)\ge 0$, each column sums to~$1$). Splitting the next step by the previous state $j$ gives
+\textbf{Stochastic matrices and Markov chains.}
+Suppose a surfer starts on web page $A$ and clicks a random link at each step using the probabilities in the graph below. What is the chance of being on page $A$, $B$, or $C$ after $100$ clicks?
+
+\begin{fig}\target{fig-markov-3}
+\begin{tikzpicture}[
+    state/.style={ink v3 stroke, circle, draw=black!85, fill=white, line width=0.55pt, minimum size=0.68cm, font=\footnotesize}]
+  % Three-state Markov chain A <-> B <-> C with self-loops (outgoing transition probabilities)
+  \node[state] (A) at (0,0) {\InkLabel{$A$}};
+  \node[state] (B) at (2.45,0) {\InkLabel{$B$}};
+  \node[state] (C) at (4.90,0) {\InkLabel{$C$}};
+
+  \PacketInkPath[->, black!85, line width=0.55pt, loop above, looseness=6, shorten >=2pt, shorten <=2pt]{(A) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (A)}
+  \PacketInkPath[->, black!85, line width=0.55pt, loop above, looseness=6, shorten >=2pt, shorten <=2pt]{(B) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (B)}
+  \PacketInkPath[->, black!85, line width=0.55pt, loop above, looseness=6, shorten >=2pt, shorten <=2pt]{(C) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (C)}
+
+  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(A) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (B)}
+  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(B) to node[below=1pt, font=\footnotesize] {\InkLabel{$1/4$}} (A)}
+  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(B) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/4$}} (C)}
+  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(C) to node[below=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (B)}
+\end{tikzpicture}
+\figcap{Three-page random-walk graph: each arrow carries the probability of clicking that link.}
+\end{fig}
+
+Tracking every walk individually branches without bound, so after $k\ge 0$ clicks we record only the vector $p_k = (p_{k,A}, p_{k,B}, p_{k,C})^{\mathsf T}$ of probabilities of being on pages $A,B,C$ (starting from $p_0=(1,0,0)^{\mathsf T}$). To be on page $A$ after click $k+1$, the surfer either was at $A$ (chance $p_{k,A}$) and stayed ($1/2$), or was at $B$ (chance $p_{k,B}$) and clicked to $A$ ($1/4$), giving $p_{k+1,A} = \frac12 p_{k,A} + \frac14 p_{k,B}$. Collecting all three pages writes one click as multiplication by a $3\times 3$ matrix $P$ (whose column $j$ lists the outgoing probabilities from page $j$):
 \[
-  p \mapsto Pp, \qquad (Pp)_i = \sum_{j=1}^n p_{ij}p_j
+  p_{k+1} =
+  \underbrace{\begin{pmatrix}
+    1/2 & 1/4 & 0 \\
+    1/2 & 1/2 & 1/2 \\
+    0 & 1/4 & 1/2
+  \end{pmatrix}}_{P}
+  \begin{pmatrix}
+    p_{k,A} \\ p_{k,B} \\ p_{k,C}
+  \end{pmatrix}
+  = P p_k,
+  \qquad\text{so } p_k = P^k p_0.
 \]
-(in the row convention, $p^{\mathsf T}\mapsto p^{\mathsf T}P^{\mathsf T}$).
+Generalizing from web pages to any random process stepping among $n$ configurations labeled $1,\dots,n$---called \textbf{states} (pages, rooms, or daily weather):
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \ii A \vocab{Markov chain} is a step-by-step random process whose next state's probabilities depend only on the current state, not on earlier steps.
+  \ii A \vocab{probability vector} $p\in\RR^n$ lists state probabilities: $p_j\ge 0$ for $j=1,\dots,n$ and $\sum_{j=1}^n p_j=1$.
+  \ii A (column-)\vocab{stochastic matrix} $P=(p_{ij})\in\RR^{n\times n}$ has entries $p_{ij}\ge 0$ (where $p_{ij}$ is the probability of jumping from state $j$ to state $i$ in one step) whose columns each sum to~$1$.
+  \ii Applying one step updates $p$ to $Pp$, with $(Pp)_i = \sum_{j=1}^n p_{ij}p_j$.
+\end{itemize}
 
 \begin{proposition*}[A stochastic matrix sends probability vectors to probability vectors]\target{name-stochastic-preserves-probability}
   If $P$ is stochastic and $p$ is a probability vector, then $Pp$ is a probability vector.
@@ -809,45 +848,19 @@ For $P(x,y)=(0,y)$ and $N(x,y)=(y,0)$ on $\RR^2$, $NP=N$ while $PN=0$, so $\MM(S
 \end{proof}
 
 \begin{example*}[Ex.~33: A three-state Markov chain]\target{ex-33}
-  With the three-state matrix $P$ and initial distribution $p_0=(1,0,0)^{\mathsf T}$ in the figure below, successive powers $p_k=P^k p_0$ give
+  With $P$ from \ilink{fig-markov-3}{the three-page graph} and starting distribution $p_0=(1,0,0)^{\mathsf T}$, multiplying repeatedly gives
   \[
-    p_1=\Bigl(\tfrac12,\tfrac12,0\Bigr)^{\mathsf T},\qquad p_2=\Bigl(\tfrac38,\tfrac12,\tfrac18\Bigr)^{\mathsf T},\qquad p_3=\Bigl(\tfrac{5}{16},\tfrac12,\tfrac{3}{16}\Bigr)^{\mathsf T},
+    p_1=Pp_0=\Bigl(\tfrac12,\tfrac12,0\Bigr)^{\mathsf T},\qquad p_2=P^2p_0=\Bigl(\tfrac38,\tfrac12,\tfrac18\Bigr)^{\mathsf T},\qquad p_3=P^3p_0=\Bigl(\tfrac{5}{16},\tfrac12,\tfrac{3}{16}\Bigr)^{\mathsf T}.
   \]
-  whose exact $k$-step formula is $p_k=\bigl(\frac14+2^{-k-1},\,\frac12,\,\frac14-2^{-k-1}\bigr)^{\mathsf T}$, converging to the stationary distribution $\pi=\big(\frac14,\frac12,\frac14\big)^{\mathsf T}$ ($P\pi=\pi$).
+  Here $p_{k,B}=\tfrac12$ for all $k\ge 1$, while $p_{k,A}-\tfrac14$ halves each step from $\tfrac14$ at $k=1$: $p_1$ matches $\bigl(\frac14+2^{-k-1},\,\frac12,\,\frac14-2^{-k-1}\bigr)^{\mathsf T}$, and multiplying by $P$ advances $k$ to $k+1$, giving that formula for all $k\ge 1$. Solving $(P-I)\pi=0$ with $\sum_i\pi_i=1$ yields a \vocab{stationary distribution} ($P\pi=\pi$), namely $\pi=\big(\frac14,\frac12,\frac14\big)^{\mathsf T}$; every coordinate of $p_{100}$ is within $2^{-101}$ of $\pi$.
 \end{example*}
-
-\begin{fig}
-\begin{tikzpicture}[
-    state/.style={ink v3 stroke, circle, draw=black!85, fill=white, line width=0.55pt, minimum size=0.68cm, font=\footnotesize}]
-  % Three-state Markov chain A <-> B <-> C with self-loops (column j = outgoing from state j)
-  \node[state] (A) at (0,0) {\InkLabel{$A$}};
-  \node[state] (B) at (2.35,0) {\InkLabel{$B$}};
-  \node[state] (C) at (4.70,0) {\InkLabel{$C$}};
-
-  \PacketInkPath[->, black!85, line width=0.55pt, loop above, looseness=6, shorten >=2pt, shorten <=2pt]{(A) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (A)}
-  \PacketInkPath[->, black!85, line width=0.55pt, loop above, looseness=6, shorten >=2pt, shorten <=2pt]{(B) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (B)}
-  \PacketInkPath[->, black!85, line width=0.55pt, loop above, looseness=6, shorten >=2pt, shorten <=2pt]{(C) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (C)}
-
-  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(A) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (B)}
-  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(B) to node[below=1pt, font=\footnotesize] {\InkLabel{$1/4$}} (A)}
-  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(B) to node[above=1pt, font=\footnotesize] {\InkLabel{$1/4$}} (C)}
-  \PacketInkPath[->, black!85, line width=0.55pt, bend left=20, shorten >=2pt, shorten <=2pt]{(C) to node[below=1pt, font=\footnotesize] {\InkLabel{$1/2$}} (B)}
-
-  \node[anchor=west] at (5.75, 0) {%
-    $\displaystyle P = \left(\,\begin{matrix}
-      1/2 & 1/4 & 0 \\[4pt]
-      1/2 & 1/2 & 1/2 \\[4pt]
-      0 & 1/4 & 1/2
-    \end{matrix}\,\right)$};
-\end{tikzpicture}
-\figcap{State graph and column-stochastic matrix $P$ of \ilink{ex-33}{Example~33}: column~$j$ lists outgoing transition weights from state~$j$ ($j=A,B,C$).}
-\end{fig}
 
 \begin{shortcuts}
   \ii \textbf{Building $\MM(T,B,C)$ in one rule:} column $j$ is the coordinate column of $Tv_j$ in $C$.
   \ii \textbf{Dimension of a subspace cut out by $k$ conditions:} write it as $\nul S$ for $S\colon V\to\FF^k$; if $S$ is surjective, the dimension is $\dim V-k$ (\ilink{prob-HW3-P3}{Exercise~P3}).
   \ii \textbf{The range is the column span:} for $T$ with matrix $A$, $\range T$ corresponds to the span of the columns of $A$ (view (2) of \ilink{prop-27}{Prop.~27}), so $\operatorname{rank}T=\operatorname{rank}A$.
-  \ii \textbf{Parity:} if $\nul T=\range T$ for an operator on $V$, then $\dim V=2\dim\nul T$ is even.
+  \ii \textbf{Ruling out $\nul T=\range T$:} if $\nul T=\range T$ on $V$, rank--nullity forces $\dim V=2\dim\nul T$ to be even (impossible when $\dim V$ is odd).
+  \ii \textbf{Stationary distribution:} solve $(P-I)\pi=0$ and rescale so $\sum_i\pi_i=1$.
   \ii \textbf{Counting solutions over $\FF_q$:} a consistent system with $f$ free unknowns has $q^f$ solutions.
 \end{shortcuts}
 

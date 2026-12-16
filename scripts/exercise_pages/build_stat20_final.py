@@ -27,8 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215j"
-STORAGE_PREFIX = "stat20_fa26_final_v4_"
+ASSET_VERSION = "20261216a"
+STORAGE_PREFIX = "stat20_fa26_final_v5_"
 
 # Course order within each group: R coding first, then concept & probability.
 R_EXTRAS = [
@@ -39,6 +39,7 @@ R_EXTRAS = [
     ("prediction-case-studies", "Prediction case studies"),
     ("prediction-extra-practice", "Prediction extra practice"),
     ("causation-extra-practice", "Causation extra practice"),
+    ("finals-r-drills", "Finals R drills"),
 ]
 CONCEPT_EXTRAS = [
     ("types-of-claims", "Types of claims"),
@@ -49,9 +50,11 @@ CONCEPT_EXTRAS = [
     ("distributions-parameters-probabilities", "Distributions, parameters, probabilities"),
     ("reading-cdfs", "Reading CDFs"),
     ("ev-var-sd", "Expected value, variance and SD"),
+    ("finals-code-reading", "Finals code reading (infer, cobalt, MatchIt)"),
 ]
 EXTRAS = R_EXTRAS + CONCEPT_EXTRAS
 R_SLUGS = {s for s, _ in R_EXTRAS}
+CUSTOM_SLUGS = {"finals-r-drills", "finals-code-reading"}
 
 RANDOM_HINT = re.compile(r"will be different|will look a little different|close to|random|for example|usually", re.I)
 
@@ -71,6 +74,8 @@ PLACEHOLDER = re.compile(r"YOUR CODE|_{3,}|\.\.\.")
 def fetch():
     os.makedirs(CACHE, exist_ok=True)
     for slug, _ in EXTRAS:
+        if slug in CUSTOM_SLUGS:
+            continue
         with urllib.request.urlopen(BASE + slug + ".html", timeout=60) as r:
             data = r.read()
         with open(os.path.join(CACHE, slug + ".html"), "wb") as f:
@@ -137,7 +142,217 @@ class Builder:
         self.prompts = {}     # key -> (section title, page url, prompt text)
         self.answer_cells = set()  # cells inside an answer: they hold the previous exercise's answer
 
+    def convert_custom(self, slug, title):
+        if slug == "finals-code-reading":
+            cards = [
+                (
+                    "Drill 1. Bugs in <code>library(infer)</code> pipelines",
+                    "<p>An analyst estimates a 95% bootstrap confidence interval for a proportion and tests \\(H_0\\): independence between <code>arm</code> (<code>\"treated\"</code> vs. <code>\"control\"</code>) and binary outcome <code>improved</code> (<code>\"yes\"</code>/<code>\"no\"</code>) with <code>obs_diff = 0.14</code>.</p>"
+                    "<pre><code class=\"language-r\">ci &lt;- trial |&gt;\n"
+                    "  specify(response = improved, success = \"yes\") |&gt;\n"
+                    "  hypothesize(null = \"point\", p = 0.5) |&gt;\n"
+                    "  generate(reps = 2000, type = \"bootstrap\") |&gt;\n"
+                    "  calculate(stat = \"prop\") |&gt;\n"
+                    "  get_ci(level = 0.95)\n\n"
+                    "null_dist &lt;- trial |&gt;\n"
+                    "  specify(response = improved, explanatory = arm, success = \"yes\") |&gt;\n"
+                    "  hypothesize(null = \"independence\") |&gt;\n"
+                    "  generate(reps = 1000, type = \"draw\") |&gt;\n"
+                    "  calculate(stat = \"diff in props\")\n\n"
+                    "null_dist |&gt;\n"
+                    "  visualize() |&gt;\n"
+                    "  shade_p_value(obs_stat = obs_diff, direction = \"both\")</code></pre>"
+                    "<p>Identify the four bugs across the two pipelines and plot.</p>",
+                    "<ol>"
+                    "<li>A bootstrap CI estimates variability around \\(\\hat p\\), not a null value, so remove <code>hypothesize(null = \"point\", p = 0.5)</code>.</li>"
+                    "<li>Testing <code>null = \"independence\"</code> requires <code>type = \"permute\"</code> inside <code>generate()</code>, not <code>\"draw\"</code>.</li>"
+                    "<li>Because <code>\"control\"</code> precedes <code>\"treated\"</code> alphabetically, omitting <code>order = c(\"treated\", \"control\")</code> inside <code>calculate()</code> flips the sign relative to <code>obs_diff = 0.14</code>.</li>"
+                    "<li>In <code>visualize() + shade_p_value(...)</code>, <code>ggplot2</code> layers join with <code>+</code>, not <code>|&gt;</code>.</li>"
+                    "</ol>",
+                ),
+                (
+                    "Drill 2. Covariate balance and optimal matching (<code>cobalt</code> and <code>MatchIt</code>)",
+                    "<p>An observational study tracks \\(18\\) treated students (<code>treat</code> is <code>TRUE</code>/<code>FALSE</code>) and \\(42\\) controls with covariates <code>gpa</code>, <code>units</code>, and 3-level <code>standing</code> (<code>\"Frosh\"</code>, <code>\"Soph\"</code>, <code>\"Junior\"</code>).</p>"
+                    "<pre><code class=\"language-r\">m_out &lt;- matchit(treat ~ gpa + units + standing, data = study,\n"
+                    "                 method = \"optimal\", distance = \"euclidean\")\n"
+                    "m_df &lt;- match.data(m_out)</code></pre>"
+                    "<ol>"
+                    "<li>Why does calling <code>bal.tab()</code> with a character column <code>group</code> (<code>\"treat\"</code>/<code>\"ctrl\"</code>) fail, what do <code>s.d.denom = \"pooled\"</code> and <code>binary = \"std\"</code> specify, and why add <code>un = TRUE</code> before calling <code>love.plot()</code>?</li>"
+                    "<li>How many rows does <code>m_df</code> contain if every treated student matches \\(1\\)-to-\\(1\\) without replacement, and what does <code>plot(m_out, type = \"density\")</code> display?</li>"
+                    "</ol>",
+                    "<ol>"
+                    "<li><code>bal.tab()</code> requires binary numeric (<code>0</code>/<code>1</code>) or logical (<code>TRUE</code>/<code>FALSE</code>) treatment, never character strings. <code>s.d.denom = \"pooled\"</code> divides by \\(\\sqrt{\\frac{1}{2}(\\hat\\sigma_t^2+\\hat\\sigma_c^2)}\\), <code>binary = \"std\"</code> standardizes dummy indicators by pooled binary SDs using \\(p(1-p)\\), and <code>un = TRUE</code> keeps unadjusted SMDs so <code>love.plot()</code> compares balance before and after matching.</li>"
+                    "<li>\\(18\\) matched pairs keep \\(18 + 18 = 36\\) rows in <code>m_df</code>. Calling <code>plot(m_out, type = \"density\")</code> overlays treated vs. control covariate densities before and after matching.</li>"
+                    "</ol>",
+                ),
+                (
+                    "Drill 3. Regression edge cases (<code>poly()</code> and <code>predict()</code>)",
+                    "<p>An analyst fits two models where <code>region</code> has training levels <code>\"East\"</code>, <code>\"North\"</code>, <code>\"West\"</code>:</p>"
+                    "<pre><code class=\"language-r\">m1 &lt;- lm(sales ~ ad_k * region + poly(ad_k, 2, raw = TRUE), data = train_df)\n"
+                    "m2 &lt;- glm(converted ~ ad_k + region, data = train_df, family = \"binomial\")</code></pre>"
+                    "<ol>"
+                    "<li>Why pass <code>raw = TRUE</code> inside <code>poly()</code>, and what slope does <code>lm()</code> report if every row in <code>train_df</code> has <code>ad_k = 10</code>?</li>"
+                    "<li>What happens if <code>test_df</code> has <code>region = \"South\"</code> in <code>predict(m1, newdata = test_df)</code>, and what scale does <code>predict(m2, newdata = test_df)</code> return without <code>type = \"response\"</code>?</li>"
+                    "</ol>",
+                    "<ol>"
+                    "<li>Default <code>poly(ad_k, 2)</code> builds orthogonalized polynomials whose weights do not equal coefficients on \\(x, x^2\\); <code>raw = TRUE</code> keeps monomials \\(x, x^2\\). Constant <code>ad_k = 10</code> gives \\(S_{xx}=0\\), so <code>lm()</code> reports <code>NA</code> for the slope and predicts \\(\\bar y\\).</li>"
+                    "<li>An unseen level <code>\"South\"</code> causes <code>predict()</code> to throw an error (<code>factor region has new levels South</code>). Without <code>type = \"response\"</code>, <code>predict(m2, ...)</code> returns log-odds \\(\\eta\\) instead of probabilities \\(\\hat p\\in(0,1)\\).</li>"
+                    "</ol>",
+                ),
+            ]
+            blocks = ['<p>Conceptual code-reading questions using packages that are not pre-installed in browser WebR.</p>']
+            for h_t, q_html, a_html in cards:
+                blocks.append(f'<h3 class="ex-title">{h_t}</h3>\n{q_html}\n<details class="answer"><summary>Answer</summary><div class="answer-box">{a_html}</div></details>')
+            return (f'<section class="extra" id="{slug}">\n<h2><span>{html.escape(title)}</span></h2>\n'
+                    + "\n".join(blocks) + "\n</section>")
+
+        # finals-r-drills: live WebR drills covering paper finals coding problems
+        env = "finals_r_drills"
+        self.setups[env] = [
+            "library(dplyr)\nlibrary(ggplot2)\noptions(scipen = 999, width = 80)",
+            'commuters_df <- tibble(\n  badge_id = 5001:5006,\n  mode = c("Bus", "Bus", "Bike", "Bus", "Bike", "Bus"),\n  commute_min = c(32, 24, 18, 28, 22, 36)\n)',
+            'penguins_small <- tibble(\n  species = c("Adelie", "Chinstrap", "Gentoo", "Adelie", "Gentoo", "Chinstrap"),\n  year = c(2008, 2008, 2007, 2007, 2008, 2007),\n  body_mass_g = c(3700, 3500, 5000, 3900, NA, 3800),\n  bill_length_mm = c(39.1, 46.5, 46.1, 38.9, 48.7, 50.0),\n  height = c(18, 17, 15, 19, 16, 17)\n)',
+            "set.seed(20)\nnull_dist_coffee <- tibble(stat = rbinom(1000, size = 50, prob = 0.80) / 50)\nnull_dist_trial <- tibble(stat = rnorm(1000, mean = 0, sd = 0.08))",
+            'study <- tibble(\n  treat = c(rep(TRUE, 6), rep(FALSE, 6)),\n  gpa = c(3.2, 3.5, 3.8, 3.1, 3.6, 3.4, 3.0, 3.3, 3.7, 2.9, 3.5, 3.2),\n  units = c(15, 16, 14, 13, 17, 15, 14, 16, 13, 15, 16, 14),\n  standing = factor(rep(c("Frosh", "Soph", "Junior"), 4))\n)',
+            'ad_train <- tibble(\n  ad_k = c(2, 4, 6, 3, 5, 7, 2, 5, 8, 3, 6, 4),\n  region = factor(rep(c("East", "North", "West"), each = 4)),\n  sales = c(12, 18, 25, 15, 22, 27, 16, 23, 31, 14, 24, 19),\n  converted = c(0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1)\n)\nad_test <- tibble(ad_k = c(4, 6), region = factor(c("East", "North"), levels = c("East", "North", "West")))',
+        ]
+        drills = [
+            (
+                "finals-r-drills-1",
+                "Drill 1. Fix the <code>dplyr</code> commuter pipeline",
+                "<p>This broken pipeline has four errors: <code>commuters_df |&gt; select(mode == Bus) |&gt; summarize(avg = mean(\"commute_min\")) |&gt; group_by(mode)</code>. Fill the three blanks so it keeps <code>\"Bus\"</code> rows, groups by <code>mode</code>, computes <code>avg = mean(commute_min)</code>, and pulls <code>avg</code>.</p>",
+                "commuters_df |>\n  {{1}} |>\n  {{2}} |>\n  {{3}} |>\n  pull(avg)",
+                ['filter(mode == "Bus")', "group_by(mode)", "summarize(avg = mean(commute_min))"],
+                "[1] 30",
+                "Use <code>filter()</code> (not <code>select()</code>) with <code>==</code> and quotes on <code>\"Bus\"</code>, put <code>group_by(mode)</code> before <code>summarize()</code>, and pass <code>commute_min</code> unquoted inside <code>mean()</code>.",
+            ),
+            (
+                "finals-r-drills-2",
+                "Drill 2. Nested <code>dplyr</code> syntax and multi-key <code>arrange()</code>",
+                "<p>Rewrite <code>penguins_small |&gt; group_by(species) |&gt; summarize(med_mass = median(body_mass_g, na.rm = TRUE))</code> as a <em>non-piped nested</em> call, sort alphabetically by <code>species</code>, and also sort <code>penguins_small</code> ascending by <code>year</code> then descending by <code>height</code>.</p>",
+                "med_tbl <- arrange(\n  summarize({{1}}, med_mass = {{2}}),\n  {{3}}\n)\nsorted_tbl <- {{4}}\ncat(med_tbl$med_mass, \"|\", head(sorted_tbl$height, 3), \"\\n\")",
+                [
+                    "group_by(penguins_small, species)",
+                    "median(body_mass_g, na.rm = TRUE)",
+                    "species",
+                    "arrange(penguins_small, year, desc(height))",
+                ],
+                "3800 3650 5000 | 19 17 15",
+                "Nest <code>group_by(penguins_small, species)</code> directly inside <code>summarize(...)</code>, then pass <code>arrange(penguins_small, year, desc(height))</code> for tie-breaking.",
+            ),
+            (
+                "finals-r-drills-3",
+                "Drill 3. Fix <code>%in%</code>, quoted column mean, and constant <code>color</code> in <code>ggplot2</code>",
+                "<p>Fix the recycling filter <code>species == c(\"Adelie\", \"Gentoo\")</code>, the quoted mean <code>mean(\"bill_length_mm\")</code>, and the constant color bug so points are plotted in real blue rather than mapped inside <code>aes()</code>.</p>",
+                "ans <- penguins_small |>\n  filter({{1}}) |>\n  summarize(avg = {{2}})\np <- ggplot(penguins_small, aes(x = bill_length_mm, y = body_mass_g)) +\n  {{3}}\ncat(round(ans$avg, 2), p$layers[[1]]$aes_params$colour, \"\\n\")",
+                [
+                    'species %in% c("Adelie", "Gentoo")',
+                    "mean(bill_length_mm, na.rm = TRUE)",
+                    'geom_point(color = "blue")',
+                ],
+                "43.2 blue",
+                "Use <code>%in%</code> instead of <code>== c(...)</code>, unquote <code>bill_length_mm</code> with <code>na.rm = TRUE</code>, and place fixed aesthetics like <code>color = \"blue\"</code> inside <code>geom_point()</code> outside <code>aes()</code>.",
+            ),
+            (
+                "finals-r-drills-4",
+                "Drill 4. Box simulation with <code>sample()</code> and <code>pbinom()</code> right tail",
+                "<p>Keeping <code>set.seed(20)</code>, fill the four blanks: (1) single product of two fair \\(4\\)-sided dice, (2) single sum of two fair \\(6\\)-sided dice, (3) count of resolved calls in \\(25\\) independent trials with a \\(75\\%\\) resolution rate using the 4-ticket box <code>c(0, 1, 1, 1)</code>, and (4) exact \\(P(X\\ge 2)\\) for \\(X\\sim\\mathrm{Binomial}(5, 0.20)\\) using <code>pbinom()</code>.</p>",
+                "set.seed(20)\nd4_prod <- {{1}}\nd6_sum  <- {{2}}\ncalls25 <- {{3}}\np_ge_2  <- {{4}}\ncat(d4_prod, d6_sum, calls25, round(p_ge_2, 5), \"\\n\")",
+                [
+                    "prod(sample(1:4, size = 2, replace = TRUE))",
+                    "sum(sample(1:6, size = 2, replace = TRUE))",
+                    "sum(sample(c(0, 1, 1, 1), size = 25, replace = TRUE))",
+                    "1 - pbinom(1, size = 5, prob = 0.20)",
+                ],
+                "6 5 14 0.26272",
+                "Simulate each die separately with <code>replace = TRUE</code> (do not sample uniformly from <code>1:16</code> or <code>2:12</code>), and use <code>1 - pbinom(1, ...)</code> for \\(P(X\\ge 2) = 1 - P(X\\le 1)\\).",
+            ),
+            (
+                "finals-r-drills-5",
+                "Drill 5. Hypergeometric <code>dhyper()</code> and Geometric <code>dgeom()</code> off-by-one",
+                "<p>Fill the two blanks: (1) \\(P(4\\text{ defective})\\) when \\(6\\) laptops are drawn without replacement from \\(30\\) laptops containing \\(12\\) defective units, and (2) \\(P(\\text{first defect on the }4\\text{th test})\\) when parts fail independently with rate \\(p=0.25\\).</p>",
+                "p_hyp  <- {{1}}\np_geom <- {{2}}\ncat(round(p_hyp, 6), round(p_geom, 6), \"\\n\")",
+                [
+                    "dhyper(x = 4, m = 12, n = 18, k = 6)",
+                    "dgeom(x = 3, prob = 0.25)",
+                ],
+                "0.127548 0.105469",
+                "In <code>dhyper()</code>, <code>n = 30 - 12 = 18</code> is the number of non-defective units (not total \\(30\\)). In <code>dgeom()</code>, <code>x</code> counts failures <em>before</em> the first success, so 4th test means <code>x = 3</code>.",
+            ),
+            (
+                "finals-r-drills-6",
+                "Drill 6. Two-sided \\(p\\)-values from <code>null_dist</code> via <code>summarize()</code>",
+                "<p>Compute the two-sided \\(p\\)-value (twice the smaller one-sided tail, capped at \\(1\\)) using <code>summarize(p_val = ...)</code> on case (1) <code>null_dist_coffee</code> centered at \\(0.80\\) with <code>obs_stat = 0.68</code>, and case (2) <code>null_dist_trial</code> centered at \\(0\\) with <code>obs_diff = 0.14</code>.</p>",
+                "p_coffee <- null_dist_coffee |> {{1}} |> pull(p_val)\np_trial  <- null_dist_trial  |> {{2}} |> pull(p_val)\ncat(round(p_coffee, 4), round(p_trial, 4), \"\\n\")",
+                [
+                    "summarize(p_val = min(1, 2 * mean(stat <= 0.68)))",
+                    "summarize(p_val = min(1, 2 * mean(stat >= 0.14)))",
+                ],
+                "0.086 0.088",
+                "Since \\(0.68 &lt; 0.80\\), double the lower tail <code>stat &lt;= 0.68</code>; since \\(0.14 &gt; 0\\), double the upper tail <code>stat &gt;= 0.14</code>.",
+            ),
+            (
+                "finals-r-drills-7",
+                "Drill 7. Predictor matrix <code>X</code> for <code>Matching::Match()</code>",
+                "<p>Construct the numeric predictor matrix <code>X</code> on <code>study</code> from predictors <code>gpa</code>, <code>units</code>, and 3-level factor <code>standing</code> (<code>\"Frosh\"</code>, <code>\"Soph\"</code>, <code>\"Junior\"</code>), dropping the intercept column of \\(1\\)s for <code>Match(..., Weight = 1)</code>.</p>",
+                "X <- {{1}}\ncat(ncol(X), paste(colnames(X), collapse = \",\"), \"\\n\")",
+                ["model.matrix(~ gpa + units + standing, data = study)[, -1]"],
+                "4 gpa,units,standingJunior,standingSoph",
+                "Dropping column \\(1\\) via <code>[, -1]</code> removes the zero-variance intercept column while keeping <code>gpa</code>, <code>units</code>, and \\(3-1=2\\) factor indicators.",
+            ),
+            (
+                "finals-r-drills-8",
+                "Drill 8. Interaction formula and logistic <code>predict(type = \"response\")</code>",
+                "<p>Fit (1) <code>m1</code> predicting <code>sales</code> from <code>ad_k</code> interacting with <code>region</code> on <code>ad_train</code>, (2) logistic model <code>m2</code> predicting <code>converted</code> from <code>ad_k + region</code>, and (3) predicted probabilities on <code>ad_test</code>.</p>",
+                "m1 <- lm({{1}}, data = ad_train)\nm2 <- glm({{2}}, data = ad_train, family = \"binomial\")\np_hat <- predict(m2, newdata = ad_test, {{3}})\ncat(length(coef(m1)), paste(round(p_hat, 4), collapse = \",\"), \"\\n\")",
+                [
+                    "sales ~ ad_k * region",
+                    "converted ~ ad_k + region",
+                    'type = "response"',
+                ],
+                "6 0.5905,0.7597",
+                "<code>ad_k * region</code> expands to <code>ad_k + region + ad_k:region</code> (\\(6\\) coefficients across \\(3\\) regions), and <code>type = \"response\"</code> turns log-odds into predicted probabilities \\(\\hat p\\).",
+            ),
+        ]
+        blocks = ['<p>Interactive R drills moved from the paper practice sheet so you can edit, run, and check them live in WebR.</p>']
+        for key, h_t, prompt_html, tpl, parts, expected, sol_note in drills:
+            prompt_plain = re.sub(r"<[^>]+>", "", html.unescape(prompt_html)).strip()
+            self.prompts[key] = (title, "Finals practice sheet", prompt_plain)
+            self.exercises[key] = {
+                "lang": "r",
+                "template": tpl,
+                "parts": parts,
+                "envir": env,
+                "expected": expected,
+                "graded": True,
+                "starter": re.sub(r"\{\{\d+\}\}", "____", tpl),
+                "freeform": False,
+            }
+            self.order.append(key)
+            toolbar = (
+                f'<div class="exercise-block r-exercise code-cell" id="{key}">'
+                f'<div class="cell-toolbar">'
+                f'<div class="cell-meta"><span class="cell-lang">R</span><span class="exercise-status" id="status-{key}"></span></div>'
+                f'<div class="cell-actions">'
+                f'<button class="btn-ghost btn-reset" data-target="{key}">Reset</button>'
+                f'<button class="btn-ghost btn-load" data-target="{key}" title="Load solution into editor">Solution</button>'
+                f'<button class="btn-run" data-target="{key}" disabled title="Run (Ctrl+Enter)">Run &amp; check</button>'
+                f'</div></div>'
+                f'<textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>'
+                f'<div class="test-output" id="output-{key}" hidden></div></div>'
+            )
+            exp_block = (
+                f'<div class="expected-output"><p class="expected-label">Expected output</p>'
+                f'<pre><code class="language-plain">{html.escape(expected)}</code></pre></div>'
+            )
+            ans_block = f'<details class="answer"><summary>Solution</summary><div class="answer-box"><p>{sol_note}</p></div></details>'
+            blocks.append(f'<h3 class="ex-title">{h_t}</h3>\n{prompt_html}\n{toolbar}\n{exp_block}\n{ans_block}')
+        return (f'<section class="extra" id="{slug}">\n<h2><span>{html.escape(title)}</span></h2>\n'
+                + "\n".join(blocks) + "\n</section>")
+
     def convert(self, slug, title):
+        if slug in CUSTOM_SLUGS:
+            return self.convert_custom(slug, title)
         path = os.path.join(CACHE, slug + ".html")
         soup = BeautifulSoup(open(path, encoding="utf-8").read(), "html.parser")
         main = soup.find("main")

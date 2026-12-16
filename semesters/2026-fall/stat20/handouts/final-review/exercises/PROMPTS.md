@@ -457,3 +457,23 @@ Q1 Write a pipeline that computes the average exam score Y of the treated and of
 Hint: ggplot(students, aes(x = factor(D), y = Y)) + geom_jitter(width = 0.1, height = 0) puts the treated and the controls side by side.
 
 **causation-extra-practice-3.** Q3 Write a pipeline that computes the mean and the variance of GPA and of first_year in each group. Use the output to compute the two SMDs with a calculator, and check them against your pen-and-paper answers.
+
+## Finals R drills
+
+Source: Finals practice sheet
+
+**finals-r-drills-1.** This broken pipeline has four errors: commuters_df |> select(mode == Bus) |> summarize(avg = mean("commute_min")) |> group_by(mode). Fill the three blanks so it keeps "Bus" rows, groups by mode, computes avg = mean(commute_min), and pulls avg.
+
+**finals-r-drills-2.** Rewrite penguins_small |> group_by(species) |> summarize(med_mass = median(body_mass_g, na.rm = TRUE)) as a non-piped nested call, sort alphabetically by species, and also sort penguins_small ascending by year then descending by height.
+
+**finals-r-drills-3.** Fix the recycling filter species == c("Adelie", "Gentoo"), the quoted mean mean("bill_length_mm"), and the constant color bug so points are plotted in real blue rather than mapped inside aes().
+
+**finals-r-drills-4.** Keeping set.seed(20), fill the four blanks: (1) single product of two fair \(4\)-sided dice, (2) single sum of two fair \(6\)-sided dice, (3) count of resolved calls in \(25\) independent trials with a \(75\%\) resolution rate using the 4-ticket box c(0, 1, 1, 1), and (4) exact \(P(X\ge 2)\) for \(X\sim\mathrm{Binomial}(5, 0.20)\) using pbinom().
+
+**finals-r-drills-5.** Fill the two blanks: (1) \(P(4\text{ defective})\) when \(6\) laptops are drawn without replacement from \(30\) laptops containing \(12\) defective units, and (2) \(P(\text{first defect on the }4\text{th test})\) when parts fail independently with rate \(p=0.25\).
+
+**finals-r-drills-6.** Compute the two-sided \(p\)-value (twice the smaller one-sided tail, capped at \(1\)) using summarize(p_val = ...) on case (1) null_dist_coffee centered at \(0.80\) with obs_stat = 0.68, and case (2) null_dist_trial centered at \(0\) with obs_diff = 0.14.
+
+**finals-r-drills-7.** Construct the numeric predictor matrix X on study from predictors gpa, units, and 3-level factor standing ("Frosh", "Soph", "Junior"), dropping the intercept column of \(1\)s for Match(..., Weight = 1).
+
+**finals-r-drills-8.** Fit (1) m1 predicting sales from ad_k interacting with region on ad_train, (2) logistic model m2 predicting converted from ad_k + region, and (3) predicted probabilities on ad_test.

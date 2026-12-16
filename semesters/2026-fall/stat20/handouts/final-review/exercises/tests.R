@@ -61,7 +61,15 @@ expected <- jsonlite::fromJSON(r"-----[{
  "coding-probability-7": "[1] 0.9583156",
  "coding-probability-8": "[1] 0.6698833",
  "coding-probability-12": "[1] 0.04978707\n[1] 0.4231901",
- "coding-probability-13": " [1] \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\"\n[20] \"X\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\"\n[39] \"O\" \"O\""
+ "coding-probability-13": " [1] \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\" \"X\"\n[20] \"X\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\" \"O\"\n[39] \"O\" \"O\"",
+ "finals-r-drills-1": "[1] 30",
+ "finals-r-drills-2": "3800 3650 5000 | 19 17 15",
+ "finals-r-drills-3": "43.2 blue",
+ "finals-r-drills-4": "6 5 14 0.26272",
+ "finals-r-drills-5": "0.127548 0.105469",
+ "finals-r-drills-6": "0.086 0.088",
+ "finals-r-drills-7": "4 gpa,units,standingJunior,standingSoph",
+ "finals-r-drills-8": "6 0.5905,0.7597"
 }]-----")
 starters <- jsonlite::fromJSON(r"-----[{
  "coding-basics-1": "# Write your code here",
@@ -223,7 +231,15 @@ starters <- jsonlite::fromJSON(r"-----[{
  "prediction-extra-practice-19": "# Write your code here.",
  "causation-extra-practice-1": "# Write your code here.",
  "causation-extra-practice-2": "# Write your code here.",
- "causation-extra-practice-3": "# Write your code here."
+ "causation-extra-practice-3": "# Write your code here.",
+ "finals-r-drills-1": "commuters_df |>\n  ____ |>\n  ____ |>\n  ____ |>\n  pull(avg)",
+ "finals-r-drills-2": "med_tbl <- arrange(\n  summarize(____, med_mass = ____),\n  ____\n)\nsorted_tbl <- ____\ncat(med_tbl$med_mass, \"|\", head(sorted_tbl$height, 3), \"\\n\")",
+ "finals-r-drills-3": "ans <- penguins_small |>\n  filter(____) |>\n  summarize(avg = ____)\np <- ggplot(penguins_small, aes(x = bill_length_mm, y = body_mass_g)) +\n  ____\ncat(round(ans$avg, 2), p$layers[[1]]$aes_params$colour, \"\\n\")",
+ "finals-r-drills-4": "set.seed(20)\nd4_prod <- ____\nd6_sum  <- ____\ncalls25 <- ____\np_ge_2  <- ____\ncat(d4_prod, d6_sum, calls25, round(p_ge_2, 5), \"\\n\")",
+ "finals-r-drills-5": "p_hyp  <- ____\np_geom <- ____\ncat(round(p_hyp, 6), round(p_geom, 6), \"\\n\")",
+ "finals-r-drills-6": "p_coffee <- null_dist_coffee |> ____ |> pull(p_val)\np_trial  <- null_dist_trial  |> ____ |> pull(p_val)\ncat(round(p_coffee, 4), round(p_trial, 4), \"\\n\")",
+ "finals-r-drills-7": "X <- ____\ncat(ncol(X), paste(colnames(X), collapse = \",\"), \"\\n\")",
+ "finals-r-drills-8": "m1 <- lm(____, data = ad_train)\nm2 <- glm(____, data = ad_train, family = \"binomial\")\np_hat <- predict(m2, newdata = ad_test, ____)\ncat(length(coef(m1)), paste(round(p_hat, 4), collapse = \",\"), \"\\n\")"
 }]-----")
 norm <- function(s) {
   s <- gsub("×", "x", gsub("\r", "", s))
