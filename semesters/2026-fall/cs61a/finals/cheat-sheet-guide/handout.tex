@@ -9,16 +9,27 @@
 \begin{document}
 \maketitle
 
+\section{Definitions}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \ii \textbf{Environment frame and parent:} A frame maps local names to values; each user-defined function stores the frame where it was created as its \textbf{parent}, and name lookup checks the current frame then parent frames up to global.
+  \ii \textbf{Equality vs.\ identity (\pycd@==@ vs.\ \pycd@is@):} \pycd@a == b@ checks value equality; \pycd@a is b@ checks whether \cd{a} and \cd{b} refer to the exact same object in memory.
+  \ii \textbf{Slicing (\pycd@s[a:b:step]@):} Builds a shallow copy of sequence \cd{s} from index \cd{a} up to (excluding) \cd{b}; slice assignment \pycd@s[a:b] = it@ mutates a list in place.
+  \ii \textbf{Generators (\pycd@yield@) and \cd{StopIteration}:} Calling a function with \pycd@yield@ returns a generator iterator without running its body; each \pycd@next(g)@ runs until \pycd@yield v@ and returns \cd{v}, and reaching \pycd@return@ or end-of-body raises \cd{StopIteration}.
+  \ii \textbf{Method Resolution Order (\pycd@__mro__@):} Ordered list of classes starting at \pycd@type(obj)@ and ending at \cd{object} searched sequentially for attributes.
+\end{itemize}
+
 \section{Python Evaluation, Environments, and Mutation}
 
 \subsection{Expressions, control, and short-circuiting}
 \begin{itemize}
   \ii \textbf{Call expression \pycd@op(e1, e2)@:} Evaluate \cd{op} to a function, then evaluate the operands from left to right to get the arguments. Open a new frame whose parent is the frame where the function was \textbf{defined} (not the frame that called it), bind the parameters to the arguments, and run the body.
-  \ii \textbf{\pycd@and@ and \pycd@or@ return one of their operands:} Both stop evaluating as soon as the result is known (this is called short-circuiting) and return the last value they evaluated, which need not be \pycd@True@ or \pycd@False@. \pycd@a and b@ stops at the first false value (otherwise it returns the last operand); \pycd@a or b@ stops at the first true value (otherwise it returns the last operand). The false values, which act as false in an \cd{if} or \cd{while}, are \pycd@False@, \pycd@0@, \pycd@0.0@, \pycd@""@, \pycd@[]@, \pycd@()@, \pycd@{}@, and \pycd@None@; every other value is a true value.
+  \ii \textbf{\pycd@and@ and \pycd@or@ short-circuit:} Both stop as soon as the result is known and return the last evaluated operand (not necessarily \pycd@True@ or \pycd@False@): \pycd@a and b@ stops at the first false value, and \pycd@a or b@ stops at the first true value.
+  \ii \textbf{Truthiness:} False values in \cd{if}/\cd{while} are \pycd@False@, \pycd@0@, \pycd@0.0@, \pycd@""@, \pycd@[]@, \pycd@()@, \pycd@{}@, and \pycd@None@; every other value is true.
   \ii \textbf{\pycd@print@ and \pycd@return@:} \pycd@print(x)@ displays \cd{x} and returns \pycd@None@, which is a false value. A function that reaches the end of its body without a \pycd@return@ also returns \pycd@None@.
   \ii \textbf{Booleans and tuples:} \pycd@True == 1@ and \pycd@False == 0@, because \cd{bool} is a subclass of \cd{int}; \pycd@True is 1@ is \pycd@False@. A tuple with one element needs a trailing comma: \pycd@(5,)@ is a tuple and \pycd@(5)@ is the number \cd{5}.
   \ii \textbf{Floor division and remainder:} For \cd{n} at least \cd{0}, \pycd@n // 10@ removes the last digit and \pycd@n % 10@ is the last digit. \pycd@//@ rounds down (toward $-\infty$), so \pycd@-7 // 2 == -4@ and \pycd@-7 % 2 == 1@.
-  \ii \textbf{Exceptions and \cd{key=} built-ins:} \pycd@raise ValueError(...)@ signals an error; in \pycd@try ... except ... finally@, the \cd{finally} block always executes even if the \cd{try} body hits \pycd@return@ or raises an uncaught error. Passing a function to \pycd@max(xs, key=f)@, \pycd@min(xs, key=f)@, or \pycd@sorted(xs, key=f)@ returns the element(s) of \cd{xs} (breaking ties by first occurrence), while \pycd@enumerate(xs)@ yields \cd{(index, item)} pairs.
+  \ii \textbf{Exceptions and \cd{key=} built-ins:} \pycd@raise ValueError(...)@ signals an error; in \pycd@try ... except ... finally@, the \cd{finally} block always executes even if the \cd{try} body hits \pycd@return@ or raises an uncaught error.
+  Passing a function to \pycd@max(xs, key=f)@, \pycd@min(xs, key=f)@, or \pycd@sorted(xs, key=f)@ compares elements of \cd{xs} by evaluating \cd{f(x)} (returning the original element(s) of \cd{xs}, breaking ties by first occurrence), while \pycd@enumerate(xs)@ produces \cd{(index, item)} pairs.
 \end{itemize}
 \begin{caution}
 \pycd@print(1) or 5@ displays \cd{1} and evaluates to \cd{5}, because \pycd@print@ returns \pycd@None@ and \pycd@or@ goes on to the next operand. \pycd@print(1) and 5@ displays \cd{1} and evaluates to \pycd@None@.
@@ -28,7 +39,8 @@
 \begin{itemize}
   \ii \textbf{Defining functions and counting frames:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function retains its parent frame after the outer call returns; such a function, together with its parent frame, is called a closure.
   \ii \textbf{Name lookup:} Look in the current frame, then in its parent, and so on up to the global frame. The first frame that binds the name gives its value; the frame of the caller and other unrelated frames are never searched.
-  \ii \textbf{Assignment, \cd{nonlocal}, and \cd{global}:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body binds \cd{x} in that function's local frame for the whole body, so reading \cd{x} before the assignment runs raises \cd{UnboundLocalError}. Declaring \pycd@nonlocal x@ rebinds \cd{x} in the nearest enclosing non-global frame (\cd{SyntaxError} if \cd{x} only exists globally); \pycd@global x@ rebinds the global name. Alternatively, mutate a mutable container from a parent frame, such as \pycd@state[0] += 1@ or \pycd@accepted[:] = [...]@.
+  \ii \textbf{Local assignment trap:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} local for the whole body, so reading \cd{x} earlier raises \cd{UnboundLocalError}.
+  \ii \textbf{\cd{nonlocal} and \cd{global}:} \pycd@nonlocal x@ rebinds the nearest enclosing non-global frame (\cd{SyntaxError} if \cd{x} is only global), \pycd@global x@ rebinds global, or mutate a parent list directly (\pycd@state[0] += 1@, \pycd@accepted[:] = [...]@).
   \ii \textbf{Functions created in a loop:} A \pycd@lambda@ created in a loop body looks up the loop variable \cd{i} when it is \emph{called}, in the frame where the loop ran, so after the loop every such function reads the last value of \cd{i}. To preserve the value \cd{i} had when the function was created, make it a default argument, \pycd@lambda x, i=i: ...@, or create the function inside a call to a helper function that takes \cd{i} as a parameter.
   \ii \textbf{Currying:} Currying turns a function of two arguments into a function of one argument that returns a function of the second argument. Each pair of parentheses is one call: \pycd@f(1)(2)@ calls \cd{f} on \cd{1}, then calls the result on \cd{2}. With \pycd@def add(x):@ followed by \pycd@return lambda y: x + y@, the call \pycd@add(3)@ returns a function whose parent frame binds \cd{x} to \cd{3}, so \pycd@add(3)(4)@ is \cd{7}.
 \end{itemize}
@@ -42,7 +54,8 @@ In a box-and-pointer diagram each list is a box and each name is an arrow to a b
 \begin{itemize}
   \ii \textbf{Equality and identity:} \pycd@a == b@ compares values; \pycd@a is b@ is true only when \cd{a} and \cd{b} are the same object (the same box).
   \ii \textbf{Copies and slices:} \pycd@t = s[:]@ makes a new outer box, but a list inside \cd{s}, such as \pycd@s[0]@, is the same box in both \cd{s} and \cd{t} (the copy is shallow). A slice \pycd@s[a:b:step]@ stops before index \cd{b}; \pycd@s[::-1]@ is a reversed copy; \pycd@s[1:1] = [9]@ inserts \cd{9} at index \cd{1} without removing anything.
-  \ii \textbf{Dictionaries and comprehensions:} A dictionary key cannot be a list or a dictionary (keys must be values that cannot change, such as numbers, strings, and tuples of these). Useful forms are \pycd@d.get(k, default)@, \pycd@for k in d@ (goes through the keys), and \pycd@d.items()@ (the key-value pairs). The loop variable \cd{x} of a list comprehension \pycd@[f(x) for x in s if p(x)]@ belongs to the comprehension and is not visible after it. A generator expression is a comprehension written in parentheses, and \pycd@sum@, \pycd@min@, \pycd@max@, \pycd@any@, and \pycd@all@ accept one directly, as in \pycd@sum(x * x for x in s)@.
+  \ii \textbf{Dictionaries:} Keys must be immutable (never a list or dict; numbers, strings, and immutable tuples work). Common forms: \pycd@d.get(k, default)@, \pycd@for k in d@ (keys), and \pycd@d.items()@ (key--value pairs).
+  \ii \textbf{Comprehensions and generator expressions:} Loop variable \cd{x} inside \pycd@[f(x) for x in s if p(x)]@ is local to the comprehension. Functions \pycd@sum@, \pycd@min@, \pycd@max@, \pycd@any@, and \pycd@all@ accept generator expressions without extra brackets, e.g.\ \pycd@sum(x * x for x in s)@.
 \end{itemize}
 
 \medskip
@@ -86,7 +99,7 @@ When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ modifie
 
 \subsection{Inheritance, method resolution order, \cd{super()}, and \cd{@property}}
 \begin{itemize}
-  \ii \textbf{Method resolution order:} The method resolution order (MRO) of a class is the list of classes Python searches, in order, when it looks up an attribute; \pycd@C.__mro__@ holds that tuple. Every class comes before its own base classes, and base classes come in the order they are written in the class statement. For \pycd@class D(B, C)@, where \cd{B} and \cd{C} both inherit from \cd{A}, the order is \pycd@[D, B, C, A, object]@: \cd{A} comes after both \cd{B} and \cd{C}.
+  \ii \textbf{Method resolution order (MRO):} \pycd@C.__mro__@ lists the search order of classes: every class precedes its base classes, and bases appear left to right. For \pycd@class D(B, C)@ where \cd{B} and \cd{C} inherit from \cd{A}, the MRO is \pycd@[D, B, C, A, object]@.
   \ii \textbf{\pycd@super().m(args)@ inside class \cd{X}:} Look for \cd{m} in the MRO of \pycd@type(self)@ from the class \textbf{after \cd{X}} onward, and call \cd{m} with the same \cd{self}. In the example \cd{D(B, C)} with \cd{self} a \cd{D} instance, \pycd@super()@ inside \cd{B} calls the method in \cd{C}, and \pycd@super()@ inside \cd{C} calls the method in \cd{A}, so each class's method runs once.
   \ii \textbf{\cd{@property}:} Writing \cd{@property} above \pycd@def p(self):@ makes \pycd@obj.p@, with no parentheses, call \pycd@p(obj)@. If \cd{p} contains \pycd@yield@, every evaluation of \pycd@obj.p@ creates a new generator.
 \end{itemize}
@@ -96,8 +109,7 @@ When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ modifie
   \ii \textbf{Iterables and iterators:} An \emph{iterable} is a value that \pycd@iter@ accepts (\cd{list}, \cd{tuple}, \cd{str}, \cd{range}, \cd{dict}); each call \pycd@iter(s)@ returns a new iterator. An \emph{iterator} remembers its position: \pycd@next(it)@ returns the next item and raises \cd{StopIteration} when no items are left.
   \ii \textbf{Calling \pycd@iter@ on an iterator, and using one up:} \pycd@iter(it) is it@ is true for every iterator. After \pycd@list(it)@ has gone through all of \cd{it}, a second \pycd@list(it)@ returns \pycd@[]@.
   \ii \textbf{Built-in functions that return iterators:} \pycd@map(f, s)@, \pycd@filter(p, s)@, \pycd@zip(s, t)@ (stops at the end of the shorter input), and \pycd@reversed(s)@ return iterators. They are lazy: no item is computed until \pycd@next@ requests one.
-  \ii \textbf{A function returned by another function, used with \pycd@map@:} \pycd@echo(prefix)@ below returns the function \cd{mark}, so \pycd@echo("out")@ is a function of one argument (the curried form). \pycd@map@ and the generator \cd{odds} call \cd{mark} only when \pycd@next@ requests a value, so the printed lines appear one item at a time. \cd{mark} returns \cd{x} (the call to \pycd@print@ returns \pycd@None@, which is discarded), so the value passed on is \cd{x}.
-  \ii \textbf{Generators (\pycd@yield@ and \pycd@yield from@):} A generator function is a function whose body contains \pycd@yield@. Calling it, as in \pycd@g = gen(args)@, runs \textbf{none} of the body and returns a generator, which is an iterator. Each \pycd@next(g)@ runs the body from where it last stopped until the next \pycd@yield v@, then pauses and returns \cd{v}. Reaching the end of the body or a \pycd@return@ raises \cd{StopIteration}. \pycd@yield from it@ yields the items of the iterable \cd{it} one at a time, each when it is asked for.
+  \ii \textbf{Generators (\pycd@yield@) and \pycd@yield from@:} Calling a generator function (\pycd@g = gen(args)@) returns a generator iterator without running the body; \pycd@yield from it@ delegates item-by-item lazily to iterable \cd{it}.
 \end{itemize}
 \begin{caution}
 \pycd@a = b = iter(s)@ names one iterator, so \pycd@next(a)@ moves \cd{b} as well. Appending to or popping from a list while an iterator goes through it changes which element the next step returns.
@@ -120,13 +132,14 @@ g = map(echo("out"), odds(map(echo("in"), nums)))
 # next(g) prints "in 1" then "out 1" and returns 1
 # next(g) prints "in 2", skips 2, prints "in 3" then "out 3", and returns 3
 \end{py}
+\noindent\textbf{Curried callbacks with lazy \cd{map}:} In the trace above, \pycd@echo(prefix)@ returns \cd{mark}, so \pycd@echo("out")@ is a one-argument function. Both \pycd@map@ and \cd{odds} pull items only when \pycd@next(g)@ demands one, and \cd{mark} prints then returns \cd{x} untouched (discarding \pycd@print@'s \pycd@None@).
 \begin{py}
 def naturals(k=0):
     while True:
         yield k
         k += 1
 
-def partitions(n, m):
+def partitions(n, m):  # yields string partitions of integer n using parts <= m
     if n > 0 and m > 0:
         if n == m:
             yield str(m)
@@ -142,7 +155,7 @@ Inside a generator, \pycd@return gen(n - 1)@ ends the generator and does not yie
 
 \begin{howto}{Writing a recursive function}
 \begin{steps}
-  \ii \textbf{Put the base cases in the right order:} Test for \emph{success} (\pycd@n == 0@) before \emph{failure} (\pycd@m == 0@), and check that an index or amount is in range (\pycd@i >= len(nums)@, \pycd@rem < 0@) before reading \pycd@nums[i]@ or looking in \cd{memo}.
+  \ii \textbf{Put base cases before recursive calls:} Test success (e.g.\ target \pycd@n == 0@) before failure (e.g.\ \pycd@m == 0@ remaining parts or \pycd@rem < 0@ budget), and check index bounds (e.g.\ \pycd@i >= len(seq)@) before indexing \pycd@seq[i]@ or looking up a memo dictionary.
   \ii \textbf{Take the recursive leap of faith:} Assume that a call \pycd@f(smaller)@ on a smaller input already returns the correct answer, and use that answer to build the answer for the current input.
   \ii \textbf{Split the cases so that each possibility is counted exactly once:} Split on the \emph{first choice} (for example, use the first item or skip it), make one recursive call for each branch, and combine the results.
   \ii \textbf{Keep extra information in a helper function:} Define an inner \pycd@helper(...)@ whose parameters hold everything that limits the remaining choices (the index \cd{i}, the amount \cd{rem} still allowed, the previous step).
@@ -153,7 +166,8 @@ Inside a generator, \pycd@return gen(n - 1)@ ends the generator and does not yie
 \begin{itemize}
   \ii \textbf{Recursion on digits:} The base case is \pycd@n < 10@; otherwise split \cd{n} into \pycd@n // 10@ (all but the last digit) and \pycd@n % 10@ (the last digit).
   \ii \textbf{Building a list of lists:} Return \pycd@[[]]@ on success (one empty solution, truthy, len~$1$) and \pycd@[]@ on failure (zero solutions, falsy, len~$0$), and combine with \pycd@[[x] + r for r in sub]@.
-  \ii \textbf{Use the first item or skip it; extra arguments and memoization:} Memoization stores each result in a dictionary keyed by the arguments, so a repeated call returns the stored value instead of recomputing it. In \cd{max\_non\_adj}, the helper \cd{f(i, rem)} returns the largest sum of at most \cd{rem} items from \pycd@nums[i:]@ with no two items next to each other.
+  \ii \textbf{First-item-or-skip pattern:} Split choices on whether index~\cd{0} is included (\cd{with\_first}) or skipped (\cd{without\_first}), as in \cd{count\_ways} below.
+  \ii \textbf{Memoization:} Storing computed answers in a dictionary keyed by all changing state arguments prevents re-solving overlapping subproblems (illustrated by \cd{max\_non\_adj(nums, k)}, whose helper \cd{f(i, rem)} picks the maximum sum of at most \cd{rem} non-adjacent items from \pycd@nums[i:]@).
 \end{itemize}
 \begin{py}
 def count_ways(n, choices):
@@ -204,7 +218,8 @@ In \pycd@f(n - 1) or f(n - 2)@, a true value from \pycd@f(n - 1)@ means \pycd@f(
 \end{caution}
 
 \medskip
-\noindent For a memoized function, a \emph{miss} is a call whose answer is not yet stored, so the body runs; a \emph{hit} is a call that returns a stored answer. To count them, add \pycd@calls[0] += 1@ where the function starts and \pycd@misses[0] += 1@ inside \pycd@if key not in memo:@; then $\text{hits} = \text{calls} - \text{misses}$. Writing \cd{@memo} on the line above \pycd@def fib@ is a decorator: after the \cd{def} runs, it rebinds \pycd@fib = memo(fib)@.
+\noindent For a memoized function, a \emph{miss} is a call whose answer is not yet stored, so the body runs; a \emph{hit} is a call that returns a stored answer.
+To count them, initialize 1-element lists \pycd@calls, misses = [0], [0]@, add \pycd@calls[0] += 1@ at entry to \cd{memoized(n)} and \pycd@misses[0] += 1@ inside \pycd@if n not in cache:@; then $\text{hits} = \text{calls}[0] - \text{misses}[0]$. Writing \cd{@memo} on the line above \pycd@def fib@ is a decorator: after the \cd{def} runs, it rebinds \pycd@fib = memo(fib)@.
 \begin{py}
 def memo(f):
     cache = {}
@@ -215,7 +230,8 @@ def memo(f):
     return memoized
 \end{py}
 \begin{itemize}
-  \ii \textbf{When memoization helps, bottom-up DP tables, and orders of growth:} When the same arguments repeat across branches, as in \cd{fib}, memoization cuts work from exponential $\Theta(2^n)$ to linear $\Theta(n)$ (one miss per distinct key, where $\Theta(g(n))$ denotes tight asymptotic growth rate in input size $n$); equivalently, a bottom-up DP table fills 1D/2D entries iteratively in dependency order (build a 2D table via \pycd@[[0] * cols for _ in range(rows)]@, never \pycd@[[0] * cols] * rows@, which aliases every row). Standard growth classes in order: $\Theta(1) < \Theta(\log n) < \Theta(n) < \Theta(n\log n) < \Theta(n^2) < \Theta(2^n)$.
+  \ii \textbf{When memoization helps and orders of growth:} Repeated overlapping subproblems drop from $\Theta(\varphi^n)$ ($\varphi = (1+\sqrt{5})/2$) for unmemoized \cd{fib}—and $\Theta(2^n)$ for general two-branch trees—down to $\Theta(n)$ (where $\Theta(g(n))$ is tight asymptotic growth in input size $n$). Standard classes: $\Theta(1) < \Theta(\log n) < \Theta(n) < \Theta(n\log n) < \Theta(n^2) < \Theta(\varphi^n) < \Theta(2^n)$.
+  \ii \textbf{Bottom-up dynamic programming (DP):} Fill 1D/2D arrays iteratively in dependency order (computing smaller subproblem cells before larger cells that depend on them); build 2D tables as \pycd@[[0] * cols for _ in range(rows)]@ (never \pycd@[[0] * cols] * rows@, which aliases rows).
 \end{itemize}
 
 \begin{timesaver}[Time-saver (exact memoized \cd{fib(n)} counts \& $C(n)$ checks).]
@@ -230,7 +246,7 @@ For \pycd@fib(n)@ with \cd{@memo}: $1$ call, $1$ miss, $0$ hits for $n\in\{0,1\}
 \subsection{Linked lists (\cd{Link}) and mutation}
 The empty linked list is \pycd@()@; a problem that defines \pycd@Link.empty@ means this same \pycd@()@. Test for it with \pycd@s is Link.empty@, \pycd@s == ()@, or \pycd@not isinstance(s, Link)@ before reading \cd{.first}; the test \pycd@s == None@ is always false here, since the empty list is \pycd@()@ and not \pycd@None@. When a function walks two linked lists at once (for example, to merge them), check both \cd{s} and \cd{t} for the empty list before reading \cd{.first}.
 
-Functional helpers build and return new \pycd@Link(v, rest)@ objects recursively; \textbf{in-place mutation} reassigns \pycd@s.first = ...@ or \pycd@s.rest = ...@ (take care to save \pycd@nxt = curr.rest@ before reassigning \pycd@curr.rest@, such as during in-place reversal: set \pycd@prev, curr = Link.empty, s@, advance \pycd@nxt, curr.rest, prev, curr = curr.rest, prev, curr, nxt@, and return \pycd@prev@). A loop that only reads the list moves forward with \pycd@s = s.rest@.
+Functional helpers return new \pycd@Link(v, rest)@ nodes recursively; read-only loops advance via \pycd@s = s.rest@. For \textbf{in-place mutation}, save \pycd@nxt = curr.rest@ before reassigning \pycd@curr.rest@ (e.g.\ reversal: \pycd@prev, curr = Link.empty, s@, then loop \pycd@nxt, curr.rest, prev, curr = curr.rest, prev, curr, nxt@).
 \begin{py}
 class Link:
     empty = ()
@@ -250,7 +266,6 @@ def filter_link(p, s):
 \end{py}
 
 \subsection{Trees (\cd{Tree}) and binary search trees}
-A leaf (a tree with no branches) has height $0$; any other tree has height \pycd@1 + max([height(b) for b in t.branches])@. Always check \pycd@is_leaf(t)@ before calling \pycd@max(...)@ or \pycd@min(...)@ over \cd{t.branches}, because empty sequences raise \cd{ValueError}. To mutate a tree in place, edit \cd{t.label} or filter/replace \cd{t.branches} (for example, prune branches before recursing: \pycd@t.branches = [b for b in t.branches if keep(b)]@, then recurse on each remaining \cd{b}). In a binary search tree (BST), every node value in the left subtree is strictly smaller than \cd{t.label}, and every value in the right subtree is strictly larger.
 \begin{py}
 class Tree:
     def __init__(self, label, branches=()):
@@ -268,6 +283,14 @@ def paths(t):
         return [[t.label]]
     return [[t.label] + p for b in t.branches for p in paths(b)]
 \end{py}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \ii \textbf{Height \& leaf guard:} If \cd{height(t)} computes edges from \cd{t} to its deepest descendant, leaves (\pycd@is_leaf(t)@) have height $0$ and internal nodes have \pycd@1 + max([height(b) for b in t.branches])@. Always check \pycd@is_leaf(t)@ before \pycd@max@/\pycd@min@ over \cd{t.branches} (\cd{ValueError} on empty sequences).
+  \ii \textbf{Mutation \& BSTs:} Given a boolean test \cd{keep(b)}, prune children in place before recursing:
+\begin{py}
+t.branches = [b for b in t.branches if keep(b)]
+\end{py}
+  In a binary search tree (BST, where each node stores left/right subtrees via \cd{t.left}/\cd{t.right} or two branches), all left-subtree labels are $< \text{\cd{t.label}}$ and all right-subtree labels are $> \text{\cd{t.label}}$.
+\end{itemize}
 \begin{caution}
 Consider a prune function that builds a new tree and returns \pycd@None@ for a tree it removes. It checks \pycd@is_leaf(t)@ first. When every branch comes back as \pycd@None@, it returns \pycd@None@; returning \pycd@Tree(t.label, [])@ instead would keep \cd{t} as a new leaf.
 \end{caution}
@@ -279,7 +302,8 @@ Consider a prune function that builds a new tree and returns \pycd@None@ for a t
   \ii \textbf{Types are checked before the program runs, and values never change:} Gleam is statically typed (the type of every expression is checked before the program runs) and immutable (no value can be changed after it is created). There is no \cd{return} keyword (a block returns the value of its last expression) and there are no \cd{while} or \cd{for} loops (use recursion or the higher-order functions of the \cd{list} module).
   \ii \textbf{Names and functions:} \gleamcd@let x = 5@ binds a name; \gleamcd@pub fn add(x: Int, y: Int) -> Int { x + y }@ defines a function; \gleamcd@fn(x) { x + 1 }@ is a function without a name, like a Python \pycd@lambda@.
   \ii \textbf{Operators and tuples:} Integer \cd{+, -, *, /, \%}, where \cd{/} \textbf{rounds toward $0$}, so \gleamcd@-7 / 2 == -3@; float \cd{+., -., *., /.}; string concatenation \cd{<>} (\cd{+} does not work on strings); booleans \cd{\&\&, ||, !}; equality \cd{==, !=}. Tuple literals write \gleamcd@#(a, b)@ and extract fields by position (\gleamcd@pair.0@, \gleamcd@pair.1@) or pattern matching.
-  \ii \textbf{The pipe \gleamcd@|>@, comparisons, and lists:} \gleamcd@x |> f(a, b)@ means \gleamcd@f(x, a, b)@: the value on the left becomes the first argument, or goes where \cd{\_} is written, as in \gleamcd@x |> f(a, _)@. All items of a list of type \gleamcd@List(a)@ have the same type \cd{a}. The empty list is \gleamcd@[]@, and the pattern \gleamcd@[first, ..rest]@ matches a nonempty list and names its first item and the list of the remaining items. \gleamcd@int.compare(a, b)@ returns \cd{order.Order} (\cd{Lt}, \cd{Eq}, \cd{Gt}); tail-recursive loops build \cd{acc} in reverse (\gleamcd@[x, ..acc]@) and call \gleamcd@list.reverse(acc)@ at the base case.
+  \ii \textbf{The pipe \gleamcd@|>@:} \gleamcd@x |> f(a, b)@ means \gleamcd@f(x, a, b)@ (first argument), or fills \cd{\_} as in \gleamcd@x |> f(a, _)@.
+  \ii \textbf{Lists and comparisons:} Every element of \gleamcd@List(a)@ has type \cd{a}. Pattern \gleamcd@[first, ..rest]@ splits a nonempty list from \gleamcd@[]@; \gleamcd@int.compare(a, b)@ returns \cd{Lt}/\cd{Eq}/\cd{Gt}. In tail recursion (where the recursive call is the last expression returned), pass an accumulator parameter \cd{acc} built in reverse (\gleamcd@[x, ..acc]@) and call \gleamcd@list.reverse(acc)@ at the base case.
   \ii \textbf{Custom types and \cd{case}:} \gleamcd@pub type Expr { ... }@ defines a custom type; each value of the type is made by one of the listed constructors (\cd{Num}, \cd{Var}, \cd{Add}). A \cd{case} expression compares a value with patterns, top to bottom, and must handle every possible value.
   \ii \textbf{\gleamcd@echo x@:} Displays \cd{x}, and the value of the expression \gleamcd@echo x@ is \cd{x}. When a later expression follows in the same block, the block still returns the value of that last expression.
 \end{itemize}
@@ -290,6 +314,7 @@ pub type Expr {
   Add(left: Expr, right: Expr)
 }
 pub type Box { Box(w: Int, h: Int) }
+let b = Box(w: 4, h: 5)
 let b2 = Box(..b, w: 10)  // a new Box: b with w changed to 10; b is unchanged
 
 case xs {                 // every possible list must match some pattern
@@ -319,9 +344,11 @@ A lowercase name in a pattern, such as \gleamcd@Var(target)@, binds a new name a
 \coderowsep
 \gleamcd@echo x@ & Displays \cd{x}; the expression evaluates to \cd{x}. \\
 \coderowsep
-\gleamcd@option.Option(a)@, \gleamcd@Result(a, e)@ & An \cd{Option} is \gleamcd@Some(v)@ or \gleamcd@None@; a \cd{Result} is \gleamcd@Ok(v)@ or \gleamcd@Error(e)@. Read either with \gleamcd@case@. \gleamcd@option.unwrap(opt, default)@ returns \cd{v} from \gleamcd@Some(v)@ and \cd{default} for \gleamcd@None@; \gleamcd@result.unwrap@ does the same for \gleamcd@Ok@ and \gleamcd@Error@. \gleamcd@use v <- result.try(r)@ binds \cd{v} when \cd{r} is \gleamcd@Ok(v)@ and runs the rest of the block; when \cd{r} is \gleamcd@Error(e)@, the whole block returns \gleamcd@Error(e)@ at once. \\
+\gleamcd@option.Option(a)@, \gleamcd@option.unwrap(opt, default)@ & An \cd{Option} is \gleamcd@Some(v)@ or \gleamcd@None@. Read it with \gleamcd@case@; \gleamcd@option.unwrap(opt, default)@ returns \cd{v} for \gleamcd@Some(v)@ and \cd{default} for \gleamcd@None@. \\
 \coderowsep
-\gleamcd@dict.new()@, \gleamcd@dict.from_list(pairs)@, \gleamcd@dict.get(d, k)@, \gleamcd@dict.insert(d, k, v)@ & \gleamcd@dict.new()@ is the empty dictionary and \gleamcd@dict.from_list@ builds one from a list of pairs \gleamcd@#(k, v)@. \gleamcd@dict.get@ returns a \gleamcd@Result(v, Nil)@: \gleamcd@Ok(v)@ when \cd{k} is a key and \gleamcd@Error(Nil)@ otherwise. \gleamcd@dict.insert@ returns a new dictionary and leaves \cd{d} unchanged. \\
+\gleamcd@Result(a, e)@, \gleamcd@result.unwrap(r, default)@, \gleamcd@use v <- result.try(r)@ & A \cd{Result} is \gleamcd@Ok(v)@ or \gleamcd@Error(e)@. \gleamcd@use v <- result.try(r)@ binds \cd{v} if \cd{r} is \gleamcd@Ok(v)@ and runs the remaining lines; if \cd{r} is \gleamcd@Error(e)@, the block returns \gleamcd@Error(e)@ immediately. \\
+\coderowsep
+\gleamcd@dict.new()@, \gleamcd@dict.from_list(pairs)@, \gleamcd@dict.get(d, k)@, \gleamcd@dict.insert(d, k, v)@ & \gleamcd@dict.new()@ is empty and \gleamcd@dict.from_list@ takes \gleamcd@#(k, v)@ pairs. \gleamcd@dict.get@ returns \gleamcd@Result(v, Nil)@ (where \cd{Nil} is Gleam's unit value, like \cd{None}): \gleamcd@Ok(v)@ if found else \gleamcd@Error(Nil)@. \gleamcd@dict.insert@ returns a new dict leaving \cd{d} unchanged. \\
 \bottomrule
 \end{tabular}}
 
@@ -331,7 +358,7 @@ An interpreter is a program that runs programs written in another language. The 
   \text{source} \xrightarrow{\text{tokenize}} \text{tokens} \xrightarrow{\text{parse}} \text{AST (\cd{Expr})} \xrightarrow{\text{eval(expr, env)}} \text{Value}.
 \]
 \begin{itemize}
-  \ii \textbf{Expressions and values:} An \cd{Expr} is a piece of program text that has not been evaluated (\cd{Num}, \cd{Bool}, \cd{Var}, \cd{Call}, \cd{Lambda}, \cd{If}, \cd{Let}). A \cd{Value} is the result of evaluating one (\cd{VInt}, \cd{VBool}, and the function value \cd{VFunc(UserFn("", params, body, def\_env))}, which stores the environment \cd{def\_env} where the function was created).
+  \ii \textbf{Expressions and values:} An \cd{Expr} is unevaluated syntax (\cd{Num}, \cd{Bool}, \cd{Var}, \cd{Call}, \cd{Lambda}, \cd{If}, \cd{Let}). A \cd{Value} is its evaluated result (\cd{VInt}, \cd{VBool}, and \cd{VFunc(UserFn("", params, body, def\_env))}, where \cd{""} marks an anonymous \cd{Lambda} without a function name and \cd{def\_env} stores its creation environment).
   \ii \textbf{Looking up a name:} An environment is a chain of frames: \cd{Local(bindings, parent)} or, at the end of the chain, \cd{Global(bindings)}. \cd{lookup\_env(env, name)} checks \cd{bindings} in the current frame, then follows \cd{parent} toward \cd{Global(bindings)}, and returns \gleamcd@Error@ when no frame binds the name.
   \ii \textbf{\cd{eval} and \cd{apply} call each other (mutual recursion):}
     \begin{itemize}
@@ -383,7 +410,8 @@ An aggregate function combines the rows of a group into one value: \sqlcd@COUNT@
 \end{howto}
 
 \begin{itemize}
-  \ii \textbf{Joins, anti-joins, and \cd{LEFT JOIN} filter trap:} In \sqlcd@FROM a JOIN b ON a.id = b.id@, a row of \cd{a} with no matching row in \cd{b} does not appear in the result, and an \cd{id} that appears $m$ times in \cd{a} and $k$ times in \cd{b} gives $mk$ rows. To keep unmatched rows of \cd{a}, write \sqlcd@FROM a LEFT JOIN b ON a.id = b.id@ (unmatched columns of \cd{b} are \sqlcd@NULL@): \emph{put filters on right-table columns inside \sqlcd@ON@}, because putting \sqlcd@b.col = ...@ in \sqlcd@WHERE@ drops all \sqlcd@NULL@ rows and turns the \sqlcd@LEFT JOIN@ into an inner join; use \sqlcd@WHERE b.id IS NULL@ only for an anti-join. To list each pair of different rows of one table once, give the table two names and keep only pairs with \cd{a.id < b.id}.
+  \ii \textbf{Joins:} \sqlcd@FROM a JOIN b ON a.id = b.id@ drops unmatched rows; if key \cd{id} matches $m$ rows in \cd{a} and $k$ rows in \cd{b}, the join outputs $m\times k$ rows. To list distinct unordered pairs from one table, alias it twice with \sqlcd@a.id < b.id@.
+  \ii \textbf{\cd{LEFT JOIN} filter trap \& anti-joins:} Put right-table conditions inside \sqlcd@ON@; writing \sqlcd@b.col = ...@ in \sqlcd@WHERE@ drops unmatched \sqlcd@NULL@ rows and turns it into an inner join. Filter \sqlcd@WHERE b.id IS NULL@ only for an \emph{anti-join} (keeping left-table rows with no match in \cd{b}).
 \begin{sql}
 SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
 -- Most frequent value shortcut: GROUP BY col ORDER BY COUNT(*) DESC LIMIT 1;
@@ -392,18 +420,22 @@ SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
   \ii \textbf{Comparisons with \sqlcd@NULL@:} \sqlcd@NULL@ marks a missing value. Both \sqlcd@x = NULL@ and \sqlcd@x != NULL@ are neither true nor false (SQL calls the result unknown), and \sqlcd@WHERE@ drops the row. Test for a missing value with \sqlcd@IS NULL@ or \sqlcd@IS NOT NULL@.
   \ii \textbf{Aggregate functions and \sqlcd@NULL@:} \sqlcd@COUNT(*)@ counts every row, including rows with \cd{NULL}; \sqlcd@COUNT(col)@, \sqlcd@SUM@, \sqlcd@AVG@, \sqlcd@MIN@, and \sqlcd@MAX@ skip \cd{NULL} values; \sqlcd@COUNT(DISTINCT col)@ counts the different values of \cd{col} that are not \cd{NULL}.
   \ii \textbf{Other columns next to \sqlcd@MAX@ or \sqlcd@MIN@ in SQLite:} \sqlcd@SELECT name, MAX(score) FROM t GROUP BY grp@ takes \cd{name} from a row with the largest score in each group. When several rows tie for the largest score, only one of them appears; to list all of them, compare each score with a subquery.
-  \ii \textbf{Tables, mutations, \cd{UNION}, and recursive CTEs:} \sqlcd@CREATE TABLE name AS select@ saves a table (in \sqlcd@UNION@ / \sqlcd@UNION ALL@, column names come from the \textbf{first} \sqlcd@SELECT@ only, and \sqlcd@UNION@ removes duplicates while \sqlcd@UNION ALL@ keeps them). \sqlcd@INSERT INTO t VALUES ...@, \sqlcd@UPDATE t SET c = e WHERE ...@, and \sqlcd@DELETE FROM t WHERE ...@ mutate tables (omitting \sqlcd@WHERE@ updates or deletes all rows). A recursive CTE \sqlcd@WITH t(c) AS (base UNION rec)@ repeatedly unions new rows computed from \cd{t} until the recursive branch yields zero rows.
+  \ii \textbf{Tables, mutations, and \cd{UNION}:} \sqlcd@CREATE TABLE name AS select@ saves a result; \sqlcd@UNION@ takes column names from the \textbf{first} \sqlcd@SELECT@ (removing duplicates; \sqlcd@UNION ALL@ keeps them). \sqlcd@INSERT@, \sqlcd@UPDATE ... SET@, and \sqlcd@DELETE FROM@ mutate tables (missing \sqlcd@WHERE@ changes all rows).
+  \ii \textbf{Recursive common table expressions (CTEs):} \sqlcd@WITH t(c) AS (base UNION rec)@ defines temporary table \cd{t(c)} and repeatedly unions rows produced by \cd{rec} until \cd{rec} returns empty.
 \end{itemize}
 
 \begin{shortcuts}
-  \ii \textbf{Distinct self-join pairs:} join \cd{t AS a, t AS b} with \sqlcd@a.id < b.id@ (never \cd{!=}, which lists every pair twice and breaks on symmetries).
+  \ii \textbf{Distinct self-join pairs:} join \cd{t AS a, t AS b} with \sqlcd@a.id < b.id@ (never \cd{!=}, which outputs both \cd{(a, b)} and \cd{(b, a)} for every matching pair).
   \ii \textbf{Mode (most frequent value):} \sqlcd@GROUP BY col ORDER BY COUNT(*) DESC LIMIT 1@ (add a secondary \cd{ORDER BY} key when tie-breaking is specified).
-  \ii \textbf{\cd{LEFT JOIN} \& \cd{NULL} safety:} put right-table filters inside \sqlcd@ON@ (not \sqlcd@WHERE@, which drops unmatched \cd{NULL} rows), and prefer \sqlcd@NOT EXISTS@ over \sqlcd@NOT IN@ whenever subqueries can contain \sqlcd@NULL@.
+  \ii \textbf{\cd{LEFT JOIN} filter rule:} put right-table conditions inside \sqlcd@ON@ rather than \sqlcd@WHERE@ when unmatched \cd{NULL} rows must stay in the result.
 \end{shortcuts}
 
 \Needspace{18\baselineskip}
 \subsection{Subqueries}
-A subquery is a \sqlcd@SELECT@ statement in parentheses inside another statement. A subquery returning one value can be compared directly, as in \sqlcd@WHERE score > (SELECT AVG(score) FROM scores)@. A correlated subquery refers to a row of the outer query and is evaluated for each outer row. The two queries below use correlated subqueries: the first finds rows of \cd{students} with no matching unreturned row in \cd{loans}, and the second retains the two highest scores in each group (including ties at the cutoff).
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \ii \textbf{Scalar vs.\ correlated subqueries:} A parenthesized \sqlcd@SELECT@ returning one value works directly in comparisons (\sqlcd@WHERE score > (SELECT AVG(score) FROM scores)@).
+  \ii \textbf{Per-row correlation:} A correlated subquery references an outer table alias and re-evaluates per outer row—e.g.\ unreturned loans via \sqlcd@NOT EXISTS@, or top-$2$ per group (with ties) by counting strictly higher scores:
+\end{itemize}
 \begin{sql}
 -- Students with no unreturned loan (NOT EXISTS is correct even when there are NULLs)
 SELECT s.name FROM students AS s
@@ -437,14 +469,18 @@ A function that builds a list returns \pycd@[]@ when nothing qualifies, and a fu
 
 \subsection{Software testing, tracing, fairness, and $k$-anonymity}
 \begin{itemize}
-  \ii \textbf{Testing strategies and regression:} \emph{Black-box} tests are written from the docstring contract before reading code; \emph{white-box} tests exercise all branches and error paths. Partition inputs into equivalence classes and test exact boundaries ($<, \le$, empty/singleton, tie, error cases). In \pycd@assert cond, msg@, never write \pycd@assert (cond, msg)@ (a non-empty tuple is always true). A \emph{regression test} reproduces a bug before fixing it and stays in the suite; inject test doubles (\pycd@clock=fake_clock@) instead of calling \pycd@time.time()@ or randomness directly. \emph{Mutation score} measures the fraction of non-equivalent code mutants caught by tests.
-  \ii \textbf{Execution traces:} A tracing decorator wraps \pycd@fn(*args)@ inside \pycd@try ... finally@ to decrement \cd{depth} even on exceptions, appending balanced \cd{("enter", depth, ...)} and \cd{("exit", depth, ...)} tuples; the first \cd{"exit"} record violating the oracle identifies the deepest root-cause failure.
-  \ii \textbf{Fairness and $k$-anonymity:} Dropping a sensitive attribute still leaves correlated \emph{proxy variables} and feedback loops intact. Partitioning group $g$ of size $N_g=\mathrm{TP}_g+\mathrm{FP}_g+\mathrm{FN}_g+\mathrm{TN}_g$ by true/false positives and negatives ($\mathrm{TP}_g,\mathrm{FP}_g,\mathrm{FN}_g,\mathrm{TN}_g$), define the base rate $p_g=(\mathrm{TP}_g+\mathrm{FN}_g)/N_g$, false positive rate $\mathrm{FPR}_g=\mathrm{FP}_g/(\mathrm{FP}_g+\mathrm{TN}_g)$, false negative rate $\mathrm{FNR}_g=\mathrm{FN}_g/(\mathrm{TP}_g+\mathrm{FN}_g)$, and positive predictive value (precision) $\mathrm{PPV}_g=\mathrm{TP}_g/(\mathrm{TP}_g+\mathrm{FP}_g)$; these satisfy
+  \ii \textbf{Black-box \& white-box testing:} Write black-box tests from the docstring before reading code, partitioning inputs into equivalence classes (e.g.\ empty, singleton, already sorted, ties) and boundaries ($<,\le$); write white-box tests to hit every branch and error path. Never write \pycd@assert (cond, msg)@ (a non-empty tuple is always true).
+  \ii \textbf{Regression tests, test doubles, and mutation score:} A regression test reproduces a fixed bug permanently; use test doubles (fake clocks/RNGs via \pycd@clock=fake_clock@) instead of live time or randomness. \emph{Mutation score} is the fraction of non-equivalent code mutants (small syntax edits that alter behavior) failed by the test suite.
+  \ii \textbf{Execution traces:} A tracing decorator increments/decrements recursion depth \cd{d} around \pycd@fn(*args)@ (decrementing inside \pycd@finally@ even on exceptions) and appends paired \cd{("enter", d, ...)} and \cd{("exit", d, ...)} tuples; comparing each \cd{"exit"} record against a reference oracle (known specification), the first violating \cd{"exit"} pinpoints the deepest failing call.
+  \ii \textbf{Fairness and proxy variables:} Dropping a sensitive attribute still leaves correlated proxies and feedback loops. Within demographic group $g$ of size $N_g$, write $\mathrm{TP}_g,\mathrm{FP}_g,\mathrm{FN}_g,\mathrm{TN}_g$ for true positives, false positives, false negatives, and true negatives (summing to $N_g$).
+  Base rate $p_g=(\mathrm{TP}_g+\mathrm{FN}_g)/N_g$, false positive rate $\mathrm{FPR}_g=\mathrm{FP}_g/(\mathrm{FP}_g+\mathrm{TN}_g)$, false negative rate $\mathrm{FNR}_g=\mathrm{FN}_g/(\mathrm{TP}_g+\mathrm{FN}_g)$, and precision $\mathrm{PPV}_g=\mathrm{TP}_g/(\mathrm{TP}_g+\mathrm{FP}_g)$ obey
   \[
     \mathrm{FPR}_g = \frac{p_g}{1-p_g}\cdot\frac{1-\mathrm{PPV}_g}{\mathrm{PPV}_g}\cdot(1-\mathrm{FNR}_g),
   \]
-  so unequal base rates ($p_A\ne p_B$ across groups $A,B$) prevent simultaneously equalizing $\mathrm{PPV}$, $\mathrm{FPR}$, and $\mathrm{FNR}$. A table satisfies \vocab{$k$-anonymity} on quasi-identifiers $Q$ (non-unique attributes such as ZIP code and age that can jointly identify a person) iff \sqlcd@SELECT ... GROUP BY q1, q2 HAVING COUNT(*) < k@ is empty (checked on the joint tuple, never column-by-column).
-  \ii \textbf{Edge cases across languages:} In Python/recursion, test empty inputs (\pycd@[]@, \pycd@()@, \pycd@Link.empty@), leaf \pycd@Tree(x)@ (height~$0$), single-element tuples \pycd@(5,)@, \pycd@n = 0@ in digit loops (\pycd@while n >= 10@), negative inputs causing \cd{RecursionError}, success base case (\pycd@n == 0@) before failure (\pycd@m == 0@ or \pycd@not choices@), \pycd@True == 1@ (\pycd@is True@), mutable default args, and exhausted iterators. In Gleam, lowercase pattern names shadow outer bindings unless guarded (\gleamcd@Var(k) if k == target@). In SQL on $0$ filtered rows, \sqlcd@COUNT(*)@ is \cd{0} while \sqlcd@SUM@, \sqlcd@MAX@, \sqlcd@MIN@, and \sqlcd@AVG@ are \cd{NULL} (adding \sqlcd@GROUP BY@ outputs $0$ rows); avoid \sqlcd@NOT IN@ near \sqlcd@NULL@, and break \sqlcd@ORDER BY ... LIMIT 1@ ties with a secondary key.
+  so unequal base rates ($p_A\ne p_B$) make matching all three rates ($\mathrm{PPV},\mathrm{FPR},\mathrm{FNR}$) simultaneously impossible.
+  \ii \textbf{$k$-anonymity:} A table is \vocab{$k$-anonymous} on quasi-identifiers $Q$ (jointly identifying attributes such as ZIP and age) iff \sqlcd@SELECT ... GROUP BY q1, q2 HAVING COUNT(*) < k@ is empty (checked jointly, never column-by-column).
+  \ii \textbf{Edge cases (Python \& Gleam):} Test empty sequences (\pycd@[]@, \pycd@()@, \pycd@Link.empty@), leaves \pycd@Tree(x)@ (height~$0$), \cd{1}-tuples \pycd@(5,)@, \pycd@n = 0@ in digit loops, negative inputs, success base case before failure, \pycd@True == 1@ (\pycd@is True@), mutable defaults, and exhausted iterators; in Gleam guard pattern variables (\gleamcd@Var(k) if k == target@).
+  \ii \textbf{Edge cases (SQL):} On $0$ matching rows, \sqlcd@COUNT(*)@ is \cd{0} while \sqlcd@SUM@, \sqlcd@MAX@, \sqlcd@MIN@, \sqlcd@AVG@ are \cd{NULL} (adding \sqlcd@GROUP BY@ outputs $0$ rows); use \sqlcd@NOT EXISTS@ near \sqlcd@NULL@ and break \sqlcd@ORDER BY ... LIMIT 1@ ties with a secondary key.
 \end{itemize}
 
 \end{document}
