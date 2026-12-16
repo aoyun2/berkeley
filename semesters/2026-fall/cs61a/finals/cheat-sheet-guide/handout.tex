@@ -26,12 +26,16 @@
 
 \subsection{Environment diagrams and higher-order functions}
 \begin{itemize}
-  \ii \textbf{Defining functions and counting frames:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function retains its parent frame after the outer call returns; such a function, together with its parent frame, is called a closure. \emph{Frame count rule:} open a new frame only when a user-defined function is called (once per executed \cd{()}), never on \cd{def}, \cd{lambda}, or built-in calls.
+  \ii \textbf{Defining functions and counting frames:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function retains its parent frame after the outer call returns; such a function, together with its parent frame, is called a closure.
   \ii \textbf{Name lookup:} Look in the current frame, then in its parent, and so on up to the global frame. The first frame that binds the name gives its value; the frame of the caller and other unrelated frames are never searched.
   \ii \textbf{Assignment, \cd{nonlocal}, and \cd{global}:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body binds \cd{x} in that function's local frame for the whole body, so reading \cd{x} before the assignment runs raises \cd{UnboundLocalError}. Declaring \pycd@nonlocal x@ rebinds \cd{x} in the nearest enclosing non-global frame (\cd{SyntaxError} if \cd{x} only exists globally); \pycd@global x@ rebinds the global name. Alternatively, mutate a mutable container from a parent frame, such as \pycd@state[0] += 1@ or \pycd@accepted[:] = [...]@.
   \ii \textbf{Functions created in a loop:} A \pycd@lambda@ created in a loop body looks up the loop variable \cd{i} when it is \emph{called}, in the frame where the loop ran, so after the loop every such function reads the last value of \cd{i}. To preserve the value \cd{i} had when the function was created, make it a default argument, \pycd@lambda x, i=i: ...@, or create the function inside a call to a helper function that takes \cd{i} as a parameter.
   \ii \textbf{Currying:} Currying turns a function of two arguments into a function of one argument that returns a function of the second argument. Each pair of parentheses is one call: \pycd@f(1)(2)@ calls \cd{f} on \cd{1}, then calls the result on \cd{2}. With \pycd@def add(x):@ followed by \pycd@return lambda y: x + y@, the call \pycd@add(3)@ returns a function whose parent frame binds \cd{x} to \cd{3}, so \pycd@add(3)(4)@ is \cd{7}.
 \end{itemize}
+
+\begin{timesaver}[Time-saver (frame count rule).]
+Open a new environment frame \emph{only} when a user-defined function is called (once per executed \cd{()}), \textbf{never} on \cd{def}, \cd{lambda}, or built-in calls.
+\end{timesaver}
 
 \subsection{Lists, slices, dictionaries, and aliasing}
 In a box-and-pointer diagram each list is a box and each name is an arrow to a box. Two names are aliases when their arrows point to the same box, so a change made through one name is seen through the other.
@@ -211,9 +215,12 @@ def memo(f):
     return memoized
 \end{py}
 \begin{itemize}
-  \ii \textbf{Exact counts for \pycd@fib(n)@ with \cd{@memo}:} For $n = 0$ or $n = 1$ there is $1$ call, $1$ miss, and $0$ hits. For $n \ge 2$ there are $n + 1$ misses (one for each argument $0, 1, \dots, n$) and $2n - 1$ calls to \cd{memoized}, so $n - 2$ hits. For $n = 4$ that is $7$ calls, $5$ misses, and $2$ hits.
-  \ii \textbf{When memoization helps, bottom-up DP tables, and orders of growth:} When the same arguments repeat across branches, as in \cd{fib}, memoization cuts work from exponential $\Theta(2^n)$ to linear $\Theta(n)$ (one miss per distinct key); equivalently, a bottom-up DP table fills 1D/2D entries iteratively in dependency order (build a 2D table via \pycd@[[0] * cols for _ in range(rows)]@, never \pycd@[[0] * cols] * rows@, which aliases every row). Standard growth classes in order: $\Theta(1) < \Theta(\log n) < \Theta(n) < \Theta(n\log n) < \Theta(n^2) < \Theta(2^n)$.
+  \ii \textbf{When memoization helps, bottom-up DP tables, and orders of growth:} When the same arguments repeat across branches, as in \cd{fib}, memoization cuts work from exponential $\Theta(2^n)$ to linear $\Theta(n)$ (one miss per distinct key, where $\Theta(g(n))$ denotes tight asymptotic growth rate in input size $n$); equivalently, a bottom-up DP table fills 1D/2D entries iteratively in dependency order (build a 2D table via \pycd@[[0] * cols for _ in range(rows)]@, never \pycd@[[0] * cols] * rows@, which aliases every row). Standard growth classes in order: $\Theta(1) < \Theta(\log n) < \Theta(n) < \Theta(n\log n) < \Theta(n^2) < \Theta(2^n)$.
 \end{itemize}
+
+\begin{timesaver}[Time-saver (exact memoized \cd{fib(n)} counts \& $C(n)$ checks).]
+For \pycd@fib(n)@ with \cd{@memo}: $1$ call, $1$ miss, $0$ hits for $n\in\{0,1\}$; for every $n\ge 2$, there are $n+1$ misses (one per key $0,\dots,n$), $2n-1$ total calls to \cd{memoized}, and $n-2$ hits (e.g.\ $n=4\implies 7$ calls, $5$ misses, $2$ hits). Always spot-check recurrences $C(n)$ on $n=0,1,2,3$.
+\end{timesaver}
 \begin{caution}
 \pycd@g = memo(fib)@ stores only the results of calls made through \cd{g}. The recursive calls inside \cd{fib} still use the original \cd{fib}; \cd{@memo} above \cd{def fib} rebinds the name \cd{fib}, so those calls use the stored results.
 \end{caution}
@@ -388,6 +395,12 @@ SELECT a.id, b.id FROM t AS a, t AS b WHERE a.key = b.key AND a.id < b.id;
   \ii \textbf{Tables, mutations, \cd{UNION}, and recursive CTEs:} \sqlcd@CREATE TABLE name AS select@ saves a table (in \sqlcd@UNION@ / \sqlcd@UNION ALL@, column names come from the \textbf{first} \sqlcd@SELECT@ only, and \sqlcd@UNION@ removes duplicates while \sqlcd@UNION ALL@ keeps them). \sqlcd@INSERT INTO t VALUES ...@, \sqlcd@UPDATE t SET c = e WHERE ...@, and \sqlcd@DELETE FROM t WHERE ...@ mutate tables (omitting \sqlcd@WHERE@ updates or deletes all rows). A recursive CTE \sqlcd@WITH t(c) AS (base UNION rec)@ repeatedly unions new rows computed from \cd{t} until the recursive branch yields zero rows.
 \end{itemize}
 
+\begin{shortcuts}
+  \ii \textbf{Distinct self-join pairs:} join \cd{t AS a, t AS b} with \sqlcd@a.id < b.id@ (never \cd{!=}, which lists every pair twice and breaks on symmetries).
+  \ii \textbf{Mode (most frequent value):} \sqlcd@GROUP BY col ORDER BY COUNT(*) DESC LIMIT 1@ (add a secondary \cd{ORDER BY} key when tie-breaking is specified).
+  \ii \textbf{\cd{LEFT JOIN} \& \cd{NULL} safety:} put right-table filters inside \sqlcd@ON@ (not \sqlcd@WHERE@, which drops unmatched \cd{NULL} rows), and prefer \sqlcd@NOT EXISTS@ over \sqlcd@NOT IN@ whenever subqueries can contain \sqlcd@NULL@.
+\end{shortcuts}
+
 \Needspace{18\baselineskip}
 \subsection{Subqueries}
 A subquery is a \sqlcd@SELECT@ statement in parentheses inside another statement. A subquery returning one value can be compared directly, as in \sqlcd@WHERE score > (SELECT AVG(score) FROM scores)@. A correlated subquery refers to a row of the outer query and is evaluated for each outer row. The two queries below use correlated subqueries: the first finds rows of \cd{students} with no matching unreturned row in \cd{loans}, and the second retains the two highest scores in each group (including ties at the cutoff).
@@ -426,11 +439,11 @@ A function that builds a list returns \pycd@[]@ when nothing qualifies, and a fu
 \begin{itemize}
   \ii \textbf{Testing strategies and regression:} \emph{Black-box} tests are written from the docstring contract before reading code; \emph{white-box} tests exercise all branches and error paths. Partition inputs into equivalence classes and test exact boundaries ($<, \le$, empty/singleton, tie, error cases). In \pycd@assert cond, msg@, never write \pycd@assert (cond, msg)@ (a non-empty tuple is always true). A \emph{regression test} reproduces a bug before fixing it and stays in the suite; inject test doubles (\pycd@clock=fake_clock@) instead of calling \pycd@time.time()@ or randomness directly. \emph{Mutation score} measures the fraction of non-equivalent code mutants caught by tests.
   \ii \textbf{Execution traces:} A tracing decorator wraps \pycd@fn(*args)@ inside \pycd@try ... finally@ to decrement \cd{depth} even on exceptions, appending balanced \cd{("enter", depth, ...)} and \cd{("exit", depth, ...)} tuples; the first \cd{"exit"} record violating the oracle identifies the deepest root-cause failure.
-  \ii \textbf{Fairness and $k$-anonymity:} Dropping a sensitive attribute still leaves correlated \emph{proxy variables} and feedback loops intact. Partitioning group $g$ into $\mathrm{TP}_g,\mathrm{FP}_g,\mathrm{FN}_g,\mathrm{TN}_g$ with base rate $p_g=(\mathrm{TP}_g+\mathrm{FN}_g)/N_g$ satisfies
+  \ii \textbf{Fairness and $k$-anonymity:} Dropping a sensitive attribute still leaves correlated \emph{proxy variables} and feedback loops intact. Partitioning group $g$ of size $N_g=\mathrm{TP}_g+\mathrm{FP}_g+\mathrm{FN}_g+\mathrm{TN}_g$ by true/false positives and negatives ($\mathrm{TP}_g,\mathrm{FP}_g,\mathrm{FN}_g,\mathrm{TN}_g$), define the base rate $p_g=(\mathrm{TP}_g+\mathrm{FN}_g)/N_g$, false positive rate $\mathrm{FPR}_g=\mathrm{FP}_g/(\mathrm{FP}_g+\mathrm{TN}_g)$, false negative rate $\mathrm{FNR}_g=\mathrm{FN}_g/(\mathrm{TP}_g+\mathrm{FN}_g)$, and positive predictive value (precision) $\mathrm{PPV}_g=\mathrm{TP}_g/(\mathrm{TP}_g+\mathrm{FP}_g)$; these satisfy
   \[
     \mathrm{FPR}_g = \frac{p_g}{1-p_g}\cdot\frac{1-\mathrm{PPV}_g}{\mathrm{PPV}_g}\cdot(1-\mathrm{FNR}_g),
   \]
-  so unequal base rates ($p_A\ne p_B$) prevent simultaneously equalizing $\mathrm{PPV}$, $\mathrm{FPR}$, and $\mathrm{FNR}$. A table satisfies \vocab{$k$-anonymity} on quasi-identifiers $Q$ iff \sqlcd@SELECT ... GROUP BY q1, q2 HAVING COUNT(*) < k@ is empty (checked on the joint tuple, never column-by-column).
+  so unequal base rates ($p_A\ne p_B$ across groups $A,B$) prevent simultaneously equalizing $\mathrm{PPV}$, $\mathrm{FPR}$, and $\mathrm{FNR}$. A table satisfies \vocab{$k$-anonymity} on quasi-identifiers $Q$ (non-unique attributes such as ZIP code and age that can jointly identify a person) iff \sqlcd@SELECT ... GROUP BY q1, q2 HAVING COUNT(*) < k@ is empty (checked on the joint tuple, never column-by-column).
   \ii \textbf{Edge cases across languages:} In Python/recursion, test empty inputs (\pycd@[]@, \pycd@()@, \pycd@Link.empty@), leaf \pycd@Tree(x)@ (height~$0$), single-element tuples \pycd@(5,)@, \pycd@n = 0@ in digit loops (\pycd@while n >= 10@), negative inputs causing \cd{RecursionError}, success base case (\pycd@n == 0@) before failure (\pycd@m == 0@ or \pycd@not choices@), \pycd@True == 1@ (\pycd@is True@), mutable default args, and exhausted iterators. In Gleam, lowercase pattern names shadow outer bindings unless guarded (\gleamcd@Var(k) if k == target@). In SQL on $0$ filtered rows, \sqlcd@COUNT(*)@ is \cd{0} while \sqlcd@SUM@, \sqlcd@MAX@, \sqlcd@MIN@, and \sqlcd@AVG@ are \cd{NULL} (adding \sqlcd@GROUP BY@ outputs $0$ rows); avoid \sqlcd@NOT IN@ near \sqlcd@NULL@, and break \sqlcd@ORDER BY ... LIMIT 1@ ties with a secondary key.
 \end{itemize}
 

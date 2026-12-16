@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215h"
+ASSET_VERSION = "20261215i"
 STORAGE_PREFIX = "stat20_fa26_final_v4_"
 
 # Course order within each group: R coding first, then concept & probability.
@@ -334,9 +334,11 @@ class Builder:
         if key in ("coding-basics-12", "coding-basics-13", "coding-basics-14"):
             part = ""
         graded = bool(expected) and not random and image is None
-        self.exercises[key] = {"lang": "r", "template": "{{1}}", "parts": [part], "envir": envir,
-                               "expected": expected if graded else "", "graded": graded,
-                               "starter": starter, "freeform": True, "initial": initial, "solution": part}
+        entry = {"lang": "r", "template": "{{1}}", "parts": [part], "envir": envir,
+                 "expected": expected if graded else "", "graded": graded,
+                 "starter": starter, "freeform": True, "initial": initial, "solution": part}
+        _lock_scaffolded_r(key, entry)
+        self.exercises[key] = entry
         self.order.append(key)
         load_btn = f'<button class="btn-ghost btn-load" data-target="{key}" title="Load solution into editor">Solution</button>' if part else ""
         block = (f'<div class="exercise-block r-exercise code-cell" id="{key}">'
@@ -350,6 +352,58 @@ class Builder:
                  f'<textarea class="code-editor" id="code-{key}" spellcheck="false"></textarea>'
                  f'<div class="test-output" id="output-{key}" hidden></div></div>')
         cell.replace_with(new_tag(soup, block))
+
+
+def _lock_scaffolded_r(key, entry):
+    """Convert scaffolded R starters into readonly-outside-blanks BlankEditor templates."""
+    ini = entry.get("initial", "")
+    sol = entry.get("solution", "")
+    if key == "coding-basics-7":
+        entry["template"] = "pets <- data.frame(\n  name = {{1}},\n  age = {{2}},\n  species = {{3}}\n)"
+        entry["parts"] = ['c("Milo", "Luna", "Nori")', "c(4, 2, 7)", 'c("cat", "dog", "cat")']
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif "______" in ini:
+        tpl = ini.replace("______", "{{1}}")
+        prefix, suffix = tpl.split("{{1}}", 1)
+        answer_part = sol[len(prefix): len(sol) - len(suffix) if suffix else len(sol)]
+        entry["template"] = tpl
+        entry["parts"] = [answer_part]
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif "YOUR CODE HERE" in ini:
+        tpl = re.sub(r"[ \t]*#\s*(?:Just to confirm|Show the first).*$", "", ini, flags=re.M)
+        tpl = tpl.replace("YOUR CODE HERE", "{{1}}")
+        prefix, suffix = tpl.split("{{1}}", 1)
+        clean_sol = re.sub(r"[ \t]*#\s*(?:Just to confirm|Show the first).*$", "", sol, flags=re.M)
+        answer_part = clean_sol[len(prefix): len(clean_sol) - len(suffix) if suffix else len(clean_sol)]
+        entry["template"] = tpl
+        entry["parts"] = [answer_part]
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif key == "prediction-extra-practice-1":
+        entry["template"] = "{{1}}\n\nhead(train)\nhead(test)"
+        entry["parts"] = [re.sub(r"\n+head\(train\)\n+head\(test\)\s*$", "", sol)]
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif key == "prediction-extra-practice-10":
+        entry["template"] = "{{1}}\n\nhead(train)"
+        entry["parts"] = [re.sub(r"\n+head\(train\)\s*$", "", sol)]
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif key in ("data-wrangling-1", "data-wrangling-2"):
+        entry["template"] = ini.rstrip() + "\n{{1}}"
+        entry["parts"] = [sol]
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif key == "prediction-extra-practice-15":
+        prefix = 'model_X_2 <- glm(Y ~ X_2, data = train, family = "binomial")\ntest_hat <- mutate(test, Y_hat = predict(model_X_2, newdata = test, type = "response"))\n'
+        entry["template"] = prefix + "\n{{1}}"
+        entry["parts"] = [sol[len(prefix):].lstrip("\n")]
+        entry["freeform"] = False
+        entry.pop("initial", None)
+    elif ini.strip() and all(line.strip().startswith("#") or not line.strip() for line in ini.splitlines()):
+        entry["initial"] = ""
 
 
 def page(sections, builder):

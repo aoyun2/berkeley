@@ -15,7 +15,7 @@
 <link rel="stylesheet" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github.min.css">
 <link rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/styles/github-dark.min.css">
 
-<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261215h">
+<link rel="stylesheet" href="../../../../../assets/exercises.css?v=20261215i">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
 
@@ -25,6 +25,7 @@
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/selection/active-line.min.js"></script>
+<script src="../../../../../assets/exercise-blanks.js?v=20261215i"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js"></script>
 
@@ -444,7 +445,9 @@
 
 <script>
 
-const STARTER = {"e1": "create table e1 as\n  select 'YOUR QUERY HERE' as unfinished;", "e2": "create table e2 as\n  select 'YOUR QUERY HERE' as unfinished;", "e3": "create table e3 as\n  select 'YOUR QUERY HERE' as unfinished;", "e4": "create table e4 as\n  select 'YOUR QUERY HERE' as unfinished;", "e5": "create table e5 as\n  select 'YOUR QUERY HERE' as unfinished;", "e6": "create table e6 as\n  select 'YOUR QUERY HERE' as unfinished;", "e7": "create table e7 as\n  select 'YOUR QUERY HERE' as unfinished;", "e8": "create table e8 as\n  select 'YOUR QUERY HERE' as unfinished;", "e10": "create table e10 as\n  select 'YOUR QUERY HERE' as unfinished;", "e11": "create table e11 as\n  select 'YOUR QUERY HERE' as unfinished;"};
+const STARTER = {"e1": "create table e1 as\n{{1}};", "e2": "create table e2 as\n{{1}};", "e3": "create table e3 as\n{{1}};", "e4": "create table e4 as\n{{1}};", "e5": "create table e5 as\n{{1}};", "e6": "create table e6 as\n{{1}};", "e7": "create table e7 as\n{{1}};", "e8": "create table e8 as\n{{1}};", "e10": "create table e10 as\n{{1}};", "e11": "create table e11 as\n{{1}};"};
+const SEGMENTS = {};
+Object.keys(STARTER).forEach(k => { SEGMENTS[k] = BlankEditor.parseSegments(STARTER[k]); });
 
 
 
@@ -463,9 +466,13 @@ function getSqlValue(k) {
   return cmInstances[k] ? cmInstances[k].getValue() : document.getElementById('code-' + k).value;
 }
 
+function emptyText(k) {
+  return BlankEditor.compose(SEGMENTS[k], null, 'empty');
+}
+
 function setSqlValue(k, val) {
   if (cmInstances[k]) {
-    cmInstances[k].setValue(val);
+    BlankEditor.show(cmInstances[k], SEGMENTS[k], val);
   } else {
     document.getElementById('code-' + k).value = val;
   }
@@ -497,7 +504,8 @@ function loadSaved() {
   Object.keys(STARTER).forEach(k => {
     const el = document.getElementById('code-' + k);
     const saved = localStorage.getItem(STORAGE_PREFIX + k);
-    el.value = saved !== null ? saved : STARTER[k];
+    const initial = saved !== null && BlankEditor.locateHoles(saved, SEGMENTS[k]) ? saved : emptyText(k);
+    el.value = initial;
     if (window.CodeMirror) {
       const cm = CodeMirror.fromTextArea(el, {
         mode: 'text/x-sql',
@@ -505,16 +513,24 @@ function loadSaved() {
         viewportMargin: Infinity,
         indentUnit: 2,
         tabSize: 2,
+        smartIndent: true,
+        electricChars: false,
         lineWrapping: true,
         styleActiveLine: true,
         matchBrackets: true,
         autoCloseBrackets: true,
         extraKeys: {
+          Tab: c => c.execCommand('indentMore'),
+          'Shift-Tab': c => c.execCommand('indentLess'),
+          Enter: 'newlineAndIndent',
           'Ctrl-Enter': () => runExercise(k),
           'Cmd-Enter': () => runExercise(k)
         }
       });
-      cm.on('change', () => {
+      BlankEditor.bind(cm, () => SEGMENTS[k]);
+      BlankEditor.show(cm, SEGMENTS[k], initial);
+      cm.on('change', (c, change) => {
+        if (change.origin === 'setValue') return;
         invalidateExercise(k);
         triggerSave();
       });
@@ -708,7 +724,7 @@ document.querySelectorAll('.btn-reset').forEach(b => {
   b.addEventListener('click', () => {
     const k = b.dataset.target;
     localStorage.removeItem(STORAGE_PREFIX + k);
-    setSqlValue(k, STARTER[k]);
+    setSqlValue(k, emptyText(k));
     document.getElementById('status-' + k).className = 'exercise-status';
     document.getElementById('status-' + k).textContent = '';
     document.getElementById('output-' + k).style.display = 'none';
@@ -723,7 +739,7 @@ document.getElementById('btn-reset-all').addEventListener('click', () => {
   if (!confirm('Reset all exercises?')) return;
   Object.keys(STARTER).forEach(k => {
     localStorage.removeItem(STORAGE_PREFIX + k);
-    setSqlValue(k, STARTER[k]);
+    setSqlValue(k, emptyText(k));
     document.getElementById('status-' + k).className = 'exercise-status';
     document.getElementById('status-' + k).textContent = '';
     document.getElementById('output-' + k).style.display = 'none';

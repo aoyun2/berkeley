@@ -38,6 +38,11 @@
       const seg = merged[i];
       if (seg.type !== 'hole') continue;
       const prev = merged[i - 1];
+      const next = merged[i + 1];
+      const prevHasText = !!(prev && prev.type === 'fixed' && prev.text.length > 0 && !/(?:^|\n)[ \t]*$/.test(prev.text));
+      const nextHasText = !!(next && next.type === 'fixed' && next.text.length > 0 && !next.text.startsWith('\n'));
+      seg.inline = prevHasText || nextHasText;
+      if (seg.inline) continue;
       if (prev && prev.type === 'fixed') {
         const lead = prev.text.match(/[ \t]+$/);
         if (lead) {
@@ -45,7 +50,6 @@
           prev.text = prev.text.slice(0, -lead[0].length);
         }
       }
-      const next = merged[i + 1];
       if (next && next.type === 'fixed') {
         const gap = next.text.match(/^(\n+)/);
         if (gap) {
@@ -80,6 +84,7 @@
         text += holeSolution(seg, parts || []);
         return;
       }
+      if (seg.inline) return;
       const last = i === segs.length - 1;
       if (!last || (seg.tail && seg.tail.indexOf('\n') !== -1)) text += '\n';
     });
@@ -213,7 +218,13 @@
     return caretInHole(at, holes, cm.getValue()) ? at : null;
   }
 
-  function syncCue(cm, holes) {
+  function syncCue(cm, holes, segs) {
+    const activeSegs = segs || cm._segs || [];
+    const holeSegs = activeSegs.filter(s => s.type === 'hole');
+    if (cm._inlineMarks) {
+      cm._inlineMarks.forEach(m => m.clear());
+    }
+    cm._inlineMarks = [];
     const text = cm.getValue();
     cm.eachLine((line, i) => {
       cm.removeLineClass(line, 'background', 'cm-answer');
@@ -221,7 +232,33 @@
       cm.removeLineClass(line, 'background', 'cm-blank-bad');
       clearPads(cm, line);
     });
-    (holes || []).forEach(h => {
+    (holes || []).forEach((h, hi) => {
+      const seg = holeSegs[hi];
+      if (seg && seg.inline) {
+        if (h.start === h.end) {
+          const span = document.createElement('span');
+          span.className = 'cm-inline-empty';
+          span.textContent = '\u00b7\u00b7\u00b7';
+          span.setAttribute('aria-hidden', 'true');
+          const at = h.start;
+          span.addEventListener('mousedown', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            cm.focus();
+            cm.setCursor(cm.posFromIndex(at));
+          });
+          cm._inlineMarks.push(cm.setBookmark(cm.posFromIndex(h.start), {
+            widget: span,
+            insertLeft: false,
+            handleMouseEvents: true
+          }));
+        } else {
+          cm._inlineMarks.push(cm.markText(cm.posFromIndex(h.start), cm.posFromIndex(h.end), {
+            className: 'cm-answer-inline'
+          }));
+        }
+        return;
+      }
       const from = cm.posFromIndex(h.start).line;
       const endIdx = h.end > h.start ? h.end - 1 : h.start;
       const to = cm.posFromIndex(endIdx).line;
@@ -237,9 +274,11 @@
     });
   }
 
-  function paint(cm, holes) {
+  function paint(cm, holes, segs) {
     cm.getAllMarks().forEach(mark => mark.clear());
+    cm._inlineMarks = [];
     cm._holes = holes || [];
+    if (segs) cm._segs = segs;
     const text = cm.getValue();
     let cursor = 0;
     const lock = (a, b) => {
@@ -257,22 +296,26 @@
       cursor = h.end;
     }
     lock(cursor, text.length);
-    syncCue(cm, cm._holes);
+    syncCue(cm, cm._holes, segs);
   }
 
   function show(cm, segs, text) {
+    cm._segs = segs;
     cm._snapping = true;
     cm.setValue(text);
     let holes = locateHoles(text, segs) || [];
     cm._holes = holes;
-    paint(cm, holes);
+    paint(cm, holes, segs);
     cm._snapping = false;
     holes = seedBlankLines(cm, segs);
-    paint(cm, holes);
+    paint(cm, holes, segs);
     if (holes.length) {
       const start = cm.posFromIndex(holes[0].start);
       const line = cm.getLine(start.line);
-      const at = line.trim() === '' ? { line: start.line, ch: line.length } : cm.posFromIndex(holes[0].start);
+      const holeSegs = (segs || []).filter(s => s.type === 'hole');
+      const at = (!holeSegs[0] || !holeSegs[0].inline) && line.trim() === ''
+        ? { line: start.line, ch: line.length }
+        : cm.posFromIndex(holes[0].start);
       cm.setCursor(at);
     }
     cm.refresh();
@@ -402,6 +445,7 @@
   }
 
   function bind(cm, getSegs) {
+    cm._segs = getSegs();
     useCourseMode(cm);
 
     function holesNow() {
@@ -482,10 +526,11 @@
         if (hole && anchor !== head) {
           const lo = hole.start;
           const hi = hole.start === hole.end ? hole.start : hole.end;
+          const maxEnd = (hole.start === hole.end || boundaryIsCaret(hole.end, hole, doc)) ? hole.end : hole.end - 1;
           nextA = Math.min(hi, Math.max(lo, anchor));
           nextH = Math.min(hi, Math.max(lo, head));
-          if (hole.start !== hole.end && nextA === hole.end) nextA = hole.end - 1;
-          if (hole.start !== hole.end && nextH === hole.end) nextH = hole.end - 1;
+          if (nextA > maxEnd) nextA = maxEnd;
+          if (nextH > maxEnd) nextH = maxEnd;
           if (!rangeInOneHole(nextA, nextH, holes, doc)) {
             const spot = placeIndex(head, origin, holes, doc);
             nextA = spot;
@@ -593,11 +638,13 @@
         }
       }
       if (cm._snapping) return;
-      if (smartIndentMode(cm) && change.origin !== '+indent') seedBlankLines(cm, getSegs());
-      const fresh = locateHoles(cm.getValue(), getSegs());
+      const segsNow = getSegs();
+      cm._segs = segsNow;
+      if (smartIndentMode(cm) && change.origin !== '+indent') seedBlankLines(cm, segsNow);
+      const fresh = locateHoles(cm.getValue(), segsNow);
       if (fresh) {
         cm._holes = fresh;
-        syncCue(cm, fresh);
+        syncCue(cm, fresh, segsNow);
       }
     });
   }
