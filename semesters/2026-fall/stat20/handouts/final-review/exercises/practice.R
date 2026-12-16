@@ -38,7 +38,7 @@
 # each of these numbers: 16, 25, and 36.
 # Write your code here
 
-# ==== coding-basics-7 [extra_coding_basics] ====
+# ==== coding-basics-6 [extra_coding_basics] ====
 # Exercise 27
 # Create a data frame called pets that has information about three different
 # pets: a 4-year-old cat named Milo, a 2-year-old dog named Luna, and a
@@ -50,30 +50,30 @@ pets <- data.frame(
   species = __________
 )
 
-# ==== coding-basics-8 [extra_coding_basics] ====
+# ==== coding-basics-7 [extra_coding_basics] ====
 # Exercise 30
 # Write code to create this data frame.
 # Make city and weather character vectors and temperature numeric.
 # Write your code here
 
-# ==== coding-basics-9 [extra_coding_basics] ====
+# ==== coding-basics-8 [extra_coding_basics] ====
 # Exercise 32
 # Write code to create this data frame with an ordered factor for year .
 # Write your code here
 
-# ==== coding-basics-10 [extra_coding_basics] ====
+# ==== coding-basics-9 [extra_coding_basics] ====
 # Exercise 38
 # Write two lines of code that store c(3, 6, 9) in values and then print the
 # mean to the console.
 # Write your code here
 
-# ==== coding-basics-11 [extra_coding_basics] ====
+# ==== coding-basics-10 [extra_coding_basics] ====
 # Exercise 39
 # Write two lines of code that store c(3, 6, 9) in values and store the mean
 # in values_mean without printing the mean.
 # Write your code here
 
-# ==== coding-basics-12 [extra_coding_basics] ====
+# ==== coding-basics-11 [extra_coding_basics] ====
 # Programmers constantly write their own functions to perform repetitive tasks
 # and generally make their work more readable.
 # The examples below won’t seem very useful yet, but we wanted to expose it to
@@ -88,7 +88,7 @@ addup <- function(a, b) {
 addup(7, 10)
 addup(2.4, 3.1)
 
-# ==== coding-basics-13 [extra_coding_basics] ====
+# ==== coding-basics-12 [extra_coding_basics] ====
 # total <- a + b defines a new variable as the sum of a and b
 # return(total) says “this is my return value - send that back to whoever
 # called me”
@@ -101,7 +101,7 @@ power <- function(base, exponent) {
 power(10, 2)
 power(2, 4)
 
-# ==== coding-basics-14 [extra_coding_basics] ====
+# ==== coding-basics-13 [extra_coding_basics] ====
 # Here we made the function a little more condensed. We put the math right
 # inside the return statement. But the idea is the same.
 sayhi <- function() {
@@ -110,7 +110,7 @@ sayhi <- function() {
 
 sayhi()
 
-# ==== coding-basics-15 [extra_coding_basics] ====
+# ==== coding-basics-14 [extra_coding_basics] ====
 # This is a function that takes zero arguments! But we still have to write
 # function() (empty parentheses) both in defining the function and in calling
 # it later ( sayhi() )
@@ -136,56 +136,56 @@ library(tidyverse)
 # kinds of data recorded. Then inspect the data frame itself.
 # Open the help page and inspect the data
 
-# ==== summarization-code-3 [extra_summarization] ====
+# ==== summarization-code-2 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of vore , which records
 # eating behavior. Which category is most common among species with a recorded
 # value? Note how missing values appear.
 # Write your code here
 
-# ==== summarization-code-5 [extra_summarization] ====
+# ==== summarization-code-3 [extra_summarization] ====
 # 3. One numerical variable. Make a histogram of sleep_total using a bin width
 # of 2 hours. Describe its shape, center, and spread.
 # Write your code here
 
-# ==== summarization-code-7 [extra_summarization] ====
+# ==== summarization-code-4 [extra_summarization] ====
 # 4. Numerical by categorical. Use violin plots to compare the distribution of
 # sleep_total across levels of vore . Put vore on the y-axis.
 # Write your code here
 
-# ==== summarization-code-9 [extra_summarization] ====
+# ==== summarization-code-5 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with vore on the
 # x-axis and conservation mapped to fill.
 # Write your code here
 
-# ==== summarization-code-11 [extra_summarization] ====
+# ==== summarization-code-6 [extra_summarization] ====
 # The diamonds data frame also comes with ggplot2 .
 # 1. Meet the data. Open the help page for diamonds . Identify the unit of
 # observation—what a single row represents—and summarize the kinds of
 # measurements recorded. Then display the data frame itself.
 # Open the help page and inspect the data
 
-# ==== summarization-code-13 [extra_summarization] ====
+# ==== summarization-code-7 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of clarity . Are the
 # levels displayed in a meaningful order? Use the description of clarity on
 # the dataset’s help page to help answer.
 # Write your code here
 
-# ==== summarization-code-15 [extra_summarization] ====
+# ==== summarization-code-8 [extra_summarization] ====
 # 3. One numerical variable. Make a density plot of price . Describe its
 # modality and skew.
 # Write your code here
 
-# ==== summarization-code-17 [extra_summarization] ====
+# ==== summarization-code-9 [extra_summarization] ====
 # 4. Numerical by categorical. Use boxplots to compare price across levels of
 # cut . Put cut on the y-axis.
 # Write your code here
 
-# ==== summarization-code-19 [extra_summarization] ====
+# ==== summarization-code-10 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with color on the
 # x-axis and cut mapped to fill. Explain what the chart conditions on.
 # Write your code here
 
-# ==== summarization-code-21 [extra_summarization] ====
+# ==== summarization-code-11 [extra_summarization] ====
 # ToothGrowth is a dataset built into R. The variable dose uses numbers, but
 # those numbers identify three experimental dose groups. For plotting
 # categories, use factor(dose) .
@@ -194,28 +194,28 @@ library(tidyverse)
 # its variables. Inspect the data frame.
 # Open the help page and inspect the data
 
-# ==== summarization-code-23 [extra_summarization] ====
+# ==== summarization-code-12 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of the dose groups. Map
 # factor(dose) to the x-axis. How many observations are in each group?
 # Write your code here
 
-# ==== summarization-code-25 [extra_summarization] ====
+# ==== summarization-code-13 [extra_summarization] ====
 # 3. One numerical variable. Make a dot plot of tooth length len . Choose a
 # reasonable binwidth , trying several values if needed.
 # Write your code here
 
-# ==== summarization-code-27 [extra_summarization] ====
+# ==== summarization-code-14 [extra_summarization] ====
 # 4. Numerical by categorical. Use violin plots to compare len across the
 # three dose groups.
 # Write your code here
 
-# ==== summarization-code-29 [extra_summarization] ====
+# ==== summarization-code-15 [extra_summarization] ====
 # 6. Two categorical variables. Make a dodged bar plot comparing supp across
 # dose groups. Then decide whether a normalized plot would lead to the same
 # conclusion.
 # Write your code here
 
-# ==== summarization-code-31 [extra_summarization] ====
+# ==== summarization-code-16 [extra_summarization] ====
 # mtcars is built into R. Treat cyl and am as categorical by wrapping them in
 # factor() when plotting. For am , 0 means automatic and 1 means manual.
 # 1. Meet the data. Open the help page for mtcars . Identify the unit of
@@ -223,27 +223,27 @@ library(tidyverse)
 # automobile characteristics recorded. Inspect the data.
 # Open the help page and inspect the data
 
-# ==== summarization-code-33 [extra_summarization] ====
+# ==== summarization-code-17 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of the number of cars
 # with 4, 6, and 8 cylinders.
 # Write your code here
 
-# ==== summarization-code-35 [extra_summarization] ====
+# ==== summarization-code-18 [extra_summarization] ====
 # 3. One numerical variable. Make a histogram of fuel economy mpg . Select a
 # bin width that reveals the overall shape without too much noise.
 # Write your code here
 
-# ==== summarization-code-37 [extra_summarization] ====
+# ==== summarization-code-19 [extra_summarization] ====
 # 4. Numerical by categorical. Use boxplots to compare mpg across cylinder
 # groups.
 # Write your code here
 
-# ==== summarization-code-39 [extra_summarization] ====
+# ==== summarization-code-20 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with cylinder group
 # on the x-axis and transmission type am mapped to fill.
 # Write your code here
 
-# ==== summarization-code-41 [extra_summarization] ====
+# ==== summarization-code-21 [extra_summarization] ====
 # CO2 is built into R. It contains repeated measurements: the same plant
 # appears in multiple rows at different carbon dioxide concentrations.
 # 1. Meet the data. Open the help page for CO2 . Identify the unit of
@@ -251,22 +251,22 @@ library(tidyverse)
 # variables. Be more precise than saying that one row is “a plant.”
 # Open the help page and inspect the data
 
-# ==== summarization-code-43 [extra_summarization] ====
+# ==== summarization-code-22 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of Treatment . What do
 # the bar heights count, and why are they not counts of distinct plants?
 # Write your code here
 
-# ==== summarization-code-45 [extra_summarization] ====
+# ==== summarization-code-23 [extra_summarization] ====
 # 3. One numerical variable. Make a density plot of uptake . Describe its
 # shape and approximate range.
 # Write your code here
 
-# ==== summarization-code-47 [extra_summarization] ====
+# ==== summarization-code-24 [extra_summarization] ====
 # 4. Numerical by categorical. Use violin plots to compare uptake between
 # chilled and nonchilled treatments.
 # Write your code here
 
-# ==== summarization-code-49 [extra_summarization] ====
+# ==== summarization-code-25 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with Type on the
 # x-axis and Treatment mapped to fill. Remember what each row represents when
 # interpreting the bar heights.

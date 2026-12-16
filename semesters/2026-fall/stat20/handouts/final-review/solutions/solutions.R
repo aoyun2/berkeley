@@ -39,7 +39,7 @@ semester_rent <- rent * 5
 # each of these numbers: 16, 25, and 36.
 sqrt(c(16, 25, 36))
 
-# ==== coding-basics-7 [extra_coding_basics] ====
+# ==== coding-basics-6 [extra_coding_basics] ====
 # Exercise 27
 # Create a data frame called pets that has information about three different
 # pets: a 4-year-old cat named Milo, a 2-year-old dog named Luna, and a
@@ -51,12 +51,7 @@ pets <- data.frame(
   species = c("cat", "dog", "cat")
 )
 
-name <- c("Milo", "Luna", "Nori")
-age <- c(4, 2, 7)
-species <- c("cat", "dog", "cat")
-pets <- data.frame(name, age, species)
-
-# ==== coding-basics-8 [extra_coding_basics] ====
+# ==== coding-basics-7 [extra_coding_basics] ====
 # Exercise 30
 # Write code to create this data frame.
 # Make city and weather character vectors and temperature numeric.
@@ -66,7 +61,7 @@ weather <- c("cloudy", "sunny", "foggy")
 
 weather_df <- data.frame(city, temperature, weather)
 
-# ==== coding-basics-9 [extra_coding_basics] ====
+# ==== coding-basics-8 [extra_coding_basics] ====
 # Exercise 32
 # Write code to create this data frame with an ordered factor for year .
 students <- data.frame(
@@ -79,21 +74,21 @@ students <- data.frame(
   )
 )
 
-# ==== coding-basics-10 [extra_coding_basics] ====
+# ==== coding-basics-9 [extra_coding_basics] ====
 # Exercise 38
 # Write two lines of code that store c(3, 6, 9) in values and then print the
 # mean to the console.
 values <- c(3, 6, 9)
 mean(values)
 
-# ==== coding-basics-11 [extra_coding_basics] ====
+# ==== coding-basics-10 [extra_coding_basics] ====
 # Exercise 39
 # Write two lines of code that store c(3, 6, 9) in values and store the mean
 # in values_mean without printing the mean.
 values <- c(3, 6, 9)
 values_mean <- mean(values)
 
-# ==== coding-basics-12 [extra_coding_basics] ====
+# ==== coding-basics-11 [extra_coding_basics] ====
 # Programmers constantly write their own functions to perform repetitive tasks
 # and generally make their work more readable.
 # The examples below won’t seem very useful yet, but we wanted to expose it to
@@ -106,28 +101,20 @@ spread <- function(x, y, z) {
   return(high - low)
 }
 
-# ==== coding-basics-13 [extra_coding_basics] ====
+# ==== coding-basics-12 [extra_coding_basics] ====
 # total <- a + b defines a new variable as the sum of a and b
 # return(total) says “this is my return value - send that back to whoever
 # called me”
 # } indicates the function is over.
 # Below are a few other example function definitions:
-spread <- function(x, y, z) {
-  low = min(x, y, z)
-  high = max(x, y, z)
-  return(high - low)
-}
 
-# ==== coding-basics-14 [extra_coding_basics] ====
+
+# ==== coding-basics-13 [extra_coding_basics] ====
 # Here we made the function a little more condensed. We put the math right
 # inside the return statement. But the idea is the same.
-spread <- function(x, y, z) {
-  low = min(x, y, z)
-  high = max(x, y, z)
-  return(high - low)
-}
 
-# ==== coding-basics-15 [extra_coding_basics] ====
+
+# ==== coding-basics-14 [extra_coding_basics] ====
 # This is a function that takes zero arguments! But we still have to write
 # function() (empty parentheses) both in defining the function and in calling
 # it later ( sayhi() )
@@ -136,11 +123,7 @@ spread <- function(x, y, z) {
 # numbers) and returns the difference between the largest and smallest number.
 # The native R functions max and min may be helpful….
 # To clarify, calling spread(3, 5, 7) should return 4
-spread <- function(x, y, z) {
-  low = min(x, y, z)
-  high = max(x, y, z)
-  return(high - low)
-}
+
 
 ##############################################################################
 # Summarization and coding  (https://stat20.berkeley.edu/fall-2026/extras/summarization_code.html)
@@ -155,163 +138,143 @@ library(tidyverse)
 # 1. Meet the data. Open the help page for msleep . Identify the unit of
 # observation—that is, what a single row represents—and briefly summarize the
 # kinds of data recorded. Then inspect the data frame itself.
-# Open the help page and inspect the data
 
-?msleep
-msleep
 
-# ==== summarization-code-3 [extra_summarization] ====
+# ==== summarization-code-2 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of vore , which records
 # eating behavior. Which category is most common among species with a recorded
 # value? Note how missing values appear.
-ggplot(msleep, aes(y = vore)) + geom_bar()
 
-# ==== summarization-code-5 [extra_summarization] ====
+
+# ==== summarization-code-3 [extra_summarization] ====
 # 3. One numerical variable. Make a histogram of sleep_total using a bin width
 # of 2 hours. Describe its shape, center, and spread.
-ggplot(msleep, aes(x = sleep_total)) + geom_histogram(binwidth = 2)
 
-# ==== summarization-code-7 [extra_summarization] ====
+
+# ==== summarization-code-4 [extra_summarization] ====
 # 4. Numerical by categorical. Use violin plots to compare the distribution of
 # sleep_total across levels of vore . Put vore on the y-axis.
-ggplot(msleep, aes(x = sleep_total, y = vore)) + geom_violin()
 
-# ==== summarization-code-9 [extra_summarization] ====
+
+# ==== summarization-code-5 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with vore on the
 # x-axis and conservation mapped to fill.
-ggplot(msleep, aes(x = vore, fill = conservation)) +
-  geom_bar(position = "fill") + labs(y = "Proportion")
 
-# ==== summarization-code-11 [extra_summarization] ====
+
+# ==== summarization-code-6 [extra_summarization] ====
 # The diamonds data frame also comes with ggplot2 .
 # 1. Meet the data. Open the help page for diamonds . Identify the unit of
 # observation—what a single row represents—and summarize the kinds of
 # measurements recorded. Then display the data frame itself.
-# Open the help page and inspect the data
 
-?diamonds
-diamonds
 
-# ==== summarization-code-13 [extra_summarization] ====
+# ==== summarization-code-7 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of clarity . Are the
 # levels displayed in a meaningful order? Use the description of clarity on
 # the dataset’s help page to help answer.
-ggplot(diamonds, aes(x = clarity)) + geom_bar()
 
-# ==== summarization-code-15 [extra_summarization] ====
+
+# ==== summarization-code-8 [extra_summarization] ====
 # 3. One numerical variable. Make a density plot of price . Describe its
 # modality and skew.
-ggplot(diamonds, aes(x = price)) + geom_density()
 
-# ==== summarization-code-17 [extra_summarization] ====
+
+# ==== summarization-code-9 [extra_summarization] ====
 # 4. Numerical by categorical. Use boxplots to compare price across levels of
 # cut . Put cut on the y-axis.
-ggplot(diamonds, aes(x = price, y = cut)) + geom_boxplot()
 
-# ==== summarization-code-19 [extra_summarization] ====
+
+# ==== summarization-code-10 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with color on the
 # x-axis and cut mapped to fill. Explain what the chart conditions on.
-ggplot(diamonds, aes(x = color, fill = cut)) +
-  geom_bar(position = "fill") + labs(y = "Proportion")
 
-# ==== summarization-code-21 [extra_summarization] ====
+
+# ==== summarization-code-11 [extra_summarization] ====
 # ToothGrowth is a dataset built into R. The variable dose uses numbers, but
 # those numbers identify three experimental dose groups. For plotting
 # categories, use factor(dose) .
 # 1. Meet the data. Open the help page for ToothGrowth . Identify the unit of
 # observation—what a single row represents—and summarize the experiment and
 # its variables. Inspect the data frame.
-# Open the help page and inspect the data
 
-?ToothGrowth
-ToothGrowth
 
-# ==== summarization-code-23 [extra_summarization] ====
+# ==== summarization-code-12 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of the dose groups. Map
 # factor(dose) to the x-axis. How many observations are in each group?
-ggplot(ToothGrowth, aes(x = factor(dose))) + geom_bar()
 
-# ==== summarization-code-25 [extra_summarization] ====
+
+# ==== summarization-code-13 [extra_summarization] ====
 # 3. One numerical variable. Make a dot plot of tooth length len . Choose a
 # reasonable binwidth , trying several values if needed.
-ggplot(ToothGrowth, aes(x = len)) + geom_dotplot(binwidth = 1)
 
-# ==== summarization-code-27 [extra_summarization] ====
+
+# ==== summarization-code-14 [extra_summarization] ====
 # 4. Numerical by categorical. Use violin plots to compare len across the
 # three dose groups.
-ggplot(ToothGrowth, aes(x = len, y = factor(dose))) + geom_violin()
 
-# ==== summarization-code-29 [extra_summarization] ====
+
+# ==== summarization-code-15 [extra_summarization] ====
 # 6. Two categorical variables. Make a dodged bar plot comparing supp across
 # dose groups. Then decide whether a normalized plot would lead to the same
 # conclusion.
-ggplot(ToothGrowth, aes(x = factor(dose), fill = supp)) +
-  geom_bar(position = "dodge")
 
-# ==== summarization-code-31 [extra_summarization] ====
+
+# ==== summarization-code-16 [extra_summarization] ====
 # mtcars is built into R. Treat cyl and am as categorical by wrapping them in
 # factor() when plotting. For am , 0 means automatic and 1 means manual.
 # 1. Meet the data. Open the help page for mtcars . Identify the unit of
 # observation—what a single row represents—and summarize the kinds of
 # automobile characteristics recorded. Inspect the data.
-# Open the help page and inspect the data
 
-?mtcars
-mtcars
 
-# ==== summarization-code-33 [extra_summarization] ====
+# ==== summarization-code-17 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of the number of cars
 # with 4, 6, and 8 cylinders.
-ggplot(mtcars, aes(x = factor(cyl))) + geom_bar()
 
-# ==== summarization-code-35 [extra_summarization] ====
+
+# ==== summarization-code-18 [extra_summarization] ====
 # 3. One numerical variable. Make a histogram of fuel economy mpg . Select a
 # bin width that reveals the overall shape without too much noise.
-ggplot(mtcars, aes(x = mpg)) + geom_histogram(binwidth = 3)
 
-# ==== summarization-code-37 [extra_summarization] ====
+
+# ==== summarization-code-19 [extra_summarization] ====
 # 4. Numerical by categorical. Use boxplots to compare mpg across cylinder
 # groups.
-ggplot(mtcars, aes(x = mpg, y = factor(cyl))) + geom_boxplot()
 
-# ==== summarization-code-39 [extra_summarization] ====
+
+# ==== summarization-code-20 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with cylinder group
 # on the x-axis and transmission type am mapped to fill.
-ggplot(mtcars, aes(x = factor(cyl), fill = factor(am))) +
-  geom_bar(position = "fill") + labs(y = "Proportion", fill = "Transmission")
 
-# ==== summarization-code-41 [extra_summarization] ====
+
+# ==== summarization-code-21 [extra_summarization] ====
 # CO2 is built into R. It contains repeated measurements: the same plant
 # appears in multiple rows at different carbon dioxide concentrations.
 # 1. Meet the data. Open the help page for CO2 . Identify the unit of
 # observation—what a single row represents—and summarize the experiment and
 # variables. Be more precise than saying that one row is “a plant.”
-# Open the help page and inspect the data
 
-?CO2
-CO2
 
-# ==== summarization-code-43 [extra_summarization] ====
+# ==== summarization-code-22 [extra_summarization] ====
 # 2. One categorical variable. Make a basic bar plot of Treatment . What do
 # the bar heights count, and why are they not counts of distinct plants?
-ggplot(CO2, aes(x = Treatment)) + geom_bar()
 
-# ==== summarization-code-45 [extra_summarization] ====
+
+# ==== summarization-code-23 [extra_summarization] ====
 # 3. One numerical variable. Make a density plot of uptake . Describe its
 # shape and approximate range.
-ggplot(CO2, aes(x = uptake)) + geom_density()
 
-# ==== summarization-code-47 [extra_summarization] ====
+
+# ==== summarization-code-24 [extra_summarization] ====
 # 4. Numerical by categorical. Use violin plots to compare uptake between
 # chilled and nonchilled treatments.
-ggplot(CO2, aes(x = uptake, y = Treatment)) + geom_violin()
 
-# ==== summarization-code-49 [extra_summarization] ====
+
+# ==== summarization-code-25 [extra_summarization] ====
 # 6. Two categorical variables. Make a normalized bar plot with Type on the
 # x-axis and Treatment mapped to fill. Remember what each row represents when
 # interpreting the bar heights.
-ggplot(CO2, aes(x = Type, fill = Treatment)) +
-  geom_bar(position = "fill") + labs(y = "Proportion")
+
 
 ##############################################################################
 # Data wrangling  (https://stat20.berkeley.edu/fall-2026/extras/data-wrangling.html)
@@ -345,7 +308,6 @@ options(
 # ==== data-wrangling-1 [extra_data_wrangling] ====
 # Rewrite these nested function calls as a single pipeline using |> .
 numbers = c(4, 9, 16)
-
 numbers |>
     mean() |>
     sqrt()
@@ -353,7 +315,6 @@ numbers |>
 # ==== data-wrangling-2 [extra_data_wrangling] ====
 # Rewrite the pipeline as nested function calls ( without using |> ).
 numbers = c(2, 5, 8, 11)
-
 round(sd(numbers), digits = 2)
 
 # ==== data-wrangling-3 [extra_data_wrangling] ====
@@ -646,8 +607,6 @@ diamonds |>
 # with highway fuel economy of at least 30 miles per gallon, and return only
 # manufacturer , model , cty , and hwy columns, in that order. Sort them from
 # most to least fuel efficient in highway driving.
-# Start your pipeline with mpg.
-
 mpg |>
     filter(hwy >= 30) |>
     select(manufacturer, model, cty, hwy) |>
@@ -665,8 +624,6 @@ mpg |>
 # produces a table with the average height, average mass, and total number of
 # characters in each of these three species. Hint : use na.rm = TRUE when
 # computing means.
-# Start your pipeline with starwars.
-
 starwars |>
     filter(species %in% c("Human", "Droid", "Wookiee")) |>
     group_by(species) |>
@@ -682,8 +639,6 @@ starwars |>
 # Preview of relevant columns of economics (first 4 rows):
 # Task: Make line plot of the number of unemployed people in millions over
 # time, starting in the year 2000. Give the axes readable labels.
-# Start your pipeline with economics.
-
 economics |>
     filter(year >= 2000) |>
     mutate(unemployed_millions = unemploy / 1000) |>
@@ -701,8 +656,6 @@ economics |>
 # county poverty rate for only metropolitan counties each state. This last
 # quantity should give every county equal weight, which is not exactly correct
 # approach but fine for this exercise.
-# Start your pipeline with midwest.
-
 midwest |>
     filter(inmetro == 1) |>
     mutate(pop_millions = poptotal / 1000000) |>
@@ -720,8 +673,6 @@ midwest |>
 # time? Make a plot of the median sale prices in thousands of dollars for
 # these three cities over the years. Use a separate colored line for each
 # city. Create readable axis labels and add a sensible title.
-# Start your pipeline with txhousing.
-
 txhousing |>
     filter(city %in% c("Austin", "Dallas", "Houston")) |>
     mutate(median_thousands = median_price / 1000) |>
@@ -793,8 +744,6 @@ phyper(1, m = 4, n = 48, k = 5)
 # A bag holds 15 marbles, 5 of them red. Someone wants the probability of
 # drawing exactly 2 red marbles in 4 draws without replacement, and writes:
 # The code runs, but the answer is wrong. Fix it.
-dhyper(2, m = 5, n = 15, k = 4)
-
 dhyper(2, m = 5, n = 10, k = 4)
 
 # ==== coding-probability-10 [extra_probability_r] ====
@@ -824,9 +773,6 @@ c(rep("X", 20), rep("O", 20))
 # ==== coding-probability-14 [extra_probability_r] ====
 # Before you run them, predict what each of these lines will print. Then run
 # them and check.
-rep(1:3, times = 2)
-rep(1:3, each = 2)
-
 rep(1:3, times = 2)   # 1 2 3 1 2 3
 rep(1:3, each = 2)    # 1 1 2 2 3 3
 
@@ -999,9 +945,6 @@ new_icecream <- tibble(temperature = c(62, 78, 91))
 # ==== prediction-case-studies-1 [case_icecream] ====
 # Q3 What would this model predict for a day with a high of 80°F? Round to 2
 # decimal places, if needed.
-# You can do your math right here in R, or with a calculator,
-# or on paper, etc. Your choice.
-
 -121 + 5.65 * 80
 
 # ==== prediction-case-studies-2 [case_icecream] ====
@@ -1014,7 +957,7 @@ new_icecream <- tibble(temperature = c(62, 78, 91))
 # ==== prediction-case-studies-3 [case_icecream] ====
 # Q5 Write the code to fit this model to icecream . Store it as model .
 model <- lm(sales ~ temperature, data = icecream)
-model  # Just to confirm we got the right results
+model
 
 # ==== prediction-case-studies-4 [case_icecream] ====
 # Q6 Write the code to use this model to predict sales for each row in
@@ -1048,9 +991,6 @@ new_driving <- tibble(practice_hours = c(5, 18, 33))
 # ==== prediction-case-studies-7 [case_driving] ====
 # Q3 What would this model predict for a learner who practiced for 20 hours?
 # Round to 2 decimal places, if needed.
-# You can do your math right here in R, or with a calculator,
-# or on paper, etc. Your choice.
-
 1 / (1 + exp(-(-3.17 + 0.146 * 20)))
 
 # ==== prediction-case-studies-8 [case_driving] ====
@@ -1063,7 +1003,7 @@ driving <- mutate(driving, result = result == "pass")
 # ==== prediction-case-studies-9 [case_driving] ====
 # Q5 Write the code to fit this model to driving . Store it as model .
 model <- glm(result ~ practice_hours, data = driving, family = "binomial")
-model  # Just to confirm we got the right results
+model
 
 # ==== prediction-case-studies-10 [case_driving] ====
 # Q6 Write the code to use this model to predict result for each row in
@@ -1113,9 +1053,6 @@ new_cars <- tibble(age = c(2, 7, 12), mileage = c(25, 90, 160))
 # ==== prediction-case-studies-13 [case_cars] ====
 # Q3 What would this model predict for a car that is 4 years old with 50
 # (thousand) miles? Round to 2 decimal places, if needed.
-# You can do your math right here in R, or with a calculator,
-# or on paper, etc. Your choice.
-
 29.4 - 0.968 * 4 - 0.0459 * 50
 
 # ==== prediction-case-studies-14 [case_cars] ====
@@ -1128,7 +1065,7 @@ new_cars <- tibble(age = c(2, 7, 12), mileage = c(25, 90, 160))
 # ==== prediction-case-studies-15 [case_cars] ====
 # Q5 Write the code to fit this model to cars . Store it as model .
 model <- lm(price ~ age + mileage, data = cars)
-model  # Just to confirm we got the right results
+model
 
 # ==== prediction-case-studies-16 [case_cars] ====
 # Q6 Write the code to use this model to predict price for each row in cars .
@@ -1165,9 +1102,6 @@ new_gym <- tibble(visits_per_month = c(1, 6, 12), months_member = c(3, 20, 8))
 # ==== prediction-case-studies-19 [case_gym] ====
 # Q3 What would this model predict for a member who visits 3 times a month and
 # has been a member for 10 months? Round to 2 decimal places, if needed.
-# You can do your math right here in R, or with a calculator,
-# or on paper, etc. Your choice.
-
 1 / (1 + exp(-(3.57 - 0.504 * 3 - 0.0616 * 10)))
 
 # ==== prediction-case-studies-20 [case_gym] ====
@@ -1180,7 +1114,7 @@ gym <- mutate(gym, canceled = canceled == "yes")
 # ==== prediction-case-studies-21 [case_gym] ====
 # Q5 Write the code to fit this model to gym . Store it as model .
 model <- glm(canceled ~ visits_per_month + months_member, data = gym, family = "binomial")
-model  # Just to confirm we got the right results
+model
 
 # ==== prediction-case-studies-22 [case_gym] ====
 # Q6 Write the code to use this model to predict canceled for each row in gym
@@ -1230,9 +1164,6 @@ new_apartments <- tibble(sqft = c(500, 800, 1100), bedrooms = c(1, 2, 3), miles_
 # ==== prediction-case-studies-25 [case_rent] ====
 # Q3 What would this model predict for a 700 square foot, 2-bedroom apartment
 # 1.5 miles from campus? Round to 2 decimal places, if needed.
-# You can do your math right here in R, or with a calculator,
-# or on paper, etc. Your choice.
-
 962 + 1.37 * 700 + 162 * 2 - 119 * 1.5
 
 # ==== prediction-case-studies-26 [case_rent] ====
@@ -1245,7 +1176,7 @@ new_apartments <- tibble(sqft = c(500, 800, 1100), bedrooms = c(1, 2, 3), miles_
 # ==== prediction-case-studies-27 [case_rent] ====
 # Q5 Write the code to fit this model to apartments . Store it as model .
 model <- lm(rent ~ sqft + bedrooms + miles_to_campus, data = apartments)
-model  # Just to confirm we got the right results
+model
 
 # ==== prediction-case-studies-28 [case_rent] ====
 # Q6 Write the code to use this model to predict rent for each row in
@@ -1314,7 +1245,6 @@ test <- test |>
   mutate(Y_hat_mean = Y_bar, Y_hat_median = Y_tilde)
 
 head(train)
-
 head(test)
 
 # ==== prediction-extra-practice-2 [case_fuel_base] ====

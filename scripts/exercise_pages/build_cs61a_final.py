@@ -25,7 +25,7 @@ import check_cs61a_final as C  # noqa: E402
 import cs61a_final_problems as P  # noqa: E402
 import cs61a_final_text as T  # noqa: E402
 
-ASSET_VERSION = "20261215h"
+ASSET_VERSION = "20261215j"
 STORAGE_PREFIX = "cs61a_fa26_final_v3_"
 
 
@@ -87,17 +87,18 @@ def code_box(text, lang):
     return f'<pre><code class="language-{lang}">{esc(text)}</code></pre>'
 
 
-def editor_block(p, lang, runnable):
+def editor_block(p, lang, runnable, show_tables=True):
     key = p["key"]
     hl = {"python": "python", "sql": "sql", "gleam": "gleam"}[lang]
     lang_label = {"python": "Python", "sql": "SQL", "gleam": "Gleam"}[lang]
     out = [f'<article class="exercise-block" id="{key}">',
            f'  <h3><span>{heading(p).split(" <span")[0]}</span><span class="src">{heading(p).split("<span class=\"src\">", 1)[1]}</h3>']
     out += description(p)
-    if lang == "sql":
-        out.append('  <details class="tables"><summary>Tables</summary>')
+    if lang == "sql" and show_tables:
+        out.append('  <div class="sql-tables">')
+        out.append('    <p class="tables-label">Tables</p>')
         out.append("  " + code_box(p["tables"], "sql"))
-        out.append("  </details>")
+        out.append("  </div>")
     out.append('  <div class="code-cell">')
     out.append('    <div class="cell-toolbar">')
     out.append('      <div class="cell-meta">')
@@ -116,6 +117,9 @@ def editor_block(p, lang, runnable):
         out.append(f'    <div class="test-output" id="output-{key}" hidden></div>')
     out.append('  </div>')
     out.append("  <details><summary>Solution</summary>")
+    ed = T.EDITORIALS.get(key)
+    if ed:
+        out.append(f'  <p class="solution-editorial">{ed}</p>')
     out.append("  " + code_box(fill(p["template"], p["parts"]), hl))
     out.append("  </details>")
     out.append("</article>")
@@ -153,18 +157,18 @@ def exercise_data():
     return data
 
 
-LINK_TREE = '''@dataclass
-class Link:
-    first: object
-    rest: object = ()          # another Link, or () for the end
+LINK_TREE = '''class Link:
+    empty = ()                 # Link.empty == ()
+
+    def __init__(self, first, rest=empty):
+        self.first, self.rest = first, rest
 
     def __str__(self):         # print(Link(1, Link(2))) displays (1 2)
         ...
 
-@dataclass
 class Tree:
-    label: object
-    branches: list = field(default_factory=list)
+    def __init__(self, label, branches=()):
+        self.label, self.branches = label, list(branches)
 
     def is_leaf(self):
         return not self.branches
@@ -173,38 +177,19 @@ class Tree:
         ...'''
 
 
-def problem_table(items):
-    rows = []
-    for p in items:
-        label = p["src"]["label"]
-        q = label.rsplit("Q", 1)[-1] if ", Q" in label else ""
-        where = label.split(", Q")[0]
-        name = f"Q{q}: {esc(p['title'])}" if q else esc(p["title"])
-        rows.append(
-            f'      <tr><td><a href="#{p["key"]}">{name}</a></td>'
-            f'<td><a href="{esc(p["src"]["url"])}" target="_blank" rel="noopener">{esc(where)}</a></td></tr>'
-        )
-    return (
-        '<details class="group"><summary>Problem list (' + str(len(items)) + ')</summary>\n'
-        '<div class="tablewrap">\n'
-        '  <table class="problem-index">\n'
-        '    <thead><tr><th>Problem</th><th>Source</th></tr></thead>\n'
-        '    <tbody>\n' + "\n".join(rows) + '\n    </tbody>\n'
-        '  </table>\n'
-        '</div>\n'
-        '</details>'
-    )
+def sql_blocks():
+    out, prev = [], None
+    for p in P.SQL:
+        out.append(editor_block(p, "sql", True, show_tables=(p["tables"] != prev)))
+        prev = p["tables"]
+    return "\n\n".join(out)
 
 
 def page(answers):
     harness = open(os.path.join(HERE, "cs61a_harness.py"), encoding="utf-8").read()
     engine = open(os.path.join(HERE, "exercise_page.js"), encoding="utf-8").read()
-    py_tbl = problem_table(P.PYTHON)
-    sql_tbl = problem_table(P.SQL)
-    gl_tbl = problem_table(P.GLEAM)
-    pr_tbl = problem_table(P.PRACTICE)
     py = "\n\n".join(editor_block(p, "python", True) for p in P.PYTHON)
-    sql = "\n\n".join(editor_block(p, "sql", True) for p in P.SQL)
+    sql = sql_blocks()
     gl = "\n\n".join(editor_block(p, "gleam", False) for p in P.GLEAM)
     pr = "\n\n".join(practice_block(q, answers[q["key"]]) for q in P.PRACTICE)
     live = len(P.PYTHON) + len(P.SQL)
@@ -279,31 +264,29 @@ def page(answers):
 
 <section id="python">
 <h2>Python</h2>
-{py_tbl}
-<details><summary>The <code>Link</code> and <code>Tree</code> classes</summary>
+<div class="ref-code">
+<h3>The <code>Link</code> and <code>Tree</code> classes</h3>
 {code_box(LINK_TREE, "python")}
-</details>
+</div>
 
 {py}
 </section>
 
 <section id="sql">
 <h2>SQL</h2>
-{sql_tbl}
 
 {sql}
 </section>
 
 <section id="gleam">
 <h2>Gleam</h2>
-{gl_tbl}
+<p class="section-note">Gleam exercises do not run in the browser; run them locally with <code>gleam build</code> inside <code>exercises.zip</code> or check your code against the doctests and hidden Solution below. Only Python and SQL count toward the live browser score.</p>
 
 {gl}
 </section>
 
 <section id="display">
 <h2>What Python displays</h2>
-{pr_tbl}
 
 {pr}
 </section>

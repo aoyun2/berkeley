@@ -11,8 +11,7 @@ packet defines) are listed in its Prerequisites, under one item:
 
     \\ii\\target{fact-terms}\\textbf{Terms from earlier weeks.}
 
-A final-review packet, which has no Prerequisites, gets the same list as a
-``\\section{Definitions}`` before its first section.
+A final-review packet has no standalone ``\\section{Definitions}`` glossary block; any previously injected block is stripped.
 """
 from __future__ import annotations
 
@@ -163,14 +162,8 @@ def render_weekly(course: str, src: str, terms: list[Term]) -> str:
     return src[:j] + block + src[j:]
 
 
-def render_review(course: str, src: str, terms: list[Term]) -> str:
-    src = SECTION_BLOCK.sub("", src)
-    if not terms:
-        return src
-    items = "\n".join("  " + item(course, t, preamble_of(src)) for t in terms)
-    block = "\\section{Definitions}\n\\begin{itemize}[itemsep=1pt,topsep=2pt]\n" + items + "\n\\end{itemize}\n\n"
-    i = src.find("\\section{", src.find("\\begin{document}"))
-    return src[:i] + block + src[i:]
+def render_review(src: str) -> str:
+    return SECTION_BLOCK.sub("", src)
 
 
 def anchor_targets(course: str) -> dict[str, str]:
@@ -199,7 +192,7 @@ def expected(course: str) -> dict[str, str]:
         out[path] = render_weekly(course, src, needed_terms(course, path, date))
     review = os.path.join(SEMESTER, course, FINAL_REVIEWS[course])
     src = out.get(review) or open(review, encoding="utf-8").read()
-    out[review] = render_review(course, src, needed_terms(course, review, "zzzz"))
+    out[review] = render_review(src)
     return out
 
 

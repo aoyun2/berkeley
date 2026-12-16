@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(HERE, "stat20_extras")
 OUT = os.path.join(ROOT, "semesters", "2026-fall", "stat20", "handouts", "final-review")
 BASE = "https://stat20.berkeley.edu/fall-2026/extras/"
-ASSET_VERSION = "20261215i"
+ASSET_VERSION = "20261215j"
 STORAGE_PREFIX = "stat20_fa26_final_v4_"
 
 # Course order within each group: R coding first, then concept & probability.
@@ -86,7 +86,7 @@ def code_text(tag):
     return tag.get_text().rstrip("\n")
 
 
-ALTERNATIVE = re.compile(r"also works|alternative|one line|\bor\b|instead|same (result|answer)|equivalent", re.I)
+ALTERNATIVE = re.compile(r"also works|alternative|one line|\bor\b|instead|same (result|answer)|equivalent|could also|another way", re.I)
 
 
 def answer_code(details):
@@ -192,9 +192,9 @@ class Builder:
             self.prompts[key] = (title, page_url, prompt_text(cell))
             self.add_exercise(soup, cell, key, envir, starter, page_url)
 
-        # Expected outputs: collapse them.
+        # Expected outputs: keep directly visible inline (USACO Guide flow, no expandable wrapper).
         for exp in list(main.select("div.expected-output")):
-            self.collapse_expected(soup, exp)
+            self.keep_expected(soup, exp)
 
         # Code blocks.
         for sc in list(main.select("div.sourceCode")):
@@ -209,21 +209,11 @@ class Builder:
             if pre.find("code") is None:
                 pre.string = pre.get_text()
 
-        # Answers.
+        # Answers (only spoiler disclosures kept as <details>).
         for det in main.select("details.answer"):
             s = det.find("summary")
             if s:
                 s.string = "Solution" if det.select_one("code.language-r") else "Answer"
-
-        # Collapsible callouts become details.
-        for co in list(main.select("div.callout")):
-            ctitle = co.select_one(".callout-title-container")
-            body = co.select_one(".callout-body-container") or co
-            t = ctitle.get_text(" ", strip=True) if ctitle else ""
-            det = new_tag(soup, f'<details class="group"><summary>{html.escape(t)}</summary></details>').details
-            for child in list(body.children):
-                det.append(child.extract())
-            co.replace_with(det)
 
         # Strip Quarto UI chrome, navigation helpers, and chatter.
         for t in main.select(".expand-all-wrap, button.collapse-section, button.btn-toggle-answers"):
@@ -249,6 +239,103 @@ class Builder:
                     del h[attr]
             if "id" in h.attrs:
                 h["id"] = slug + "-" + h["id"]
+        # Unwrap callouts and any non-answer <details> sections into directly visible topic groups.
+        for co in list(main.select("div.callout")):
+            ctitle = co.select_one(".callout-title-container")
+            cbody = co.select_one(".callout-body-container") or co
+            t = ctitle.get_text(" ", strip=True) if ctitle else ""
+            grp = soup.new_tag("div", attrs={"class": "topic-group"})
+            if t:
+                h3 = soup.new_tag("h3")
+                h3.string = t
+                grp.append(h3)
+            for child in list(cbody.children):
+                grp.append(child.extract())
+            co.replace_with(grp)
+        for det in list(main.find_all("details")):
+            if "answer" in (det.get("class") or []):
+                continue
+            attrs = {"class": "topic-group"}
+            if det.get("id"):
+                attrs["id"] = det["id"]
+            grp = soup.new_tag("div", attrs=attrs)
+            s = det.find("summary")
+            if s is not None:
+                st = s.get_text(" ", strip=True)
+                s.decompose()
+                if st:
+                    h3 = soup.new_tag("h3")
+                    h3.string = st
+                    grp.append(h3)
+            for child in list(det.children):
+                grp.append(child.extract())
+            det.replace_with(grp)
+        # Normalize prose polish, upstream bugs, and long paragraphs into scannable USACO-sized blocks.
+        if slug == "coding-basics":
+            for tbl in main.select("table"):
+                th_texts = [th.get_text(strip=True) for th in tbl.select("th")]
+                if th_texts == ["name", "date", "age", "weight_pounds"]:
+                    ths = tbl.select("th")
+                    ths[2].string = "weight_pounds"
+                    ths[3].string = "species"
+                elif th_texts == ["name", "age", "species"]:
+                    tds = tbl.select("td")
+                    if len(tds) >= 2 and tds[0].get_text(strip=True) == "Milo" and tds[1].get_text(strip=True) == "5":
+                        tds[1].string = "4"
+            for det in main.select("details.answer"):
+                txt_d = det.get_text(" ", strip=True)
+                if "In which case the dataset may look like:" in txt_d:
+                    box = det.find(class_="answer-box") or det
+                    box.clear()
+                    box.append(new_tag(soup, "<p>One unit of observation is <strong>one pet check-in</strong> (one pet measured on one date).</p>"))
+            for ul in list(main.find_all("ul")):
+                lis = ul.find_all("li", recursive=False)
+                if len(lis) == 1 and ul.find_previous("section") is None:
+                    p_new = soup.new_tag("p")
+                    for ch in list(lis[0].children):
+                        p_new.append(ch.extract())
+                    ul.replace_with(p_new)
+
+        for p in list(main.find_all(["p", "li"])):
+            for tn in p.find_all(string=True):
+                if isinstance(tn, NavigableString):
+                    s = str(tn)
+                    s2 = re.sub(r"\bclick\s+Run\s+Code\b", "click Run", s, flags=re.I)
+                    s2 = s2.replace("As long as a line is does not complete a command", "As long as a line does not complete a command")
+                    s2 = s2.replace("This may seem stupid/trivial here, but for every", "For every")
+                    s2 = s2.replace("a blob of text", "a dense block of text")
+                    if s2 != s:
+                        tn.replace_with(s2)
+
+        # Split any >420 char narrative <p> at a safe top-level sentence boundary.
+        for p in list(main.find_all("p")):
+            if p.find_parent(["td", "th", "pre"]) or p.find("img") or p.find("svg"):
+                continue
+            plain = p.get_text(" ", strip=True)
+            if len(plain) <= 420 or plain.startswith("Exercise "):
+                continue
+            raw_html = p.decode_contents()
+            if "$" in raw_html or "\\[" in raw_html or "\\(" in raw_html:
+                continue
+            depth = 0
+            splits = []
+            for idx, ch in enumerate(raw_html):
+                if ch == "<":
+                    depth += 1
+                elif ch == ">":
+                    depth = max(0, depth - 1)
+                elif depth == 0 and ch == "." and idx + 1 < len(raw_html) and raw_html[idx + 1] == " ":
+                    prefix_txt = re.sub(r"<[^>]+>", "", raw_html[:idx + 1])
+                    if not re.search(r"\b(?:e\.g|i\.e|vs|Dr|Mr|Ms|Prof|Fig|Eq|etc)\.$", prefix_txt):
+                        splits.append((idx, len(prefix_txt)))
+            if splits:
+                half = len(plain) / 2.0
+                best_idx, _ = min(splits, key=lambda item: abs(item[1] - half))
+                left_h = raw_html[:best_idx + 1].strip()
+                right_h = raw_html[best_idx + 2:].strip()
+                if len(re.sub(r"<[^>]+>", "", left_h)) >= 60 and len(re.sub(r"<[^>]+>", "", right_h)) >= 60:
+                    p.replace_with(new_tag(soup, f"<p>{left_h}</p>\n<p>{right_h}</p>"))
+
         for t in main.find_all(True):
             for attr in list(t.attrs):
                 if (attr.startswith("data-") and attr != "data-target") or attr in ("style", "tabindex", "aria-expanded", "aria-controls",
@@ -264,45 +351,17 @@ class Builder:
         body = body.replace(r"\mbox{", r"\text{")
         body = re.sub(r"\n{3,}", "\n\n", body)
         body = re.sub(r"<p><strong>(Exercise \d+[^<]*)</strong></p>", r'<h3 class="ex-title">\1</h3>', body)
-        problem_tbl = ""
-        if slug in R_SLUGS:
-            prefix = slug.replace("_", "-") + "-"
-            keys = [k for k in self.order if k.startswith(prefix) and k not in self.answer_cells]
-            if keys:
-                rows = []
-                for k in keys:
-                    _, _, pr = self.prompts.get(k, ("", "", k))
-                    lbl = " ".join(pr.splitlines()[0].split()) if pr else k
-                    if len(lbl) > 68:
-                        lbl = lbl[:65].rsplit(" ", 1)[0] + "…"
-                    chk = "Auto-check" if self.exercises[k]["graded"] else "Run"
-                    rows.append(f'      <tr><td><a href="#{k}">{html.escape(lbl)}</a></td><td>{chk}</td></tr>')
-                problem_tbl = (
-                    f'<details class="group"><summary>Problem list ({len(keys)})</summary>\n'
-                    f'<div class="tablewrap">\n  <table class="problem-index">\n'
-                    f'    <thead><tr><th>Exercise</th><th>Check</th></tr></thead>\n    <tbody>\n'
-                    + "\n".join(rows) +
-                    '\n    </tbody>\n  </table>\n</div>\n</details>\n'
-                )
         return (f'<section class="extra" id="{slug}">\n<h2><span>{html.escape(title)}</span>'
                 f'<span class="src"><a href="{page_url}" target="_blank" rel="noopener">Source &nearr;</a></span></h2>\n'
-                f'{problem_tbl}{body}\n</section>')
+                f'{body}\n</section>')
 
-    def collapse_expected(self, soup, exp):
-        label = exp.find("strong")
-        note = ""
-        for p in exp.find_all("p"):
-            t = p.get_text(" ", strip=True)
-            if t and not t.lower().startswith("expected output"):
-                note += t + " "
-        inner = []
+    def keep_expected(self, soup, exp):
         for p in exp.find_all("p"):
             if p.find("strong") and p.get_text(" ", strip=True).lower().startswith("expected output"):
                 p.decompose()
-        det = new_tag(soup, '<details class="expected"><summary>Expected output</summary></details>').details
-        for child in list(exp.children):
-            det.append(child.extract())
-        exp.replace_with(det)
+        lbl = soup.new_tag("p", attrs={"class": "expected-label"})
+        lbl.string = "Expected output"
+        exp.insert(0, lbl)
 
     def add_exercise(self, soup, cell, key, envir, starter, page_url):
         # The expected output and the answer follow the cell.
@@ -358,19 +417,26 @@ def _lock_scaffolded_r(key, entry):
     """Convert scaffolded R starters into readonly-outside-blanks BlankEditor templates."""
     ini = entry.get("initial", "")
     sol = entry.get("solution", "")
-    if key == "coding-basics-7":
+    if key == "coding-basics-6":
         entry["template"] = "pets <- data.frame(\n  name = {{1}},\n  age = {{2}},\n  species = {{3}}\n)"
         entry["parts"] = ['c("Milo", "Luna", "Nori")', "c(4, 2, 7)", 'c("cat", "dog", "cat")']
         entry["freeform"] = False
         entry.pop("initial", None)
+    elif key == "coding-basics-7":
+        entry["template"] = "{{1}}"
+        entry["parts"] = [sol]
+        entry["freeform"] = True
+        entry["initial"] = ""
+        entry["solution"] = sol
     elif "______" in ini:
-        tpl = ini.replace("______", "{{1}}")
-        prefix, suffix = tpl.split("{{1}}", 1)
-        answer_part = sol[len(prefix): len(sol) - len(suffix) if suffix else len(sol)]
-        entry["template"] = tpl
-        entry["parts"] = [answer_part]
-        entry["freeform"] = False
-        entry.pop("initial", None)
+        tpl = re.sub(r"_{3,}", lambda m, _c=[0]: (lambda n: f"{{{{{n}}}}}")(_c.__setitem__(0, _c[0] + 1) or _c[0]), ini)
+        if tpl.count("{{") == 1:
+            prefix, suffix = tpl.split("{{1}}", 1)
+            answer_part = sol[len(prefix): len(sol) - len(suffix) if suffix else len(sol)]
+            entry["template"] = tpl
+            entry["parts"] = [answer_part]
+            entry["freeform"] = False
+            entry.pop("initial", None)
     elif "YOUR CODE HERE" in ini:
         tpl = re.sub(r"[ \t]*#\s*(?:Just to confirm|Show the first).*$", "", ini, flags=re.M)
         tpl = tpl.replace("YOUR CODE HERE", "{{1}}")
@@ -409,7 +475,8 @@ def _lock_scaffolded_r(key, entry):
 def page(sections, builder):
     engine = open(os.path.join(HERE, "exercise_page.js"), encoding="utf-8").read()
     graded = sum(1 for k in builder.order if builder.exercises[k]["graded"])
-    config = {"storagePrefix": STORAGE_PREFIX, "exercises": builder.exercises,
+    browser_exercises = {k: {fk: fv for fk, fv in ev.items() if fk != "starter"} for k, ev in builder.exercises.items()}
+    config = {"storagePrefix": STORAGE_PREFIX, "exercises": browser_exercises,
               "rSetup": builder.setups, "harness": ""}
     cfg = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
     ans_counts = {}

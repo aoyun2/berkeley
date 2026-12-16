@@ -21,34 +21,34 @@ Write code that stores the value 1800 in an object named rent , then stores five
 **coding-basics-5.** Exercise 23
 Write one line of code that simultaneously calculates the square root of each of these numbers: 16, 25, and 36.
 
-**coding-basics-7.** Exercise 27
+**coding-basics-6.** Exercise 27
 Create a data frame called pets that has information about three different pets: a 4-year-old cat named Milo, a 2-year-old dog named Luna, and a 7-year-old cat named Nori. We’ve written some of it for you, just fill in the blanks. It may help think about what the final dataframe will look like.
 
-**coding-basics-8.** Exercise 30
+**coding-basics-7.** Exercise 30
 Write code to create this data frame.
 Make city and weather character vectors and temperature numeric.
 
-**coding-basics-9.** Exercise 32
+**coding-basics-8.** Exercise 32
 Write code to create this data frame with an ordered factor for year .
 
-**coding-basics-10.** Exercise 38
+**coding-basics-9.** Exercise 38
 Write two lines of code that store c(3, 6, 9) in values and then print the mean to the console.
 
-**coding-basics-11.** Exercise 39
+**coding-basics-10.** Exercise 39
 Write two lines of code that store c(3, 6, 9) in values and store the mean in values_mean without printing the mean.
 
-**coding-basics-12.** Programmers constantly write their own functions to perform repetitive tasks and generally make their work more readable.
+**coding-basics-11.** Programmers constantly write their own functions to perform repetitive tasks and generally make their work more readable.
 The examples below won’t seem very useful yet, but we wanted to expose it to the idea. You might find great use for them later.
 Here’s an example (trivial) function that adds two numbers. Read the cell, then run it, then we’ll explain.
 
-**coding-basics-13.** total <- a + b defines a new variable as the sum of a and b
+**coding-basics-12.** total <- a + b defines a new variable as the sum of a and b
 return(total) says “this is my return value - send that back to whoever called me”
 } indicates the function is over.
 Below are a few other example function definitions:
 
-**coding-basics-14.** Here we made the function a little more condensed. We put the math right inside the return statement. But the idea is the same.
+**coding-basics-13.** Here we made the function a little more condensed. We put the math right inside the return statement. But the idea is the same.
 
-**coding-basics-15.** This is a function that takes zero arguments! But we still have to write function() (empty parentheses) both in defining the function and in calling it later ( sayhi() )
+**coding-basics-14.** This is a function that takes zero arguments! But we still have to write function() (empty parentheses) both in defining the function and in calling it later ( sayhi() )
 Exercise 42
 Write a function called spread that takes three arguments (all assumed to be numbers) and returns the difference between the largest and smallest number. The native R functions max and min may be helpful….
 To clarify, calling spread(3, 5, 7) should return 4
@@ -60,57 +60,57 @@ Source: https://stat20.berkeley.edu/fall-2026/extras/summarization_code.html
 **summarization-code-1.** The msleep data frame comes with ggplot2 (and is loaded with the tidyverse ).
 1. Meet the data. Open the help page for msleep . Identify the unit of observation—that is, what a single row represents—and briefly summarize the kinds of data recorded. Then inspect the data frame itself.
 
-**summarization-code-3.** 2. One categorical variable. Make a basic bar plot of vore , which records eating behavior. Which category is most common among species with a recorded value? Note how missing values appear.
+**summarization-code-2.** 2. One categorical variable. Make a basic bar plot of vore , which records eating behavior. Which category is most common among species with a recorded value? Note how missing values appear.
 
-**summarization-code-5.** 3. One numerical variable. Make a histogram of sleep_total using a bin width of 2 hours. Describe its shape, center, and spread.
+**summarization-code-3.** 3. One numerical variable. Make a histogram of sleep_total using a bin width of 2 hours. Describe its shape, center, and spread.
 
-**summarization-code-7.** 4. Numerical by categorical. Use violin plots to compare the distribution of sleep_total across levels of vore . Put vore on the y-axis.
+**summarization-code-4.** 4. Numerical by categorical. Use violin plots to compare the distribution of sleep_total across levels of vore . Put vore on the y-axis.
 
-**summarization-code-9.** 6. Two categorical variables. Make a normalized bar plot with vore on the x-axis and conservation mapped to fill.
+**summarization-code-5.** 6. Two categorical variables. Make a normalized bar plot with vore on the x-axis and conservation mapped to fill.
 
-**summarization-code-11.** The diamonds data frame also comes with ggplot2 .
+**summarization-code-6.** The diamonds data frame also comes with ggplot2 .
 1. Meet the data. Open the help page for diamonds . Identify the unit of observation—what a single row represents—and summarize the kinds of measurements recorded. Then display the data frame itself.
 
-**summarization-code-13.** 2. One categorical variable. Make a basic bar plot of clarity . Are the levels displayed in a meaningful order? Use the description of clarity on the dataset’s help page to help answer.
+**summarization-code-7.** 2. One categorical variable. Make a basic bar plot of clarity . Are the levels displayed in a meaningful order? Use the description of clarity on the dataset’s help page to help answer.
 
-**summarization-code-15.** 3. One numerical variable. Make a density plot of price . Describe its modality and skew.
+**summarization-code-8.** 3. One numerical variable. Make a density plot of price . Describe its modality and skew.
 
-**summarization-code-17.** 4. Numerical by categorical. Use boxplots to compare price across levels of cut . Put cut on the y-axis.
+**summarization-code-9.** 4. Numerical by categorical. Use boxplots to compare price across levels of cut . Put cut on the y-axis.
 
-**summarization-code-19.** 6. Two categorical variables. Make a normalized bar plot with color on the x-axis and cut mapped to fill. Explain what the chart conditions on.
+**summarization-code-10.** 6. Two categorical variables. Make a normalized bar plot with color on the x-axis and cut mapped to fill. Explain what the chart conditions on.
 
-**summarization-code-21.** ToothGrowth is a dataset built into R. The variable dose uses numbers, but those numbers identify three experimental dose groups. For plotting categories, use factor(dose) .
+**summarization-code-11.** ToothGrowth is a dataset built into R. The variable dose uses numbers, but those numbers identify three experimental dose groups. For plotting categories, use factor(dose) .
 1. Meet the data. Open the help page for ToothGrowth . Identify the unit of observation—what a single row represents—and summarize the experiment and its variables. Inspect the data frame.
 
-**summarization-code-23.** 2. One categorical variable. Make a basic bar plot of the dose groups. Map factor(dose) to the x-axis. How many observations are in each group?
+**summarization-code-12.** 2. One categorical variable. Make a basic bar plot of the dose groups. Map factor(dose) to the x-axis. How many observations are in each group?
 
-**summarization-code-25.** 3. One numerical variable. Make a dot plot of tooth length len . Choose a reasonable binwidth , trying several values if needed.
+**summarization-code-13.** 3. One numerical variable. Make a dot plot of tooth length len . Choose a reasonable binwidth , trying several values if needed.
 
-**summarization-code-27.** 4. Numerical by categorical. Use violin plots to compare len across the three dose groups.
+**summarization-code-14.** 4. Numerical by categorical. Use violin plots to compare len across the three dose groups.
 
-**summarization-code-29.** 6. Two categorical variables. Make a dodged bar plot comparing supp across dose groups. Then decide whether a normalized plot would lead to the same conclusion.
+**summarization-code-15.** 6. Two categorical variables. Make a dodged bar plot comparing supp across dose groups. Then decide whether a normalized plot would lead to the same conclusion.
 
-**summarization-code-31.** mtcars is built into R. Treat cyl and am as categorical by wrapping them in factor() when plotting. For am , 0 means automatic and 1 means manual.
+**summarization-code-16.** mtcars is built into R. Treat cyl and am as categorical by wrapping them in factor() when plotting. For am , 0 means automatic and 1 means manual.
 1. Meet the data. Open the help page for mtcars . Identify the unit of observation—what a single row represents—and summarize the kinds of automobile characteristics recorded. Inspect the data.
 
-**summarization-code-33.** 2. One categorical variable. Make a basic bar plot of the number of cars with 4, 6, and 8 cylinders.
+**summarization-code-17.** 2. One categorical variable. Make a basic bar plot of the number of cars with 4, 6, and 8 cylinders.
 
-**summarization-code-35.** 3. One numerical variable. Make a histogram of fuel economy mpg . Select a bin width that reveals the overall shape without too much noise.
+**summarization-code-18.** 3. One numerical variable. Make a histogram of fuel economy mpg . Select a bin width that reveals the overall shape without too much noise.
 
-**summarization-code-37.** 4. Numerical by categorical. Use boxplots to compare mpg across cylinder groups.
+**summarization-code-19.** 4. Numerical by categorical. Use boxplots to compare mpg across cylinder groups.
 
-**summarization-code-39.** 6. Two categorical variables. Make a normalized bar plot with cylinder group on the x-axis and transmission type am mapped to fill.
+**summarization-code-20.** 6. Two categorical variables. Make a normalized bar plot with cylinder group on the x-axis and transmission type am mapped to fill.
 
-**summarization-code-41.** CO2 is built into R. It contains repeated measurements: the same plant appears in multiple rows at different carbon dioxide concentrations.
+**summarization-code-21.** CO2 is built into R. It contains repeated measurements: the same plant appears in multiple rows at different carbon dioxide concentrations.
 1. Meet the data. Open the help page for CO2 . Identify the unit of observation—what a single row represents—and summarize the experiment and variables. Be more precise than saying that one row is “a plant.”
 
-**summarization-code-43.** 2. One categorical variable. Make a basic bar plot of Treatment . What do the bar heights count, and why are they not counts of distinct plants?
+**summarization-code-22.** 2. One categorical variable. Make a basic bar plot of Treatment . What do the bar heights count, and why are they not counts of distinct plants?
 
-**summarization-code-45.** 3. One numerical variable. Make a density plot of uptake . Describe its shape and approximate range.
+**summarization-code-23.** 3. One numerical variable. Make a density plot of uptake . Describe its shape and approximate range.
 
-**summarization-code-47.** 4. Numerical by categorical. Use violin plots to compare uptake between chilled and nonchilled treatments.
+**summarization-code-24.** 4. Numerical by categorical. Use violin plots to compare uptake between chilled and nonchilled treatments.
 
-**summarization-code-49.** 6. Two categorical variables. Make a normalized bar plot with Type on the x-axis and Treatment mapped to fill. Remember what each row represents when interpreting the bar heights.
+**summarization-code-25.** 6. Two categorical variables. Make a normalized bar plot with Type on the x-axis and Treatment mapped to fill. Remember what each row represents when interpreting the bar heights.
 
 ## Data wrangling
 

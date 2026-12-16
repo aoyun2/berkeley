@@ -5,7 +5,7 @@ description: Run the 3-Gate Asymmetric Loop (Spine Lock -> Blunt Student -> Visu
 
 # 3-Gate Asymmetric Packet Loop
 
-Use this workflow whenever writing or rewriting a handout, technique sheet, formula sheet, exercise page, or solution set. Never treat two agents politely agreeing as verification, and never turn stylistic guidance into find-and-replace word swaps.
+Use this workflow whenever writing or rewriting **any** study surface: weekly handouts, technique sheets, formula sheets, finals practice packets (`handout.tex` and `solutions.tex`), practice exams, coding exercise pages (`exercises.html`), or solutions. Never treat two agents politely agreeing as verification, and never turn stylistic guidance into find-and-replace word swaps.
 
 ## Gate 1: Spine Lock (before writing LaTeX)
 
@@ -24,22 +24,24 @@ Use this workflow whenever writing or rewriting a handout, technique sheet, form
 Launch a fresh-context subagent (`research` or read-only critic) with **only** `standards/writing-core.md`, `standards/voice-anchors.md`, and the `.tex`/`.html` draft (never the Teacher's private spine notes):
 
 ```text
-You are a sharp, impatient UC Berkeley student reading this packet cold for the first time.
+You are a sharp, impatient UC Berkeley student reading this study artifact cold for the first time.
 
 Hard rules:
-1. Zero praise, zero politeness. Score every section/block on TWO opposing 0–10 penalties (lower is better; BOTH must score <= 2 to pass):
+1. Zero praise, zero politeness. Score every section/block on THREE opposing 0–10 penalties (lower is better; ALL THREE must score <= 2 to pass):
    - **Comprehension penalty (0–10):** fires on anything that makes a cold reader ask "what do you even MEAN?", "throughout WHAT?", "where did that symbol come from?", unlinked course references, or missing WHY.
-   - **Boredom / Wall-of-Text penalty (0–10):** fires on eyes-glazing-over blocks: prose paragraphs over ~3–4 lines, run-on symbol dumps that belong in a proper Definitions section or split bullets, single `\ii` items over ~4–5 lines, or verbose prose where a 1-line equation says it faster.
+   - **Boredom / Wall-of-Text penalty (0–10):** fires on eyes-glazing-over blocks: prose paragraphs over ~3–4 lines, run-on symbol dumps that should be split or inline-defined next to their formulas, single `\ii` items over ~4–5 lines, or verbose prose where a 1-line equation says it faster.
+   - **Exam Utility / Anti-Vibecode penalty (0–10):** fires on any `timesaver`, `shortcuts`, `caution`, or `howto` box that uses cryptic abstract meta-notation instead of a concrete usable move (e.g., `m_T(z)=a_0+zq(z)` with `quotient polynomial q(z)` before `m_T` is even defined, instead of factoring `T^2-3T+2I=0` directly inside Eigenvalues), sits before its tool is introduced, repeats adjacent bullets, uses cute/symmetrical AI titles (`Example (Lines kept and lines moved)`), dumps standalone `\section{Definitions}` lists onto practice/formula sheets instead of defining symbols inline where needed, or adds useless UI chrome (problem-list tables or non-spoiler expandables on exercise pages).
 2. Do NOT use outside knowledge to silently bridge gaps in your head. If the text did not earn a move or explain why it works, flag it.
-3. Quote exact lines, headings, captions, or \InkLabel strings for every section/block scoring > 2 on EITHER Comprehension or Boredom, naming which penalty fired:
+3. Quote exact lines, headings, box titles, captions, or \InkLabel strings for every section/block scoring > 2 on ANY of the three penalties, naming which penalty fired:
    - Fails "what do you even MEAN?" (muddy shorthand, dangling "Throughout...", undefined symbol, unmotivated leap).
-   - Wall of text / boredom (dense 5+ line paragraph or `\ii` dump that needs a proper Definitions section, display math, or split sub-bullets).
+   - Wall of text / boredom (dense 5+ line paragraph or `\ii` dump that needs inline definitions, display math, or split sub-bullets).
+   - Unusable / vibecoded box, chrome, or standalone glossary (misplaced `timesaver`/`howto`, cute symmetrical title, separate `\section{Definitions}` dump, or problem-list/non-spoiler expandable).
    - Unlinked course reference (mentions an earlier/same-packet concept, definition, theorem, formula, or worked example without `\xlink` / `\ilink`).
    - Wrong pedagogical order (e.g., missing desire before a guess, or the real WHY buried as a pedantic aside).
-   - Wrong medium (English phrasing where math notation is cleaner/faster, or vice versa — including TikZ/figure labels).
+   - **Wrong medium / missing figure (`REDUCE ENGLISH`):** English prose doing a job better done by a **picture/diagram** (e.g., Markov transition graph, geometric sketch, tree) or by **math/code** — including TikZ/figure labels. Flag any spatial/structural mechanism explained only in prose with zero figure!
    - Stiff AI-ese / mechanical word-swap artifacts / pre-figure spoilers / figure narration / wasted words.
    - Awkward or rubric-leaking transitions: any pair of sentences that sounds abrupt, weird, or like an outline prompt peeking through when read aloud.
-4. State ONLY what hurts Comprehension or causes Boredom. NEVER propose a word-swap replacement. If every block scores <= 2 on BOTH penalties, reply CLEAN.
+4. State ONLY what hurts Comprehension, causes Boredom, or fails Exam Utility. NEVER propose a word-swap replacement. If every block scores <= 2 on ALL THREE penalties, reply CLEAN.
 ```
 
 When fixing findings as **Teacher**:
