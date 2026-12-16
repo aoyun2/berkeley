@@ -211,10 +211,11 @@ def check_final_sets():
                 for name in ("handout.tex", "solutions.tex"):
                     text = (review / name).read_text(encoding="utf-8")
                     require_sequence(text, r"^\\(?:begin\{prob\}\\textbf|subsection\*)\{R(\d+)\.", 15, review / name)
-            for name in ("handout.tex", "drills-solutions.tex"):
+            for name in ("handout.tex", "solutions.tex"):
                 text = (review / name).read_text(encoding="utf-8")
-                for n in range(1, 21):
-                    if not re.search(r"\bD" + str(n) + r"[.\s:({]", text):
+                d_count = 20 if course == "math110" else 24
+                for n in range(1, d_count + 1):
+                    if not re.search(rf"\bD{n}[.\s:({{]", text):
                         raise ValueError(f"Missing D{n} in {review / name}")
                 if course == "math54":
                     blocks = re.findall(r"\\begin\{enumerate\}\[label=\\textbf\{T\\arabic\*.*?\\end\{enumerate\}", text, re.S)
