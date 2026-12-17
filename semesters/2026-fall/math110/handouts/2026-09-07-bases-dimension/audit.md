@@ -128,3 +128,5 @@ All 18 findings of the fresh-context critic were addressed in `handout.tex` and 
 Build: `python -B scripts/ink_figures.py <packet>/handout.tex` (6 inked figures, 26 pages); `pdflatex` twice for `solutions.tex` (3 pages, no overfull boxes). `python -B scripts/check_handout.py <packet>`: 0 findings. All pages viewed at 100 dpi; figure 1 and `fig-reduce` at 240 dpi.
 
 **Rubric.** 1 Story PASS. 2 Picture, idea, proof PASS. 3 Language PASS after the critic round (one fresh-context critic; no second critic round was run). 4 Complete PASS. 5 Layout PASS. 6 Automated gate PASS for this packet: `check_handout.py` 0 findings; `verify_all.py <packet>` reports no finding in this packet (its 3 `terms-block-stale` lines are in other packets that were being edited at the same time). The semester-wide run was not repeated.
+
+- Core-idea opening (2026-12-17): §2.7 Dimension now opens on $\dim V$ as the number of independent directions, playing the role of $|A|$ for a finite set, with the basis-length sentence kept and the payoff (Prop. 13, Prop. 14) stated up front; rebuilt with `ink_figures.py` (6 figures), `check_handout.py`: 0 findings, page 15 checked at 100 DPI.
