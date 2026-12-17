@@ -84,3 +84,13 @@ Textbook section tags were removed from titles and section headings. A named res
 - **Verification.** sympy: every number in the handout and solutions (line fit, two-point lines, ‖x̂‖≈1.716, orthogonal-column fit (2,3/2) error √6/2, QR of ex-gs-two and ex-qr, (QQ^T)_{11}=2/3, reversed-order GS (2,4,−5), LS with QR (5/3,2/3), parabola (1/4,1/4,1/4) error √5/2, dependent example √38/2, L² inner products and 1/180, P1–P7).
 - **Commands.** `python -B scripts/ink_figures.py .../handout.tex` and `.../solutions.tex`; `python -B scripts/terms.py` (term block regenerated for this file only); `python -B scripts/check_handout.py <packet>`: 0 findings; `python -B scripts/verify_all.py <packet>`: 0 findings.
 - **Rubric (cold read by the author; independent critic pending).** 1 Story PASS; 2 Picture/idea/proof PASS; 3 Language PASS; 4 Complete/linked PASS; 5 Layout PASS (21 pp. at 100 DPI, figures at 240 DPI); 6 Automated gate PASS.
+
+## 2026-12-17: independent-critic round (items 1–17)
+
+- Mechanism for the failed third-vector guess is now exact: with w = proj_{W2} x3 = a x1 + b x2, p1 + p2 = w + b proj_{x1} x2 + a proj_{x2} x1, and the extra terms vanish for every w exactly when x1·x2 = 0 ("more than"/"overshoots" removed; figure panel (b) relabelled with w).
+- Sections 2, 3, 4, 5 now open with the problem or example, then the result (opening formula displays removed; §4 and §5 get a one-sentence problem lead before their first subsection). Fourier-series forward sentence removed.
+- "Residual" defined at the line-fit table and used throughout (table header, examples); the L² difference is called the error. Least-squares derivation paragraph shortened.
+- Link text: W1–W9 links read "Wn, <name>"; inner-product axioms (1)–(4) and the parts of the algebra and projection propositions have targets and are cited by linked name; proof-step citations ("Step 2/3 of the proof") link to targets on those steps.
+- Restored: square A gives an orthogonal Q (QR how-to); (Au)·(Av) is an inner product iff A is invertible (stated with reason, B displayed); topic notes for every textbook exercise, linked, without answer hints. Added the reason QQ^T is the projection matrix.
+- Special-case bullets titled "Special inputs"; reverse-order bullet names x1, x2. Removed the duplicated evaluation shortcut and the Cauchy–Schwarz-against-a-constant box (it gave away P8's method). Captions cut to the one idea. Riemann-limit sentence names its calculus source. Solutions: P6 and P8 openers rewritten as first observations; tuple notation unified.
+- `ink_figures.py` on handout and solutions; `check_handout.py`: 0 findings; `verify_all.py` (packet): 0 findings; `terms.py --check`: 0. Changed pages viewed at 100 DPI, figure 1 at 240 DPI.
