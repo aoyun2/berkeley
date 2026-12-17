@@ -1,5 +1,5 @@
 # STAT 20 Week 15 exercises: observational studies and matching
-# Simulated teaching data except grad_job (the course matching tutorial).
+# Simulated teaching data except grad_job.
 library(dplyr)
 library(tidyr)
 library(Matching)

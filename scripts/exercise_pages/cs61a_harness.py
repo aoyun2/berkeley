@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Link:
+    empty = ()
     first: object
     rest: object = ()
     __class_getitem__ = classmethod(types.GenericAlias)
@@ -31,6 +32,9 @@ class Tree:
     branches: list = field(default_factory=list)
     __class_getitem__ = classmethod(types.GenericAlias)
 
+    def __post_init__(self):
+        self.branches = list(self.branches)
+
     def is_leaf(self):
         return not self.branches
 
@@ -42,7 +46,11 @@ class Tree:
         return "\n".join(lines(self, 0))
 
 
-PRELUDE = {"Link": Link, "Tree": Tree, "Iterator": Iterator}
+def is_leaf(t):
+    return t.is_leaf()
+
+
+PRELUDE = {"Link": Link, "Tree": Tree, "is_leaf": is_leaf, "Iterator": Iterator}
 exec("type LinkedList[T] = Link | tuple[()]", PRELUDE)
 
 

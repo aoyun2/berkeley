@@ -1,5 +1,5 @@
 # STAT 20 Week 13 exercises: causation and randomized experiments
-# Simulated teaching data except grad_job (the course matching tutorial).
+# Simulated teaching data except grad_job.
 library(dplyr)
 library(infer)
 salaries <- read.csv("data/salaries.csv")

@@ -239,8 +239,12 @@ EX <- list(
 commuters_small]-",
     targets = c(r"-[commuters_small]-"), tol = 1e-06,
     fixtures = character(0), check = r"-[]-"),
-  r"-[late-rate]-" = list(setup = r"-[commuters]-", sol = r"-[late_rate <- mean(commuters$late == "Yes")
-n_bus <- sum(commuters$mode == "Bus")
+  r"-[late-rate]-" = list(setup = r"-[commuters]-", sol = r"-[late_rate <- commuters |>
+  summarize(rate = mean(late == "Yes")) |>
+  pull(rate)
+n_bus <- commuters |>
+  summarize(n_bus = sum(mode == "Bus")) |>
+  pull(n_bus)
 late_rate
 n_bus]-",
     targets = c(r"-[late_rate]-", r"-[n_bus]-"), tol = 1e-06,
@@ -286,7 +290,6 @@ orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
 orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
   r"-[fix-pipeline]-" = list(setup = r"-[commuters]-", sol = r"-[bus_avg <- commuters |>
   filter(mode == "Bus") |>
-  group_by(mode) |>
   summarize(avg = mean(commute_min)) |>
   pull(avg)
 bus_avg]-",
@@ -311,10 +314,9 @@ head(sorted_orders, 3)]-",
 orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
 orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
   r"-[ontime-share]-" = list(setup = r"-[orders]-", sol = r"-[ontime_tbl <- orders_df |>
-  mutate(fast = wait_min < 15) |>
   group_by(tier) |>
   summarize(prop_on_time = mean(on_time == "Yes"),
-            prop_fast = mean(fast)) |>
+            prop_fast = mean(wait_min < 15)) |>
   arrange(desc(prop_on_time))
 ontime_tbl]-",
     targets = c(r"-[ontime_tbl]-"), tol = 1e-06,
@@ -419,17 +421,20 @@ n_third <- 144 * 3^2
 c(se, p_over_26, n_third)]-",
     targets = c(r"-[se]-", r"-[p_over_26]-", r"-[n_third]-"), tol = 1e-06,
     fixtures = character(0), check = r"-[]-"),
-  r"-[coffee-test]-" = list(setup = r"-[inference]-", sol = r"-[set.seed(50)
+  r"-[coffee-test]-" = list(setup = r"-[inference]-", sol = r"-[obs_p <- tasters |>
+  summarize(p = mean(pref == "A")) |>
+  pull(p)
+set.seed(50)
 null_dist <- tasters |>
   specify(response = pref, success = "A") |>
   hypothesize(null = "point", p = 0.8) |>
   generate(reps = 1000, type = "draw") |>
   calculate(stat = "prop")
 p_two <- null_dist |>
-  summarize(p_value = 2 * mean(stat <= 0.68))
+  summarize(p_value = 2 * mean(stat <= obs_p))
 p_two]-",
     targets = c(r"-[p_two]-"), tol = 0.03,
-    fixtures = character(0), check = r"-[if (abs(mean(null_dist$stat) - 0.8) > 0.02) "The null distribution should be centered at 0.8: draw from the null with hypothesize(null = \"point\", p = 0.8) and type = \"draw\"." else character(0)]-"),
+    fixtures = c(r"-[tasters$pref <- rep(c("A", "B"), times = c(46, 4))]-"), check = r"-[if (abs(mean(null_dist$stat) - 0.8) > 0.02) "The null distribution should be centered at 0.8: draw from the null with hypothesize(null = \"point\", p = 0.8) and type = \"draw\"." else character(0)]-"),
   r"-[perm-test]-" = list(setup = r"-[inference]-", sol = r"-[obs_diff <- bootcamp |>
   specify(response = score, explanatory = group) |>
   calculate(stat = "diff in means", order = c("bootcamp", "control"))
@@ -460,11 +465,13 @@ gain_ci <- rehab |>
   generate(reps = 1000, type = "bootstrap") |>
   calculate(stat = "mean") |>
   get_ci(level = 0.95, type = "percentile")
-excludes_zero <- gain_ci$lower_ci > 0 | gain_ci$upper_ci < 0
+excludes_zero <- gain_ci |>
+  summarize(out = lower_ci > 0 | upper_ci < 0) |>
+  pull(out)
 gain_ci
 excludes_zero]-",
     targets = c(r"-[gain_ci]-", r"-[excludes_zero]-"), tol = 0.4,
-    fixtures = character(0), check = r"-[]-"),
+    fixtures = c(r"-[rehab$after <- rehab$before + rep(c(-4, 4), times = 6)]-"), check = r"-[]-"),
   r"-[fit-coef]-" = list(setup = r"-[orders]-", sol = r"-[m_wait <- lm(wait_min ~ dist_km + tier, data = orders_df)
 n_coef <- length(coef(m_wait))
 coef(m_wait)
@@ -491,15 +498,18 @@ gap]-",
     fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
 orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
 orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
-  r"-[cor-slope]-" = list(setup = r"-[orders]-", sol = r"-[r <- cor(orders_df$dist_km, orders_df$wait_min)
-slope <- r * sd(orders_df$wait_min) / sd(orders_df$dist_km)
+  r"-[cor-slope]-" = list(setup = r"-[orders]-", sol = r"-[stats_tbl <- orders_df |>
+  summarize(r = cor(dist_km, wait_min),
+            slope = r * sd(wait_min) / sd(dist_km))
+r <- stats_tbl |> pull(r)
+slope <- stats_tbl |> pull(slope)
 c(r, slope)]-",
     targets = c(r"-[r]-", r"-[slope]-"), tol = 1e-06,
     fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
 orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
 orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
   r"-[test-score]-" = list(setup = r"-[apartments]-", sol = r"-[m_rent <- lm(rent ~ sqft + transit_min + district, data = apt_train)
-Y_bar <- mean(apt_train$rent)
+Y_bar <- apt_train |> summarize(m = mean(rent)) |> pull(m)
 scores <- apt_test |>
   mutate(Y_hat = predict(m_rent, newdata = apt_test)) |>
   summarize(MSE = mean((rent - Y_hat)^2),
@@ -510,11 +520,12 @@ scores]-",
     fixtures = c(r"-[apt_train$rent <- apt_train$rent + rep(c(120, -80, 40, -60), times = 20)
 apt_test$rent <- apt_test$rent + rep(c(-50, 90), times = 10)]-"), check = r"-[]-"),
   r"-[interaction]-" = list(setup = r"-[orders]-", sol = r"-[m_int <- lm(wait_min ~ dist_km * tier, data = orders_df)
-n_int <- length(coef(m_int))
-X <- model.matrix(~ dist_km + tier, data = orders_df)[, -1]
-n_int
-colnames(X)]-",
-    targets = c(r"-[m_int]-", r"-[n_int]-", r"-[X]-"), tol = 1e-06,
+b <- coef(m_int)
+n_int <- length(b)
+slope_basic <- b["dist_km"]
+slope_gold <- b["dist_km"] + b["dist_km:tierGold"]
+c(n_int, slope_basic, slope_gold)]-",
+    targets = c(r"-[m_int]-", r"-[n_int]-", r"-[slope_basic]-", r"-[slope_gold]-"), tol = 1e-06,
     fixtures = c(r"-[orders_df$wait_min <- orders_df$wait_min + rep(c(4, -2, 1), times = 20)
 orders_df$on_time <- ifelse(orders_df$wait_min <= 22, "Yes", "No")
 orders_df$dist_km <- orders_df$dist_km + rep(c(0.5, 0, -0.3, 0.2), times = 15)]-"), check = r"-[]-"),
@@ -562,17 +573,23 @@ rates_50 <- churn_test |>
          decision = ifelse(p_hat > 0.5, 1, 0)) |>
   summarize(TP = sum(churned == 1 & decision == 1),
             FP = sum(churned == 0 & decision == 1),
+            TN = sum(churned == 0 & decision == 0),
             FN = sum(churned == 1 & decision == 0)) |>
-  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))
+  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),
+         Precision = TP / (TP + FP),
+         Recall = TP / (TP + FN))
 rates_70 <- churn_test |>
   mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),
          decision = ifelse(p_hat > 0.7, 1, 0)) |>
   summarize(TP = sum(churned == 1 & decision == 1),
             FP = sum(churned == 0 & decision == 1),
+            TN = sum(churned == 0 & decision == 0),
             FN = sum(churned == 1 & decision == 0)) |>
-  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))
-precision_up <- rates_70$Precision > rates_50$Precision
-recall_up <- rates_70$Recall > rates_50$Recall
+  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),
+         Precision = TP / (TP + FP),
+         Recall = TP / (TP + FN))
+precision_up <- (rates_70 |> pull(Precision)) > (rates_50 |> pull(Precision))
+recall_up <- (rates_70 |> pull(Recall)) > (rates_50 |> pull(Recall))
 rates_70
 c(precision_up, recall_up)]-",
     targets = c(r"-[rates_70]-", r"-[precision_up]-", r"-[recall_up]-"), tol = 1e-06,
@@ -616,7 +633,7 @@ out <- with(wellness,
         M = 1,
         replace = TRUE,
         Weight = 1))
-att_hat <- out$est
+att_hat <- out[["est"]]
 att_hat]-",
     targets = c(r"-[att_hat]-"), tol = 1e-06,
     fixtures = c(r"-[wellness$health <- wellness$health + 2 * wellness$joined]-"), check = r"-[]-")

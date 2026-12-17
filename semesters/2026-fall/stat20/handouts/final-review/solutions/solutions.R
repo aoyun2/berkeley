@@ -40,10 +40,15 @@ commuters <- data.frame(
 
 # ==== late-rate ====
 # Proportion of late commuters (Easy). Set late_rate to the proportion of all
-# 120 commuters in commuters who were late, and n_bus to the number of bus
-# riders. Compute both from the data (a hidden second dataset checks this).
-late_rate <- mean(commuters$late == "Yes")
-n_bus <- sum(commuters$mode == "Bus")
+# commuters in commuters who were late, and n_bus to the number of bus riders.
+# Compute both from the data using dplyr (a hidden second dataset checks
+# this).
+late_rate <- commuters |>
+  summarize(rate = mean(late == "Yes")) |>
+  pull(rate)
+n_bus <- commuters |>
+  summarize(n_bus = sum(mode == "Bus")) |>
+  pull(n_bus)
 late_rate
 n_bus
 
@@ -89,14 +94,9 @@ wait_by_tier <- orders_df |>
 wait_by_tier
 
 # ==== late-by-mode ====
-# Conditional proportions (Normal). A conditional proportion is a proportion
-# inside a group. Make late_by_mode, one row per mode with the column
-# prop_late, the proportion late among that mode's riders. Then set
-# bus_given_late to a one-row table with the column prop_bus, the proportion
-# of bus riders among the late commuters.
-#
-# These are P(late|mode) and P(Bus|late): the condition decides which rows we
-# keep or group by, and the event goes inside mean().
+# Conditional proportions (Normal). Make late_by_mode: one row per mode with
+# the column prop_late giving P(late|mode). Then make bus_given_late: a one-
+# row table with the column prop_bus giving P(Bus|late).
 late_by_mode <- commuters |>
   group_by(mode) |>
   summarize(prop_late = mean(late == "Yes"))
@@ -117,19 +117,18 @@ long_waits <- orders_df |>
 long_waits
 
 # ==== fix-pipeline ====
-# Fix a broken pipeline (Normal). This pipeline is meant to give the mean
-# commute of bus riders, but it has four mistakes:
+# Fix a broken pipeline (Normal). This pipeline is meant to return the mean
+# commute of bus riders as a single number, but it has four mistakes
+# (including a misplaced, redundant group_by()):
 #
 # commuters |>
 #   select(mode == Bus) |>
 #   summarize(avg = mean("commute_min")) |>
 #   group_by(mode) |>
 #   pull(avg)
-# Rewrite the three middle steps so that bus_avg is that mean, as a single
-# number.
+# Replace the middle steps cleanly in two blanks so that bus_avg is that mean.
 bus_avg <- commuters |>
   filter(mode == "Bus") |>
-  group_by(mode) |>
   summarize(avg = mean(commute_min)) |>
   pull(avg)
 bus_avg
@@ -158,15 +157,13 @@ head(sorted_orders, 3)
 
 # ==== ontime-share ====
 # On-time share by tier, best first (Hard). Make ontime_tbl with one row per
-# tier and the columns tier, prop_on_time (the proportion of orders with
-# on_time == "Yes"), and prop_fast (the proportion of orders with a wait under
-# 15 minutes, using a column fast that you add first), sorted by prop_on_time
-# from largest to smallest.
+# tier and the columns tier, prop_on_time (proportion with on_time == "Yes"),
+# and prop_fast (proportion with a wait under 15 minutes), sorted by
+# prop_on_time from largest to smallest.
 ontime_tbl <- orders_df |>
-  mutate(fast = wait_min < 15) |>
   group_by(tier) |>
   summarize(prop_on_time = mean(on_time == "Yes"),
-            prop_fast = mean(fast)) |>
+            prop_fast = mean(wait_min < 15)) |>
   arrange(desc(prop_on_time))
 ontime_tbl
 
@@ -247,9 +244,8 @@ c(p_fourth, mean_tests)
 
 # ==== dice-product ====
 # The product of two four-sided dice (Normal). Simulate 10000 rolls of two
-# fair four-sided dice (faces 1 to 4) and keep the product of each pair in
-# products. Then set p_four to the proportion of products equal to 4. The
-# exact value is 3/16: the rolls (1,4), (2,2) and (4,1).
+# fair four-sided dice (faces 1 to 4) and store the product of each pair in
+# products. Then set p_four to the proportion of products equal to 4.
 set.seed(20)
 products <- replicate(10000, sample(1:4, size = 1) * sample(1:4, size = 1))
 p_four <- mean(products == 4)
@@ -258,8 +254,7 @@ p_four
 # ==== three-dice ====
 # The sum of three dice (Normal). Someone simulates the sum of three fair six-
 # sided dice with sample(3:18, size = 1). Write a correct simulation of 10000
-# sums in sums, and set p_ten to the proportion equal to 10 (exactly 27/216 =
-# 0.125).
+# sums in sums, and set p_ten to the proportion equal to 10.
 set.seed(3)
 sums <- replicate(10000, sum(sample(1:6, size = 3, replace = TRUE)))
 p_ten <- mean(sums == 10)
@@ -270,8 +265,7 @@ p_ten
 # tasters prefer Blend A. Under that claim, simulate 2000 samples of 50
 # tasters: build box so that drawing from it gives "A" with probability 0.8
 # and "B" otherwise, draw 50 with replacement, and count the A's. Set p_low to
-# the proportion of samples with 34 or fewer A's (exactly, pbinom(34, 50, 0.8)
-# \approx 0.031).
+# the proportion of samples with 34 or fewer A's.
 set.seed(8)
 box <- c("A", "A", "A", "A", "B")
 counts <- replicate(2000, sum(sample(box, size = 50, replace = TRUE) == "A"))
@@ -345,10 +339,12 @@ c(se, p_over_26, n_third)
 
 # ==== coffee-test ====
 # Testing the 80% claim (Normal). Test H_0: p = 0.8 against H_A: p!= 0.8 for
-# the tasters. Build null_dist from 1000 samples drawn under the null, then
-# set p_two to a one-row table whose column p_value is the two-sided p-value.
-# The observed \hat p is 0.68, below 0.8, so the smaller tail is the lower
-# one.
+# tasters (pref == "A"). Compute the observed proportion obs_p, build
+# null_dist from 1000 samples drawn under the null, and set p_two to a one-row
+# table whose column p_value is the two-sided p-value.
+obs_p <- tasters |>
+  summarize(p = mean(pref == "A")) |>
+  pull(p)
 set.seed(50)
 null_dist <- tasters |>
   specify(response = pref, success = "A") |>
@@ -356,7 +352,7 @@ null_dist <- tasters |>
   generate(reps = 1000, type = "draw") |>
   calculate(stat = "prop")
 p_two <- null_dist |>
-  summarize(p_value = 2 * mean(stat <= 0.68))
+  summarize(p_value = 2 * mean(stat <= obs_p))
 p_two
 
 # ==== perm-test ====
@@ -394,7 +390,7 @@ ci
 # Paired gains (Hard). In rehab, each of 12 patients has a score before and
 # after a program. Make gain_ci, a 95% percentile bootstrap interval for the
 # mean gain (after minus before) from 1000 resamples, and set excludes_zero to
-# TRUE or FALSE by comparing the interval with 0 (compute it from gain_ci).
+# TRUE or FALSE by comparing gain_ci with 0.
 set.seed(5)
 gain_ci <- rehab |>
   mutate(gain = after - before) |>
@@ -402,7 +398,9 @@ gain_ci <- rehab |>
   generate(reps = 1000, type = "bootstrap") |>
   calculate(stat = "mean") |>
   get_ci(level = 0.95, type = "percentile")
-excludes_zero <- gain_ci$lower_ci > 0 | gain_ci$upper_ci < 0
+excludes_zero <- gain_ci |>
+  summarize(out = lower_ci > 0 | upper_ci < 0) |>
+  pull(out)
 gain_ci
 excludes_zero
 
@@ -460,12 +458,16 @@ preds
 gap
 
 # ==== cor-slope ====
-# Correlation and the least-squares slope (Normal). Set r to the correlation
-# of dist_km and wait_min, and slope to the least-squares slope of wait_min on
-# dist_km computed from r and the two standard deviations, b_1 = r s_y/s_x. It
-# should equal coef(lm(wait_min ~ dist_km, data = orders_df))[2].
-r <- cor(orders_df$dist_km, orders_df$wait_min)
-slope <- r * sd(orders_df$wait_min) / sd(orders_df$dist_km)
+# Correlation and the least-squares slope (Normal). Using dplyr on orders_df,
+# set r to the correlation of dist_km and wait_min, and slope to the least-
+# squares slope of wait_min on dist_km computed from r and the two standard
+# deviations, b_1 = r s_y/s_x. It should equal the dist_km coefficient in
+# lm(wait_min ~ dist_km, data = orders_df).
+stats_tbl <- orders_df |>
+  summarize(r = cor(dist_km, wait_min),
+            slope = r * sd(wait_min) / sd(dist_km))
+r <- stats_tbl |> pull(r)
+slope <- stats_tbl |> pull(slope)
 c(r, slope)
 
 # ==== test-score ====
@@ -473,7 +475,7 @@ c(r, slope)
 # from sqft, transit_min and district. Then make scores, a one-row table with
 # the test MSE, RMSE and R2 computed on apt_test.
 m_rent <- lm(rent ~ sqft + transit_min + district, data = apt_train)
-Y_bar <- mean(apt_train$rent)
+Y_bar <- apt_train |> summarize(m = mean(rent)) |> pull(m)
 scores <- apt_test |>
   mutate(Y_hat = predict(m_rent, newdata = apt_test)) |>
   summarize(MSE = mean((rent - Y_hat)^2),
@@ -482,15 +484,16 @@ scores <- apt_test |>
 scores
 
 # ==== interaction ====
-# An interaction adds slopes (Normal). Fit m_int, where the slope of dist_km
-# may differ by tier, and set n_int to its number of coefficients. Also build
-# X, the predictor matrix of dist_km and tier without the intercept column, as
-# the matching tutorial does.
+# An interaction adds slopes (Normal). Fit m_int so the slope of dist_km may
+# differ by tier, set n_int to its number of coefficients, and compute
+# slope_basic and slope_gold, the fitted distance slopes for Basic and Gold
+# orders.
 m_int <- lm(wait_min ~ dist_km * tier, data = orders_df)
-n_int <- length(coef(m_int))
-X <- model.matrix(~ dist_km + tier, data = orders_df)[, -1]
-n_int
-colnames(X)
+b <- coef(m_int)
+n_int <- length(b)
+slope_basic <- b["dist_km"]
+slope_gold <- b["dist_km"] + b["dist_km:tierGold"]
+c(n_int, slope_basic, slope_gold)
 
 # ==== overfit ====
 # Overfitting with a high-degree polynomial (Hard). Use only the first 15
@@ -561,26 +564,32 @@ rates
 
 # ==== threshold ====
 # Raising the threshold (Hard). Repeat the previous exercise at threshold 0.7
-# and store the row in rates_70. Then set precision_up and recall_up to TRUE
-# or FALSE: did each rise compared with threshold 0.5? Compute them; the 0.5
-# table is given as rates_50.
+# and store the row in rates_70 (keeping all seven columns TP, FP, TN, FN,
+# MCR, Precision, Recall). Then set precision_up and recall_up to TRUE or
+# FALSE comparing threshold 0.7 with rates_50.
 m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = "binomial")
 rates_50 <- churn_test |>
   mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),
          decision = ifelse(p_hat > 0.5, 1, 0)) |>
   summarize(TP = sum(churned == 1 & decision == 1),
             FP = sum(churned == 0 & decision == 1),
+            TN = sum(churned == 0 & decision == 0),
             FN = sum(churned == 1 & decision == 0)) |>
-  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))
+  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),
+         Precision = TP / (TP + FP),
+         Recall = TP / (TP + FN))
 rates_70 <- churn_test |>
   mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),
          decision = ifelse(p_hat > 0.7, 1, 0)) |>
   summarize(TP = sum(churned == 1 & decision == 1),
             FP = sum(churned == 0 & decision == 1),
+            TN = sum(churned == 0 & decision == 0),
             FN = sum(churned == 1 & decision == 0)) |>
-  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))
-precision_up <- rates_70$Precision > rates_50$Precision
-recall_up <- rates_70$Recall > rates_50$Recall
+  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),
+         Precision = TP / (TP + FP),
+         Recall = TP / (TP + FN))
+precision_up <- (rates_70 |> pull(Precision)) > (rates_50 |> pull(Precision))
+recall_up <- (rates_70 |> pull(Recall)) > (rates_50 |> pull(Recall))
 rates_70
 c(precision_up, recall_up)
 
@@ -666,5 +675,5 @@ out <- with(wellness,
         M = 1,
         replace = TRUE,
         Weight = 1))
-att_hat <- out$est
+att_hat <- out[["est"]]
 att_hat

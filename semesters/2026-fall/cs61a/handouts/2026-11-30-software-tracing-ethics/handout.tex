@@ -37,7 +37,7 @@
 
 When a recursive function returns a wrong value, scattered \cd{print} calls do not show which call ran or how deeply it was nested---running \cd{print(n)} inside recursive \cd{fib(n)} prints nine flat numbers for \cd{fib(4)} with no tree structure. How can a program capture a structured record of every call and its result?
 
-That record is an \vocab{execution trace}: one entry each time a function is entered and one each time it returns. We build it with a decorator, so the traced function itself does not change. The decorator wraps it and appends a tuple to the list \cd{log} on the way in and on the way out.
+That record is an \vocab{execution trace}: one entry each time a function is entered and one each time a function returns normally. We build this tracer with a decorator, so the traced function's body does not change. The decorator wraps it and appends a tuple to the list \cd{log} on the way in and on the way out.
 
 \begin{py}
 def make_tracer():
@@ -76,13 +76,13 @@ def make_tracer():
 \coderowsep
 \pycd@my_depth = depth@\newline\pycd@depth += 1@ & Per-call local variable vs.\ shared enclosing counter & Snapshots this frame's depth before nested recursive calls mutate \pycd@depth@ so exit events pair at the matching indentation level. \\
 \coderowsep
-\pycd@try: res = fn(*args)@\newline\pycd@finally: depth -= 1@ & Cleanup block always executed on return or exception & Guarantees recursion depth is restored even when \pycd@fn@ raises an error mid-trace. \\
+\pycd@try: result = fn(*args)@\newline\pycd@finally: depth -= 1@ & Cleanup block always executed on return or exception & Guarantees recursion depth is restored even when \pycd@fn@ raises an error mid-trace. \\
 \coderowsep
 \pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name instead of \pycd@"wrapped"@. \\
 \bottomrule
 \end{tabular}}
 \begin{caution}
-A wrapper that binds \cd{result} and has no \cd{return result} returns \cd{None} from every decorated call. \cd{depth -= 1} placed after the \cd{try}, outside \cd{finally}, is skipped when \cd{fn} raises, so later calls still see the increased \cd{depth}.
+A wrapper that binds \cd{result} and has no \cd{return result} returns \cd{None} from every decorated call. \cd{depth -= 1} placed after the \cd{try}, outside \cd{finally}, is skipped when \cd{fn} raises, so later calls observe the increased \cd{depth}.
 \end{caution}
 
 \medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an \vocab{oracle} (a trusted reference specification or hand-computed expected output) isolates the deepest failing call first, before outer callers propagate the wrong value upward.

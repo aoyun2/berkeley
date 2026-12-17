@@ -10,31 +10,31 @@
 -- longer than 20 minutes, from the longest to the shortest.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS long_trips;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE long_trips AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Trip Zones
 -- Create the table trip_zones with columns rider, start and zone: one row for
@@ -42,31 +42,31 @@ CREATE TABLE long_trips AS
 -- any order; ben's two trips from oak are two rows.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS trip_zones;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE trip_zones AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Rider Totals
 -- Create the table rider_totals with columns rider, trips (the number of
@@ -74,31 +74,31 @@ CREATE TABLE trip_zones AS
 -- one trip.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS rider_totals;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE rider_totals AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Busy Starts
 -- Create the table busy_starts with columns start and n: one row for each
@@ -106,31 +106,31 @@ CREATE TABLE rider_totals AS
 -- started there.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS busy_starts;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE busy_starts AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Minutes by Plan
 -- Create the table plan_minutes with columns plan and avg_minutes: for each
@@ -138,31 +138,31 @@ CREATE TABLE busy_starts AS
 -- with ROUND(..., 1).
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS plan_minutes;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE plan_minutes AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Shared Start
 -- Create the table shared_start with columns first and second: one row for
@@ -171,62 +171,62 @@ CREATE TABLE plan_minutes AS
 -- once, even if the two riders share more than one station.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS shared_start;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE shared_start AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- No Trips
 -- Create the table no_trips with one column name, listing the riders who never
 -- took a trip.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS no_trips;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE no_trips AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Trips per Zone
 -- Create the table zone_trips with columns zone and trips: for each zone in
@@ -234,31 +234,31 @@ CREATE TABLE no_trips AS
 -- order of zone.
 DROP TABLE IF EXISTS riders; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS trips; DROP TABLE IF EXISTS zone_trips;
 CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;
 CREATE TABLE zone_trips AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Late Night Snack
 -- Create a table late with one column, status, containing a sentence for each
@@ -270,19 +270,19 @@ CREATE TABLE zone_trips AS
 -- with each place's closing time.
 DROP TABLE IF EXISTS pizzas; DROP TABLE IF EXISTS meals; DROP TABLE IF EXISTS late;
 CREATE TABLE pizzas AS
-  SELECT "Artichoke" AS name, 12 AS open, 15 AS close UNION
-  SELECT "La Val's"         , 11        , 22          UNION
-  SELECT "Sliver"           , 11        , 20          UNION
-  SELECT "Cheeseboard"      , 16        , 23          UNION
-  SELECT "Emilia's"         , 13        , 18;
+  SELECT 'Artichoke' AS name, 12 AS open, 15 AS close UNION
+  SELECT 'La Val''s'        , 11        , 22          UNION
+  SELECT 'Sliver'           , 11        , 20          UNION
+  SELECT 'Cheeseboard'      , 16        , 23          UNION
+  SELECT 'Emilia''s'        , 13        , 18;
 
 CREATE TABLE meals AS
-  SELECT "breakfast" AS meal, 11 AS time UNION
-  SELECT "lunch"            , 13         UNION
-  SELECT "dinner"           , 19         UNION
-  SELECT "snack"            , 22;
+  SELECT 'breakfast' AS meal, 11 AS time UNION
+  SELECT 'lunch'            , 13         UNION
+  SELECT 'dinner'           , 19         UNION
+  SELECT 'snack'            , 22;
 CREATE TABLE late AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Double Pizza
 -- Create a table double with columns first, second and name, with one row for
@@ -294,19 +294,19 @@ CREATE TABLE late AS
 -- times.
 DROP TABLE IF EXISTS pizzas; DROP TABLE IF EXISTS meals; DROP TABLE IF EXISTS double;
 CREATE TABLE pizzas AS
-  SELECT "Artichoke" AS name, 12 AS open, 15 AS close UNION
-  SELECT "La Val's"         , 11        , 22          UNION
-  SELECT "Sliver"           , 11        , 20          UNION
-  SELECT "Cheeseboard"      , 16        , 23          UNION
-  SELECT "Emilia's"         , 13        , 18;
+  SELECT 'Artichoke' AS name, 12 AS open, 15 AS close UNION
+  SELECT 'La Val''s'        , 11        , 22          UNION
+  SELECT 'Sliver'           , 11        , 20          UNION
+  SELECT 'Cheeseboard'      , 16        , 23          UNION
+  SELECT 'Emilia''s'        , 13        , 18;
 
 CREATE TABLE meals AS
-  SELECT "breakfast" AS meal, 11 AS time UNION
-  SELECT "lunch"            , 13         UNION
-  SELECT "dinner"           , 19         UNION
-  SELECT "snack"            , 22;
+  SELECT 'breakfast' AS meal, 11 AS time UNION
+  SELECT 'lunch'            , 13         UNION
+  SELECT 'dinner'           , 19         UNION
+  SELECT 'snack'            , 22;
 CREATE TABLE double AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Room Sharing
 -- Create a table sharing with columns hall, first and second, with one row for
@@ -314,25 +314,26 @@ CREATE TABLE double AS
 -- comes before second alphabetically. The query should work for any contents
 -- of finals.
 -- Hint:
--- Join finals with itself on the hall. Requiring a.course < b.course both
--- removes a course paired with itself and keeps one order of each pair.
+-- Join finals with itself on equal hall names, and use a strict alphabetical
+-- inequality between the two course columns to avoid duplicates and self-
+-- pairs.
 DROP TABLE IF EXISTS finals; DROP TABLE IF EXISTS sharing;
 CREATE TABLE finals AS
-  SELECT "RSF" AS hall, "61A" AS course UNION
-  SELECT "Wheeler"    , "61A"           UNION
-  SELECT "Pimentel"   , "61A"           UNION
-  SELECT "Li Ka Shing", "61A"           UNION
-  SELECT "Stanley"    , "61A"           UNION
-  SELECT "RSF"        , "61B"           UNION
-  SELECT "Wheeler"    , "61B"           UNION
-  SELECT "Morgan"     , "61B"           UNION
-  SELECT "Wheeler"    , "61C"           UNION
-  SELECT "Pimentel"   , "61C"           UNION
-  SELECT "Soda 310"   , "61C"           UNION
-  SELECT "Soda 306"   , "10"            UNION
-  SELECT "RSF"        , "70";
+  SELECT 'RSF' AS hall, '61A' AS course UNION
+  SELECT 'Wheeler'    , '61A'           UNION
+  SELECT 'Pimentel'   , '61A'           UNION
+  SELECT 'Li Ka Shing', '61A'           UNION
+  SELECT 'Stanley'    , '61A'           UNION
+  SELECT 'RSF'        , '61B'           UNION
+  SELECT 'Wheeler'    , '61B'           UNION
+  SELECT 'Morgan'     , '61B'           UNION
+  SELECT 'Wheeler'    , '61C'           UNION
+  SELECT 'Pimentel'   , '61C'           UNION
+  SELECT 'Soda 310'   , '61C'           UNION
+  SELECT 'Soda 306'   , '10'            UNION
+  SELECT 'RSF'        , '70';
 CREATE TABLE sharing AS
-  SELECT "replace this query";
+  SELECT 'replace this query';
 
 -- Two Rooms
 -- Create a table pairs with one column, rooms, containing a sentence for each
@@ -340,18 +341,19 @@ CREATE TABLE sharing AS
 -- RSF and Wheeler together have 1600 seats. The two names are in alphabetical
 -- order, and the rows are ordered by total seats, most first.
 -- Hint:
--- Join sizes with itself, keeping a.room < b.room. The total a.seats + b.seats
--- appears in the WHERE clause and in ORDER BY.
+-- Join sizes with itself using a strict inequality on room names so each
+-- unordered pair appears once in alphabetical order, filter on combined
+-- capacity, and sort descending by that sum.
 DROP TABLE IF EXISTS sizes; DROP TABLE IF EXISTS pairs;
 CREATE TABLE sizes AS
-  SELECT "RSF" AS room, 900 AS seats UNION
-  SELECT "Wheeler"    , 700          UNION
-  SELECT "Pimentel"   , 500          UNION
-  SELECT "Li Ka Shing", 300          UNION
-  SELECT "Stanley"    , 300          UNION
-  SELECT "Morgan"     , 100          UNION
-  SELECT "Soda 306"   , 80           UNION
-  SELECT "Soda 310"   , 40           UNION
-  SELECT "Soda 320"   , 30;
+  SELECT 'RSF' AS room, 900 AS seats UNION
+  SELECT 'Wheeler'    , 700          UNION
+  SELECT 'Pimentel'   , 500          UNION
+  SELECT 'Li Ka Shing', 300          UNION
+  SELECT 'Stanley'    , 300          UNION
+  SELECT 'Morgan'     , 100          UNION
+  SELECT 'Soda 306'   , 80           UNION
+  SELECT 'Soda 310'   , 40           UNION
+  SELECT 'Soda 320'   , 30;
 CREATE TABLE pairs AS
-  SELECT "replace this query";
+  SELECT 'replace this query';

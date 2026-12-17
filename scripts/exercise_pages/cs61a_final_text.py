@@ -20,7 +20,7 @@ TEXT = {
         hint="<p>Either the first element is used, and then the second cannot be, or the first element is not used. Compute both and return the larger.</p>"),
     "sums": dict(
         body="""<p>Implement <code>sums</code>, which takes positive integers <code>n</code> and <code>m</code> and returns a list of all lists of positive integers, each at most <code>m</code>, that sum to <code>n</code> and have no two equal adjacent elements. Order matters, so <code>[1, 2]</code> and <code>[2, 1]</code> are different lists. The lists may appear in any order.</p>""",
-        hint="<p>Choose the first element <code>k</code> from 1 to <code>m</code>, find the lists that sum to <code>n - k</code>, and put <code>k</code> in front of each one whose first element is not <code>k</code>. When <code>k</code> equals <code>n</code>, the list <code>[k]</code> itself works.</p>"),
+        hint="<p>Pick a valid first term <code>k</code> from <code>1</code> to <code>min(n, m)</code>. Handle the singleton case <code>n == 0</code> as <code>[[]]</code>, and combine <code>k</code> only with recursive suffixes for <code>n - k</code> that do not start with <code>k</code>.</p>"),
     "only_paths": dict(
         body="""<p>Implement <code>only_paths</code>, which takes a tree <code>t</code> of numbers and a number <code>n</code>. It returns a new tree containing only the nodes of <code>t</code> that lie on a path from the root to a leaf whose labels sum to <code>n</code>, or <code>None</code> if there is no such path. A path that stops before a leaf does not count.</p>
 <p>This was Question 5 of the Fall 2023 Midterm 2.</p>""",
@@ -53,10 +53,10 @@ TEXT = {
         hint="<p>Join <code>meals</code> with itself so that each row holds two meals, keep pairs whose times differ by more than 6, then join <code>pizzas</code> and keep places open at both times.</p>"),
     "sharing": dict(
         body="""<p>Create a table <code>sharing</code> with columns <code>hall</code>, <code>first</code> and <code>second</code>, with one row for each pair of different courses whose finals are in the same hall. <code>first</code> comes before <code>second</code> alphabetically. The query should work for any contents of <code>finals</code>.</p>""",
-        hint="<p>Join <code>finals</code> with itself on the hall. Requiring <code>a.course &lt; b.course</code> both removes a course paired with itself and keeps one order of each pair.</p>"),
+        hint="<p>Join <code>finals</code> with itself on equal hall names, and use a strict alphabetical inequality between the two course columns to avoid duplicates and self-pairs.</p>"),
     "pairs": dict(
         body="""<p>Create a table <code>pairs</code> with one column, <code>rooms</code>, containing a sentence for each pair of different rooms that together have at least 1,000 seats, in the form <code>RSF and Wheeler together have 1600 seats</code>. The two names are in alphabetical order, and the rows are ordered by total seats, most first.</p>""",
-        hint="<p>Join <code>sizes</code> with itself, keeping <code>a.room &lt; b.room</code>. The total <code>a.seats + b.seats</code> appears in the <code>WHERE</code> clause and in <code>ORDER BY</code>.</p>"),
+        hint="<p>Join <code>sizes</code> with itself using a strict inequality on room names so each unordered pair appears once in alphabetical order, filter on combined capacity, and sort descending by that sum.</p>"),
 
     # -------------------------------------------------------------- Gleam
     "repeat": dict(
@@ -65,11 +65,11 @@ TEXT = {
         hint="<p>Inside the returned function of <code>x</code>, when <code>n</code> is positive, <code>repeat(f, n - 1)</code> gives a function that applies <code>f</code> one fewer time; apply it, then apply <code>f</code> once more.</p>"),
     "no_repeats": dict(
         body="""<p>Implement <code>no_repeats</code>, which takes a list of integers <code>s</code> and returns the distinct elements of <code>s</code> in the order they first appear: the first copy of each element is kept and the later copies are removed.</p>""",
-        hint="<p><code>list.filter(xs, keep)</code> keeps the elements for which <code>keep</code> returns <code>True</code>. Keep the first element, remove its other copies from the rest with <code>fn(x) { x != first }</code>, and recurse.</p>"),
+        hint="<p>At each non-empty list, keep the head element once and strip all later occurrences of it from the tail using <code>list.filter</code> before recursing.</p>"),
     "find_repeated": dict(
         body="""<p>Implement <code>find_repeated</code>, which takes a list <code>s</code> and a positive integer <code>n</code>. It returns <code>Ok(x)</code> for the first item <code>x</code> to reach <code>n</code> appearances as the list is read from the front, or <code>Error(Nil)</code> if no item appears <code>n</code> times.</p>
 <p>For example, <code>find_repeated([1, 2, 2, 1], 2)</code> is <code>Ok(2)</code>: the second 2 comes before the second 1.</p>
-<p><code>find_repeated</code> is written for you; it calls the helper <code>finder</code>, whose argument <code>counts</code> records how many times each item has appeared so far. <code>dict.get(d, key)</code> returns <code>Ok(value)</code> or <code>Error(Nil)</code>, and <code>dict.insert(d, key, value)</code> returns a new dictionary.</p>""",
+<p>Write both <code>find_repeated</code> and its helper <code>finder</code>, whose argument <code>counts</code> records how many times each item has appeared so far. <code>dict.get(d, key)</code> returns <code>Ok(value)</code> or <code>Error(Nil)</code>, and <code>dict.insert(d, key, value)</code> returns a new dictionary.</p>""",
         hint="<p>For <code>[x, ..rest]</code>, look up <code>x</code> in <code>counts</code> (0 if absent) and add 1. If that count is <code>n</code>, return <code>Ok(x)</code>; otherwise continue on <code>rest</code> with the updated counts.</p>"),
     "remove_lets": dict(
         body="""<p>A <code>let</code> can always be replaced by a call to an anonymous function: <code>let y = 3</code> followed by <code>y * y</code> has the same value as <code>fn(y) { y * y }(3)</code>, since both evaluate <code>y * y</code> with <code>y</code> bound to 3.</p>
@@ -77,8 +77,8 @@ TEXT = {
         hint="<p><code>Var</code> and <code>LiteralInt</code> contain no <code>Let</code> and are returned as they are. Every other variant has fields that are expressions, and <code>remove_lets</code> is applied to each of them; <code>list.map</code> handles the operands of a <code>Call</code>.</p>"),
     "group": dict(
         body="""<p>Implement <code>group</code>, which takes a list <code>s</code> and a positive integer <code>n</code> and splits <code>s</code> into consecutive lists of <code>n</code> elements, except that the last list may be shorter. For example, <code>group([1, 2, 3, 4, 5, 6, 7, 8], 3)</code> is <code>[[1, 2, 3], [4, 5, 6], [7, 8]]</code>.</p>
-<p>Also implement the helper <code>take</code>, which returns a tuple of the first <code>n</code> elements of <code>s</code> (or all of <code>s</code>, if it is shorter) and the remaining elements. A tuple is written <code>#(a, b)</code> and can be taken apart with <code>let #(first, rest) = take(s, n)</code>.</p>""",
-        hint="<p><code>group</code>: take the first group, then put it in front of the groups of what is left. <code>take</code>: taking 0 elements takes nothing; otherwise take <code>n - 1</code> elements from the rest of the list and put the first element in front of them.</p>"),
+<p>Also implement the helper <code>take</code>, which returns a tuple of the first <code>n</code> elements of <code>s</code> (or all of <code>s</code>, if it is shorter) and the remaining elements. A tuple is written <code>#(a, b)</code> and can be destructured with pattern matching.</p>""",
+        hint="<p><code>take</code> shrinks the list one element and decreases <code>n</code> by 1 until either runs out; <code>group</code> splits off one chunk with <code>take</code> and recurses on the remaining suffix.</p>"),
     'count_divisors': dict(
         body='<p>Implement <code>count_divisors</code>, which takes a positive integer <code>n</code> and returns the number of positive integers that divide <code>n</code> with no remainder, including 1 and <code>n</code> itself.</p>\n<p>For example, 12 has the six divisors 1, 2, 3, 4, 6 and 12. A prime has exactly two.</p>',
         hint=''),
@@ -122,8 +122,8 @@ TEXT = {
         body='<p>Implement <code>add_one</code>, which takes a list <code>x</code> of the digits of a non-negative number, most significant digit first, mutates it so that it holds the digits of that number plus 1, and returns <code>x</code>.</p>\n<p>For example, <code>[1, 2, 9]</code> becomes <code>[1, 3, 0]</code>, and <code>[9, 9]</code> becomes <code>[1, 0, 0]</code>: the result can have one more digit.</p>',
         hint=''),
     'remove_items': dict(
-        body='<p>Implement <code>remove_items</code>, which removes every element equal to <code>x</code> from the list <code>s</code> and returns <code>s</code>. It mutates <code>s</code> and creates no new lists.</p>\n<p>Removing elements while a <code>for</code> loop walks over the same list skips the element right after each removal, so <code>[2, 2]</code> would keep one 2.</p>',
-        hint=''),
+        body='<p>Implement <code>remove_items</code>, which removes every element equal to <code>x</code> from the list <code>s</code> (keeping the order of remaining elements) and returns <code>s</code>. It mutates <code>s</code> and creates no new lists.</p>',
+        hint='<p>Walk an index <code>i</code> with a <code>while</code> loop: popping shifts later elements left, so only increment <code>i</code> when <code>s[i] != x</code>.</p>'),
     'ticket_machine': dict(
         body='<p>Complete the <code>TicketMachine</code> class. A machine sells tickets at one <code>price</code>, starts with a balance of 0 dollars, and has sold no tickets.</p>\n<ul><li><code>insert(amount)</code> adds <code>amount</code> to the balance and reports the new balance.</li>\n<li><code>buy(n)</code> sells <code>n</code> tickets if the balance covers them: it returns the change, resets the balance to 0 and adds <code>n</code> to <code>sold</code>. Otherwise it asks for the missing amount and changes nothing.</li></ul>\n<p>Each method returns a string; the doctest shows them exactly.</p>',
         hint=''),
@@ -185,11 +185,11 @@ EDITORIALS = {
     "match_k": "Compare the units digit <code>x % 10</code> with the digit <code>k</code> places left <code>(x // 10**k) % 10</code> until <code>x // 10**k</code> reaches zero, returning <code>False</code> on the first mismatch.",
     "max_product": "Using adjacent elements is forbidden, so either multiply <code>s[0]</code> by the optimum starting at <code>s[2:]</code> or skip <code>s[0]</code> and recurse on <code>s[1:]</code> (with base case <code>1</code> on empty lists).",
     "sums": "Choose each valid first value <code>k</code> in <code>1..min(n, m)</code>: build <code>[k]</code> when <code>k == n</code>, or prepend <code>k</code> onto every list summing to <code>n - k</code> whose first element is not <code>k</code>.",
-    "only_paths": "Subtract <code>t.label</code> from target <code>n</code> at every step: return <code>t</code> when at a matching leaf (<code>n == 0</code>), or keep only non-<code>None</code> surviving subtrees (returning <code>None</code> if none survive).",
+    "only_paths": "Check <code>t.label == n</code> at a leaf to return a fresh <code>Tree(t.label)</code>; otherwise recurse on each branch with target <code>n - t.label</code> and return <code>Tree(t.label, surviving)</code> when any branch survives.",
     "smart_fridge": "Store counts in an instance dictionary <code>self.items</code>; on <code>use_item</code>, zero out depleted keys and return the low-stock warning whenever <code>quantity &gt;= available</code>.",
     "counter": "Link each spawned child to <code>parent=self</code>; inside <code>inc</code>, walk <code>parent</code> pointers upward to increment <code>self</code> and every ancestor.",
     "yield_paths": "Yield <code>[t.label]</code> whenever a node's label matches <code>value</code>, and also prepend <code>t.label</code> onto every path yielded recursively from each branch.",
-    "stair_ways": "Treat step counts <code>0</code> and <code>&lt; 0</code> separately: yield <code>[]</code> for <code>0</code>, and prepend <code>1</code> or <code>2</code> onto every suffix yielded by <code>stair_ways(n - 1)</code> and <code>stair_ways(n - 2)</code>.",
+    "stair_ways": "Treat <code>n == 0</code> (yield <code>[]</code>) and <code>n == 1</code> (yield <code>[1]</code>) as base cases; otherwise append <code>[1]</code> to each way from <code>stair_ways(n - 1)</code> and <code>[2]</code> to each way from <code>stair_ways(n - 2)</code>.",
     # SQL
     "late": "Filter the joined <code>pizzas</code> and <code>meals</code> rows to <code>meal = 'snack'</code> and <code>close &gt;= time</code> without hardcoding any numeric threshold.",
     "double": "Self-join <code>meals</code> with <code>m2.time - m1.time &gt; 6</code> (ordering <code>first</code> before <code>second</code>), then join <code>pizzas</code> requiring both meal times to fall within <code>[open, close]</code>.",
@@ -236,7 +236,7 @@ EDITORIALS = {
     'zone_trips': "Join to learn each trip's zone, then group by zone and count. The grouping column is <code>zone</code>, not <code>start</code>: two stations, oak and elm, share zone 1, and their trips belong in one row.",
     'short_circuit': "<code>and</code> returns its first false operand, or its last operand if all are true; <code>or</code> returns its first true operand, or its last operand if none is. Both stop evaluating as soon as the answer is known, so <code>0 and 1 / 0</code> never divides, and <code>print('a') and 4</code> prints <code>a</code>, gets <code>None</code> (false), and displays nothing more.",
     'short_circuit_f': 'Each call of <code>g</code> prints its argument before returning, so the printed lines show which calls happened: <code>g(0) and g(2)</code> stops after <code>g(0)</code> returns <code>False</code>, and <code>g(2) or g(3)</code> stops after <code>g(2)</code> returns <code>True</code>.',
-    'lambda_wwpd': '<code>add(3)</code> returns a function that remembers <code>x = 3</code>. <code>twice(twice(add(1)))</code> applies <code>add(1)</code> four times. <code>get_k</code> looks up <code>k</code> when it is called, not when it is defined, so it sees 20.',
+    'lambda_wwpd': '<code>add(3)</code> returns a function that binds <code>x = 3</code>. <code>twice(twice(add(1)))</code> applies <code>add(1)</code> four times. <code>get_k</code> looks up <code>k</code> in the enclosing frame when called, not when defined, so it evaluates to 20.',
     'lists_ranges': 'Indexing returns an element, which can itself be a list; slicing always returns a new list. <code>in</code> checks the top-level elements only, so <code>3 in t</code> is <code>False</code> although 3 is inside <code>t[1]</code>.',
     'comprehensions': 'A comprehension with two <code>for</code> clauses runs the second loop inside the first, so <code>x</code> changes slowest. The <code>if</code> clause filters before the expression is computed.',
 }

@@ -5,7 +5,7 @@
 - **Textbooks:** Lay, Lay, & McDonald, *Linear Algebra and Its Applications*; Nagle, Saff, & Snider, *Fundamentals of Differential Equations*.
 - **Topic Sequence in Repo:**
   - Weeks 1–10 (`2026-08-24` to `2026-10-26`): linear systems, row reduction, vectors, independence, linear transformations, matrix algebra, determinants, vector spaces, bases/dimension/rank, coordinates/eigenvalues, diagonalization/complex eigenvalues, orthogonality/projections, Gram–Schmidt/least squares.
-  - Weeks 11–15 (`2026-11-02` to `2026-11-30`): symmetric matrices & SVD, second-order ODEs, undetermined coefficients & superposition, first-order linear systems (real & complex eigenvalues), Fourier series & cosine/sine expansions.
+  - Weeks 11–15 (`2026-11-02` to `2026-11-30`): symmetric matrices & SVD, second-order ODEs, undetermined coefficients & superposition, first-order linear systems (real & complex eigenvalues), Fourier series.
   - Finals prep (`finals/`): Final Review packet + Mock Finals 1–4.
 - **Policy rule (`handout-standard.md` Section 5b):** No solutions or problem-specific hints for assigned homework exercises that are not yet past due.
 

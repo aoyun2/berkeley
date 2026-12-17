@@ -18,7 +18,7 @@ badge_id | mode | late |
 
 **late-rate** (Easy, R). Proportion of late commuters.
 
-Set late_rate to the proportion of all 120 commuters in commuters who were late, and n_bus to the number of bus riders. Compute both from the data (a hidden second dataset checks this).
+Set late_rate to the proportion of all commuters in commuters who were late, and n_bus to the number of bus riders. Compute both from the data using dplyr (a hidden second dataset checks this).
 
 **claims** (Easy, question). Types of claims.
 
@@ -34,7 +34,7 @@ Classify each claim as a summary, a generalization, a causal claim or a predicti
 
 **what-type** (Easy, question). Which type does R give?.
 
-What does c(5001, "Bus", TRUE) contain, and of what type? Why is badge_id a categorical variable even though class(commuters$badge_id) is "integer"?
+What does c(5001, "Bus", TRUE) contain, and of what type? Why is badge_id a categorical variable even though commuters stores it as integers?
 
 ## Data pipelines with dplyr
 
@@ -48,9 +48,7 @@ Make wait_by_tier: one row per tier with the columns tier, mean_wait (the mean o
 
 **late-by-mode** (Normal, R). Conditional proportions.
 
-A conditional proportion is a proportion inside a group. Make late_by_mode, one row per mode with the column prop_late, the proportion late among that mode's riders. Then set bus_given_late to a one-row table with the column prop_bus, the proportion of bus riders among the late commuters.
-
-These are P(late|mode) and P(Bus|late): the condition decides which rows we keep or group by, and the event goes inside mean().
+Make late_by_mode: one row per mode with the column prop_late giving P(late|mode). Then make bus_given_late: a one-row table with the column prop_bus giving P(Bus|late).
 
 **long-orders** (Normal, R). Mean wait of long deliveries per tier.
 
@@ -58,14 +56,14 @@ An order is long when dist_km is at least 5. Make long_waits: for each tier, the
 
 **fix-pipeline** (Normal, R). Fix a broken pipeline.
 
-This pipeline is meant to give the mean commute of bus riders, but it has four mistakes:
+This pipeline is meant to return the mean commute of bus riders as a single number, but it has four mistakes (including a misplaced, redundant group_by()):
 
 commuters |>
   select(mode == Bus) |>
   summarize(avg = mean("commute_min")) |>
   group_by(mode) |>
   pull(avg)
-Rewrite the three middle steps so that bus_avg is that mean, as a single number.
+Replace the middle steps cleanly in two blanks so that bus_avg is that mean.
 
 **in-and-na** (Normal, R). Two tiers at once, and missing ratings.
 
@@ -86,7 +84,7 @@ orders_df |> filter(tier == "Gold") |> mean(wait_min)                           
 
 **ontime-share** (Hard, R). On-time share by tier, best first.
 
-Make ontime_tbl with one row per tier and the columns tier, prop_on_time (the proportion of orders with on_time == "Yes"), and prop_fast (the proportion of orders with a wait under 15 minutes, using a column fast that you add first), sorted by prop_on_time from largest to smallest.
+Make ontime_tbl with one row per tier and the columns tier, prop_on_time (proportion with on_time == "Yes"), and prop_fast (proportion with a wait under 15 minutes), sorted by prop_on_time from largest to smallest.
 
 ## Plots with ggplot2
 
@@ -131,15 +129,15 @@ Sensors are tested one at a time; each is defective with probability 0.2, indepe
 
 **dice-product** (Normal, R). The product of two four-sided dice.
 
-Simulate 10000 rolls of two fair four-sided dice (faces 1 to 4) and keep the product of each pair in products. Then set p_four to the proportion of products equal to 4. The exact value is 3/16: the rolls (1,4), (2,2) and (4,1).
+Simulate 10000 rolls of two fair four-sided dice (faces 1 to 4) and store the product of each pair in products. Then set p_four to the proportion of products equal to 4.
 
 **three-dice** (Normal, R). The sum of three dice.
 
-Someone simulates the sum of three fair six-sided dice with sample(3:18, size = 1). Write a correct simulation of 10000 sums in sums, and set p_ten to the proportion equal to 10 (exactly 27/216 = 0.125).
+Someone simulates the sum of three fair six-sided dice with sample(3:18, size = 1). Write a correct simulation of 10000 sums in sums, and set p_ten to the proportion equal to 10.
 
 **coffee-box** (Normal, R). A box model for the coffee claim.
 
-A roaster claims that 80% of tasters prefer Blend A. Under that claim, simulate 2000 samples of 50 tasters: build box so that drawing from it gives "A" with probability 0.8 and "B" otherwise, draw 50 with replacement, and count the A's. Set p_low to the proportion of samples with 34 or fewer A's (exactly, pbinom(34, 50, 0.8) \approx 0.031).
+A roaster claims that 80% of tasters prefer Blend A. Under that claim, simulate 2000 samples of 50 tasters: build box so that drawing from it gives "A" with probability 0.8 and "B" otherwise, draw 50 with replacement, and count the A's. Set p_low to the proportion of samples with 34 or fewer A's.
 
 **pmf-ev** (Normal, R). Expected value and variance from a CDF.
 
@@ -165,7 +163,7 @@ Clinic waiting times have population mean 24 minutes and SD 12 minutes, skewed r
 
 **coffee-test** (Normal, R). Testing the 80% claim.
 
-Test H_0: p = 0.8 against H_A: p!= 0.8 for the tasters. Build null_dist from 1000 samples drawn under the null, then set p_two to a one-row table whose column p_value is the two-sided p-value. The observed \hat p is 0.68, below 0.8, so the smaller tail is the lower one.
+Test H_0: p = 0.8 against H_A: p!= 0.8 for tasters (pref == "A"). Compute the observed proportion obs_p, build null_dist from 1000 samples drawn under the null, and set p_two to a one-row table whose column p_value is the two-sided p-value.
 
 **perm-test** (Normal, R). A permutation test for the bootcamp.
 
@@ -181,7 +179,7 @@ A supplier claims 98% of pods are defect-free (H_0: p=0.98, H_A: p<0.98). A samp
 
 **paired-gain** (Hard, R). Paired gains.
 
-In rehab, each of 12 patients has a score before and after a program. Make gain_ci, a 95% percentile bootstrap interval for the mean gain (after minus before) from 1000 resamples, and set excludes_zero to TRUE or FALSE by comparing the interval with 0 (compute it from gain_ci).
+In rehab, each of 12 patients has a score before and after a program. Make gain_ci, a 95% percentile bootstrap interval for the mean gain (after minus before) from 1000 resamples, and set excludes_zero to TRUE or FALSE by comparing gain_ci with 0.
 
 **infer-bugs** (Hard, question). Four bugs in two infer pipelines.
 
@@ -220,7 +218,7 @@ With m_wait, the model of wait_min on dist_km and tier (refitted in the first li
 
 **cor-slope** (Normal, R). Correlation and the least-squares slope.
 
-Set r to the correlation of dist_km and wait_min, and slope to the least-squares slope of wait_min on dist_km computed from r and the two standard deviations, b_1 = r s_y/s_x. It should equal coef(lm(wait_min ~ dist_km, data = orders_df))[2].
+Using dplyr on orders_df, set r to the correlation of dist_km and wait_min, and slope to the least-squares slope of wait_min on dist_km computed from r and the two standard deviations, b_1 = r s_y/s_x. It should equal the dist_km coefficient in lm(wait_min ~ dist_km, data = orders_df).
 
 **test-score** (Normal, R). Test MSE, RMSE and R².
 
@@ -228,7 +226,7 @@ Fit m_rent on apt_train, predicting rent from sqft, transit_min and district. Th
 
 **interaction** (Normal, R). An interaction adds slopes.
 
-Fit m_int, where the slope of dist_km may differ by tier, and set n_int to its number of coefficients. Also build X, the predictor matrix of dist_km and tier without the intercept column, as the matching tutorial does.
+Fit m_int so the slope of dist_km may differ by tier, set n_int to its number of coefficients, and compute slope_basic and slope_gold, the fitted distance slopes for Basic and Gold orders.
 
 **overfit** (Hard, R). Overfitting with a high-degree polynomial.
 
@@ -260,7 +258,7 @@ A default model glm(default ~ util + income_k, family = "binomial") has slope 0.
 
 **threshold** (Hard, R). Raising the threshold.
 
-Repeat the previous exercise at threshold 0.7 and store the row in rates_70. Then set precision_up and recall_up to TRUE or FALSE: did each rise compared with threshold 0.5? Compute them; the 0.5 table is given as rates_50.
+Repeat the previous exercise at threshold 0.7 and store the row in rates_70 (keeping all seven columns TP, FP, TN, FN, MCR, Precision, Recall). Then set precision_up and recall_up to TRUE or FALSE comparing threshold 0.7 with rates_50.
 
 ## Experiments, confounding and matching
 
