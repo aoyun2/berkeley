@@ -73,3 +73,61 @@ Textbook section tags were removed from titles and section headings. A named res
 ## 2026-12-11: solutions rewritten to the no-fixed-template rule
 
 `solutions.tex` rewritten so each solution takes the form its problem needs (paragraph, display chain, case list, numbered steps or table); `\idea{}` lines removed or merged into the prose; every intermediate value kept; answers unchanged. Numbers recomputed with sympy. Commands: `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices` (0 findings in solutions.tex/solutions.pdf), `python -B scripts/check_prose.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices/solutions.tex` (remaining candidates are triad/cadence heuristics on math lists and the one-line problem labels), build with pdflatex twice, pages inspected at 70 dpi.
+
+## 2026-12-16: story rewrite (motivation in the text, split subsections, new figures)
+
+What changed in `handout.tex`
+- Section 2 is now twelve subsections, each starting from the equation or computation that needs the idea: $Tv=w$ for systems, $Dp=2x$ and the recurrence $S^2=S+I$ (linear maps, algebra of maps); "two values determine $T$" (linear map lemma, then Prop. 20 as its direct-sum form); solutions of $Tv=w$ as one solution plus $\nul T$ (null space, range, injectivity); the dimension count on $D$ and on $T(x,y)=x+y$ (rank--nullity); pigeonhole for finite sets (Prop. 25); Ex. 28 before Def. 16--17; coordinates and $\MM(Tv)=\MM(T)\MM(v)$ before Def. 19; the wrong entrywise guess on $N=R_{-\pi/2}P$ before Def. 20; two predictions for $\dim\nul A$ before column rank = row rank; the 100-click question before stochastic matrices.
+- Motivation boxes and `thmidea` boxes removed; their content is in the prose before each result.
+- Added (nothing removed; every HEAD `\target` id, example, result, proof step, exercise and hint is present): one-line linearity test with $T(0)=0$ and linear combinations; conjugation over $\RR$ versus $\CC$; evaluation and Fourier-coefficient maps; values on a non-standard basis, and on a list that does not span; operator built from two lines; solutions of $Tv=w$; rank--nullity for a restriction and rank of a product; the caution that Prop. 25(a) fails in infinite dimension; three conditions with two independent; basis-order caution for $\MM(T)$; the map $L_A$; permutation matrices; rank of a map = rank of its matrix; a system over $\RR$ with one free unknown; the $\FF_2$ caution; closed form $p_k$ for Ex. 33 with its plot; row-stochastic convention caution.
+- New figures: linear versus shifted map on $\RR^2$; $P$, $R_\theta$, $N$ on the unit square; solution sets of $x+y=c$; convergence of $p_k$. Kept: the $D$ basis-split figure, $P$ versus $N$, the coordinate square, the $A=CR$ figure, the three-page graph.
+- `solutions.tex`: citations use descriptive link text; P2(a), P5(b), P5(c), P6 state the reason for each claim.
+
+Finishing pass (after the drafting was interrupted)
+- Proof-end squares placed on the last line of each proof (`\qedhere`), no stranded squares.
+- Displays for four stretched lines (dependent-list example, the dimension count opening Rank--nullity, $S(p)=p(1)-p(0)$, the check in Ex. 31).
+- $A=CR$ figure: `row $i$` label in black on the amber band, $C$ moved below its box (a column rule crossed the letter), formula line lowered.
+- Two sentences reworded to literal statements (vector entries; the two predictions for $\dim\nul A$).
+
+Verification
+- Content check against HEAD: `comm` on `\target{...}` and `\label{...}` ids, handout and solutions: none missing. Exercises and Hints sections identical to HEAD (`diff`). Environment counts HEAD -> now: examples 25 -> 33, propositions 11 -> 16, theorems 2 -> 2, definitions 3 -> 9 (split, none dropped).
+- sympy: $P^kp_0=(\tfrac14+2^{-k-1},\tfrac12,\tfrac14-2^{-k-1})$ for $k=1,\dots,7$ and $p_3=(5/16,1/2,3/16)$; $CR=A$ with rank 2; $\MM(T)(1,2,1,0)^{\mathsf T}=(4,2i,0,-2i)$; $S_\sigma^3=I_3$; $T(a,b)=(a+b,2a-2b)$; $\MM(S)\MM(D)$ and $\MM(D)\MM(S)=I_3$; Ex. 30 $=(46,67)$.
+- Build: `python -B scripts/ink_figures.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices/handout.tex` (9 inked figures, 30 pages); solutions built with pdflatex twice (3 pages).
+- Gate 3: all 30 pages read at 100 DPI, the four new figures and the $A=CR$ figure at 240 DPI; after the fixes all pages skimmed again at 72 DPI and the $A=CR$ figure at 240 DPI. No overflow, no touching brackets, no text on a box-title line, no split figure.
+- `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices`: 0 findings. `check_prose.py handout.tex`: 45 heuristic candidates (cadence and repetition counts on math-heavy sentences and the unchanged exercise labels), none acted on.
+- Rubric: story and motivation, definitions before use, linked citations, figures after the math, completeness against HEAD: pass. Not done: a fresh-context Blunt Student critic round (no Agent tool in the finishing pass); the cold read was done on the rendered pages.
+
+## 2026-12-16: Blunt Student fix round (critic findings 1--23 and the three lost items)
+
+Restored from HEAD
+- Method box "How to multiply matrices and use them to evaluate a map" (after the proof of Prop. 27).
+- The dependent-conditions sentence in the box "How to compute the dimension of a subspace by rank--nullity", linked to the example with three conditions.
+- $I_nM=M$ for $M\in\FF^{n,p}$ in Prop. 27(b) and its proof.
+
+Critic items
+- 1, 20: the closing sentence of the Markov subsection claimed convergence for stochastic matrices in general. Replaced by the permutation-matrix example (moved here from the matrix-product subsection, target `ex-permutation-matrices` kept), a second example whose iterates $e_2,e_3,e_1,\dots$ do not converge, and a caution on non-convergence and non-unique stationary distributions ($I_n$); one sentence says the convergence question needs eigenvalues.
+- 2: Null space and range opens with $Tu=Tv\iff T(u-v)=0$ only; the dimension identity is no longer asserted before rank--nullity; $\range T$ is not used before Def. 14/15.
+- 3: the matrix subsection works the $3\times2$ array of $T\colon\RR^2\to\PP_2(\RR)$ before Def. 16/17; Ex. 28 now follows the definition and the method box; $m,n$ stated as $\dim W,\dim V$.
+- 4: solution vector $p\to v_0$ (and $x_0$ for systems, figure label included); matrix entries $m_{jk}\to b_{jk}$; antiderivative map $S\to J$; permutation operator $S_\sigma\to Q_\sigma$; one clause separates the stochastic matrix $P$ from the projection $P$. Left as they are: $S$ for the backward shift and for an arbitrary map (the exercises use $S$), $T$ for the map of each example.
+- 5: proof of Prop. 27(a) names the three bases and the sizes of both matrices.
+- 6: the first subsection starts from the three equations $Tv=w$ and their common property; "linear map" is defined once (Def. 11). New prerequisite (W5) defines $\PP(\FF)$, $\PP_m(\FF)$ and $\dim\PP_m(\FF)=m+1$; sequences are described where the shift first appears.
+- 7: H1 (product rule) and its proof moved to the end of Prerequisites, target `fact-H1` kept.
+- 8, 17, 21: language-model paragraph, Cayley sentence and Fourier-coefficient bullet removed (all three were added in the 2026-12-16 rewrite, none is in HEAD).
+- 9: the generated terms list is unchanged (it is produced by `scripts/terms.py`); (W5) adds the missing polynomial spaces.
+- 10: Consequences opens with $\dim\range T=\dim V-\dim\nul T$ and derives the two statements from that equation.
+- 11: Rank opens with a worked $3\times3$ system counted by columns and by rows (both give $\dim\nul A=1$), the same matrix as the $A=CR$ example.
+- 12: solution-set proposition: the two steps that repeated the proposition on $Tv=w$ are one step that cites it.
+- 13: the null-space check is a displayed sentence under the existence method box.
+- 14: Prop. 20 is introduced by the problem it solves ($Tu=3u$ on $\spn((1,1))$, $Tu=u$ on $\spn((1,-1))$).
+- 15, 16, 18, 19: the $\FF_2$ check and count are separate sentences; Ex. 27 uniqueness reworded; the six cross-sentence pointers repeat their noun; the caution after Prop. 25 names and links the statement.
+- 22: first shortcut carries the shape check, third the row-count option.
+- 23: underbrace display replaced by sentences; solution-set figure redrawn at 1.2 cm per unit with each line labelled at its lower end; inline `psmallmatrix` replaced by displays; `\@secpenalty=0` in the preamble removes the half-empty pages before subsections 2.2 and 2.5.
+- Exercise R2 cites Exercise P1(b) as a link.
+
+Verification
+- `\target{...}` ids of HEAD against the current file (`comm -23`): none missing.
+- sympy: $\nul A=\spn((-2,1,0))$ and rank $2$ for $A=\begin{psmallmatrix}1&2&0\\2&4&1\\3&6&1\end{psmallmatrix}$; $Q_\sigma e_1=e_2$, $Q_\sigma^2e_1=e_3$, $Q_\sigma^3=I_3$, $Q_\sigma(\frac13,\frac13,\frac13)^{\mathsf T}=(\frac13,\frac13,\frac13)^{\mathsf T}$; the two columns of $\MM(R_{-\pi/2})\MM(P)$; rank $2$ of the $\FF_2$ coefficient rows.
+- Build: `python -B scripts/ink_figures.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices/handout.tex` (9 inked figures, 31 pages). `solutions.tex` unchanged in this round.
+- `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices`: 0 findings. `verify_all.py` on the packet: no finding in this packet (one `terms-block-stale` in a Math 54 packet).
+- Gate 3: all 31 pages read at 62 DPI contact sheets, the solution-set figure at 240 DPI. Remaining: about a third of p. 27 and of p. 28 is empty, before the list of Markov terms and before the convergence plot; two rebuilds with different `\Needspace` values did not move those breaks.
+- Not run: a fresh-context second critic round.

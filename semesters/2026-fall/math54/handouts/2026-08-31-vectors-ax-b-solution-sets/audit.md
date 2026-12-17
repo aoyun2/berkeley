@@ -83,3 +83,31 @@ Layout: Not fixed: check_handout reports label-on-ink for the p label of the shi
 - Verified every stated number with sympy against the handout problem statements.
 - `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## 2026-12-16: story rewrite finished
+
+- `handout.tex`: each subsection now starts from its question and earns the definitions (2.1: for which $(b_1,b_2)$ is $2x_1+x_2=b_1$, $x_1+2x_2=b_2$ consistent, read by columns; 2.2: $A\vv x$ defined as the column combination, then two matrices reduced with $b_1,b_2$ as letters before the spanning theorem; 2.3: $x_1-2x_2=0$ against $x_1-2x_2=3$, then $A(\vv w-\vv p)=\vv 0$ as the reason linearity is needed). The single vectors/combinations/span definition is split into two definitions (same targets). Added, nothing removed: `prop-homogeneous-span`, `prop-at-most-one` with the row/column pivot table, examples (costs as a combination, one system in three notations, a free variable in no equation, a line through a point), four cautions, figures `fig-span-rows` and `fig-translate-line`, problems P9--P12 with hints for P11 and P12. Every `\target` id, example, result, method and problem of the committed version is present.
+- `solutions.tex`: solutions for P9--P12 added; P1--P8 unchanged apart from the `[\,A\ \ \vv b\,]` notation in P3.
+- Figures: the shifted-plane figure enlarged (scale 0.92 to 1.45) with its labels moved off the plane edges; the nearest point $(\frac13,\frac13,\frac23)$ in `fig-span-shapes` is now marked with a dot.
+- Verified with SymPy: both reductions of the span-membership example and the alternative weights $(-1,3,1)$; $\vv a_3=2\vv a_1-\vv a_2$; rank $3$ of the matrix in "Columns that span $\RR^3$"; both RREFs of the comparison example and the null vector $(5,-2,1)$; the projection of $(0,0,1)$ onto $\spn\{(1,0,1),(0,1,1)\}$; the RREF in the non-reduced-echelon caution ($x_1=1+5x_3$); the P9 condition $2b_1-b_2+2b_3=0$ (left null vector $(1,-\frac12,1)$, rank $2$).
+- Commands: `python -B scripts/ink_figures.py <packet>/handout.tex` (6 inked figures); `python -B scripts/check_handout.py <packet>`: 0 findings. All 22 pages read at 100 DPI; the two 3D figures inspected at 240 DPI.
+- Not done in this pass: no fresh-context critic round (no Agent tool); `check_prose.py` and the repo-wide `verify_all.py` not rerun.
+
+## Critic fix round (2026-12-16)
+
+Every item of the fresh-context critic's list was addressed; no problem, example, result, proof step or `\target` was removed (targets added: `m-*` on the eight method headings, `rule-special-products`, `prop-rn-algebra`, `def-translate`, `ex-h-span`, `ex-span-r2`, `prob-p3`).
+
+- Solution sets: the subsection now opens with the question "how much of the solution set of $A\vv x=\vv b$ depends on $\vv b$", shows it on one equation in $\RR^2$ and one in $\RR^3$ (two free variables), and derives the reason to solve $A\vv x=\vv 0$ first. The "same $\vv v$" paragraph gives the difference-of-two-solutions argument without the evaluative aside. "Translate" is defined before the theorem that names it. `fig-translate-line` redrawn larger with `\small` labels and one `+p` label.
+- Matrix equation: the opening gives the motive (one unknown $\vv x$, the analogue of $a\ne0$ for $ax=b$). The four-item bullet list became one example (row--vector rule, undefined product) and "Three products that need no computation" ($A\vv 0$, $A\vv e_j$, $I_n\vv x$), each linked where used; $I_n$ is used as the first matrix with a solution for every $\vv b$.
+- Spanning theorem: the lead-in names the three reductions and says why a $\vv b$ must be exhibited; the sentence that (a), (b), (c) are one statement and (d) replaces infinitely many right-hand sides by one row reduction is restored after the proof; step 3 cites the fact that leading entries of an echelon form are in the pivot positions and step 5 cites reversibility of row operations (W1 now states both).
+- Span geometry: the two-vector case is argued (unique coordinates $(c_1,c_2)$); the method covers the multiple test, removal of a redundant vector, $\RR^2$, and three or more vectors.
+- Costs example now asks and answers which cost vectors are in $\spn\{\vv c_1,\vv c_2\}$.
+- Nontrivial-solution method: step 2 shows how a column relation becomes $\vv x$; W3 linked wherever pivot counting is used.
+- Shortcuts: items that restated a method box were removed after their extra content ($\min(m,n)$ bound, $n-m$ free variables) was moved into the method steps; the duplicate "free variable has entry 1" caution was merged into its edge case.
+- Textbook exercises list the results each section uses; hints added for P7(b), P10(b), P10(d). Solutions P3 explains the choice $\vv b=(0,0,1)$ by steps 4--5 of the spanning proof.
+- Pivot table has a header row; properties (i)--(viii), "example below" and P3 citations are links.
+- Not changed: the "Terms from earlier weeks" list (generated by `scripts/terms.py`; editing it by hand trips `terms-block-stale`).
+
+Layout: 22 pages; the earlier one-fifth-page gaps before "Testing membership" and before the nonhomogeneous comparison example are closed. Remaining short pages are p2 and p13 (each followed by a figure that does not fit) and the last page. The spanning proof breaks between steps 2 and 3.
+
+Verification: SymPy checks of the new numbers (cost vectors, the $\RR^3$ one-equation pair, P3's $\vv b$): pass. `python -B scripts/ink_figures.py` on both files; pages viewed at 75--80 DPI and `fig-translate-line` at 240 DPI. `python -B scripts/check_handout.py <folder>`: 0 findings. `python -B scripts/verify_all.py <folder>`: no finding in this packet (one `terms-block-stale` reported for the neighbouring 2026-09-07 packet, not edited here).
