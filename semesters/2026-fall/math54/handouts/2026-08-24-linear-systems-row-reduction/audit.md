@@ -80,3 +80,43 @@ Layout: `\\Needspace` before the row-operations definition (fixes trailing-colon
 - Verified every stated number with sympy against the handout problem statements.
 - `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## Story rewrite (2026-12-16)
+
+What changed (every problem, example, result, proof step and `\target` id of the previous version is kept; `git diff` target comparison: none missing):
+- Section 1.1 now starts from the elimination itself, worked on the grain problem of Chapter 8 of the *Nine Chapters* (new target `ex-grain`), and the two questions the computation raises lead to the definition of a linear equation and to Row-operation invariance of the solution set. The Motivation boxes and `thmidea` boxes are gone; their content is in the text before each result.
+- New figure: a replacement $R_2-cR_1$ turns one line about the common point $(3,2)$ for $c=0,\tfrac13,\tfrac23,1$, then $R_1+2R_2$ gives $x_1=3$. It follows the computation it illustrates.
+- The outcomes "row $0=b$" and "row $0=0$" are derived by eliminating on the parallel and coincident lines of the two-lines figure (new target `fig-two-lines`), before the proposition that two solutions give infinitely many.
+- Section 1.2 opens with its main statement, then the two open points left by elimination: a matrix with no triangular form (new target `eq-no-triangle`, finished later as the two-free-variable example) and the dependence of the stopping matrix on the choices. The uniqueness proof is preceded by the $2\times3$ case that shows how the homogeneous solutions determine the entries.
+- Edge cases turned into cautions with concrete matrices: scaling by $0$, two simultaneous replacements, dividing by $6-3h$, a basic variable left in a formula, a free variable in an inconsistent system, a row $[0\ 0\ 5\ 0]$.
+- Corollary (Pivot counts and the right-hand side): part (d) and its proof added; underdetermined and overdetermined systems defined with one counterexample each to the usual outcome.
+- Curve fitting: the line through two of the three points is shown to miss the third (new figure) before the quadratic is fitted.
+- New targets `ex-three-planes`, `fig-plate`, `ex-plate-solve`, `ex-hk`, `method-row-reduction`; every "above/below" reference is now an `\ilink`.
+- Solutions: answer-first openings and pronoun fixes in P1 and P3; no answer changed.
+- Visual pass: label on the lower arrow of the echelon-paths figure moved off the box of the input matrix.
+
+Not carried over as prose: the list of uses "balancing a chemical equation, currents in a circuit" from the old opening (curve fitting and the plate are still worked), and the two-equation substitution computation $7x_2=10$; the system $x_1-2x_2=-1$, $2x_1+3x_2=8$ remains in the two-lines figure.
+
+Verification:
+- SymPy: grain problem solution $(37/4,17/4,11/4)$ and the rows (E2$'$), (E3$'$), (E3$''$); common point $(3,2)$; plate temperatures $(22.5,22.5,17.5,17.5)$; quadratic $1-t+2t^2$; RREFs of the no-triangle matrix, the interchange example and the echelon-paths matrix; both $3\times3$ elimination examples. All match the text. Figure line endpoints checked against the equations in the TikZ comments.
+- `python -B scripts/ink_figures.py <packet>/handout.tex`: 8 inked figures synced, 22 pages. Solutions: 5 pages.
+- `python -B scripts/check_handout.py <packet>`: 0 findings.
+- Gate 3: all 22 + 5 pages read at 100 DPI; the replacement, two-lines, echelon-paths, pivot-schematic and curve-fit figures inspected at 240 DPI. No overfull line, touching bracket or text on a box title line. Pages 12, 15 and 16 end with white space because the next box or figure does not fit.
+- Rubric: story, no forward references, linked citations, numbered proofs, figure after its math: pass on a cold read by the continuing writer. No fresh-context critic was run on this draft.
+
+## Critic fix round (2026-12-16)
+
+Source: fresh-context critic findings (18 items) on the story rewrite. Nothing was removed; every `\target` id of the committed version is still present (checked by script).
+
+- Restored content the rewrite had dropped: the list of uses (chemical equations, curve fitting, circuits), the substitution example $x_1-2x_2=-1$, $2x_1+3x_2=8$ solved to $(13/7,10/7)$ with the reason substitution becomes unmanageable (new target `ex-substitution`), the goal of reversible steps, the statement that the variable of a skipped column can take any value, and the link from the zero-row case to Two solutions give infinitely many.
+- Section 1.1: the opening starts from the substitution problem. The elimination method has a stopping rule that covers zero rows, rows $0=b$ and skipped columns, with a new worked example (`ex-skipped-column`). Three-plane outcomes are listed with one system each; the two-solutions argument has its own paragraph and a new figure (`fig-two-solutions`). The three-planes example explains $u=x_1+x_3$ in numbered steps and its figure has a second panel with the three planes and their meeting lines. Parameter examples state the question first. The plate example gives the reason for the averaging rule and for the clockwise numbering. The simultaneous-replacement caution has a worked matrix.
+- Section 1.2: the opening is stated in defined terms; the two reductions of $A=\begin{bmatrix}2&4&2\\1&3&4\end{bmatrix}$ are shown in a figure at the point where the question is asked (`fig-two-paths`), with the operations on the arrows. New proposition with a four-step proof that the row reduction algorithm ends at a reduced echelon form (`prop-rref-exists`). Echelon example extended with a zero matrix, a zero first column and a zero row between nonzero rows. The pivot figure labels each column basic or free (`fig-pivots`). The planes $z=0$, $z-y=0$, $y=0$ are reduced explicitly. Polynomial interpolation: existence and uniqueness proved from the root count and Pivot counts and the right-hand side. Roundoff and partial pivoting defined, with the scope statement.
+- Theorem titles no longer carry bare numbers; the textbook is named in the Textbook exercises section with its theorem numbers. Shortcut items rewritten so that each adds an example or a trap. Links added to the previously unlinked targets.
+- Solutions: reasons placed before the operations in P1, P2, P4; "says" removed; P11 links to the handout theorems; figures added for P9 and P10.
+
+Verification:
+- SymPy: $(13/7,10/7)$; RREF of the skipped-column system, of $A$, and of the three-planes-sharing-a-line system; the three meeting lines substituted into the three plane equations; the simultaneous-replacement system; the two row computations in the interchange shortcut. All match the text.
+- `python -B scripts/ink_figures.py` on handout.tex (10 inked figures, 26 pages) and solutions.tex (2 inked figures, 5 pages).
+- `python -B scripts/check_handout.py <packet>`: 0 findings.
+- Gate 3: changed pages read at 100 DPI; the two-solutions, three-planes, two-paths, pivot and two-lines figures and the solutions figures inspected at 200-240 DPI. Pages not re-read at full size after this round: the unchanged pages 20-26.
+- No fresh-context critic was run on this round.
