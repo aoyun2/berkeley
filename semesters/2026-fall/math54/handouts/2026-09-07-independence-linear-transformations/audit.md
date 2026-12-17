@@ -88,3 +88,20 @@ Layout: Transformation-table header shortened ("Standard matrix $A$", "$T(\vv e_
 - Verified every stated number with sympy against the handout problem statements.
 - `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## 2026-12-17: story rewrite finished, visual pass
+
+Rewrite (begun 2026-12-16, finished here):
+- `handout.tex`: the one combined section split into four, each with its own heading: Linear independence; Linear transformations; The matrix of a linear transformation; One-to-one and onto transformations. Linear independence now opens from the question "in how many ways is $\vv b$ a combination?" (two weight lists for $(5,4)$ subtract to $\vv v_1+\vv v_2-\vv v_3=\vv 0$) with a new two-panel figure, and adds the proposition "Independent vectors give unique weights". Added: worked examples (three independent vectors in $\RR^3$; third vector in the plane of the first two; three vectors in $\RR^2$; a unique preimage and a vector outside the range; projection onto the $x_1x_2$-plane; a dilation is linear; rule (i) on a rotation by $90^\circ$; costs as a linear transformation; segment to segment; which geometric maps are one-to-one and onto; deciding from the pivot count), the proposition "Enlarging a dependent set, shrinking an independent set", a Hints section (P9), and three new figures (two weight lists, linear vs nonlinear images of $t\vv u$, kernel/range diagram). Every `\target` id of the committed version is still present (checked with `comm` against `git show HEAD`); no problem, example or proof removed.
+- `solutions.tex`: links updated to the new names.
+
+Visual pass (this session):
+- The two standard-matrix tables had different widths and an extra sentence between them; merged into one table (same 13 rows), and the three references to "the two tables" / "the first table" updated; the example "Which geometric maps of $\RR^2$ are one-to-one and onto" now links to the table.
+- "Linearity of the geometric moves" listed "expansions", a term used nowhere else; now names the table's moves (stretches, contractions, dilations).
+- Linear-transformation definition quantified over "scalars $c,d$" while the rules use only $c$; now "scalars $c$".
+- Unit-square figure caption rewritten so the panel letters read as a sentence.
+- Panel (b) of the column-image figure: the $\vv a_2=-\tfrac12\vv a_1$ label sat on the panel caption; moved to the left of the arrowhead (240 DPI crop checked).
+- Textbook exercises listed Section 1.8 twice (1.8 41, 44 after 1.9); merged into one Section 1.8 list.
+- Solutions P9(a): "the superposition principle (Superposition principle)" duplicated link text; now one link.
+
+Commands: `python -B scripts/ink_figures.py <packet>/handout.tex` (7 inked figures); solutions built twice with pdflatex (0 warnings); every page of both PDFs read at 100 DPI, changed figures at 240 DPI; solution numbers (P2, P4, P5, P7, P8, P11) re-checked by hand against the statements. `python -B scripts/check_handout.py <packet>`: 0 findings (new rule bold-math: no `\mathbf` around an expression; only `\vv` uses `\mathbf`).
