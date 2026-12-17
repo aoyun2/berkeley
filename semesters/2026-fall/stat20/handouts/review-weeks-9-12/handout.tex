@@ -674,9 +674,9 @@ For the four units, the best line is $\hat y = 0.5 + 1.4x$, and its MSE $0.05$ i
 mse_lm <- function(b0, b1, x, y) {
   mean((y - (b0 + b1 * x))^2)
 }
-optim(par = c(0, 0), fn = function(b) mse_lm(b[1], b[2], x, y))$par
+optim(par = c(0, 0), fn = function(b) mse_lm(b[1], b[2], x, y))[["par"]]
 \end{rcode}
-Here \cd{par = c(0, 0)} sets initial guesses, \cd{fn} wraps our loss into a single vector argument \cd{b}, and \cd{\$par} extracts the best vector found while \cd{\$value} reports its MSE.
+Here \cd{par = c(0, 0)} sets initial guesses, \cd{fn} wraps our loss into a single vector argument \cd{b}, and the returned elements \cd{par} and \cd{value} hold the best parameter vector and its minimum MSE.
 
 \section{Improving predictions and overfitting}
 
@@ -689,7 +689,7 @@ $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$ restores the units of $Y$, whereas $R^2$ i
 Three facts about training $R^2$ for OLS with an intercept, each with its reason:
 \begin{itemize}
   \ii $0 \le R^2_{\text{train}} \le 1$. OLS may set every slope to $0$ and the intercept to $\bar Y$, which reproduces the baseline, so its minimum MSE is at most $\mathrm{MSE}_{\text{baseline}}$ and $R^2 \ge 0$; an MSE is never negative, so $R^2 \le 1$.
-  \ii For a single feature, $R^2 = r^2$. By step 3 of the proof of the \hyperref[thm-ols-line]{least-squares line formulas}, $\mathrm{RSS} = S_{yy} - S_{xy}^2/S_{xx}$, so $R^2 = 1 - \mathrm{RSS}/S_{yy} = S_{xy}^2/(S_{xx}S_{yy}) = r^2$. Squaring loses the sign; the sign of $r$ is the sign of $\hat b_1$. For the four-point example above, $R^2 = 1 - 0.05/2.5 = 49/50 = 0.98$.
+  \ii For a single feature, $R^2 = r^2$. By step 3 of the proof of the \hyperref[thm-ols-line]{least-squares line formulas}, $\mathrm{RSS} = S_{yy} - S_{xy}^2/S_{xx}$, so $R^2 = 1 - \mathrm{RSS}/S_{yy} = S_{xy}^2/(S_{xx}S_{yy}) = r^2$. Squaring loses the sign; the sign of $r$ is the sign of $\hat b_1$. For the four-point OLS example ($y \in \{2,3,5,6\}$), $R^2 = 1 - 0.05/2.5 = 49/50 = 0.98$.
   \ii Adding features, nonlinear transforms like $\log x$, or polynomial terms $\sum_{k=0}^d c_k x^k$ can \emph{never} lower $R^2_{\text{train}}$: the larger model can set the new coefficients to $0$ and reproduce the old fit, so its minimum training MSE is at most the old one.
 \end{itemize}
 
@@ -700,7 +700,7 @@ Three facts about training $R^2$ for OLS with an intercept, each with its reason
 Why did the degree-$9$ polynomial score below $0$? Its test MSE is $5.1$ times the baseline MSE, so $R^2_{\text{test}} = 1 - 5.1 = -4.1$. Training $R^2$ always rises with the degree, so it cannot choose between the models; test $R^2$ can, and it chooses the line.
 
 \begin{caution}
-You will meet two baselines for test $R^2$ in the course. The overfitting tutorial computes $\mathrm{MSE}_{\text{baseline}}$ around the mean of the test values themselves; the prediction extra practice uses the training mean $\bar Y$ as the baseline prediction for the test rows, since a model may not look at test answers. The two give different numbers whenever the mean of the training responses differs from the mean of the test responses (for test values $1,2,3$ and training mean $3$, the baseline MSE is $5/3$ instead of $2/3$, and the predictions $3,3,3$ get $R^2_{\text{test}} = 0$ instead of $-1.5$). When you report a test $R^2$, state which mean you used.
+Two conventions appear for test $R^2$. One computes $\mathrm{MSE}_{\text{baseline}}$ around the mean of the test responses $\bar Y_{\text{test}}$; the other uses the training mean $\bar Y_{\text{train}}$ as the baseline prediction for the test rows, since a fitted model cannot look at test answers. The two give different numbers whenever $\bar Y_{\text{train}} \ne \bar Y_{\text{test}}$ (for test values $1,2,3$ and training mean $3$, the baseline MSE is $5/3$ instead of $2/3$, and the predictions $3,3,3$ get $R^2_{\text{test}} = 0$ instead of $-1.5$). State which baseline mean you use when reporting $R^2_{\text{test}}$.
 \end{caution}
 
 \begin{howto}{How to evaluate a model on held-out data}
@@ -708,7 +708,7 @@ You will meet two baselines for test $R^2$ in the course. The overfitting tutori
   \ii Shuffle the rows with a fixed seed and split them into training and test sets (for example $80/20$) with no overlap.
   \ii Fit every candidate model on the training set only.
   \ii Predict the test rows with \cd{predict(model, newdata = test)}.
-  \ii Compute test $\mathrm{MSE} = $ mean squared test residual, $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$, and $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{baseline}}$, with the baseline $\mathrm{MSE}$ computed on the test values around the test mean (overfitting tutorial) or around the training mean (prediction extra practice).
+  \ii Compute test $\mathrm{MSE} = $ mean squared test residual, $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$, and $R^2 = 1 - \mathrm{MSE}/\mathrm{MSE}_{\text{baseline}}$, using either $\bar Y_{\text{test}}$ or $\bar Y_{\text{train}}$ for the baseline $\mathrm{MSE}$.
   \ii Choose the model with the best test (or validation) score; if a validation set was used to choose, report the score on a separate test set.
 \end{steps}
 \end{howto}
@@ -755,7 +755,7 @@ You will meet two baselines for test $R^2$ in the course. The overfitting tutori
 \figcap{Illustrative training and test $R^2$ for polynomials of increasing degree: training $R^2$ (black) rises with degree, while test $R^2$ (red) falls and becomes negative.}
 \end{fig}
 
-\Needspace{10\baselineskip}
+\Needspace{24\baselineskip}
 \medskip\noindent\textbf{Fitting and testing polynomial regression models in R.}
 \begin{rcode}
 # 1. Fit & inspect training R^2 (broom)
@@ -808,7 +808,7 @@ bio_test |>
 
 When the target is binary---yes or no, spam or ham---how should we predict probabilities and compare a classifier against a simple baseline? A spam filter is fit to $3{,}921$ emails, $367$ of them spam, using one feature: the log of the number of characters. It flags $18$ emails, $5$ of them spam, and gets $9.56\%$ of all emails wrong. To judge whether that is good, we need to compare it with a filter that uses no features at all.
 
-\target{def-logistic}For binary targets $Y \in \{0,1\}$, a linear model can give us predicted probabilities outside $[0,1]$, and outliers change its fitted line a lot. Logistic regression passes the linear score $h = b_0 + b_1 X_1 + \dots + b_q X_q$ through the sigmoid $f(t) = 1/(1 + e^{-t})$ to estimate $\hat p(X) = \mathbb P(Y = 1 \mid X) = f(h)$, fitting coefficients numerically by minimizing cross-entropy $H = -\frac{1}{n}\sum [Y_i \log p(X_i) + (1-Y_i)\log(1-p(X_i))]$ and classifying $\hat Y = 1$ when $\hat p(X) \ge 0.5$. (The notes write the sigmoid as $f_\sigma$. Cross-entropy is small when the model gives high probability to the units with $Y_i = 1$ and low probability to the units with $Y_i = 0$.) The rule $\hat p \ge 0.5$ holds exactly when $h \ge 0$:
+\target{def-logistic}For binary targets $Y \in \{0,1\}$, a linear model can give predicted probabilities outside $[0,1]$, and outliers pull its fitted line sharply. Logistic regression passes the linear score $h = b_0 + b_1 X_1 + \dots + b_q X_q$ through the sigmoid $f(t) = 1/(1 + e^{-t})$ to estimate $\hat p(X) = \mathbb P(Y = 1 \mid X) = f(h)$, fitting coefficients numerically by minimizing cross-entropy $H = -\frac{1}{n}\sum [Y_i \log p(X_i) + (1-Y_i)\log(1-p(X_i))]$ and classifying $\hat Y = 1$ when $\hat p(X) \ge 0.5$. (Some sources denote the sigmoid $f_\sigma$; cross-entropy is small when the model assigns high probability to units with $Y_i = 1$ and low probability to units with $Y_i = 0$.) The rule $\hat p \ge 0.5$ holds exactly when $h \ge 0$:
 \[
   \frac{1}{1+e^{-h}} \ge \frac12 \iff 1 + e^{-h} \le 2 \iff e^{-h} \le 1 \iff h \ge 0 .
 \]
@@ -879,7 +879,7 @@ flags only very short emails:
 (in thousands of characters, about $42$ characters). The filter flags only emails shorter than about $42$ characters, and its $9.56\%$ error rate is worse than the $9.4\%$ of flagging nothing.
 
 \begin{caution}
-The logistic-regression notes and tutorial classify with $\hat p \ge 0.5$ (\cd{p\_hat >= .5}), and the prediction extra practice writes \cd{ifelse(p\_hat > 0.5, 1, 0)}. The two rules differ only for an email with $\hat p$ exactly $0.5$, that is $h = 0$ exactly; use the rule the question states.
+Classifiers sometimes threshold at $\hat p \ge 0.5$ (\cd{p\_hat >= .5}) and sometimes at $\hat p > 0.5$ (\cd{ifelse(p\_hat > 0.5, 1, 0)}). The two rules differ only on boundary observations with $\hat p = 0.5$ ($h = 0$); follow whichever cutoff the problem states.
 \end{caution}
 
 \Needspace{16\baselineskip}

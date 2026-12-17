@@ -50,8 +50,8 @@ PYTHON = [
         "key": "apply_until", "title": "Apply Until", "src": None,
         "prompt": "Write a function <code>apply_until</code> that takes a one-argument function <code>f</code> and a predicate <code>done</code> and returns a function of <code>x</code> that applies <code>f</code> repeatedly until the value satisfies <code>done</code>.",
         "template": '''def apply_until(f, done):
-    """Return a function of x that applies f to x again and again and returns
-    the first value v (starting with x itself) for which done(v) is true.
+    """Return a function of x that tests done(x) and repeatedly replaces x
+    with f(x) while done(x) is false, returning the first value satisfying done.
 
     >>> double = lambda x: 2 * x
     >>> apply_until(double, lambda x: x > 100)(3)    # 3, 6, 12, 24, 48, 96, 192
@@ -461,12 +461,15 @@ True''',
     """
 {{1}}''',
         "parts": ['''    if t.is_leaf() and t.label == n:
-        return t
+        return Tree(t.label)
     new_branches = [only_paths(b, n - t.label) for b in t.branches]
     if any(new_branches):
         return Tree(t.label, [b for b in new_branches if b is not None])'''],
         "extra": '''>>> print(only_paths(Tree(4), 4))
 4
+>>> leaf = Tree(4)
+>>> only_paths(leaf, 4) is not leaf
+True
 >>> print(only_paths(Tree(4), 5))
 None''',
     },
@@ -534,8 +537,8 @@ None''',
         "key": "remove_items", "title": "Remove Items", "src": None,
         "prompt": "Write a function <code>remove_items</code> that removes every element equal to <code>x</code> from the list <code>s</code> by mutation and returns <code>s</code>.",
         "template": '''def remove_items(s, x):
-    """Remove every element equal to x from the list s and return s. Mutate s;
-    create no new lists.
+    """Remove every element equal to x from the list s (preserving order) and
+    return s. Mutate s; create no new lists.
 
     >>> s = [1, 2, 2, 3, 2]
     >>> remove_items(s, 2) is s
@@ -558,7 +561,10 @@ None''',
         "key": "smart_fridge", "title": "Smart Fridge", "src": src("disc", 6, 1),
         "prompt": "Write the methods <code>add_item</code> and <code>use_item</code> of the <code>SmartFridge</code> class so that each changes the stored quantity of an item and returns the message shown in the examples.",
         "template": '''class SmartFridge:
-    """
+    """Track item quantities in self.items. add_item(item, quantity) adds
+    quantity to item; use_item(item, quantity) subtracts quantity (clamping at
+    0 and returning a buy reminder when depleted).
+
     >>> fridgey = SmartFridge()
     >>> fridgey.add_item('Mayo', 1)
     'I now have 1 Mayo'
@@ -680,7 +686,7 @@ None''',
         "prompt": "Write a function <code>first_drop</code> that takes an iterator <code>t</code> and returns the first value smaller than the value just before it, calling <code>next</code> on <code>t</code> only as many times as needed.",
         "template": '''def first_drop(t: Iterator[int]) -> int:
     """Return the first value of the iterator t that is smaller than the value
-    just before it. Call next(t) only as many times as needed.
+    just before it (guaranteed to exist). Call next(t) only as many times as needed.
 
     >>> t = iter([1, 3, 5, 4, 7, 9, 2])
     >>> first_drop(t)
@@ -788,68 +794,68 @@ None''',
 # ------------------------------------------------------------------- SQL ---
 
 RIDES = """CREATE TABLE riders AS
-  SELECT "ana" AS name, "monthly" AS plan UNION
-  SELECT "ben", "single" UNION
-  SELECT "cy", "monthly" UNION
-  SELECT "dee", "single" UNION
-  SELECT "eli", "monthly";
+  SELECT 'ana' AS name, 'monthly' AS plan UNION
+  SELECT 'ben', 'single' UNION
+  SELECT 'cy', 'monthly' UNION
+  SELECT 'dee', 'single' UNION
+  SELECT 'eli', 'monthly';
 
 CREATE TABLE stations AS
-  SELECT "oak" AS station, 1 AS zone UNION
-  SELECT "elm", 1 UNION
-  SELECT "bay", 2 UNION
-  SELECT "pier", 2 UNION
-  SELECT "hill", 3;
+  SELECT 'oak' AS station, 1 AS zone UNION
+  SELECT 'elm', 1 UNION
+  SELECT 'bay', 2 UNION
+  SELECT 'pier', 2 UNION
+  SELECT 'hill', 3;
 
 CREATE TABLE trips AS
-  SELECT "ana" AS rider, "oak" AS start, 12 AS minutes UNION ALL
-  SELECT "ana", "bay", 25 UNION ALL
-  SELECT "ana", "elm", 9 UNION ALL
-  SELECT "ben", "oak", 8 UNION ALL
-  SELECT "ben", "oak", 30 UNION ALL
-  SELECT "cy", "elm", 15 UNION ALL
-  SELECT "cy", "bay", 40 UNION ALL
-  SELECT "cy", "oak", 5 UNION ALL
-  SELECT "dee", "hill", 22;"""
+  SELECT 'ana' AS rider, 'oak' AS start, 12 AS minutes UNION ALL
+  SELECT 'ana', 'bay', 25 UNION ALL
+  SELECT 'ana', 'elm', 9 UNION ALL
+  SELECT 'ben', 'oak', 8 UNION ALL
+  SELECT 'ben', 'oak', 30 UNION ALL
+  SELECT 'cy', 'elm', 15 UNION ALL
+  SELECT 'cy', 'bay', 40 UNION ALL
+  SELECT 'cy', 'oak', 5 UNION ALL
+  SELECT 'dee', 'hill', 22;"""
 
 PIZZAS = """CREATE TABLE pizzas AS
-  SELECT "Artichoke" AS name, 12 AS open, 15 AS close UNION
-  SELECT "La Val's"         , 11        , 22          UNION
-  SELECT "Sliver"           , 11        , 20          UNION
-  SELECT "Cheeseboard"      , 16        , 23          UNION
-  SELECT "Emilia's"         , 13        , 18;"""
+  SELECT 'Artichoke' AS name, 12 AS open, 15 AS close UNION
+  SELECT 'La Val''s'        , 11        , 22          UNION
+  SELECT 'Sliver'           , 11        , 20          UNION
+  SELECT 'Cheeseboard'      , 16        , 23          UNION
+  SELECT 'Emilia''s'        , 13        , 18;"""
 
 MEALS = """CREATE TABLE meals AS
-  SELECT "breakfast" AS meal, 11 AS time UNION
-  SELECT "lunch"            , 13         UNION
-  SELECT "dinner"           , 19         UNION
-  SELECT "snack"            , 22;"""
+  SELECT 'breakfast' AS meal, 11 AS time UNION
+  SELECT 'lunch'            , 13         UNION
+  SELECT 'dinner'           , 19         UNION
+  SELECT 'snack'            , 22;"""
 
 FINALS = """CREATE TABLE finals AS
-  SELECT "RSF" AS hall, "61A" AS course UNION
-  SELECT "Wheeler"    , "61A"           UNION
-  SELECT "Pimentel"   , "61A"           UNION
-  SELECT "Li Ka Shing", "61A"           UNION
-  SELECT "Stanley"    , "61A"           UNION
-  SELECT "RSF"        , "61B"           UNION
-  SELECT "Wheeler"    , "61B"           UNION
-  SELECT "Morgan"     , "61B"           UNION
-  SELECT "Wheeler"    , "61C"           UNION
-  SELECT "Pimentel"   , "61C"           UNION
-  SELECT "Soda 310"   , "61C"           UNION
-  SELECT "Soda 306"   , "10"            UNION
-  SELECT "RSF"        , "70";"""
+  SELECT 'RSF' AS hall, '61A' AS course UNION
+  SELECT 'Wheeler'    , '61A'           UNION
+  SELECT 'Pimentel'   , '61A'           UNION
+  SELECT 'Li Ka Shing', '61A'           UNION
+  SELECT 'Stanley'    , '61A'           UNION
+  SELECT 'RSF'        , '61B'           UNION
+  SELECT 'Wheeler'    , '61B'           UNION
+  SELECT 'Morgan'     , '61B'           UNION
+  SELECT 'Wheeler'    , '61C'           UNION
+  SELECT 'Pimentel'   , '61C'           UNION
+  SELECT 'Soda 310'   , '61C'           UNION
+  SELECT 'Soda 306'   , '10'            UNION
+  SELECT 'RSF'        , '70';"""
 
 ROOMS = """CREATE TABLE sizes AS
-  SELECT "RSF" AS room, 900 AS seats UNION
-  SELECT "Wheeler"    , 700          UNION
-  SELECT "Pimentel"   , 500          UNION
-  SELECT "Li Ka Shing", 300          UNION
-  SELECT "Stanley"    , 300          UNION
-  SELECT "Morgan"     , 100          UNION
-  SELECT "Soda 306"   , 80           UNION
-  SELECT "Soda 310"   , 40           UNION
-  SELECT "Soda 320"   , 30;"""
+  SELECT 'RSF' AS room, 900 AS seats UNION
+  SELECT 'Wheeler'    , 700          UNION
+  SELECT 'Pimentel'   , 500          UNION
+  SELECT 'Li Ka Shing', 300          UNION
+  SELECT 'Stanley'    , 300          UNION
+  SELECT 'Morgan'     , 100          UNION
+  SELECT 'Soda 306'   , 80           UNION
+  SELECT 'Soda 310'   , 40           UNION
+  SELECT 'Soda 320'   , 30;"""
 
 # "order": "any" (rows in any order), "exact" (rows in this order), or
 # "groups" (groups in this order, rows within a group in any order).
@@ -932,15 +938,15 @@ SQL = [
         "prompt": "Write a query that creates the table <code>late</code> with one column <code>status</code>, giving a sentence with the name and closing time of each pizza place that closes at or after snack time, without writing any numbers in the query.",
         "template": '''CREATE TABLE late AS
 {{1}};''',
-        "parts": ['''  SELECT name || " closes at " || close AS status
-    FROM pizzas, meals WHERE meal = "snack" AND close >= time'''],
+        "parts": ['''  SELECT name || ' closes at ' || close AS status
+    FROM pizzas, meals WHERE meal = 'snack' AND close >= time'''],
         "result": "late", "columns": ["status"], "order": "any",
         "rows": [["Cheeseboard closes at 23"], ["La Val's closes at 22"]],
     },
     {
         "key": "double", "title": "Double Pizza", "src": src("disc", 11, 2),
         "tables": PIZZAS + "\n\n" + MEALS, "data": "pizzas_meals",
-        "prompt": "Write a query that creates the table <code>double</code> with columns <code>first</code>, <code>second</code> and <code>name</code>, giving each pair of meals more than 6 hours apart together with each pizza place that is open for both meals.",
+        "prompt": "Write a query that creates the table <code>double</code> with columns <code>first</code>, <code>second</code> and <code>name</code>, giving each pair of meals more than 6 hours apart (<code>first</code> earlier than <code>second</code>) together with each pizza place that is open for both meals.",
         "template": '''CREATE TABLE double AS
 {{1}};''',
         "parts": ['''  SELECT a.meal AS first, b.meal AS second, name
@@ -970,7 +976,7 @@ SQL = [
         "prompt": "Write a query that creates the table <code>pairs</code> with one column <code>rooms</code>, giving a sentence for each pair of different rooms with at least 1,000 seats together, with the room names in alphabetical order and the rows in decreasing order of total seats.",
         "template": '''CREATE TABLE pairs AS
 {{1}};''',
-        "parts": ['''  SELECT a.room || " and " || b.room || " together have " || (a.seats + b.seats) || " seats" AS rooms
+        "parts": ['''  SELECT a.room || ' and ' || b.room || ' together have ' || (a.seats + b.seats) || ' seats' AS rooms
     FROM sizes AS a, sizes AS b
     WHERE a.room < b.room AND a.seats + b.seats >= 1000
     ORDER BY a.seats + b.seats DESC'''],

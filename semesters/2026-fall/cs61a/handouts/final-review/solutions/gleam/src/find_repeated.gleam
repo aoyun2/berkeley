@@ -4,10 +4,10 @@
 // read from the front, or Error(Nil) if no item appears n times.
 // For example, find_repeated([1, 2, 2, 1], 2) is Ok(2): the second 2 comes
 // before the second 1.
-// find_repeated is written for you; it calls the helper finder, whose argument
-// counts records how many times each item has appeared so far. dict.get(d,
-// key) returns Ok(value) or Error(Nil), and dict.insert(d, key, value) returns
-// a new dictionary.
+// Write both find_repeated and its helper finder, whose argument counts
+// records how many times each item has appeared so far. dict.get(d, key)
+// returns Ok(value) or Error(Nil), and dict.insert(d, key, value) returns a
+// new dictionary.
 // Hint:
 // For [x, ..rest], look up x in counts (0 if absent) and add 1. If that count
 // is n, return Ok(x); otherwise continue on rest with the updated counts.

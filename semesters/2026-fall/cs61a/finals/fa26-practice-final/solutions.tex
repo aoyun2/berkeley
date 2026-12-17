@@ -41,7 +41,7 @@ The program displays \pycd@300@.
     r $\rightarrow$ 10 \ $\Rightarrow$ \ q * r = 30};
   \node[figbox, below=5mm of f3.south west, anchor=north west, align=left] (f4) {\textbf{f4: $\lambda$(y) [parent=f1]}\\
     y $\rightarrow$ 30 \ $\Rightarrow$ \ x * y = 300};
-  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(f2.west) -- ++(-0.55,0) |- (f3.east)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(f3.east) -- ++(0.65,0) |- (f2.west)}
   \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(f4.south) -- ++(0,-0.32) -| ([xshift=5mm]f1.east) -- (f1.east)}
 \end{tikzpicture}
 \figcap{Environment chain for \cd{times(2, 3, 10)}: \cd{f} looks up \cd{x} in \cd{f1} at call time (reading \cd{10}), whereas \cd{g} looks up \cd{q} in \cd{f2} (reading the frozen snapshot \cd{3}).}
@@ -88,11 +88,11 @@ The answers are (a) \mcsel \pycd@[5, [6, 7]]@ and (b) \mcsel \pycd@[6, 7]@.
   \node[figbox, below=5mm of innerbox.south west, anchor=north west, align=left] (firstbox) {\textbf{L2 (first)}\\ {[5, L3]}};
   \node[figbox, right=12mm of firstbox.east, anchor=west, align=left] (shared) {\textbf{L3 (shared)}\\ {[6, 7]}};
   \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east |- innerbox.west) -- (innerbox.west)}
-  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east |- firstbox.west) -- (firstbox.west)}
+  \InkStroke[ink arrow, draw=inkblue, shorten <=3pt, shorten >=3pt]{(g.east) -- ++(0.45,0) |- (firstbox.west)}
   \InkStroke[ink arrow, draw=inkred, shorten <=3pt, shorten >=3pt]{(firstbox.east) -- (shared.west)}
   \InkStroke[ink arrow, draw=inkslate, shorten <=3pt, shorten >=3pt]{(g.south east) |- (shared.south west)}
 \end{tikzpicture}
-\figcap{Final pointer state after line 9: \cd{first} (\cd{L2}) holds its own shallow-copied outer list \cd{[5, L3]}, while \cd{second} and \cd{first[1]} still alias \cd{L3 = [6, 7]}. Rebinding \cd{inner[1] = 8} replaces only slot 1 of \cd{L1}.}
+\figcap{Final pointer state after line 10: \cd{first} (\cd{L2}) holds its own shallow-copied outer list \cd{[5, L3]}, while \cd{second} and \cd{first[1]} still alias \cd{L3 = [6, 7]}. Rebinding \cd{inner[1] = 8} replaces only slot 1 of \cd{L1}.}
 \end{fig}
 
 \begin{steps}
@@ -169,7 +169,7 @@ def tally(eq, ans):
 \coderowsep
 (e) & \pycd@x = next(ans)@ & Pulls the next replacement integer from \cd{ans} in place so \pycd@multiplier * x@ uses it. & Calling \pycd@next(ans)@ without assigning to \cd{x} leaves \cd{x == '?'} and multiplies a string. \\
 \coderowsep
-(f) & \mcsel \pycd@return total@ & Exits the first \cd{tally} call right after consuming \pycd@'='@, leaving the RHS unread in \cd{eq}, so each call returns the value of one side, as the docstring says. & \pycd@total += tally(eq, ans)@ makes the first call return LHS $+$ RHS and the second return \cd{0}. \pycd@total -= tally(eq, ans)@ still makes \cd{evaluate} correct (LHS $-$ RHS against \cd{0}), but \cd{tally} no longer returns the value of one side. \\
+(f) & \mcsel \pycd@return total@ & Exits the first \cd{tally} call right after consuming \pycd@'='@, leaving the RHS unread in \cd{eq}, so each call returns the value of one side, as the docstring specifies. & \pycd@total += tally(eq, ans)@ makes the first call return LHS $+$ RHS and the second return \cd{0}. \pycd@total -= tally(eq, ans)@ still makes \cd{evaluate} correct (LHS $-$ RHS against \cd{0}), but \cd{tally} no longer returns the value of one side. \\
 \coderowsep
 (g) & \pycd@{'+': 1, '-': -1}@ & Maps each arithmetic operator to the sign of the next term. & Using \cd{0} or forgetting to rebind \cd{multiplier} after a subtraction. \\
 \bottomrule
@@ -490,11 +490,11 @@ Because every label of \cd{t} is a strictly positive integer, every subtree sum 
 
 \begin{py}
 def two_cut(t: Tree[int], n: int) -> Tree[int]:
-    return min([one_cut(one_cut(t, k), n) for k in range(g(t))], key=lambda t: abs(n - g(t)))
+    return min([one_cut(u, n) for k in range(g(t)) for u in [one_cut(t, k)] if not u.is_leaf()], key=lambda u: abs(n - g(u)))
 \end{py}
 
 \begin{steps}
-  \ii The comprehension tries one first cut for each remaining sum. When $k$ is a sum that one cut can leave, \pycd@one_cut(t, k)@ cuts a node whose subtree sum is $g(t) - k$, so the tree it returns has sum exactly $k$; sweeping \cd{k} over \pycd@range(g(t))@ reaches every such sum.
+  \ii The comprehension tries one first cut for each remaining sum. When $k$ is a sum that one cut can leave, \pycd@one_cut(t, k)@ cuts a node whose subtree sum is $g(t) - k$, so the tree it returns has sum exactly $k$; sweeping \cd{k} over \pycd@range(g(t))@ reaches every such sum. Guarding with \pycd@if not u.is_leaf()@ skips any first cut that leaves only the root (whose second cut would otherwise call \pycd@min@ on an empty dictionary and raise \pycd@ValueError@).
   \ii For each first cut, the second cut is chosen the same way: \cd{one\_cut(t, k)} returns a valid cut for each sum $k$, after which \pycd@one_cut(..., n)@ removes a second non-root node (either on a sibling branch or a surviving node within another subtree) whose remaining sum minimizes $|n - g(t)|$.
   \ii The doctest checks out. For \cd{t} with total \cd{g(t) = 36}:
   \begin{itemize}
@@ -504,7 +504,7 @@ def two_cut(t: Tree[int], n: int) -> Tree[int]:
   \end{itemize}
 \end{steps}
 \begin{caution}
-The expression passes the doctests, but it fails on two kinds of trees. When the root has one child, a small \cd{k} makes \cd{one\_cut(t, k)} cut that child and leave only the root, and the second \cd{one\_cut} then calls \pycd@min@ on an empty dictionary and raises \pycd@ValueError@; \cd{Tree(1, [Tree(2, [Tree(3)])])} fails this way for every \cd{n}. Also, \cd{one\_cut(t, k)} gives only one first cut for each remaining sum. On \cd{Tree(2, [Tree(3, [Tree(1)]), Tree(6, [Tree(4)])])}, the subtrees at \cd{3} and at \cd{4} both have sum \cd{4}, \cd{one\_cut} always picks \cd{3}, and \cd{two\_cut(t, 6)} returns a tree with sum \cd{5}, although cutting \cd{4} and then \cd{6} leaves \cd{Tree(2, [Tree(3, [Tree(1)])])} with sum \cd{6}.
+Even with the \pycd@not u.is_leaf()@ guard against leaf-only first cuts, \cd{one\_cut(t, k)} returns only one first cut for each remaining sum. On \cd{Tree(2, [Tree(3, [Tree(1)]), Tree(6, [Tree(4)])])}, the subtrees at \cd{3} and at \cd{4} both have sum \cd{4}, \cd{one\_cut} always picks \cd{3}, and \cd{two\_cut(t, 6)} returns a tree with sum \cd{5}, although cutting \cd{4} and then \cd{6} leaves \cd{Tree(2, [Tree(3, [Tree(1)])])} with sum \cd{6}.
 \end{caution}
 
 \end{document}

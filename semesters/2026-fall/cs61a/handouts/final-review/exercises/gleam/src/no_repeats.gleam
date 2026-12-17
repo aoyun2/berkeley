@@ -3,9 +3,8 @@
 // distinct elements of s in the order they first appear: the first copy of
 // each element is kept and the later copies are removed.
 // Hint:
-// list.filter(xs, keep) keeps the elements for which keep returns True. Keep
-// the first element, remove its other copies from the rest with fn(x) { x !=
-// first }, and recurse.
+// At each non-empty list, keep the head element once and strip all later
+// occurrences of it from the tail using list.filter before recursing.
 import gleam/list
 
 // no_repeats([5, 4, 5, 4, 2, 2]) == [5, 4, 2]

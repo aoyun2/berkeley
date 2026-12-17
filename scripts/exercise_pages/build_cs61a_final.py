@@ -233,7 +233,7 @@ def page(answers):
     </nav>
     <div class="sidebar-tools">
       <div class="sidebar-score" id="score">0 / {live} passed</div>
-      <div class="sidebar-status-row"><span class="status-dot is-loading" id="engine-dot"></span><span id="engine-status">Loading Python &amp; SQLite&hellip;</span></div>
+      <div class="sidebar-status-row"><span id="engine-status">Loading Python &amp; SQLite&hellip;</span></div>
       <div class="sidebar-actions">
         <button class="btn-link" id="btn-run-all" disabled>Run all</button>
         <button class="btn-link" id="btn-reset-topic">Reset topic</button>
@@ -311,6 +311,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Link:
+    empty = ()
     first: object
     rest: object = ()
 
@@ -333,6 +334,9 @@ class Tree:
     def __class_getitem__(cls, item):
         return cls
 
+    def __post_init__(self):
+        self.branches = list(self.branches)
+
     def is_leaf(self):
         return not self.branches
 
@@ -342,6 +346,10 @@ class Tree:
             for b in t.branches:
                 yield from lines(b, indent + 1)
         return "\\n".join(lines(self, 0))
+
+
+def is_leaf(t):
+    return t.is_leaf()
 
 
 type LinkedList[T] = Link | tuple[()]
@@ -382,7 +390,7 @@ def sql_file(answers):
         if answers:
             out.append(fill(p["template"], p["parts"]))
         else:
-            out.append(re.sub(r"\{\{\d+\}\}", "  SELECT \"replace this query\"", p["template"]))
+            out.append(re.sub(r"\{\{\d+\}\}", "  SELECT 'replace this query'", p["template"]))
         out.append("")
     return "\n".join(out)
 

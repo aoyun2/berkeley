@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Link:
+    empty = ()
     first: object
     rest: object = ()
 
@@ -30,6 +31,9 @@ class Tree:
     def __class_getitem__(cls, item):
         return cls
 
+    def __post_init__(self):
+        self.branches = list(self.branches)
+
     def is_leaf(self):
         return not self.branches
 
@@ -39,6 +43,10 @@ class Tree:
             for b in t.branches:
                 yield from lines(b, indent + 1)
         return "\n".join(lines(self, 0))
+
+
+def is_leaf(t):
+    return t.is_leaf()
 
 
 type LinkedList[T] = Link | tuple[()]
@@ -76,8 +84,8 @@ def count_divisors(n):
 # For example, with f doubling and done testing x > 100, starting from 3 gives
 # 3, 6, 12, ..., 96, 192, so the result is 192.
 def apply_until(f, done):
-    """Return a function of x that applies f to x again and again and returns
-    the first value v (starting with x itself) for which done(v) is true.
+    """Return a function of x that tests done(x) and repeatedly replaces x
+    with f(x) while done(x) is false, returning the first value satisfying done.
 
     >>> double = lambda x: 2 * x
     >>> apply_until(double, lambda x: x > 100)(3)    # 3, 6, 12, 24, 48, 96, 192
@@ -287,9 +295,9 @@ def max_product(s: list[int]) -> int:
 # two equal adjacent elements. Order matters, so [1, 2] and [2, 1] are
 # different lists. The lists may appear in any order.
 # Hint:
-# Choose the first element k from 1 to m, find the lists that sum to n - k,
-# and put k in front of each one whose first element is not k. When k equals
-# n, the list [k] itself works.
+# Pick a valid first term k from 1 to min(n, m). Handle the singleton case n
+# == 0 as [[]], and combine k only with recursive suffixes for n - k that do
+# not start with k.
 def sums(n: int, m: int) -> list[list[int]]:
     """Return every list of positive integers, each at most m, that adds up
     to n and has no two equal neighbors.
@@ -498,7 +506,7 @@ def only_paths(t: Tree[int], n: int) -> Tree[int] | None:
     None
     """
     if t.is_leaf() and t.label == n:
-        return t
+        return Tree(t.label)
     new_branches = [only_paths(b, n - t.label) for b in t.branches]
     if any(new_branches):
         return Tree(t.label, [b for b in new_branches if b is not None])
@@ -563,12 +571,14 @@ def add_one(x):
 
 # Remove Items
 # Implement remove_items, which removes every element equal to x from the list
-# s and returns s. It mutates s and creates no new lists.
-# Removing elements while a for loop walks over the same list skips the
-# element right after each removal, so [2, 2] would keep one 2.
+# s (keeping the order of remaining elements) and returns s. It mutates s and
+# creates no new lists.
+# Hint:
+# Walk an index i with a while loop: popping shifts later elements left, so
+# only increment i when s[i] != x.
 def remove_items(s, x):
-    """Remove every element equal to x from the list s and return s. Mutate s;
-    create no new lists.
+    """Remove every element equal to x from the list s (preserving order) and
+    return s. Mutate s; create no new lists.
 
     >>> s = [1, 2, 2, 3, 2]
     >>> remove_items(s, 2) is s
@@ -597,7 +607,10 @@ def remove_items(s, x):
 # Hint:
 # An f-string such as f'I now have {n} {item}' builds each message.
 class SmartFridge:
-    """
+    """Track item quantities in self.items. add_item(item, quantity) adds
+    quantity to item; use_item(item, quantity) subtracts quantity (clamping at
+    0 and returning a buy reminder when depleted).
+
     >>> fridgey = SmartFridge()
     >>> fridgey.add_item('Mayo', 1)
     'I now have 1 Mayo'
@@ -717,7 +730,7 @@ class Counter:
 # after the value returned.
 def first_drop(t: Iterator[int]) -> int:
     """Return the first value of the iterator t that is smaller than the value
-    just before it. Call next(t) only as many times as needed.
+    just before it (guaranteed to exist). Call next(t) only as many times as needed.
 
     >>> t = iter([1, 3, 5, 4, 7, 9, 2])
     >>> first_drop(t)

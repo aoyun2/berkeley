@@ -132,11 +132,40 @@ coin |>
   get_p_value(obs_stat = 0.62, direction = "both")
 \end{rcode}
 
+\Needspace{15\baselineskip}
+\begin{fig}
+\begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
+  \begin{scope}[xshift=-3.6cm]
+    \node[ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},inner sep=5pt,minimum width=4.8cm,align=left,font=\scriptsize] (bbox) at (0,2.10)
+      {\textbf{Bootstrap (\cd{type = "bootstrap"})}\\Draw $n = 100$ rows \emph{with} replacement\\from the observed sample ($\hat p_{\text{obs}} = 0.62$)};
+    \draw[ink v3 stroke,draw=black!80,line width=0.55pt] (-2.3,0) -- (2.3,0);
+    \draw[ink v3 stroke,draw=inkblue!85!black,line width=0.8pt] plot[smooth,domain=-1.7:1.7,samples=40] (\x,{0.95*exp(-2.2*\x*\x)});
+    \InkStroke[ink guide,draw=inkblue!80!black]{(0,0) -- (0,1.02)}
+    \InkStroke[ink guide,draw=black!65]{(-0.95,0) -- (-0.95,0.65)}
+    \InkStroke[ink guide,draw=black!65]{(0.95,0) -- (0.95,0.65)}
+    \node[font=\scriptsize,text=inkblue,below=2pt] at (0,0) {\InkLabel{$\hat p_{\text{obs}}=0.62$}};
+    \node[font=\scriptsize,text=black,anchor=south] at (0,1.02) {\InkLabel{middle $95\%$ gives CI}};
+  \end{scope}
+  \begin{scope}[xshift=3.5cm]
+    \node[ink v3 stroke,draw=inkred!90!black,fill=white,postaction={ink grain=inkslate},inner sep=5pt,minimum width=4.8cm,align=left,font=\scriptsize] (nbox) at (0,2.10)
+      {\textbf{Null model (\cd{type = "draw"})}\\Draw $n = 100$ times \emph{with} replacement\\from the $H_0$ box ($1\text{ H}, 1\text{ T}$, $p_0 = 0.50$)};
+    \draw[ink v3 stroke,draw=black!80,line width=0.55pt] (-2.3,0) -- (2.3,0);
+    \draw[ink v3 stroke,draw=inkred!85!black,line width=0.8pt] plot[smooth,domain=-1.7:1.7,samples=40] (\x,{0.95*exp(-2.2*\x*\x)});
+    \InkStroke[ink guide,draw=inkred!80!black]{(0,0) -- (0,1.02)}
+    \InkStroke[ink guide,draw=inkblue!80!black]{(1.05,0) -- (1.05,0.68)}
+    \node[font=\scriptsize,text=inkred,anchor=north east] at (-0.06,-0.04) {\InkLabel{$p_0=0.50$}};
+    \node[font=\scriptsize,text=inkblue,anchor=north west] at (0.98,-0.04) {\InkLabel{$\hat p_{\text{obs}}=0.62$}};
+    \node[font=\scriptsize,text=inkblue,anchor=south west] at (1.12,0.42) {\InkLabel{tail $\to p$-value}};
+  \end{scope}
+\end{tikzpicture}
+\figcap{Bootstrap distributions resample the observed data (centered at $\hat p_{\text{obs}}$ for intervals); null distributions draw from the $H_0$ model (centered at $p_0$ for $p$-values).}
+\end{fig}
+
 When testing proportions across $k > 2$ categories with null probabilities $p_1, \dots, p_k$, expected counts equal $E_j = n p_j$. Any nonzero difference $O_j - E_j$ increases the \vocab{chi-squared statistic}
 \[
   \chi^2 = \sum_{j=1}^k \frac{(O_j - E_j)^2}{E_j},
 \]
-so \cd{calculate(stat = "Chisq")} pairs with \cd{direction = "greater"} using \cd{type = "draw"}. When testing a point null about a mean $H_0\colon \mu = \mu_0$, \cd{infer} shifts the sample to mean $\mu_0$ and draws with \cd{type = "bootstrap"}. Two-sided tests at level $\alpha = 0.05$ agree with confidence intervals: $H_0\colon \theta = \theta_0$ is rejected at $\alpha = 0.05$ if and only if $\theta_0$ lies outside the $95\%$ interval.
+so \cd{calculate(stat = "Chisq")} pairs with \cd{direction = "greater"} using \cd{type = "draw"}. When testing a point null about a mean $H_0\colon \mu = \mu_0$, \cd{infer} shifts the sample to mean $\mu_0$ and draws with \cd{type = "bootstrap"}. When the test statistic and interval use the same standard-error method, two-sided tests at level $\alpha = 0.05$ agree with $95\%$ confidence intervals: $H_0\colon \theta = \theta_0$ is rejected at $\alpha = 0.05$ when $\theta_0$ lies outside the interval.
 
 \begin{caution}
 A $p$-value is \emph{not} $P(H_0 \text{ is true})$: it is computed assuming $H_0$ is true. Failing to reject $H_0$ ($p \ge \alpha$) means the evidence is insufficient against $H_0$, never that $H_0$ is proved true. Likewise, if an analyst doubles the \emph{wrong} tail when $\hat p_{\text{obs}} < p_0$ (e.g.\ \cd{2 * mean(stat >= obs\_stat)}), the result exceeds $1$.
@@ -154,7 +183,7 @@ A $p$-value is \emph{not} $P(H_0 \text{ is true})$: it is computed assuming $H_0
   A sample of $n = 5$ measurements is $10, 14, 18, 20, 25$ (with pairs $(1,10), (2,14), (3,18), (4,20), (5,25)$).
   \begin{enumerate}
     \item[(a)] Which of these is a valid bootstrap resample of the pairs: $A = [(2,14),(2,14),(4,20),(5,25),(1,10)]$, $B = [(1,10),(3,18),(4,20),(5,25)]$, or $C = [(1,14),(2,10),(3,18),(4,20),(5,25)]$? Explain why each invalid choice fails.
-    \item[(b)] Compute $\bar x$, box SD $\hat\sigma$, sample SD $s$, and the exact theoretical bootstrap SE $\mathrm{SE}(\bar X^\ast) = \hat\sigma/\sqrt{5}$.
+    \item[(b)] Compute $\bar x$, box SD $\hat\sigma = \sqrt{\frac15\sum_{i=1}^5 (x_i - \bar x)^2}$, sample SD $s = \sqrt{\frac14\sum_{i=1}^5 (x_i - \bar x)^2}$, and the exact theoretical bootstrap SE $\mathrm{SE}(\bar X^\ast) = \hat\sigma/\sqrt{5}$.
   \end{enumerate}
 \end{prob}
 

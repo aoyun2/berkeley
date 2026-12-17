@@ -8,28 +8,28 @@
 \maketitle
 
 \subsection*{P1. Make Acc}
-The last line prints \cd{18 18}. Both lambdas look up \cd{box[0]} when they are called, and by then both calls to \cd{a} have changed the one list in \cd{make\_acc}'s frame to \cd{[9]}.
+\cd{make\_acc(2)} opens frame \cd{f1} containing the list \cd{box = [2]}, and each call to \cd{a} mutates \cd{box[0]} in place before returning a new closure.
 \begin{steps}
-  \ii \cd{a = make\_acc(2)} creates frame \cd{f1} with \cd{x = 2} and \cd{box = [2]} and returns \cd{step}, whose parent is \cd{f1}. The list \cd{box} belongs to \cd{f1}.
-  \ii \cd{f = a(3)} creates frame \cd{f2} with \cd{y = 3} and parent \cd{f1}. It finds \cd{box} in \cd{f1}, sets \cd{box[0]} to $2 + 3 = 5$, and returns a lambda whose parent is \cd{f2}.
-  \ii \cd{g = a(4)} creates frame \cd{f3} with \cd{y = 4} and parent \cd{f1}, sets the same \cd{box[0]} to $5 + 4 = 9$, and returns a second lambda whose parent is \cd{f3}.
-  \ii \cd{f(2)} looks up \cd{box} through \cd{f2} and then \cd{f1}, reads \cd{9}, and returns \cd{18}; \cd{g(2)} does the same through \cd{f3}.
+  \ii \cd{a = make\_acc(2)} creates frame \cd{f1} with \cd{x = 2} and \cd{box = [2]} and returns \cd{step}, whose parent is \cd{f1}. Thus \cd{f1} owns \cd{box}.
+  \ii \cd{f = a(3)} creates frame \cd{f2} with \cd{y = 3} and parent \cd{f1}, finds \cd{box} in \cd{f1}, sets \cd{box[0]} to $2 + 3 = 5$, and returns a lambda whose parent is \cd{f2}.
+  \ii \cd{g = a(4)} creates frame \cd{f3} with \cd{y = 4} and parent \cd{f1}, updates the same \cd{box[0]} to $5 + 4 = 9$, and returns a second lambda whose parent is \cd{f3}.
+  \ii \cd{f(2)} looks up \cd{box} through \cd{f2} to \cd{f1}, reads \cd{9} (not \cd{5}, because creating the lambda stored its parent frame rather than copying \cd{box[0]}), and returns \cd{18}; \cd{g(2)} does the same through \cd{f3}. \textbf{Output: \cd{18 18}.}
 \end{steps}
-\cd{f(2)} does not use \cd{5} because creating the lambda stored its parent frame, not the value of \cd{box[0]} at that moment.
 
-\subsection*{P2. Prune Below and Merge Links}
-For \cd{prune\_below}, the recursive case passes the smaller requirement \cd{min\_sum - t.label} to each branch and retains every branch that is not pruned. A leaf is the base case: its path is complete, so the leaf is retained when its label is at least what is still required.
+\subsection*{P2. Prune Paths Below and Merge Links}
+For \cd{prune\_paths\_below}, pass the reduced target \cd{min\_sum - t.label} to each branch and keep every non-\cd{None} subtree.
 \begin{steps}
-  \ii An internal node whose branches all prune to \pycd@None@ returns \pycd@None@. Checking \cd{is\_leaf(t)} first is what separates a real leaf from a node that has lost its branches: on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}, the only path sums to $100 - 95 = 5 < 20$, the call \cd{prune\_below(Tree(-95), -80)} returns \pycd@None@, and \cd{kept} is empty. Returning \cd{Tree(100, [])} there would make a new leaf whose path sum $100$ passes.
-  \ii For \cd{merge\_links}, the recursive case puts the smaller first element in front of the merge of the rest. When \cd{a} is empty, the function still copies \cd{b} one node at a time, so the result shares no node with either input.
+  \ii A leaf is the base case: its path ends here, so it survives as \cd{Tree(t.label)} when \cd{t.label >= min\_sum} and returns \pycd@None@ otherwise.
+  \ii Checking \cd{is\_leaf(t)} first separates a real leaf from an internal node whose branches all fail: on \cd{Tree(100, [Tree(-95)])} with \cd{min\_sum = 20}, \cd{prune\_paths\_below(Tree(-95), -80)} returns \pycd@None@, so \cd{kept} is empty and the root also returns \pycd@None@ (instead of creating a false leaf \cd{Tree(100, [])}).
+  \ii For \cd{merge\_links}, put the smaller head in front of merging the rest; when one input is \cd{Link.empty}, keep copying nodes from the other so no node is shared. On \cd{Link(1, Link(4))} and \cd{Link(2, Link(3))}, the result is \cd{Link(1, Link(2, Link(3, Link(4))))}.
 \end{steps}
 \begin{py}
-def prune_below(t, min_sum):
+def prune_paths_below(t, min_sum):
     if is_leaf(t):
         return Tree(t.label) if t.label >= min_sum else None
     kept = []
     for b in t.branches:
-        child = prune_below(b, min_sum - t.label)
+        child = prune_paths_below(b, min_sum - t.label)
         if child is not None:
             kept.append(child)
     return Tree(t.label, kept) if kept else None
@@ -43,54 +43,50 @@ def merge_links(a, b):
         return Link(a.first, merge_links(a.rest, b))
     return Link(b.first, merge_links(a, b.rest))
 \end{py}
-On \cd{Link(1, Link(4))} and \cd{Link(2, Link(3))}, \cd{merge\_links} returns \cd{Link(1, Link(2, Link(3, Link(4))))}.
 
 \subsection*{P3. Fast Counter}
-The first \cd{list(evens)} prints \cd{[50]} and the second prints \cd{[]}.
+Generator expressions evaluate their outer iterable immediately upon creation, and \cd{self.step} inside an inherited method still starts lookup on \cd{type(self)}.
 \begin{steps}
-  \ii Creating the generator expression evaluates its outer iterable \cd{[c.bump(), c.bump()]} at once, before any value is requested.
-  \ii \cd{c.bump()} runs \cd{FastCounter.bump}, which calls \cd{Counter.bump} through \cd{super()}. Inside it, \cd{self.step} is looked up starting at \cd{FastCounter}, so it is \cd{2}. The first call sets \cd{c.val} to $3 + 2 = 5$ and returns $50$; the second sets it to $7$ and returns $70$.
-  \ii The first \cd{list(evens)} retains the values divisible by \cd{25} from \cd{[50, 70]}, which is \cd{[50]}, and exhausts the generator. The second finds no values left.
+  \ii When \cd{evens = (...)} runs, Python immediately evaluates \cd{[c.bump(), c.bump()]}.
+  \ii \cd{c.bump()} runs \cd{FastCounter.bump}, which invokes \cd{Counter.bump} via \cd{super()}. Inside it, \cd{self.step} resolves on \cd{FastCounter} to \cd{2}, so \cd{c.val} becomes $3 + 2 = 5$ (returning $50$) and then $5 + 2 = 7$ (returning $70$).
+  \ii The first \cd{list(evens)} keeps the multiples of \cd{25} from \cd{[50, 70]}, printing \textbf{\cd{[50]}}, and exhausts the generator; the second \cd{list(evens)} has nothing left to yield and prints \textbf{\cd{[]}}.
 \end{steps}
 
 \subsection*{P4. Count the Calls}
-(a) $9$ calls. (b) $5$ misses, $2$ hits, $7$ calls. (c) $10$ comparisons.
+Trace the recursion tree for unmemoized calls, the first-visit memoization order, and nested \cd{while} iterations over a linked list.
 \begin{steps}
-  \ii Let $C(n)$ be the number of calls made by \cd{ways(n)}, counting the first. The base cases give $C(0) = C(1) = 1$, and otherwise $C(n) = 1 + C(n-1) + C(n-2)$. So $C(2) = 3$, $C(3) = 5$ and $C(4) = 1 + 5 + 3 = 9$.
-  \ii With the cache, the calls in order are \cd{ways(4)}, \cd{ways(3)}, \cd{ways(2)}, \cd{ways(1)}, \cd{ways(0)}, all misses, then \cd{ways(1)} inside \cd{ways(3)} and \cd{ways(2)} inside \cd{ways(4)}, both hits.
-  \ii In \cd{has\_dup\_pair} on five distinct values, the node at position $i$ is compared with the $4 - i$ nodes after it, so the comparison runs $4 + 3 + 2 + 1 + 0 = 10$ times.
+  \ii Let $C(n)$ be the total calls for \cd{ways(n)}. Base cases give $C(0) = C(1) = 1$, and $C(n) = 1 + C(n-1) + C(n-2)$ gives $C(2) = 3$, $C(3) = 5$, and $C(4) = 1 + 5 + 3 =$ \textbf{$9$ calls}.
+  \ii With \cd{ways = memo(ways)}, the wrapper receives \cd{ways(4)}, \cd{ways(3)}, \cd{ways(2)}, \cd{ways(1)}, \cd{ways(0)} as \textbf{$5$ cache misses} (computing each unwrapped body once), followed by \cd{ways(1)} inside \cd{ways(3)} and \cd{ways(2)} inside \cd{ways(4)} as \textbf{$2$ cache hits}, for \textbf{$7$ total wrapper calls}.
+  \ii In \cd{has\_dup\_pair} on $5$ distinct elements, the element at index $i$ is compared against the $4 - i$ elements after it, giving $4 + 3 + 2 + 1 + 0 =$ \textbf{$10$ comparisons}.
 \end{steps}
 
 \subsection*{P5. Outer and Stream}
-The left program prints \cd{[1, 1, 77] [5, 2, 2, 77] [77, 99, 99]}, and the right program prints the four lines \cd{1}, \cd{next: 10}, \cd{3}, \cd{rest: [30]}.
+Track default-argument aliasing versus rebinding in \cd{outer}, and lazy evaluation inside \cd{wrap()}.
 \begin{steps}
-  \ii \pycd@acc = acc + [len(items)]@ builds a new list, so the default list is never changed. \cd{f1 = outer(p)} gets \cd{acc = [1]} and appends \cd{99} to \cd{p}; \cd{f2 = outer(p, [5])} gets \cd{acc = [5, 2]} and appends another \cd{99}. After \pycd@p[0] = 77@, \cd{p} is \cd{[77, 99, 99]}, so \cd{f1(1)} is \cd{[1, 1, 77]} and \cd{f2(2)} is \cd{[5, 2, 2, 77]}.
-  \ii \cd{wrap()} runs none of its body. In \pycd@print("next:", next(g))@, Python evaluates \cd{next(g)} before \cd{print} runs: \cd{stream} prints \cd{1} and yields \cd{10}, and then \cd{print} displays \cd{next: 10}. \cd{list(g)} skips \cd{2}, prints \cd{3}, gathers \cd{30}, and finishes, and then \cd{print} displays \cd{rest: [30]}.
+  \ii \pycd@acc = acc + [len(items)]@ binds \cd{acc} to a fresh list without mutating the default \cd{[]}. Thus \cd{f1 = outer(p)} captures \cd{acc = [1]} and appends \cd{99} to \cd{p}, and \cd{f2 = outer(p, [5])} captures \cd{acc = [5, 2]} and appends another \cd{99}. Setting \pycd@p[0] = 77@ makes \cd{p} equal \cd{[77, 99, 99]}, so the left program prints \textbf{\cd{[1, 1, 77] [5, 2, 2, 77] [77, 99, 99]}}.
+  \ii \cd{wrap()} creates a generator without running its body. Evaluating \cd{next(g)} inside \pycd@print("next:", next(g))@ prints \cd{1} and yields \cd{10}, so \cd{print} displays \cd{next: 10}. Calling \cd{list(g)} skips \cd{2}, prints \cd{3}, yields \cd{30}, and prints \cd{rest: [30]}. The four lines printed are \textbf{\cd{1}}, \textbf{\cd{next: 10}}, \textbf{\cd{3}}, \textbf{\cd{rest: [30]}}.
 \end{steps}
 
 \subsection*{P6. Count Non-Adjacent Ways}
-The blanks are (a) \pycd@rem < 0@, (b) \pycd@(rem, prev)@, (c) \pycd@s != prev and s + prev != 4@, and (d) \pycd@rem - s, s@.
+Choose the state parameters needed to enforce adjacent-step constraints, then translate each condition into the template blanks.
 \begin{steps}
-  \ii Blank (a) stops a sequence whose sum has gone past \cd{n}; it comes after the test \cd{rem == 0}, which counts a finished sequence.
-  \ii The number of ways to finish depends on the amount left and on the previous step, because the previous step determines which next steps are allowed, so both go in the key.
-  \ii Blank (c) allows a step that differs from the previous one and does not add up to \cd{4} with it. The first step has \cd{prev} equal to \pycd@None@ and is always allowed.
-  \ii Blank (d) takes the step: the amount left drops by \cd{s}, and \cd{s} becomes the previous step.
+  \ii Overshooting \cd{rem == 0} terminates recursion, so \textbf{(a) is \pycd@rem < 0@}.
+  \ii Two states with the same \cd{rem} accept different next steps when \cd{prev} differs, so \textbf{(b) is \pycd@(rem, prev)@}.
+  \ii A non-initial step \cd{s} must differ from \cd{prev} and avoid \cd{s + prev == 4}, so \textbf{(c) is \pycd@s != prev and s + prev != 4@}; taking step \cd{s} leaves \textbf{(d) \pycd@rem - s, s@}.
 \end{steps}
-With \cd{steps = [1, 2, 3]}, the completed function returns \cd{4} for \cd{n = 6}, and it agrees with a search of all sequences for every \cd{n} from \cd{0} to \cd{11}.
 
 \subsection*{P7. Diamond}
-(a) The MRO is \cd{Diamond}, \cd{Left}, \cd{Right}, \cd{Base}, \cd{object}, and \cd{Diamond(4).compute()} returns \cd{"L:18"}. (b) With \cd{class Diamond(Right, Left)}, it returns \cd{"R:28"}.
+Compute C3 linearization from left to right along base lists, then trace each \cd{super().compute()} step along that chain.
 \begin{steps}
-  \ii The MRO lists each class before its bases and preserves the bases in the order of the header, so \cd{Left} comes before \cd{Right}, and \cd{Base} comes after both.
-  \ii \cd{self.tag} is looked up from \cd{Diamond} and found first in \cd{Left}, so it is \cd{"L"}. Each \cd{super().compute()} moves one class along the MRO: \cd{Base.compute} returns \cd{4}, \cd{Right.compute} returns $8$, and \cd{Left.compute} returns $18$.
-  \ii With the bases swapped, the MRO is \cd{Diamond}, \cd{Right}, \cd{Left}, \cd{Base}, \cd{object}. The tag is \cd{"R"}, \cd{Left} now adds \cd{10} before \cd{Right} doubles, and the value is $(4 + 10) \cdot 2 = 28$.
+  \ii \textbf{(a)} The MRO preserves base order, yielding \textbf{\cd{Diamond}, \cd{Left}, \cd{Right}, \cd{Base}, \cd{object}}. \cd{self.tag} resolves first in \cd{Left} (\cd{"L"}), and \cd{super().compute()} chains \cd{Base} ($4$) $\to$ \cd{Right} ($4 \cdot 2 = 8$) $\to$ \cd{Left} ($8 + 10 = 18$), returning \textbf{\cd{"L:18"}}.
+  \ii \textbf{(b)} Swapping to \cd{class Diamond(Right, Left)} reverses the MRO to \textbf{\cd{Diamond}, \cd{Right}, \cd{Left}, \cd{Base}, \cd{object}}. Lookup finds \cd{tag = "R"}, \cd{Left} adds \cd{10} before \cd{Right} doubles to $(4 + 10) \cdot 2 = 28$, and the method returns \textbf{\cd{"R:28"}}.
 \end{steps}
 
 \subsection*{P8. Bump Unlocked}
-\cd{bump\_unlocked} maps over the boxes and builds a changed copy of each unlocked box with a record update. \cd{sum\_paired\_diffs} processes the two lists one pair of elements at a time with an accumulator.
+Map record updates over \cd{boxes} in (a), and pair-walk both lists with an accumulator helper in (b).
 \begin{steps}
-  \ii A locked box is returned unchanged. An unlocked box becomes \gleamcd@Box(..b, item: b.item + delta)@, leaving \cd{label} and \cd{locked} unchanged.
-  \ii The helper \cd{paired} matches both lists at once. While both have a first element, it adds \cd{int.absolute\_value(x - y)} to the accumulator when that difference is at most \cd{limit}. When either list is empty, it returns the accumulator. The recursive call is the last thing each branch does, so the helper is tail recursive.
+  \ii Leave locked boxes unchanged and update unlocked boxes via \gleamcd@Box(..b, item: b.item + delta)@.
+  \ii Match both lists together in \cd{paired}; Gleam pattern guards cannot call functions such as \gleamcd@int.absolute_value@, so compute \cd{d = int.absolute\_value(x - y)} and use a guard on \cd{d} in the nested \cd{case} to add \cd{d} to \cd{acc} when \cd{d <= limit}. The recursive call sits in tail position in every branch.
 \end{steps}
 \begin{gleam}
 pub fn bump_unlocked(boxes: List(Box), delta: Int) -> List(Box) {
@@ -122,11 +118,11 @@ fn paired(xs: List(Int), ys: List(Int), limit: Int, acc: Int) -> Int {
 \end{gleam}
 
 \subsection*{P9. Subst}
-The buggy function has two errors: the arm \gleamcd@Var(target)@ matches every variable, and the \cd{Let} arm substitutes inside a body where the bound name hides \cd{target}.
+Check both pattern-variable shadowing and variable capture in \cd{Let}.
 \begin{steps}
-  \ii The lowercase name \cd{target} in the pattern binds a new name and hides the parameter, so \cd{Var("+")} and \cd{Var("y")} would also become \cd{LiteralInt(5)}. The fix binds \cd{n} and tests \cd{n == target} in a guard.
-  \ii In \cd{Let(bound, rhs, body)}, the name \cd{bound} is not yet bound while \cd{rhs} is evaluated, so \cd{target} can be free in \cd{rhs}. In \cd{body}, a \cd{bound} equal to \cd{target} refers to the inner binding, so \cd{body} stays as it is.
-  \ii On \cd{Let("x", Var("x"), Call(Var("+"), [Var("x"), Var("y")]))} with \cd{target = "x"} and \cd{val = 5}, only the right-hand side \cd{Var("x")} becomes \cd{LiteralInt(5)}, and the body is unchanged.
+  \ii The lowercase name \cd{target} in the pattern \gleamcd@Var(target)@ binds a fresh pattern variable rather than comparing with the parameter \cd{target}, so \cd{Var("+")} and \cd{Var("y")} are wrongly replaced. Fix by binding \cd{n} and guarding \cd{n == target}.
+  \ii In \cd{Let(bound, rhs, body)}, \cd{bound} is not yet in scope inside \cd{rhs}, so always substitute in \cd{rhs}; when \cd{bound == target}, inner occurrences of \cd{target} in \cd{body} refer to the inner binding and must stay untouched.
+  \ii On \cd{Let("x", Var("x"), Call(Var("+"), [Var("x"), Var("y")]))} with \cd{target = "x"}, \cd{val = 5}, only the \cd{rhs} \cd{Var("x")} becomes \cd{LiteralInt(5)}, while the body stays \cd{Call(Var("+"), [Var("x"), Var("y")])}.
 \end{steps}
 \begin{gleam}
 pub fn subst(e: Expr, target: String, val: Int) -> Expr {
@@ -148,36 +144,32 @@ pub fn subst(e: Expr, target: String, val: Int) -> Expr {
 \end{gleam}
 
 \subsection*{P10. Child Frame Lookup}
-(a) \cd{x} is found in the child (\cd{2}); \cd{ys} is found in the global frame after the child (\cd{[4, 6]}); \cd{z} is looked for in the child and the global frame and gives \cd{Error(UnboundVar("z"))}. (b) The list evaluates to \cd{Ok(VList([VInt(2), VInt(4), VInt(6)]))}; with tail \cd{x}, evaluation fails.
+Follow parent pointers from the child frame to the global frame for name lookup, then evaluate head and tail before building a list.
 \begin{steps}
-  \ii Lookup checks the child's bindings and follows \cd{parent} to \cd{Global} only when the name is missing.
-  \ii The head \cd{x} gives \cd{VInt(2)}, and the tail \cd{ys} gives \cd{VList([VInt(4), VInt(6)])}, so the result is the head followed by the tail.
-  \ii With tail \cd{x}, the lookup succeeds and gives \cd{VInt(2)}. The evaluator can see that the tail is not a \cd{VList} only after it has evaluated the tail, and then it returns a type error.
+  \ii \textbf{(a)} \cd{x} resolves in the child frame (\textbf{\cd{2}}); \cd{ys} misses in the child and resolves in the global frame (\textbf{\cd{[4, 6]}}); \cd{z} checks child then global and raises \textbf{\cd{Error(UnboundVar("z"))}}.
+  \ii \textbf{(b)} With \cd{[x, ..ys]}, head \cd{x} evaluates to \cd{VInt(2)} and tail \cd{ys} evaluates to \cd{VList([4, 6])}, producing \textbf{\cd{Ok(VList([VInt(2), VInt(4), VInt(6)]))}}.
+  \ii With \cd{[x, ..x]}, the lookup of tail \cd{x} succeeds and returns \cd{VInt(2)}; only afterward can the evaluator detect that the evaluated tail is not a \cd{VList} and return a runtime type error.
 \end{steps}
 
 \subsection*{P11. Let and Lambda}
-Each \cd{let} creates a frame: \cd{e1} binds \cd{a = 3}, \cd{e2} binds \cd{f}, and \cd{e3} binds \cd{a = 100}. (a) The call frame's parent is \cd{e1}, the frame where \cd{f} was created, and \cd{f(5)} returns \cd{8}; under dynamic scope it would return \cd{105}. (b) The argument \cd{a} is looked up in the caller's frame \cd{e3}, and \cd{f(a)} returns \cd{103}.
+Each \cd{let} opens a frame: \cd{e1} binds \cd{a = 3}, \cd{e2} binds \cd{f}, and \cd{e3} binds \cd{a = 100}.
 \begin{steps}
-  \ii Evaluating \cd{fn(x) \{ x + a \}} in frame \cd{e1}, where \cd{a = 3}, stores \cd{e1} in the function value. The call \cd{f(5)} happens in \cd{e3}, where \cd{a = 100}, and \cd{apply} creates a frame with \cd{x = 5} whose parent is \cd{e1}. So \cd{a} is \cd{3} and the body returns $5 + 3 = 8$. With the caller's frame as the parent, \cd{a} would be \cd{100} and the result $105$.
-  \ii Operands are evaluated in the caller's frame before \cd{apply} runs, so \cd{a} is \cd{100} and \cd{x} is bound to \cd{100}. The body still finds \cd{a = 3} through \cd{e1} and returns $103$.
-  \ii \cd{apply} checks that the number of arguments equals the number of parameters before it evaluates the body, so a call with two arguments returns an error.
+  \ii \textbf{(a)} Evaluating \cd{fn(x) \{ x + a \}} in \cd{e1} stores \cd{e1} in the closure \cd{f}. Under lexical scope, calling \cd{f(5)} from \cd{e3} sets the call frame's parent to \textbf{\cd{e1}}, so \cd{a} evaluates to \cd{3} and \cd{f(5)} returns \textbf{\cd{8}}. Under dynamic scope, the call frame's parent is the caller's frame \cd{e3}, so \cd{a} evaluates to \cd{100} and \cd{f(5)} returns \textbf{\cd{105}}.
+  \ii \textbf{(b)} Operands are evaluated in the caller's frame \textbf{\cd{e3}} before \cd{apply} creates the call frame, so \cd{a} evaluates to \cd{100} and binds \cd{x = 100}; the body looks up \cd{a = 3} in \cd{e1} and returns \textbf{\cd{103}}.
+  \ii Before running the body, \cd{apply} checks arity, so supplying two arguments raises an arity error.
 \end{steps}
 
 \subsection*{P12. Quiz Model}
-(a) The score is determined by \cd{answers} and \cd{correct}, so storing it too lets it disagree with them; remove \cd{score} and compute it in \cd{view}. (b) \cd{update} inserts the new answer with a record update. (c) The server should own the turns and the dice so that a player cannot change them by editing the page's code.
+Identify redundant state first, then update \cd{Model} immutably and separate client rendering from server authority.
 \begin{steps}
-  \ii An update that changes an answer and forgets to recompute \cd{score} leaves a wrong score on the page. The function \cd{score} below computes it from the stored answers, and \cd{view(model)} displays \cd{score(model)}, so the score shown always matches the answers.
-  \ii \gleamcd@Model(..model, answers: dict.insert(model.answers, qid, choice))@ replaces any earlier answer for \cd{qid}, so answering a question twice counts it once.
-  \ii The code that runs in the browser can be changed by the player. With the turn order and the random rolls on the server, both players see the same record of rolls, and a changed client cannot invent rolls or move out of turn.
+  \ii \textbf{(a)} Because \cd{score} is uniquely determined by \cd{answers} and \cd{correct}, storing \cd{score} in \cd{Model} invites stale mismatches. Remove \cd{score} from \cd{Model} and compute it on demand in \cd{view(model)} via \cd{score(model)}.
+  \ii \textbf{(b)} Use \gleamcd@Model(..model, answers: dict.insert(model.answers, qid, choice))@ so later submissions overwrite prior entries for the same \cd{qid}.
+  \ii \textbf{(c)} Users can inspect or edit any browser JavaScript; hosting dice rolls and turn order on the server enforces the same state for both players.
 \end{steps}
 \begin{gleam}
 import gleam/dict.{type Dict}
-
 pub type Msg { SubmitAnswer(qid: String, choice: Int) }
-
-pub type Model {
-  Model(answers: Dict(String, Int), correct: Dict(String, Int))
-}
+pub type Model { Model(answers: Dict(String, Int), correct: Dict(String, Int)) }
 
 pub fn score(model: Model) -> Int {
   dict.fold(model.answers, 0, fn(total, qid, choice) {
@@ -189,19 +181,15 @@ pub fn score(model: Model) -> Int {
 }
 
 pub fn update(model: Model, msg: Msg) -> Model {
-  case msg {
-    SubmitAnswer(qid, choice) ->
-      Model(..model, answers: dict.insert(model.answers, qid, choice))
-  }
+  case msg { SubmitAnswer(qid, c) -> Model(..model, answers: dict.insert(model.answers, qid, c)) }
 }
 \end{gleam}
 
 \subsection*{P13. Mentors and Labs}
-(a) A \cd{NULL} in the subquery makes \cd{NOT IN} unknown for every student who is not a mentor, so no row is kept; \cd{NOT EXISTS} fixes it. (b) The second query below.
+Analyze SQL three-valued logic with \cd{NULL} in \cd{NOT IN}, then join and aggregate per student.
 \begin{steps}
-  \ii For a student who mentors nobody, \cd{sid NOT IN (m1, ..., NULL)} is \cd{sid != m1 AND ... AND sid != NULL}. The last comparison is unknown, so the whole condition is unknown and the row is dropped. For a mentor, one comparison is false. No row has a true condition.
-  \ii \cd{NOT EXISTS} tests whether some row has \cd{m.mentor\_sid = s.sid}, and a \cd{NULL} never equals a \cd{sid}.
-  \ii For (b), join \cd{students}, \cd{submissions} and \cd{assignments}, retain lab titles matching \sqlcd@LIKE 'Lab__'@ (each \cd{\_} matches one character) with a non-\cd{NULL} score, group by \cd{st.sid} and \cd{st.name} so that two students with the same name stay separate, and retain groups with at least two scores.
+  \ii For any student, \cd{sid NOT IN (m1, ..., NULL)} expands to \cd{sid != m1 AND ... AND sid != NULL}. Because \cd{sid != NULL} is unknown, every row evaluates to false (if \cd{sid} is a mentor) or unknown (otherwise), so \textbf{zero rows} pass \cd{WHERE}. Replacing \cd{NOT IN} with \cd{NOT EXISTS} fixes this because \cd{m.mentor\_sid = s.sid} is false (not unknown) for \cd{NULL}.
+  \ii For (b), join \cd{students}, \cd{submissions}, and \cd{assignments}, filter \sqlcd@a.title LIKE 'Lab__'@ (five characters: \cd{Lab} plus two characters) and \sqlcd@sub.score IS NOT NULL@, group by \cd{st.sid, st.name}, require \sqlcd@HAVING COUNT(sub.score) >= 2@, and sort by \cd{total\_score DESC, st.name ASC}.
 \end{steps}
 \begin{sql}
 SELECT s.name FROM students AS s
@@ -221,11 +209,10 @@ ORDER BY total_score DESC, st.name ASC;
 \end{sql}
 
 \subsection*{P14. Top Two per Track}
-(a) The query retains a student when fewer than two students in the same track rank higher. (b) A student whose scores are all \cd{NULL} would get a total of \cd{NULL}, no student would rank higher under comparison with \cd{NULL}, and the student would appear in the top two.
+Rank each student against peers in the same track using a correlated subquery over per-student totals.
 \begin{steps}
-  \ii The derived table \cd{t1} holds each student's total of graded scores. The filter \sqlcd@sub.score IS NOT NULL@ leaves out students with no graded submission.
-  \ii A row of \cd{t2} ranks above a row of \cd{t1} in the same track when its total is larger, or when the totals are equal and its \cd{sid} is smaller. The row of \cd{t1} is kept when fewer than two rows rank above it.
-  \ii With a \cd{LEFT JOIN} and no filter, a student with only \cd{NULL} scores has \cd{total\_graded} equal to \cd{NULL}. Every comparison with \cd{NULL} is unknown, so the count of students above is \cd{0}, which is less than \cd{2}.
+  \ii \textbf{(a)} Filter \sqlcd@sub.score IS NOT NULL@ before grouping by student in both \cd{t1} and \cd{t2} so only students with graded submissions enter the ranking. Keep rows of \cd{t1} when fewer than \cd{2} peers in the same track have a higher total or an equal total with a smaller \cd{sid}.
+  \ii \textbf{(b)} Without filtering \cd{sub.score IS NOT NULL} or \sqlcd@HAVING COUNT(sub.score) > 0@ on a \cd{LEFT JOIN}, a student with only \cd{NULL} scores gets \cd{total\_graded = NULL}. Every comparison \cd{t2.total\_graded > NULL} or \cd{= NULL} evaluates to unknown, so the correlated count is \textbf{\cd{0 < 2}} and that student wrongly enters the top two.
 \end{steps}
 \begin{sql}
 SELECT t1.track, t1.sid, t1.name, t1.total_graded
@@ -251,11 +238,11 @@ ORDER BY t1.track ASC, t1.total_graded DESC, t1.sid ASC;
 \end{sql}
 
 \subsection*{P15. Tree to Path Links}
-(a) and (b) are the two functions below. (c) With the key \cd{node}, \cd{count\_paths("A", "C")} returns \cd{1} after \cd{count\_paths("A", "B")}, though the answer is \cd{2}; the one-node call \cd{count\_paths("A", "A")} makes $1$ call, $1$ miss and $0$ hits.
+Walk tree recursion in pre-order for paths and leaves in (a)--(b), then trace memo-key collisions on a diamond DAG in (c).
 \begin{steps}
-  \ii A leaf has one path, \cd{[Link(t.label)]}. An internal node puts its label in front of each path from each branch, from left to right, building new \cd{Link} objects.
-  \ii \cd{iter\_leaves} yields the label of a leaf and otherwise yields from each branch in turn, so a later branch is visited only when its values are requested.
-  \ii On the graph \cd{A -> B}, \cd{A -> C}, \cd{B -> C}, the first call stores the count \cd{1} under \cd{"A"}, and the second call returns that stored \cd{1}. There are two paths from \cd{A} to \cd{C}: \cd{A -> C} and \cd{A -> B -> C}. With the key \pycd@(node, target)@, the call on a single node is answered by the base case.
+  \ii \textbf{(a)} A leaf produces \cd{[Link(t.label)]}; an internal node prepends \cd{t.label} onto each path returned by its branches from left to right.
+  \ii \textbf{(b)} \cd{iter\_leaves} yields \cd{t.label} at a leaf and delegates lazily via \pycd@yield from iter_leaves(b)@ otherwise.
+  \ii \textbf{(c)} On the $4$-node diamond DAG \cd{A -> B, A -> C, B -> D, C -> D}, calling \cd{count\_paths("A", "B")} caches \cd{cache["A"] = 1} when \cd{target} is omitted, so the later call \cd{count\_paths("A", "D")} wrongly returns \textbf{\cd{1}} instead of \textbf{\cd{2}} (\cd{A -> B -> D} and \cd{A -> C -> D}). On the correct code (\cd{key = (node, target)}) with an empty cache, \cd{count\_paths("A", "D")} calls \cd{("A", "D")} $\to$ \cd{("B", "D")} $\to$ \cd{("D", "D")} (miss), then \cd{("C", "D")} $\to$ \cd{("D", "D")} (hit), giving \textbf{\cd{calls[0] = 5}, \cd{misses[0] = 4}, \cd{hits = 1}}.
 \end{steps}
 \begin{py}
 def tree_to_path_links(t):
@@ -273,11 +260,11 @@ def iter_leaves(t):
 \end{py}
 
 \subsection*{P16. Field Access and Currying}
-(a) Field access for \cd{pages} returns \cd{12}, and for \cd{price} it returns an unknown-field error. (b) \cd{mk(7)} creates the inner function, which captures the frame where \cd{a = 7}; the addition runs only in the second call, which returns \cd{15}.
+Look up field indices in each record tag's own schema in (a), and separate closure creation from closure application in (b).
 \begin{steps}
-  \ii The schema for \cd{Book} is \cd{["author", "pages"]}. The name \cd{pages} is at position $1$, and the value at position $1$ of \cd{["Ada", 12]} is \cd{12}. The name \cd{price} is not in the schema. Another tag may list its fields in another order, so the position has to come from the schema for that tag.
-  \ii \cd{mk} is \cd{UserFn("", ["a"], Lambda(["b"], a + b), env0)}, where \cd{env0} is the frame in which the outer \cd{fn} was evaluated. Calling it on \cd{7} creates frame \cd{f1} with \cd{a = 7} and parent \cd{env0}, and evaluating the inner \cd{Lambda} returns \cd{VFunc(UserFn("", ["b"], a + b, f1))} without evaluating \cd{a + b}.
-  \ii Calling that function on \cd{8} creates frame \cd{f2} with \cd{b = 8} and parent \cd{f1}. Now \cd{a + b} runs, finds \cd{a} in \cd{f1} and \cd{b} in \cd{f2}, and returns \cd{15}.
+  \ii \textbf{(a)} In schema \cd{["author", "pages"]} for \cd{Book}, \cd{pages} sits at index $1$, returning \textbf{\cd{12}} from \cd{["Ada", 12]}; \cd{price} is absent and raises an \textbf{unknown-field error}. Different tags store their fields in different orders, so fixing one index globally reads the wrong slot on another tag.
+  \ii \textbf{(b)} Evaluating \cd{mk(7)} opens frame \cd{f1} with \cd{a = 7} (parent \cd{env0}) and returns the inner closure \cd{VFunc(UserFn("", ["b"], a + b, f1))} without running \cd{a + b}.
+  \ii Calling that returned function on \cd{8} opens frame \cd{f2} with \cd{b = 8} (parent \cd{f1}), looks up \cd{a} and \cd{b}, and returns \textbf{\cd{15}}.
 \end{steps}
 
 \end{document}

@@ -5,12 +5,11 @@
 // 5, 6], [7, 8]].
 // Also implement the helper take, which returns a tuple of the first n
 // elements of s (or all of s, if it is shorter) and the remaining elements. A
-// tuple is written #(a, b) and can be taken apart with let #(first, rest) =
-// take(s, n).
+// tuple is written #(a, b) and can be destructured with pattern matching.
 // Hint:
-// group: take the first group, then put it in front of the groups of what is
-// left. take: taking 0 elements takes nothing; otherwise take n - 1 elements
-// from the rest of the list and put the first element in front of them.
+// take shrinks the list one element and decreases n by 1 until either runs
+// out; group splits off one chunk with take and recurses on the remaining
+// suffix.
 // take([1, 2, 3, 4, 5], 2) == #([1, 2], [3, 4, 5])
 pub fn take(s: List(a), n: Int) -> #(List(a), List(a)) {
   todo

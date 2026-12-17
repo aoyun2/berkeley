@@ -140,16 +140,16 @@ SECTIONS = [
         id="vectors", title="Vectors and data frames",
         aliases=["coding-basics", "data-types-data-frames", "types-of-claims"],
         intro=r"""<p>A data frame is a list of columns of equal length, one row per observational unit. We build each column as a vector with <code>c()</code>, and <code>data.frame()</code> lines them up. One row of <code>commuters</code> is one commuter:</p>
-<table class="schema"><thead><tr><th>column</th><th>meaning</th><th>type</th></tr></thead><tbody>
+<table class="schema"><thead><tr><th>column</th><th>value</th><th>type</th></tr></thead><tbody>
 <tr><td><code>badge_id</code></td><td>badge number, 5001 to 5120</td><td>categorical (an identifier, even though it is written with digits)</td></tr>
 <tr><td><code>mode</code></td><td><code>"Bus"</code> (70 riders) or <code>"Bike"</code> (50 riders)</td><td>categorical, nominal</td></tr>
 <tr><td><code>commute_min</code></td><td>commute time in minutes</td><td>numerical, continuous</td></tr>
 <tr><td><code>late</code></td><td><code>"Yes"</code> or <code>"No"</code></td><td>categorical, nominal</td></tr>
 </tbody></table>
-<p>The step we use most often: a comparison such as <code>commuters$late == "Yes"</code> gives one <code>TRUE</code> or <code>FALSE</code> per row, R counts <code>TRUE</code> as 1 and <code>FALSE</code> as 0, so <code>sum()</code> of it counts the rows where the comparison holds and <code>mean()</code> of it is the proportion of such rows:</p>""",
+<p>Inside <code>summarize()</code> or <code>mutate()</code>, a comparison such as <code>late == "Yes"</code> produces one <code>TRUE</code> or <code>FALSE</code> per row. R counts <code>TRUE</code> as 1 and <code>FALSE</code> as 0, so <code>sum()</code> counts matching rows and <code>mean()</code> gives their proportion:</p>""",
         focus=dict(setup="commuters",
-                   code='x <- c(31, 24, 18)\nx > 20\nsum(x > 20)\nmean(x > 20)\nmean(commuters$mode == "Bus")',
-                   output='[1]  TRUE  TRUE FALSE\n[1] 2\n[1] 0.6666667\n[1] 0.5833333'),
+                   code='x <- c(31, 24, 18)\nx > 20\nsum(x > 20)\nmean(x > 20)\ncommuters |>\n  summarize(prop_bus = mean(mode == "Bus"))',
+                   output='[1]  TRUE  TRUE FALSE\n[1] 2\n[1] 0.6666667\n# A tibble: 1 × 1\n  prop_bus\n     <dbl>\n1    0.583'),
         items=[
             dict(key="build-frame", title="Build a small commuter table", level="Easy", setup="plain",
                  prompt=r"""<p>Create a data frame <code>commuters_small</code> with these five rows, in this order, and the columns <code>badge_id</code> (numbers), <code>mode</code> and <code>late</code> (text):</p>
@@ -160,11 +160,11 @@ SECTIONS = [
                  targets=["commuters_small"],
                  editorial=r"""<p>Each argument of <code>data.frame()</code> is one column, written as a vector of the five values in row order. Text values need quotes; without them R looks for objects named <code>Bus</code> and <code>Bike</code> and stops with "object not found". <code>5001:5005</code> is a shorter way to write the first column.</p>"""),
             dict(key="late-rate", title="Proportion of late commuters", level="Easy", setup="commuters",
-                 prompt=r"""<p>Set <code>late_rate</code> to the proportion of all 120 commuters in <code>commuters</code> who were late, and <code>n_bus</code> to the number of bus riders. Compute both from the data (a hidden second dataset checks this).</p>""",
-                 template='late_rate <- {{1}}\nn_bus <- {{2}}\nlate_rate\nn_bus',
-                 parts=['mean(commuters$late == "Yes")', 'sum(commuters$mode == "Bus")'],
+                 prompt=r"""<p>Set <code>late_rate</code> to the proportion of all commuters in <code>commuters</code> who were late, and <code>n_bus</code> to the number of bus riders. Compute both from the data using <code>dplyr</code> (a hidden second dataset checks this).</p>""",
+                 template='late_rate <- commuters |>\n  {{1}} |>\n  pull(rate)\nn_bus <- commuters |>\n  {{2}} |>\n  pull(n_bus)\nlate_rate\nn_bus',
+                 parts=['summarize(rate = mean(late == "Yes"))', 'summarize(n_bus = sum(mode == "Bus"))'],
                  targets=["late_rate", "n_bus"], fixtures=[FX_COMMUTERS],
-                 editorial=r"""<p><code>commuters$late == "Yes"</code> is a vector of 120 values that are <code>TRUE</code> or <code>FALSE</code>. Its mean is \(36/120 = 0.3\), because 28 bus riders and 8 cyclists were late. The sum of <code>commuters$mode == "Bus"</code> counts the bus riders: 70.</p>"""),
+                 editorial=r"""<p>Inside <code>summarize()</code>, <code>late == "Yes"</code> is a logical vector of 120 values (<code>TRUE</code> or <code>FALSE</code>), and <code>pull()</code> extracts the computed scalar. Its mean is \(36/120 = 0.3\) (28 bus riders and 8 cyclists were late), and <code>sum(mode == "Bus")</code> counts the 70 bus riders.</p>"""),
             dict(kind="concept", key="claims", title="Types of claims", level="Easy",
                  prompt=r"""<p>Classify each claim as a summary, a generalization, a causal claim or a prediction.</p>
 <ol>
@@ -180,7 +180,7 @@ SECTIONS = [
 <li>A prediction: it is about one unit's unobserved outcome.</li>
 </ol>"""),
             dict(kind="concept", key="what-type", title="Which type does R give?", level="Easy",
-                 prompt=r"""<p>What does <code>c(5001, "Bus", TRUE)</code> contain, and of what type? Why is <code>badge_id</code> a categorical variable even though <code>class(commuters$badge_id)</code> is <code>"integer"</code>?</p>""",
+                 prompt=r"""<p>What does <code>c(5001, "Bus", TRUE)</code> contain, and of what type? Why is <code>badge_id</code> a categorical variable even though <code>commuters</code> stores it as integers?</p>""",
                  answer=r"""<p>A vector holds one type. One element is text, so R turns all three into text: <code>"5001" "Bus" "TRUE"</code>, of class <code>"character"</code>. The class R stores is not the variable type: a badge number names a commuter, and averaging badge numbers means nothing, so <code>badge_id</code> is categorical (nominal).</p>"""),
         ],
     ),
@@ -197,7 +197,7 @@ SECTIONS = [
 </ul>
 <p>Order matters: a column dropped by <code>select()</code> is gone for every later step, and a <code>summarize()</code> before <code>group_by()</code> collapses the whole table to one row. For example, the share of late riders by mode among commuters whose trip takes at least 30 minutes:</p>""",
         data=r"""<p>The exercises use the orders data, one row per delivery order:</p>
-<table class="schema"><thead><tr><th>column</th><th>meaning</th></tr></thead><tbody>
+<table class="schema"><thead><tr><th>column</th><th>value</th></tr></thead><tbody>
 <tr><td><code>order_id</code></td><td>101 to 160</td></tr>
 <tr><td><code>tier</code></td><td>membership tier: <code>"Basic"</code>, <code>"Silver"</code> or <code>"Gold"</code> (20 orders each)</td></tr>
 <tr><td><code>dist_km</code></td><td>delivery distance in kilometres</td></tr>
@@ -222,12 +222,11 @@ SECTIONS = [
                  targets=["wait_by_tier"], fixtures=[FX_ORDERS],
                  editorial=r"""<p><code>group_by(tier)</code> then <code>summarize()</code> gives one row per tier, sorted alphabetically (Basic, Gold, Silver). Without <code>group_by()</code>, <code>summarize()</code> returns a single row for all 60 orders.</p>"""),
             dict(key="late-by-mode", title="Conditional proportions", level="Normal", setup="commuters",
-                 prompt=r"""<p>A conditional proportion is a proportion inside a group. Make <code>late_by_mode</code>, one row per mode with the column <code>prop_late</code>, the proportion late among that mode's riders. Then set <code>bus_given_late</code> to a one-row table with the column <code>prop_bus</code>, the proportion of bus riders among the late commuters.</p>
-<p>These are \(\mathbb{P}(\text{late}\mid\text{mode})\) and \(\mathbb{P}(\text{Bus}\mid\text{late})\): the condition decides which rows we keep or group by, and the event goes inside <code>mean()</code>.</p>""",
+                 prompt=r"""<p>Make <code>late_by_mode</code>: one row per <code>mode</code> with the column <code>prop_late</code> giving \(\mathbb{P}(\text{late}\mid\text{mode})\). Then make <code>bus_given_late</code>: a one-row table with the column <code>prop_bus</code> giving \(\mathbb{P}(\text{Bus}\mid\text{late})\).</p>""",
                  template='late_by_mode <- commuters |>\n  {{1}}\nbus_given_late <- commuters |>\n  {{2}}\nlate_by_mode\nbus_given_late',
                  parts=['group_by(mode) |>\n  summarize(prop_late = mean(late == "Yes"))', 'filter(late == "Yes") |>\n  summarize(prop_bus = mean(mode == "Bus"))'],
                  targets=["late_by_mode", "bus_given_late"], fixtures=[FX_COMMUTERS],
-                 editorial=r"""<p>For \(\mathbb{P}(\text{late}\mid\text{mode})\) we group by mode and average <code>late == "Yes"</code>: 0.16 for cyclists and 0.4 for bus riders. For \(\mathbb{P}(\text{Bus}\mid\text{late})\) the condition is lateness, so we keep the 36 late commuters and average <code>mode == "Bus"</code>: \(28/36 \approx 0.778\). The two conditional proportions answer different questions and are not equal.</p>"""),
+                 editorial=r"""<p>The conditioning group determines which rows stay in scope or form groups, and the target event goes inside <code>mean()</code>. For \(\mathbb{P}(\text{late}\mid\text{mode})\), group by <code>mode</code> and average <code>late == "Yes"</code>: 0.16 for cyclists and 0.4 for bus riders. For \(\mathbb{P}(\text{Bus}\mid\text{late})\), keep only the 36 late commuters and average <code>mode == "Bus"</code>: \(28/36 \approx 0.778\). The two conditional proportions answer different questions and are not equal.</p>"""),
             dict(key="long-orders", title="Mean wait of long deliveries per tier", level="Normal", setup="orders",
                  prompt=r"""<p>An order is long when <code>dist_km</code> is at least 5. Make <code>long_waits</code>: for each tier, the mean wait of its long orders only, in a column <code>avg_wait</code>.</p>""",
                  template='long_waits <- orders_df |>\n  {{1}}\nlong_waits',
@@ -235,17 +234,17 @@ SECTIONS = [
                  targets=["long_waits"], fixtures=[FX_ORDERS],
                  editorial=r"""<p>The rows to drop are the short orders, so <code>filter()</code> comes before <code>summarize()</code>. Two pipelines that look close give other numbers: <code>summarize(avg_wait = mean(dist_km &gt;= 5))</code> is the proportion of long orders, and adding a <code>mutate(long = dist_km &gt;= 5)</code> column without filtering on it keeps every order in the mean.</p>"""),
             dict(key="fix-pipeline", title="Fix a broken pipeline", level="Normal", setup="commuters",
-                 prompt=r"""<p>This pipeline is meant to give the mean commute of bus riders, but it has four mistakes:</p>
+                 prompt=r"""<p>This pipeline is meant to return the mean commute of bus riders as a single number, but it has four mistakes (including a misplaced, redundant <code>group_by()</code>):</p>
 <pre><code class="language-r">commuters |&gt;
   select(mode == Bus) |&gt;
   summarize(avg = mean("commute_min")) |&gt;
   group_by(mode) |&gt;
   pull(avg)</code></pre>
-<p>Rewrite the three middle steps so that <code>bus_avg</code> is that mean, as a single number.</p>""",
-                 template='bus_avg <- commuters |>\n  {{1}} |>\n  {{2}} |>\n  {{3}} |>\n  pull(avg)\nbus_avg',
-                 parts=['filter(mode == "Bus")', 'group_by(mode)', 'summarize(avg = mean(commute_min))'],
+<p>Replace the middle steps cleanly in two blanks so that <code>bus_avg</code> is that mean.</p>""",
+                 template='bus_avg <- commuters |>\n  {{1}} |>\n  {{2}} |>\n  pull(avg)\nbus_avg',
+                 parts=['filter(mode == "Bus")', 'summarize(avg = mean(commute_min))'],
                  targets=["bus_avg"], fixtures=[FX_COMMUTERS],
-                 editorial=r"""<p>The four mistakes: <code>select()</code> picks columns, so keeping rows needs <code>filter()</code>; <code>Bus</code> without quotes is read as an object name; <code>mean("commute_min")</code> averages a piece of text (R returns <code>NA</code> with a warning), so the column name goes without quotes; and <code>group_by()</code> must come before the <code>summarize()</code> it is meant to split. After the filter only one group is left, so the <code>group_by(mode)</code> step changes nothing here, but it would matter without the filter.</p>"""),
+                 editorial=r"""<p>The four mistakes: <code>select()</code> picks columns whereas keeping rows requires <code>filter()</code>; unquoted <code>Bus</code> is read as an object name; <code>mean("commute_min")</code> tries to average text and returns <code>NA</code>; and <code>group_by(mode)</code> fails after <code>summarize()</code> collapses the table (besides being unnecessary once only bus riders remain).</p>"""),
             dict(key="in-and-na", title="Two tiers at once, and missing ratings", level="Normal", setup="orders",
                  prompt=r"""<p>Set <code>gs_rating</code> to a one-row table with the column <code>avg</code>: the mean <code>rating</code> of the Gold and Silver orders, skipping the missing ratings.</p>""",
                  template='gs_rating <- orders_df |>\n  filter({{1}}) |>\n  summarize(avg = {{2}})\ngs_rating',
@@ -259,12 +258,12 @@ SECTIONS = [
                  targets=["med_tbl", "sorted_orders"], fixtures=[FX_ORDERS],
                  editorial=r"""<p>Since <code>df |&gt; f(x)</code> is <code>f(df, x)</code>, a pipeline read from the top is a nested call read from the inside out: <code>group_by()</code> is innermost and <code>arrange()</code> outermost. <code>arrange()</code> sorts by its first column and breaks ties with the next one.</p>"""),
             dict(key="ontime-share", title="On-time share by tier, best first", level="Hard", setup="orders",
-                 prompt=r"""<p>Make <code>ontime_tbl</code> with one row per tier and the columns <code>tier</code>, <code>prop_on_time</code> (the proportion of orders with <code>on_time == "Yes"</code>), and <code>prop_fast</code> (the proportion of orders with a wait under 15 minutes, using a column <code>fast</code> that you add first), sorted by <code>prop_on_time</code> from largest to smallest.</p>""",
-                 hint=r"""<p>Add <code>fast</code> with <code>mutate()</code> before grouping; inside <code>summarize()</code>, the mean of a column of <code>TRUE</code>/<code>FALSE</code> values is a proportion.</p>""",
+                 prompt=r"""<p>Make <code>ontime_tbl</code> with one row per tier and the columns <code>tier</code>, <code>prop_on_time</code> (proportion with <code>on_time == "Yes"</code>), and <code>prop_fast</code> (proportion with a wait under 15 minutes), sorted by <code>prop_on_time</code> from largest to smallest.</p>""",
+                 hint=r"""<p>Inside <code>summarize()</code>, the mean of a logical condition is a proportion; sort the summarized rows last.</p>""",
                  template='ontime_tbl <- orders_df |>\n  {{1}}\nontime_tbl',
-                 parts=['mutate(fast = wait_min < 15) |>\n  group_by(tier) |>\n  summarize(prop_on_time = mean(on_time == "Yes"),\n            prop_fast = mean(fast)) |>\n  arrange(desc(prop_on_time))'],
+                 parts=['group_by(tier) |>\n  summarize(prop_on_time = mean(on_time == "Yes"),\n            prop_fast = mean(wait_min < 15)) |>\n  arrange(desc(prop_on_time))'],
                  targets=["ontime_tbl"], fixtures=[FX_ORDERS],
-                 editorial=r"""<p>The pipeline has four steps: build the row-level column, group, collapse each group to its two proportions, then sort the three summary rows. Sorting before <code>summarize()</code> would be undone, because the summary rows come out in alphabetical order of <code>tier</code>.</p>"""),
+                 editorial=r"""<p>Group by <code>tier</code>, summarize both logical comparisons with <code>mean()</code>, then sort with <code>arrange(desc(prop_on_time))</code>. Sorting before <code>summarize()</code> would be undone, because summary rows come out in alphabetical order of <code>tier</code>.</p>"""),
             dict(kind="concept", key="order-matters", title="Which pipelines work?", level="Normal",
                  prompt=r"""<p>Which of these give the mean wait of Gold orders, and why do the others fail?</p>
 <pre><code class="language-r">orders_df |&gt; select(wait_min) |&gt; filter(tier == "Gold") |&gt; summarize(m = mean(wait_min))   # (a)
@@ -278,7 +277,7 @@ orders_df |&gt; filter(tier == "Gold") |&gt; mean(wait_min)                     
     dict(
         id="plots", title="Plots with ggplot2",
         aliases=[],
-        intro=r"""<p>A ggplot is data plus mappings plus a geometry. <code>aes()</code> maps columns to positions and colors; the <code>geom_</code> layer decides how each row or group is drawn. Which geometry fits depends on the variable types:</p>
+        intro=r"""<p>A ggplot is data plus mappings plus a geometry. <code>aes()</code> maps columns to positions and colors; the <code>geom_</code> layer sets how each row or group is drawn. Which geometry fits depends on the variable types:</p>
 <table class="schema"><thead><tr><th>variables</th><th>geometry</th></tr></thead><tbody>
 <tr><td>one numerical</td><td><code>geom_histogram()</code>, <code>geom_density()</code>, <code>geom_boxplot()</code></td></tr>
 <tr><td>one categorical</td><td><code>geom_bar()</code> (counts)</td></tr>
@@ -286,10 +285,10 @@ orders_df |&gt; filter(tier == "Gold") |&gt; mean(wait_min)                     
 <tr><td>two categorical</td><td><code>geom_bar(position = "fill")</code> with one on <code>x</code> and one on <code>fill</code>: each bar shows conditional proportions</td></tr>
 <tr><td>two numerical</td><td><code>geom_point()</code></td></tr>
 </tbody></table>
-<p>An argument inside <code>aes()</code> maps a column; the same argument given to the geom outside <code>aes()</code> sets a fixed value for every point. <code>labs()</code> only writes titles: it does not check that they match the mappings. A plot is an object we can store and inspect; its first layer here is a point layer:</p>""",
+<p>An argument inside <code>aes()</code> maps a column; the same argument given to the geom outside <code>aes()</code> sets a fixed value for every point. <code>labs()</code> only writes titles: it does not check that they match the mappings. Mapping <code>color = tier</code> inside <code>aes()</code> colors each tier separately with a legend:</p>""",
         focus=dict(setup="orders",
-                   code='p <- ggplot(orders_df, aes(x = dist_km, y = wait_min)) +\n  geom_point()\nclass(p$layers[[1]]$geom)[1]',
-                   output='[1] "GeomPoint"'),
+                   code='ggplot(orders_df, aes(x = dist_km, y = wait_min, color = tier)) +\n  geom_point() +\n  labs(x = "Distance (km)", y = "Wait (min)")',
+                   output='[draws a scatter plot colored by tier]'),
         items=[
             dict(key="histogram", title="The distribution of commute times", level="Easy", setup="commuters",
                  prompt=r"""<p>Make <code>p</code>, a histogram of <code>commute_min</code> for all commuters with bins 5 minutes wide, with the two modes in different fill colors.</p>""",
@@ -373,27 +372,27 @@ c(if (!identical(.geoms(p), "GeomPoint")) "Use one layer, geom_point().",
                  targets=["p_fourth", "mean_tests"],
                  editorial=r"""<p>The first defect is on test 4 exactly when tests 1 to 3 pass and test 4 fails: \(0.8^3\cdot 0.2 = 0.1024\). This count of tests is geometric, not binomial: the number of trials is not fixed in advance, and the expected number of tests is \(1/p = 5\).</p>"""),
             dict(key="dice-product", title="The product of two four-sided dice", level="Normal", setup="plain",
-                 prompt=r"""<p>Simulate 10000 rolls of two fair four-sided dice (faces 1 to 4) and keep the product of each pair in <code>products</code>. Then set <code>p_four</code> to the proportion of products equal to 4. The exact value is \(3/16\): the rolls (1,4), (2,2) and (4,1).</p>""",
+                 prompt=r"""<p>Simulate 10000 rolls of two fair four-sided dice (faces 1 to 4) and store the product of each pair in <code>products</code>. Then set <code>p_four</code> to the proportion of products equal to 4.</p>""",
                  template='set.seed(20)\nproducts <- replicate(10000, {{1}})\np_four <- mean(products == 4)\np_four',
                  parts=['sample(1:4, size = 1) * sample(1:4, size = 1)'],
                  targets=["p_four"], tol=0.015,
                  check=r'''if (length(products) != 10000 || !all(products %in% c(1, 2, 3, 4, 6, 8, 9, 12, 16))) "Every product should be one of 1, 2, 3, 4, 6, 8, 9, 12, 16: multiply two separate rolls of 1:4." else character(0)''',
-                 editorial=r"""<p>One draw from <code>1:16</code> would make every number from 1 to 16 equally likely, including 5 and 7, which no product of two dice can be, and it gives a product of 4 probability \(1/16\). Two separate draws, multiplied, give each of the 16 pairs probability \(1/16\), so the simulated proportion lands near \(3/16 = 0.1875\).</p>"""),
+                 editorial=r"""<p>One draw from <code>1:16</code> would make every integer from 1 to 16 equally likely (including 5 and 7, which no product of two dice can produce) and give product 4 probability \(1/16\). Multiplying two separate rolls gives each of the 16 pairs probability \(1/16\), so only \((1,4)\), \((2,2)\), and \((4,1)\) give 4 and the simulated proportion lands near \(3/16 = 0.1875\).</p>"""),
             dict(key="three-dice", title="The sum of three dice", level="Normal", setup="plain",
-                 prompt=r"""<p>Someone simulates the sum of three fair six-sided dice with <code>sample(3:18, size = 1)</code>. Write a correct simulation of 10000 sums in <code>sums</code>, and set <code>p_ten</code> to the proportion equal to 10 (exactly \(27/216 = 0.125\)).</p>""",
+                 prompt=r"""<p>Someone simulates the sum of three fair six-sided dice with <code>sample(3:18, size = 1)</code>. Write a correct simulation of 10000 sums in <code>sums</code>, and set <code>p_ten</code> to the proportion equal to 10.</p>""",
                  template='set.seed(3)\nsums <- replicate(10000, {{1}})\np_ten <- mean(sums == 10)\np_ten',
                  parts=['sum(sample(1:6, size = 3, replace = TRUE))'],
                  targets=["p_ten"], tol=0.015,
                  check=r'''if (length(sums) != 10000 || !all(sums %in% 3:18)) "Every sum should be between 3 and 18." else if (mean(sums == 3) > 0.02) "A sum of 3 needs three 1s (probability 1/216); roll three dice and add them." else character(0)''',
-                 editorial=r"""<p><code>sample(3:18, size = 1)</code> gives each sum probability \(1/16\), but a sum of 3 needs three ones (1 way in 216) while a sum of 10 happens in 27 ways. Rolling three dice with <code>replace = TRUE</code> (a die can repeat a face) and adding them gives the right distribution.</p>"""),
+                 editorial=r"""<p><code>sample(3:18, size = 1)</code> gives every sum probability \(1/16\), whereas a sum of 3 requires three ones (1 way in 216) and a sum of 10 occurs in 27 ways (\(27/216 = 0.125\)). Rolling three dice with <code>replace = TRUE</code> (a die can repeat a face) and adding them matches the true box model.</p>"""),
             dict(key="coffee-box", title="A box model for the coffee claim", level="Normal", setup="plain",
-                 prompt=r"""<p>A roaster claims that 80% of tasters prefer Blend A. Under that claim, simulate 2000 samples of 50 tasters: build <code>box</code> so that drawing from it gives <code>"A"</code> with probability 0.8 and <code>"B"</code> otherwise, draw 50 with replacement, and count the A's. Set <code>p_low</code> to the proportion of samples with 34 or fewer A's (exactly, <code>pbinom(34, 50, 0.8)</code> \(\approx 0.031\)).</p>""",
+                 prompt=r"""<p>A roaster claims that 80% of tasters prefer Blend A. Under that claim, simulate 2000 samples of 50 tasters: build <code>box</code> so that drawing from it gives <code>"A"</code> with probability 0.8 and <code>"B"</code> otherwise, draw 50 with replacement, and count the A's. Set <code>p_low</code> to the proportion of samples with 34 or fewer A's.</p>""",
                  template='set.seed(8)\nbox <- {{1}}\ncounts <- replicate(2000, {{2}})\np_low <- mean(counts <= 34)\np_low',
                  parts=['c("A", "A", "A", "A", "B")', 'sum(sample(box, size = 50, replace = TRUE) == "A")'],
                  targets=["p_low"], tol=0.015,
                  check=r'''c(if (!is.character(box) || abs(mean(box == "A") - 0.8) > 1e-9) "The box should be 80% \"A\" tickets, for example c(\"A\", \"A\", \"A\", \"A\", \"B\").",
   if (length(counts) != 2000 || max(counts) > 50) "Each count should be the number of A's in one sample of 50.")''',
-                 editorial=r"""<p>Any box with 80% A tickets works, such as four A's and one B, because draws are with replacement: every draw sees the same box. A box of 80 A's and 20 B's drawn without replacement would describe a population of 100 tasters instead of the claim about one taster's preference.</p>"""),
+                 editorial=r"""<p>Any box with 80% A tickets works, such as four A's and one B, because draws are with replacement: every draw faces the same box, matching <code>pbinom(34, 50, 0.8)</code> \(\approx 0.031\). Drawing without replacement from 80 A's and 20 B's would model a finite population of 100 tasters instead of independent draws with \(p = 0.8\).</p>"""),
             dict(key="pmf-ev", title="Expected value and variance from a CDF", level="Normal", setup="plain",
                  prompt=r"""<p>A discrete random variable \(X\) has CDF \(F(x)=0\) for \(x&lt;-2\), \(0.10\) on \([-2,1)\), \(0.50\) on \([1,4)\), \(0.80\) on \([4,5)\), and \(1\) for \(x\ge 5\). Its possible values are the jump points. Set <code>p</code> to the probabilities of the values in <code>x</code>, then compute <code>ev</code> \(=\mathbb{E}[X]\) and <code>var_x</code> \(=\mathrm{Var}(X)\).</p>""",
                  template='x <- c(-2, 1, 4, 5)\np <- {{1}}\nev <- {{2}}\nvar_x <- {{3}}\nc(ev, var_x)',
@@ -402,7 +401,7 @@ c(if (!identical(.geoms(p), "GeomPoint")) "Use one layer, geom_point().",
                  editorial=r"""<p>Each probability is the size of the jump of \(F\) at that value: \(0.10\), \(0.50-0.10\), \(0.80-0.50\), \(1-0.80\). Then \(\mathbb{E}[X]=\sum x\,\mathbb{P}(X=x)=2.4\) and \(\mathrm{Var}(X)=\sum (x-2.4)^2\,\mathbb{P}(X=x)=4.84\). Between jumps the CDF is flat, so \(\mathbb{P}(X=2)=0\).</p>"""),
             dict(key="attendance", title="Shift and scale, checked by simulation", level="Hard", setup="plain",
                  prompt=r"""<p>Each of 72 students attends a review session with probability \(5/6\), independently, and 4 teaching assistants always attend. Let \(T\) be the total attendance. Set <code>ev_T</code> and <code>sd_T</code> to the exact \(\mathbb{E}[T]\) and \(\mathrm{SD}(T)\), then simulate 10000 values of \(T\) in <code>totals</code> with <code>rbinom()</code> and check that <code>mean(totals)</code> and <code>sd(totals)</code> come out close.</p>""",
-                 hint=r"""<p>The number of students attending is \(\mathrm{Binomial}(72, 5/6)\), with mean \(np\) and variance \(np(1-p)\). Adding the constant 4 moves the mean and leaves the SD alone.</p>""",
+                 hint=r"""<p>Separate the random Binomial student count \(S\) from the constant \(+4\) TAs before computing expectation and SD.</p>""",
                  template='ev_T <- {{1}}\nsd_T <- {{2}}\nset.seed(72)\ntotals <- {{3}}\nc(ev_T, sd_T, mean(totals), sd(totals))',
                  parts=['72 * 5/6 + 4', 'sqrt(72 * 5/6 * 1/6)', 'rbinom(10000, size = 72, prob = 5/6) + 4'],
                  targets=["ev_T", "sd_T"],
@@ -442,12 +441,12 @@ c(if (!identical(.geoms(p), "GeomPoint")) "Use one layer, geom_point().",
                  targets=["obs_prop"], fixtures=['tasters$pref[1:5] <- "B"'],
                  editorial=r"""<p>For a categorical response, <code>specify()</code> needs <code>success</code> to know which level counts; the statistic <code>"prop"</code> is then \(\hat p = 34/50 = 0.68\).</p>"""),
             dict(key="coffee-test", title="Testing the 80% claim", level="Normal", setup="inference",
-                 prompt=r"""<p>Test \(H_0\colon p = 0.8\) against \(H_A\colon p\neq 0.8\) for the tasters. Build <code>null_dist</code> from 1000 samples drawn under the null, then set <code>p_two</code> to a one-row table whose column <code>p_value</code> is the two-sided p-value. The observed \(\hat p\) is 0.68, below 0.8, so the smaller tail is the lower one.</p>""",
-                 template='set.seed(50)\nnull_dist <- tasters |>\n  specify(response = pref, success = "A") |>\n  {{1}} |>\n  {{2}} |>\n  calculate(stat = "prop")\np_two <- null_dist |>\n  summarize(p_value = {{3}})\np_two',
-                 parts=['hypothesize(null = "point", p = 0.8)', 'generate(reps = 1000, type = "draw")', '2 * mean(stat <= 0.68)'],
-                 targets=["p_two"], tol=0.03,
+                 prompt=r"""<p>Test \(H_0\colon p = 0.8\) against \(H_A\colon p\neq 0.8\) for <code>tasters</code> (<code>pref == "A"</code>). Compute the observed proportion <code>obs_p</code>, build <code>null_dist</code> from 1000 samples drawn under the null, and set <code>p_two</code> to a one-row table whose column <code>p_value</code> is the two-sided p-value.</p>""",
+                 template='obs_p <- tasters |>\n  summarize(p = mean(pref == "A")) |>\n  pull(p)\nset.seed(50)\nnull_dist <- tasters |>\n  specify(response = pref, success = "A") |>\n  {{1}} |>\n  {{2}} |>\n  calculate(stat = "prop")\np_two <- null_dist |>\n  summarize(p_value = {{3}})\np_two',
+                 parts=['hypothesize(null = "point", p = 0.8)', 'generate(reps = 1000, type = "draw")', '2 * mean(stat <= obs_p)'],
+                 targets=["p_two"], tol=0.03, fixtures=['tasters$pref <- rep(c("A", "B"), times = c(46, 4))'],
                  check=r'''if (abs(mean(null_dist$stat) - 0.8) > 0.02) "The null distribution should be centered at 0.8: draw from the null with hypothesize(null = \"point\", p = 0.8) and type = \"draw\"." else character(0)''',
-                 editorial=r"""<p>The null distribution is centered at the claimed 0.8, not at the observed 0.68: we ask how often a world where the claim is true produces a proportion as far from 0.8 as ours. The lower tail is about 0.03 and doubling it gives about 0.06, so at \(\alpha=0.05\) we do not reject the claim, and at \(\alpha=0.10\) we do. A bootstrap (<code>type = "bootstrap"</code>) here would center the simulation at 0.68 and answer a different question.</p>"""),
+                 editorial=r"""<p>The null distribution is centered at the claimed 0.8, not at the observed \(\hat p = 0.68\): we ask how often a world where the claim is true produces a proportion at least as far from 0.8 as ours. The lower tail is about 0.03 and doubling it gives about 0.06, so at \(\alpha=0.05\) we fail to reject, and at \(\alpha=0.10\) we reject. Calling <code>get_p_value(null_dist, obs_stat = obs_p, direction = "two-sided")</code> works on both lower and upper tails automatically (note on the hidden fixture where \(\hat p > 0.8\), you would also compare <code>stat &gt;= obs_p</code> or use <code>get_p_value()</code>).</p>"""),
             dict(key="perm-test", title="A permutation test for the bootcamp", level="Normal", setup="inference",
                  prompt=r"""<p>In <code>bootcamp</code>, 40 students were randomly assigned to a <code>group</code> (<code>"bootcamp"</code> or <code>"control"</code>) and took a test (<code>score</code>). Compute <code>obs_diff</code>, the bootcamp mean minus the control mean, then the null distribution of that difference from 1000 shuffles, and <code>p_val</code>, the p-value for \(H_A\): the bootcamp raises the mean score.</p>""",
                  template='obs_diff <- bootcamp |>\n  specify(response = score, explanatory = group) |>\n  calculate(stat = "diff in means", order = {{1}})\nset.seed(1996)\nnull_diffs <- bootcamp |>\n  specify(response = score, explanatory = group) |>\n  {{2}} |>\n  generate(reps = 1000, type = "permute") |>\n  calculate(stat = "diff in means", order = c("bootcamp", "control"))\np_val <- get_p_value(null_diffs, obs_stat = obs_diff, direction = {{3}})\nobs_diff\np_val',
@@ -461,11 +460,12 @@ c(if (!identical(.geoms(p), "GeomPoint")) "Use one layer, geom_point().",
                  targets=["ci"], tol=0.6,
                  editorial=r"""<p>Each resample has 40 rows drawn with replacement from the 40 waits, and its mean is one bootstrap statistic. The middle 95% of the 1000 means is the interval, about 17.4 to 26.1 minutes. More resamples make the endpoints more stable but do not make the interval narrower: its width comes from the sample size, 40.</p>"""),
             dict(key="paired-gain", title="Paired gains", level="Hard", setup="inference",
-                 prompt=r"""<p>In <code>rehab</code>, each of 12 patients has a score <code>before</code> and <code>after</code> a program. Make <code>gain_ci</code>, a 95% percentile bootstrap interval for the mean gain (after minus before) from 1000 resamples, and set <code>excludes_zero</code> to <code>TRUE</code> or <code>FALSE</code> by comparing the interval with 0 (compute it from <code>gain_ci</code>).</p>""",
-                 hint=r"""<p>The 12 patients are the units, so resample patients, not single scores: add the column <code>gain</code> with <code>mutate()</code> first, then bootstrap its mean. <code>gain_ci$lower_ci</code> is the lower endpoint.</p>""",
+                 prompt=r"""<p>In <code>rehab</code>, each of 12 patients has a score <code>before</code> and <code>after</code> a program. Make <code>gain_ci</code>, a 95% percentile bootstrap interval for the mean gain (after minus before) from 1000 resamples, and set <code>excludes_zero</code> to <code>TRUE</code> or <code>FALSE</code> by comparing <code>gain_ci</code> with 0.</p>""",
+                 hint=r"""<p>The 12 patients are the units, so resample patients, not single scores: add the column <code>gain</code> with <code>mutate()</code> first, then bootstrap its mean. Extract endpoints via <code>summarize(lower_ci &gt; 0 | upper_ci &lt; 0) |&gt; pull()</code>.</p>""",
                  template='set.seed(5)\ngain_ci <- rehab |>\n  {{1}}\nexcludes_zero <- {{2}}\ngain_ci\nexcludes_zero',
-                 parts=['mutate(gain = after - before) |>\n  specify(response = gain) |>\n  generate(reps = 1000, type = "bootstrap") |>\n  calculate(stat = "mean") |>\n  get_ci(level = 0.95, type = "percentile")', 'gain_ci$lower_ci > 0 | gain_ci$upper_ci < 0'],
+                 parts=['mutate(gain = after - before) |>\n  specify(response = gain) |>\n  generate(reps = 1000, type = "bootstrap") |>\n  calculate(stat = "mean") |>\n  get_ci(level = 0.95, type = "percentile")', 'gain_ci |>\n  summarize(out = lower_ci > 0 | upper_ci < 0) |>\n  pull(out)'],
                  targets=["gain_ci", "excludes_zero"], tol=0.4,
+                 fixtures=['rehab$after <- rehab$before + rep(c(-4, 4), times = 6)'],
                  editorial=r"""<p>The before and after scores of one patient are linked, so the comparison happens inside each patient: the gain. Treating the two columns as two independent groups would add the differences between patients to the noise. The interval, about 2.7 to 5.5, does not contain 0, which matches rejecting \(H_0\colon\) mean gain \(=0\) at the 5% level.</p>"""),
             dict(kind="concept", key="infer-bugs", title="Four bugs in two infer pipelines", level="Hard",
                  prompt=r"""<p>An analyst wants a 95% bootstrap interval for the proportion of patients who improved, and a test of independence between <code>arm</code> (<code>"treated"</code> or <code>"control"</code>) and <code>improved</code> (<code>"yes"</code> or <code>"no"</code>) with an observed difference treated minus control of <code>obs_diff = 0.14</code>. Find the four mistakes.</p>
@@ -522,9 +522,9 @@ null_dist |&gt;
                  targets=["gap"], fixtures=[FX_ORDERS],
                  editorial=r"""<p>The two predictions share the intercept and the distance term, which cancel, so the gap is <code>tierGold - tierSilver</code> \(\approx -3.11-(-0.98) = -2.13\) minutes whatever the distance. That is why the lines for the tiers in this model are parallel.</p>"""),
             dict(key="cor-slope", title="Correlation and the least-squares slope", level="Normal", setup="orders",
-                 prompt=r"""<p>Set <code>r</code> to the correlation of <code>dist_km</code> and <code>wait_min</code>, and <code>slope</code> to the least-squares slope of <code>wait_min</code> on <code>dist_km</code> computed from \(r\) and the two standard deviations, \(b_1 = r\,s_y/s_x\). It should equal <code>coef(lm(wait_min ~ dist_km, data = orders_df))[2]</code>.</p>""",
-                 template='r <- {{1}}\nslope <- {{2}}\nc(r, slope)',
-                 parts=['cor(orders_df$dist_km, orders_df$wait_min)', 'r * sd(orders_df$wait_min) / sd(orders_df$dist_km)'],
+                 prompt=r"""<p>Using <code>dplyr</code> on <code>orders_df</code>, set <code>r</code> to the correlation of <code>dist_km</code> and <code>wait_min</code>, and <code>slope</code> to the least-squares slope of <code>wait_min</code> on <code>dist_km</code> computed from \(r\) and the two standard deviations, \(b_1 = r\,s_y/s_x\). It should equal the <code>dist_km</code> coefficient in <code>lm(wait_min ~ dist_km, data = orders_df)</code>.</p>""",
+                 template='stats_tbl <- orders_df |>\n  {{1}}\nr <- stats_tbl |> pull(r)\nslope <- stats_tbl |> pull(slope)\nc(r, slope)',
+                 parts=['summarize(r = cor(dist_km, wait_min),\n            slope = r * sd(wait_min) / sd(dist_km))'],
                  targets=["r", "slope"], fixtures=[FX_ORDERS],
                  editorial=r"""<p>The correlation has no units; multiplying by \(s_y/s_x\) puts it in minutes per kilometre. The formula also shows why <code>lm(dist_km ~ wait_min)</code> has slope \(r\,s_x/s_y\), which is not \(1/b_1\) unless \(|r|=1\).</p>"""),
             dict(key="split", title="Split into training and test rows", level="Easy", setup="apartments",
@@ -535,7 +535,7 @@ null_dist |&gt;
                  editorial=r"""<p>Shuffling first makes the split random; slicing the first 80 rows of the unshuffled table would put whatever order the file had into the split. A negative index keeps every row except those, so <code>train</code> and <code>test</code> never share an apartment, which keeps the test score honest.</p>"""),
             dict(key="test-score", title="Test MSE, RMSE and R²", level="Normal", setup="apartments",
                  prompt=r"""<p>Fit <code>m_rent</code> on <code>apt_train</code>, predicting <code>rent</code> from <code>sqft</code>, <code>transit_min</code> and <code>district</code>. Then make <code>scores</code>, a one-row table with the test <code>MSE</code>, <code>RMSE</code> and <code>R2</code> computed on <code>apt_test</code>.</p>""",
-                 template='m_rent <- lm({{1}}, data = apt_train)\nY_bar <- mean(apt_train$rent)\nscores <- apt_test |>\n  mutate(Y_hat = {{2}}) |>\n  summarize(MSE = {{3}},\n            RMSE = sqrt(MSE),\n            R2 = {{4}})\nscores',
+                 template='m_rent <- lm({{1}}, data = apt_train)\nY_bar <- apt_train |> summarize(m = mean(rent)) |> pull(m)\nscores <- apt_test |>\n  mutate(Y_hat = {{2}}) |>\n  summarize(MSE = {{3}},\n            RMSE = sqrt(MSE),\n            R2 = {{4}})\nscores',
                  parts=['rent ~ sqft + transit_min + district', 'predict(m_rent, newdata = apt_test)', 'mean((rent - Y_hat)^2)', '1 - MSE / mean((rent - Y_bar)^2)'],
                  targets=["scores"], fixtures=[FX_APTS],
                  editorial=r"""<p><code>predict(m_rent, newdata = apt_test)</code> uses the coefficients learned on the training rows; <code>predict(m_rent)</code> without <code>newdata</code> would return the 80 training predictions. \(R^2\) uses the training mean <code>Y_bar</code> as the baseline prediction, the best constant we could have chosen before seeing the test rows.</p>"""),
@@ -547,11 +547,11 @@ null_dist |&gt;
                  targets=["mse_tbl"], tol=1,
                  editorial=r"""<p>The degree-6 polynomial has a lower training MSE (it can bend toward the 15 points) and a much higher test MSE: it follows the noise of those 15 apartments and swings wildly for sizes between and beyond them. That is overfitting. Training MSE always goes down as we add terms, so only the test MSE can tell the two models apart.</p>"""),
             dict(key="interaction", title="An interaction adds slopes", level="Normal", setup="orders",
-                 prompt=r"""<p>Fit <code>m_int</code>, where the slope of <code>dist_km</code> may differ by <code>tier</code>, and set <code>n_int</code> to its number of coefficients. Also build <code>X</code>, the predictor matrix of <code>dist_km</code> and <code>tier</code> without the intercept column, as the matching tutorial does.</p>""",
-                 template='m_int <- lm({{1}}, data = orders_df)\nn_int <- length(coef(m_int))\nX <- {{2}}\nn_int\ncolnames(X)',
-                 parts=['wait_min ~ dist_km * tier', 'model.matrix(~ dist_km + tier, data = orders_df)[, -1]'],
-                 targets=["m_int", "n_int", "X"], fixtures=[FX_ORDERS],
-                 editorial=r"""<p><code>dist_km * tier</code> is <code>dist_km + tier + dist_km:tier</code>: an intercept, one slope, two tier shifts, and two slope changes, six coefficients, so each tier gets its own line. <code>model.matrix()</code> shows the columns <code>lm()</code> builds from a formula; <code>[, -1]</code> drops the column of 1s, leaving <code>dist_km</code>, <code>tierGold</code> and <code>tierSilver</code>.</p>"""),
+                 prompt=r"""<p>Fit <code>m_int</code> so the slope of <code>dist_km</code> may differ by <code>tier</code>, set <code>n_int</code> to its number of coefficients, and compute <code>slope_basic</code> and <code>slope_gold</code>, the fitted distance slopes for Basic and Gold orders.</p>""",
+                 template='m_int <- lm({{1}}, data = orders_df)\nb <- coef(m_int)\nn_int <- length(b)\nslope_basic <- {{2}}\nslope_gold <- {{3}}\nc(n_int, slope_basic, slope_gold)',
+                 parts=['wait_min ~ dist_km * tier', 'b["dist_km"]', 'b["dist_km"] + b["dist_km:tierGold"]'],
+                 targets=["m_int", "n_int", "slope_basic", "slope_gold"], fixtures=[FX_ORDERS],
+                 editorial=r"""<p><code>dist_km * tier</code> expands to <code>dist_km + tier + dist_km:tier</code>: an intercept, one baseline distance slope, two tier shifts, and two slope changes, giving six coefficients. Basic is the baseline tier so its slope is <code>dist_km</code>; adding the interaction term <code>dist_km:tierGold</code> gives the distance slope for Gold orders.</p>"""),
             dict(kind="concept", key="reg-edges", title="Edge cases of lm() and predict()", level="Hard",
                  prompt=r"""<ol>
 <li>What does <code>lm()</code> report for the slope if every training row has the same <code>dist_km</code>?</li>
@@ -593,12 +593,12 @@ null_dist |&gt;
                  targets=["rates"], fixtures=[FX_CHURN],
                  editorial=r"""<p>A true positive is a customer who churned and was predicted to churn: both conditions joined with <code>&amp;</code>, counted with <code>sum()</code>. Precision divides by everyone we flagged; recall divides by everyone who churned. Here 22 of 37 flagged customers churned (precision 0.59) and we caught 22 of 33 churners (recall 0.67).</p>"""),
             dict(key="threshold", title="Raising the threshold", level="Hard", setup="churn",
-                 prompt=r"""<p>Repeat the previous exercise at threshold 0.7 and store the row in <code>rates_70</code>. Then set <code>precision_up</code> and <code>recall_up</code> to <code>TRUE</code> or <code>FALSE</code>: did each rise compared with threshold 0.5? Compute them; the 0.5 table is given as <code>rates_50</code>.</p>""",
-                 hint=r"""<p>A higher threshold flags fewer customers. Think about what happens to the denominators \(TP+FP\) and \(TP+FN\).</p>""",
-                 template='m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = "binomial")\nrates_50 <- churn_test |>\n  mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),\n         decision = ifelse(p_hat > 0.5, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))\nrates_70 <- churn_test |>\n  {{1}}\nprecision_up <- {{2}}\nrecall_up <- {{3}}\nrates_70\nc(precision_up, recall_up)',
-                 parts=['mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),\n         decision = ifelse(p_hat > 0.7, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))', 'rates_70$Precision > rates_50$Precision', 'rates_70$Recall > rates_50$Recall'],
+                 prompt=r"""<p>Repeat the previous exercise at threshold 0.7 and store the row in <code>rates_70</code> (keeping all seven columns <code>TP</code>, <code>FP</code>, <code>TN</code>, <code>FN</code>, <code>MCR</code>, <code>Precision</code>, <code>Recall</code>). Then set <code>precision_up</code> and <code>recall_up</code> to <code>TRUE</code> or <code>FALSE</code> comparing threshold 0.7 with <code>rates_50</code>.</p>""",
+                 hint=r"""<p>A higher threshold flags fewer customers; compare <code>rates_70</code> and <code>rates_50</code> using <code>pull()</code>.</p>""",
+                 template='m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = "binomial")\nrates_50 <- churn_test |>\n  mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),\n         decision = ifelse(p_hat > 0.5, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            TN = sum(churned == 0 & decision == 0),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),\n         Precision = TP / (TP + FP),\n         Recall = TP / (TP + FN))\nrates_70 <- churn_test |>\n  {{1}}\nprecision_up <- {{2}}\nrecall_up <- {{3}}\nrates_70\nc(precision_up, recall_up)',
+                 parts=['mutate(p_hat = predict(m_churn, newdata = churn_test, type = "response"),\n         decision = ifelse(p_hat > 0.7, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            TN = sum(churned == 0 & decision == 0),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),\n         Precision = TP / (TP + FP),\n         Recall = TP / (TP + FN))', '(rates_70 |> pull(Precision)) > (rates_50 |> pull(Precision))', '(rates_70 |> pull(Recall)) > (rates_50 |> pull(Recall))'],
                  targets=["rates_70", "precision_up", "recall_up"], fixtures=[FX_CHURN],
-                 editorial=r"""<p>At 0.7 the model flags only customers it is more sure about. The flagged group is purer, so precision rises (0.59 to 0.67), but more churners go unflagged, so recall falls (0.67 to 0.30). Recall can only fall or stay the same as the threshold rises, because the set of flagged customers shrinks; precision usually rises but is not guaranteed to.</p>"""),
+                 editorial=r"""<p>At 0.7 the model flags only customers with stronger evidence of churn. The flagged group is purer, so precision rises (0.59 to 0.67), while more churners go unflagged, so recall falls (0.67 to 0.30). Raising the threshold shrinks the predicted-positive set, so recall never rises; precision often rises but is not guaranteed to.</p>"""),
             dict(kind="concept", key="odds", title="Reading a logistic coefficient", level="Normal",
                  prompt=r"""<p>A default model <code>glm(default ~ util + income_k, family = "binomial")</code> has slope 0.40 for <code>util</code>. What does \(e^{0.40}\approx 1.49\) mean? What scale does <code>predict()</code> return without <code>type = "response"</code>?</p>""",
                  answer=r"""<p>One more unit of <code>util</code>, with <code>income_k</code> held fixed, adds 0.40 to the log-odds of default, so it multiplies the odds \(p/(1-p)\) by \(e^{0.40}\approx 1.49\): the odds go up by about 49%. The probability does not change by a fixed amount, because the curve is flatter near 0 and 1. Without <code>type = "response"</code>, <code>predict()</code> returns the log-odds, which can be any real number; comparing it with 0.5 is a mistake.</p>"""),
@@ -608,7 +608,7 @@ null_dist |&gt;
     dict(
         id="causation", title="Experiments, confounding and matching",
         aliases=["causation-extra-practice"],
-        intro=r"""<p>A causal effect compares the same units under treatment and under control, \(Y_i(1)-Y_i(0)\), and we only ever see one of the two. In a randomized experiment, chance alone decides who is treated, so the groups are alike on average in everything else and the difference of group means estimates the average treatment effect:</p>
+        intro=r"""<p>A causal effect compares the same units under treatment and under control, \(Y_i(1)-Y_i(0)\), and only one of the two is ever observed. In a randomized experiment, chance alone assigns treatment, so the groups are alike on average in everything else and the difference of group means estimates the average treatment effect:</p>
 <pre><code class="language-r">df |&gt; group_by(D) |&gt; summarize(mean_Y = mean(Y))</code></pre>
 <p>In observational data the treated chose to be treated, and a confounder, a variable that affects both treatment and outcome, can make the raw difference wrong, even reverse its sign. Two ways to compare like with like: stratify (compare within levels of the confounder) or match (pair each treated unit with the most similar control). We check balance with the standardized mean difference of each covariate,</p>
 \[ \mathrm{SMD} = \frac{\bar x_{\text{treated}}-\bar x_{\text{control}}}{\sqrt{(s_{\text{treated}}^2+s_{\text{control}}^2)/2}}, \]
@@ -622,7 +622,7 @@ null_dist |&gt;
                  template='group_means <- bootcamp |>\n  {{1}}\nate_hat <- bootcamp |>\n  specify(response = score, explanatory = group) |>\n  {{2}}\ngroup_means\nate_hat',
                  parts=['group_by(group) |>\n  summarize(mean_score = mean(score))', 'calculate(stat = "diff in means", order = c("bootcamp", "control"))'],
                  targets=["group_means", "ate_hat"], fixtures=['bootcamp$score[1:20] <- bootcamp$score[1:20] - 5'],
-                 editorial=r"""<p>Random assignment is what lets us read 7.2 points as the effect of the bootcamp: nothing but chance decided who was in which group, and the permutation test in the inference section measures how large chance differences get.</p>"""),
+                 editorial=r"""<p>Random assignment is what lets us read 7.2 points as the effect of the bootcamp: chance alone assigned students to groups, and the permutation test in the inference section measures how large chance differences get.</p>"""),
             dict(key="simpson", title="Simpson's paradox in a clinic", level="Normal", setup="causation",
                  prompt=r"""<p>In <code>clinic</code>, each row is a patient with <code>severity</code> (<code>"Mild"</code> or <code>"Severe"</code>), <code>treated</code> (<code>"Yes"</code> or <code>"No"</code>) and <code>success</code> (1 or 0). Make <code>pooled</code>, the success rate by <code>treated</code> (column <code>rate</code>), and <code>by_severity</code>, the success rate by <code>severity</code> and <code>treated</code> (columns <code>rate</code> and <code>n</code>). Compare them.</p>""",
                  template='pooled <- clinic |>\n  {{1}}\nby_severity <- clinic |>\n  {{2}}\npooled\nby_severity',
@@ -642,11 +642,11 @@ null_dist |&gt;
                  editorial=r"""<p>The SMDs are about \(1.10\) for age and \(-0.67\) for fitness, far beyond 0.1: those who joined are older and less fit. The program group starts from worse fitness, so the raw health difference (49.6 vs 51.0) mixes the program's effect with that head start. A t-test p-value is not used for balance because it shrinks as the sample grows even when the gap stays the same.</p>"""),
             dict(key="match", title="Nearest-neighbor matching", level="Hard", setup="causation",
                  prompt=r"""<p>Match each employee who joined with the most similar non-joiner on <code>age</code> and <code>fitness</code> (one neighbor, with replacement, scaled Euclidean distance) using <code>Match()</code>, and set <code>att_hat</code> to the estimated average effect of joining on <code>health</code> for those who joined.</p>""",
-                 hint=r"""<p>Build the covariate matrix with <code>model.matrix()</code> and drop its intercept column, as in the matching tutorial. The estimand for "those who joined" is <code>"ATT"</code>.</p>""",
-                 template='X <- {{1}}\nout <- with(wellness,\n  Match(Y = {{2}},\n        Tr = {{3}},\n        X = X,\n        estimand = {{4}},\n        M = 1,\n        replace = TRUE,\n        Weight = 1))\natt_hat <- out$est\natt_hat',
+                 hint=r"""<p>Build the covariate matrix with <code>model.matrix(~ age + fitness, data = wellness)</code> and drop its intercept column. The estimand for "those who joined" is <code>"ATT"</code>.</p>""",
+                 template='X <- {{1}}\nout <- with(wellness,\n  Match(Y = {{2}},\n        Tr = {{3}},\n        X = X,\n        estimand = {{4}},\n        M = 1,\n        replace = TRUE,\n        Weight = 1))\natt_hat <- out[["est"]]\natt_hat',
                  parts=['model.matrix(~ age + fitness, data = wellness)[, -1]', 'health', 'joined', '"ATT"'],
                  targets=["att_hat"], fixtures=['wellness$health <- wellness$health + 2 * wellness$joined'],
-                 editorial=r"""<p>The raw comparison says joiners end about 1.4 points less healthy; after matching on age and fitness the estimate is about \(+3.7\) points. The sign flips because joiners started less fit, and fitness drives later health. Matching only balances the covariates we measured: an unmeasured confounder, such as motivation, can still bias the estimate.</p>"""),
+                 editorial=r"""<p>The raw comparison indicates joiners end about 1.4 points less healthy; after matching on age and fitness the estimate is about \(+3.7\) points. The sign flips because joiners started less fit, and fitness drives later health. Matching only balances measured covariates: an unmeasured confounder, such as motivation, can still bias the estimate.</p>"""),
             dict(kind="concept", key="dag-roles", title="Confounder, mediator or collider?", level="Normal",
                  prompt=r"""<p>Baseline fitness affects both joining the program and later health. Joining raises weekly steps, which improve later health. Joining and later health both affect winning a year-end health award. For the total effect of joining on later health, classify baseline fitness, weekly steps and the award, and say which ones belong in a regression or matching.</p>""",
                  answer=r"""<p>Baseline fitness is a confounder: adjust for it. Weekly steps are a mediator: the effect travels through them, so adjusting for them removes part of the effect we want. The award is a collider (two arrows point into it): adjusting for it, for example by studying only award winners, creates a link between joining and health that is not causal.</p>"""),
@@ -669,7 +669,7 @@ WRONG = {
     "nested": [(['group_by(orders_df, tier)', 'median(wait_min)', 'med_wait', 'arrange(orders_df, tier, dist_km)'], "ascending instead of desc()")],
     "histogram": [(['commute_min', 'mode', 'geom_bar()'], "bar chart of a numerical variable")],
     "normal-approx": [(['12 / 144', '1 - pnorm(26, mean = 24, sd = se)', '144 * 3'], "SD over n, and n scaled by 3 instead of 9")],
-    "cor-slope": [(['cor(orders_df$dist_km, orders_df$wait_min)', 'r * sd(orders_df$dist_km) / sd(orders_df$wait_min)'], "SD ratio upside down")],
+    "cor-slope": [(['summarize(r = cor(dist_km, wait_min),\n            slope = r * sd(dist_km) / sd(wait_min))'], "SD ratio upside down")],
     "fill-bars": [(['tier', 'on_time', 'geom_bar()'], "stacked counts, not proportions")],
     "fix-labels": [(['geom_point(aes(color = "darkblue"))', 'labs(x = "Distance (km)", y = "Wait (min)")'], "constant inside aes()")],
     "binom-four": [(['dbinom(3, size = 10, prob = 0.4)', 'pbinom(3, size = 10, prob = 0.4)', '1 - pbinom(4, size = 10, prob = 0.4)', 'sum(dbinom(2:5, size = 10, prob = 0.4))'], "off-by-one complement")],
@@ -677,9 +677,9 @@ WRONG = {
     "dice-product": [(['sample(1:16, size = 1)'], "one draw from the range of products")],
     "three-dice": [(['sample(3:18, size = 1)'], "one draw from the range of sums")],
     "coffee-box": [(['c("A", "B")', 'sum(sample(box, size = 50, replace = TRUE) == "A")'], "a 50% box")],
-    "coffee-test": [(['hypothesize(null = "point", p = 0.8)', 'generate(reps = 1000, type = "draw")', '2 * mean(stat >= 0.68)'], "doubles the wrong tail")],
+    "coffee-test": [(['hypothesize(null = "point", p = 0.8)', 'generate(reps = 1000, type = "draw")', '2 * mean(stat >= obs_p)'], "doubles the wrong tail")],
     "perm-test": [(['c("bootcamp", "control")', 'hypothesize(null = "independence")', '"less"'], "wrong direction for the order")],
-    "paired-gain": [(['mutate(gain = after - before) |>\n  specify(response = gain) |>\n  generate(reps = 1000, type = "bootstrap") |>\n  calculate(stat = "mean") |>\n  get_ci(level = 0.95, type = "percentile")', 'gain_ci$lower_ci < 0'], "decision rule reversed")],
+    "paired-gain": [(['mutate(gain = after - before) |>\n  specify(response = gain) |>\n  generate(reps = 1000, type = "bootstrap") |>\n  calculate(stat = "mean") |>\n  get_ci(level = 0.95, type = "percentile")', 'gain_ci |>\n  summarize(out = lower_ci < 0) |>\n  pull(out)'], "decision rule reversed")],
     "gold-silver": [(['predict(m_wait, newdata = new_orders)', 'preds[2] - preds[1]'], "Silver minus Gold")],
     "split": [(['slice_sample(apartments, replace = FALSE, n = nrow(apartments))', 'slice(apartments, train_rows)', 'slice(apartments, -train_rows)'], "slices the unshuffled table")],
     "test-score": [(['rent ~ sqft + transit_min + district', 'predict(m_rent)', 'mean((rent - Y_hat)^2)', '1 - MSE / mean((rent - Y_bar)^2)'], "training predictions on the test rows")],

@@ -50,10 +50,10 @@
   "late-rate": {
    "lang": "r",
    "title": "Proportion of late commuters",
-   "template": "late_rate <- {{1}}\nn_bus <- {{2}}\nlate_rate\nn_bus",
+   "template": "late_rate <- commuters |>\n  {{1}} |>\n  pull(rate)\nn_bus <- commuters |>\n  {{2}} |>\n  pull(n_bus)\nlate_rate\nn_bus",
    "parts": [
-    "mean(commuters$late == \"Yes\")",
-    "sum(commuters$mode == \"Bus\")"
+    "summarize(rate = mean(late == \"Yes\"))",
+    "summarize(n_bus = sum(mode == \"Bus\"))"
    ],
    "freeform": false,
    "envir": "commuters",
@@ -147,10 +147,9 @@
   "fix-pipeline": {
    "lang": "r",
    "title": "Fix a broken pipeline",
-   "template": "bus_avg <- commuters |>\n  {{1}} |>\n  {{2}} |>\n  {{3}} |>\n  pull(avg)\nbus_avg",
+   "template": "bus_avg <- commuters |>\n  {{1}} |>\n  {{2}} |>\n  pull(avg)\nbus_avg",
    "parts": [
     "filter(mode == \"Bus\")",
-    "group_by(mode)",
     "summarize(avg = mean(commute_min))"
    ],
    "freeform": false,
@@ -210,7 +209,7 @@
    "title": "On-time share by tier, best first",
    "template": "ontime_tbl <- orders_df |>\n  {{1}}\nontime_tbl",
    "parts": [
-    "mutate(fast = wait_min < 15) |>\n  group_by(tier) |>\n  summarize(prop_on_time = mean(on_time == \"Yes\"),\n            prop_fast = mean(fast)) |>\n  arrange(desc(prop_on_time))"
+    "group_by(tier) |>\n  summarize(prop_on_time = mean(on_time == \"Yes\"),\n            prop_fast = mean(wait_min < 15)) |>\n  arrange(desc(prop_on_time))"
    ],
    "freeform": false,
    "envir": "orders",
@@ -474,11 +473,11 @@
   "coffee-test": {
    "lang": "r",
    "title": "Testing the 80% claim",
-   "template": "set.seed(50)\nnull_dist <- tasters |>\n  specify(response = pref, success = \"A\") |>\n  {{1}} |>\n  {{2}} |>\n  calculate(stat = \"prop\")\np_two <- null_dist |>\n  summarize(p_value = {{3}})\np_two",
+   "template": "obs_p <- tasters |>\n  summarize(p = mean(pref == \"A\")) |>\n  pull(p)\nset.seed(50)\nnull_dist <- tasters |>\n  specify(response = pref, success = \"A\") |>\n  {{1}} |>\n  {{2}} |>\n  calculate(stat = \"prop\")\np_two <- null_dist |>\n  summarize(p_value = {{3}})\np_two",
    "parts": [
     "hypothesize(null = \"point\", p = 0.8)",
     "generate(reps = 1000, type = \"draw\")",
-    "2 * mean(stat <= 0.68)"
+    "2 * mean(stat <= obs_p)"
    ],
    "freeform": false,
    "envir": "inference",
@@ -486,7 +485,9 @@
     "p_two"
    ],
    "tol": 0.03,
-   "fixtures": [],
+   "fixtures": [
+    "tasters$pref <- rep(c(\"A\", \"B\"), times = c(46, 4))"
+   ],
    "check": "if (abs(mean(null_dist$stat) - 0.8) > 0.02) \"The null distribution should be centered at 0.8: draw from the null with hypothesize(null = \\\"point\\\", p = 0.8) and type = \\\"draw\\\".\" else character(0)"
   },
   "perm-test": {
@@ -532,7 +533,7 @@
    "template": "set.seed(5)\ngain_ci <- rehab |>\n  {{1}}\nexcludes_zero <- {{2}}\ngain_ci\nexcludes_zero",
    "parts": [
     "mutate(gain = after - before) |>\n  specify(response = gain) |>\n  generate(reps = 1000, type = \"bootstrap\") |>\n  calculate(stat = \"mean\") |>\n  get_ci(level = 0.95, type = \"percentile\")",
-    "gain_ci$lower_ci > 0 | gain_ci$upper_ci < 0"
+    "gain_ci |>\n  summarize(out = lower_ci > 0 | upper_ci < 0) |>\n  pull(out)"
    ],
    "freeform": false,
    "envir": "inference",
@@ -541,7 +542,9 @@
     "excludes_zero"
    ],
    "tol": 0.4,
-   "fixtures": [],
+   "fixtures": [
+    "rehab$after <- rehab$before + rep(c(-4, 4), times = 6)"
+   ],
    "check": ""
   },
   "fit-coef": {
@@ -605,10 +608,9 @@
   "cor-slope": {
    "lang": "r",
    "title": "Correlation and the least-squares slope",
-   "template": "r <- {{1}}\nslope <- {{2}}\nc(r, slope)",
+   "template": "stats_tbl <- orders_df |>\n  {{1}}\nr <- stats_tbl |> pull(r)\nslope <- stats_tbl |> pull(slope)\nc(r, slope)",
    "parts": [
-    "cor(orders_df$dist_km, orders_df$wait_min)",
-    "r * sd(orders_df$wait_min) / sd(orders_df$dist_km)"
+    "summarize(r = cor(dist_km, wait_min),\n            slope = r * sd(wait_min) / sd(dist_km))"
    ],
    "freeform": false,
    "envir": "orders",
@@ -625,7 +627,7 @@
   "test-score": {
    "lang": "r",
    "title": "Test MSE, RMSE and R\u00b2",
-   "template": "m_rent <- lm({{1}}, data = apt_train)\nY_bar <- mean(apt_train$rent)\nscores <- apt_test |>\n  mutate(Y_hat = {{2}}) |>\n  summarize(MSE = {{3}},\n            RMSE = sqrt(MSE),\n            R2 = {{4}})\nscores",
+   "template": "m_rent <- lm({{1}}, data = apt_train)\nY_bar <- apt_train |> summarize(m = mean(rent)) |> pull(m)\nscores <- apt_test |>\n  mutate(Y_hat = {{2}}) |>\n  summarize(MSE = {{3}},\n            RMSE = sqrt(MSE),\n            R2 = {{4}})\nscores",
    "parts": [
     "rent ~ sqft + transit_min + district",
     "predict(m_rent, newdata = apt_test)",
@@ -646,17 +648,19 @@
   "interaction": {
    "lang": "r",
    "title": "An interaction adds slopes",
-   "template": "m_int <- lm({{1}}, data = orders_df)\nn_int <- length(coef(m_int))\nX <- {{2}}\nn_int\ncolnames(X)",
+   "template": "m_int <- lm({{1}}, data = orders_df)\nb <- coef(m_int)\nn_int <- length(b)\nslope_basic <- {{2}}\nslope_gold <- {{3}}\nc(n_int, slope_basic, slope_gold)",
    "parts": [
     "wait_min ~ dist_km * tier",
-    "model.matrix(~ dist_km + tier, data = orders_df)[, -1]"
+    "b[\"dist_km\"]",
+    "b[\"dist_km\"] + b[\"dist_km:tierGold\"]"
    ],
    "freeform": false,
    "envir": "orders",
    "targets": [
     "m_int",
     "n_int",
-    "X"
+    "slope_basic",
+    "slope_gold"
    ],
    "tol": 1e-06,
    "fixtures": [
@@ -727,11 +731,11 @@
   "threshold": {
    "lang": "r",
    "title": "Raising the threshold",
-   "template": "m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = \"binomial\")\nrates_50 <- churn_test |>\n  mutate(p_hat = predict(m_churn, newdata = churn_test, type = \"response\"),\n         decision = ifelse(p_hat > 0.5, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))\nrates_70 <- churn_test |>\n  {{1}}\nprecision_up <- {{2}}\nrecall_up <- {{3}}\nrates_70\nc(precision_up, recall_up)",
+   "template": "m_churn <- glm(churned ~ months_active + support_tickets, data = churn_train, family = \"binomial\")\nrates_50 <- churn_test |>\n  mutate(p_hat = predict(m_churn, newdata = churn_test, type = \"response\"),\n         decision = ifelse(p_hat > 0.5, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            TN = sum(churned == 0 & decision == 0),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),\n         Precision = TP / (TP + FP),\n         Recall = TP / (TP + FN))\nrates_70 <- churn_test |>\n  {{1}}\nprecision_up <- {{2}}\nrecall_up <- {{3}}\nrates_70\nc(precision_up, recall_up)",
    "parts": [
-    "mutate(p_hat = predict(m_churn, newdata = churn_test, type = \"response\"),\n         decision = ifelse(p_hat > 0.7, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(Precision = TP / (TP + FP), Recall = TP / (TP + FN))",
-    "rates_70$Precision > rates_50$Precision",
-    "rates_70$Recall > rates_50$Recall"
+    "mutate(p_hat = predict(m_churn, newdata = churn_test, type = \"response\"),\n         decision = ifelse(p_hat > 0.7, 1, 0)) |>\n  summarize(TP = sum(churned == 1 & decision == 1),\n            FP = sum(churned == 0 & decision == 1),\n            TN = sum(churned == 0 & decision == 0),\n            FN = sum(churned == 1 & decision == 0)) |>\n  mutate(MCR = (FP + FN) / (TP + FP + TN + FN),\n         Precision = TP / (TP + FP),\n         Recall = TP / (TP + FN))",
+    "(rates_70 |> pull(Precision)) > (rates_50 |> pull(Precision))",
+    "(rates_70 |> pull(Recall)) > (rates_50 |> pull(Recall))"
    ],
    "freeform": false,
    "envir": "churn",
@@ -804,7 +808,7 @@
   "match": {
    "lang": "r",
    "title": "Nearest-neighbor matching",
-   "template": "X <- {{1}}\nout <- with(wellness,\n  Match(Y = {{2}},\n        Tr = {{3}},\n        X = X,\n        estimand = {{4}},\n        M = 1,\n        replace = TRUE,\n        Weight = 1))\natt_hat <- out$est\natt_hat",
+   "template": "X <- {{1}}\nout <- with(wellness,\n  Match(Y = {{2}},\n        Tr = {{3}},\n        X = X,\n        estimand = {{4}},\n        M = 1,\n        replace = TRUE,\n        Weight = 1))\natt_hat <- out[[\"est\"]]\natt_hat",
    "parts": [
     "model.matrix(~ age + fitness, data = wellness)[, -1]",
     "health",

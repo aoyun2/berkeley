@@ -10,6 +10,8 @@ cars_train <- read_csv("data/cars_train.csv", show_col_types = FALSE)
 cars_test <- read_csv("data/cars_test.csv", show_col_types = FALSE)
 penguins_sample <- read_csv("data/penguins_sample.csv", show_col_types = FALSE)
 resumes <- read_csv("data/resumes.csv", show_col_types = FALSE)
+resumes_train <- slice(resumes, 1:20)
+resumes_test <- slice(resumes, 21:40)
 
 # --- c1a ---
 ice_summary <- icecream |>
@@ -98,15 +100,15 @@ ci_adelie <- boot_means |> get_ci(level = 0.95, type = "percentile")
 ci_adelie
 
 # --- c5a ---
-m_log <- glm(callback ~ exp_years + honors, data = resumes, family = "binomial")
+m_log <- glm(callback ~ exp_years + honors, data = resumes_train, family = "binomial")
 coef(m_log)
 new_applicants <- data.frame(exp_years = c(5, 2), honors = c(1, 0))
 p_new <- predict(m_log, newdata = new_applicants, type = "response")
 p_new
 
 # --- c5b ---
-cls_metrics <- resumes |>
-  mutate(p_hat = predict(m_log, newdata = resumes, type = "response"),
+cls_metrics <- resumes_test |>
+  mutate(p_hat = predict(m_log, newdata = resumes_test, type = "response"),
          y_hat = ifelse(test = p_hat >= 0.5, yes = 1, no = 0)) |>
   summarize(TP = sum(callback == 1 & y_hat == 1),
             FP = sum(callback == 0 & y_hat == 1),
@@ -119,8 +121,8 @@ cls_metrics
 
 # --- c6 ---
 th_c6 <- 0.3
-c6_metrics <- resumes |>
-  mutate(p_hat = predict(m_log, newdata = resumes, type = "response"),
+c6_metrics <- resumes_test |>
+  mutate(p_hat = predict(m_log, newdata = resumes_test, type = "response"),
          y_hat = ifelse(test = p_hat >= th_c6, yes = 1, no = 0)) |>
   summarize(TP = sum(callback == 1 & y_hat == 1),
             FP = sum(callback == 0 & y_hat == 1),
