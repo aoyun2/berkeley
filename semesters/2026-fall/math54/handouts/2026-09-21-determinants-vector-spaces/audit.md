@@ -88,3 +88,65 @@ Rates (handout, check_prose): we 3.9, you 0.2, questions 1.4 → we 3.5, you 0.4
 - Verified every stated number with sympy against the handout problem statements.
 - `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## Story rewrite (2026-12-17)
+
+- **Structure.** Each main idea of the week now has its own section: how row operations change the determinant (with subsections on computing by row reduction and on transposes, columns and products), determinants as area and volume, Cramer's rule and a formula for the inverse, vector spaces and subspaces, and null space and column space (with subsections on the explicit description of the null space and on kernel and range). `thmidea` boxes removed; the motivation and proof ideas are in the running text.
+- **Row operations.** New proof route: `prop-det-linear` (det is linear in each row, from row-$i$ cofactor expansion) and `prop-equal-rows` (two equal rows give 0, by induction) give all three rules of `thm-lay-3-3` (replacement = linearity + equal rows; interchange from expanding $D(\vv r_i+\vv r_j,\vv r_i+\vv r_j)=0$). New `cor-det-elementary`, `cor-columns` (column version, including Lay's linearity property $T(\vv x)=\det[\dots\vv x\dots]$), figure `fig-echelon-shapes` (the two shapes of a square echelon form, before `thm-lay-3-4`), caution that pivots are not unique but their signed product is, scaling/factoring caution, and Lay 3.2 Examples 2, 3, 4, 5 adapted (common factor, zero after one replacement, row reduction then cofactor expansion, $\det AB$ check). Self-contained induction proof of `thm-lay-3-5`. Operation counts corrected to Lay's $2n^3/3$.
+- **Area and volume.** Opens from the change-of-variables factor; new figure `fig-shear-area` shears $\begin{psmallmatrix}2&1\\1&3\end{psmallmatrix}$ to the $2\times\frac52$ rectangle (the mechanism of the proof); `thm-lay-3-9` and `thm-lay-3-10` split into two theorem boxes; parallelepiped figure now shows the sheared top face; ellipse example generalized to $\pi ab$; curved regions stated as Math 53 material in one sentence.
+- **Cramer.** Opens from Cramer's 1750 curve-fitting problem and the symbolic $2\times2$ elimination; new figure `fig-cramer` (area $x_1$ scaled by $\det A$) before the algebraic proof; edge cases at excluded parameter values worked ($s=2$ infinitely many, $s=-2$ none); $A\,\adj A=(\det A)I_n$ check; $2\times2$ case recovers `thm-lay-2-4`.
+- **Vector spaces.** Opens from polynomials and solutions of $y''=-y$; Peano 1888; uniqueness of the zero vector added; signals $\mathbb S$, arrows, $\mathbb P\subseteq$ functions, zero subspace; new figure `fig-subspace-tests` (line through $\vv 0$, line missing $\vv 0$, half-plane); Lay 4.1 Example 13 (membership in a span, $h=5$).
+- **Null and column space.** Concrete figure `fig-nul-col` for $\begin{psmallmatrix}1&2\\2&4\end{psmallmatrix}$ replaces the two schematic figures; Lay 4.2 Example 3 with `prop-nul-spanning` (spanning set independent, one vector per free variable); row space example; 8-row Nul/Col contrast table; kernel/range examples for differentiation, $y''+\omega^2y=0$ and the moving average.
+- All existing targets kept; P1--P8 unchanged. Solutions: link texts updated to the new theorem names; three sentences reworded (no answer changed).
+- **Verification.** Every new number recomputed with SymPy: Lay 3.2 Ex. 2 ($-36$), Ex. 3 ($0$), Ex. 4 ($-30$), Ex. 5 ($45=9\cdot5$); adjugates and $A\,\adj A=-4I_3$; Cramer $1/(s+2),2/(s+2)$; span membership $h=5$; Lay 4.2 Ex. 3 null space basis; shear sequence $(0,\frac52)$, $(2,0)$, $\det=5$; Cramer figure $\vv x=(2,1)$, $\det[\vv b\ \vv a_2]=10$; P1 $-28$.
+- **Commands.** `python -B scripts/ink_figures.py .../handout.tex` (7 inked figures); solutions with `pdflatex` twice (0 overfull); `python -B scripts/check_handout.py <packet>`: 0 findings; `python -B scripts/verify_all.py <packet>`: the only finding is a stale term block in a Math 110 packet outside this task. Term block regenerated for this file only from `terms_core.expected`. Pages viewed at 62 dpi (all) and 100 dpi (changed pages); every new or changed figure viewed at 240 dpi; fixed label collisions ($-\vv u$, $(-1)\vv u$, $\vv a_2=A\vv e_2$, $\vv a_3$), margin overflows and a 256pt gap before the adjugate example.
+- **Rubric (cold read, self).** 1 Story PASS; 2 Picture, idea, proof PASS; 3 Language PASS; 4 Complete PASS (Lay 3.2--4.2 worked examples present or adapted); 5 Layout PASS (some pages end early where a theorem box cannot split); 6 Automated gate PASS for this packet.
+
+## Critic round (2026-12-17)
+
+Fixes for the independent critic's findings (`critic_m54-w5.md`):
+- **Graded-exercise instances removed from the text.** The subspace shortcuts box (its parametric set and its homogeneous equation were P6(d) and P6(a)) is merged into the Nul/Col method, with new instances $(s+t,2s,s-3t)$ and $x_1-2x_3=0$. The $3\times4$ caution (P8's shape) now uses a $2\times5$ matrix. Every use of P5's matrix $\begin{psmallmatrix}2&1\\1&3\end{psmallmatrix}$ is replaced: the row-operation figure, the shear figure and the Cramer opening and figure now use $\begin{psmallmatrix}2&1\\2&3\end{psmallmatrix}$ ($\det 4$; system $2x_1+x_2=5$, $2x_1+3x_2=7$, $\vv x=(2,1)$, $\vv b=(5,7)$). The parallelogram example now has vertices $(0,1),(4,5),(3,2),(1,4)$ (area $8$, triangle $4$, image $40$). The products example uses $\det(-A)$ in place of $\det(3A)$.
+- **Peano sentence and Cramer date/attribution removed.** The Cramer section opens from the real need: a formula showing how $\vv x$ depends on the entries.
+- **Area motivation from inside Math 54:** the week-3 figure of a standard matrix sending the grid of unit squares to a grid of equal parallelograms (cross-week link). The Math 53 sentence stays only after the theorem, for curved regions.
+- **Overclaim fixed:** the vector-space opening now says the definitions use only addition and scaling and that many proofs do (linked example).
+- **Figure error fixed:** in `fig-nul-col` the point $(1,0)$ is drawn at $x=1$, on the same scale as $\vv b=(2,4)$; the panel titles are aligned.
+- **Restored:** in W4, "$A\vv x=\vv b$ is consistent iff $\vv b$ is a combination of the columns"; continuous functions as a subspace (stated after the subspace definition, so no forward reference); "(there is no unique solution)" in Cramer step 1.
+- **Other items:**
+  - Prerequisite links moved out of the bold titles.
+  - The operation counts are in a table.
+  - The duplicated motivation paragraph before the linearity proposition is removed.
+  - The scaling caution is rewritten.
+  - Stacked arrow labels are now comma lists, and the dependent pair in solution P7 is split into two arrows.
+  - The step order is written into the common-factor and modified-matrix examples.
+  - The transpose intro has no cross-sentence "them".
+  - The corollary's function is renamed $D$ (no clash with $T$).
+  - The case split of the product proof is motivated, and $\det(A^k)$ is derived.
+  - The repeated identity shortcuts and the area shortcuts box are removed (their content is in the methods).
+  - The shear paragraph is replaced by two displayed replacements plus the figure.
+  - The 3D figure has a target, a larger scale and footnotesize labels, and its caption says "dotted blue".
+  - Proof step 4 shows how to clear above the diagonal and cites the square-echelon fact by a link.
+  - The opposite-vertex test is taught in the method, worked in the example and linked from solution P5.
+  - In the ellipse example $A$ is now named.
+  - The Cramer figure uses one scale for both panels, with labels kept clear of the arrow and axis.
+  - The Cramer edge cases are a bulleted list, without the unsupported $3\times3$ threshold.
+  - "turns out", "The idea is to", "Which diagonal entries…" and "Two consequences let us…" are rewritten.
+  - The axiom consequences are labelled (a)–(e) with targets, and citations name the part.
+  - $\mathbb P$ is defined.
+  - "Conversely" is removed.
+  - The signals gloss is removed, and the arrows check is stated.
+  - Subset examples use $x_1,x_2,x_3$.
+  - The subspace method no longer forward-references $\Nul A$.
+  - The inequality edge case is made precise, and an integer-vector trap is added.
+  - The span example says why $h=5$.
+  - Section 6 opening is split, and the "measures the failure" sentence is replaced by the exact equivalences.
+  - $\Row A=\Col(A^{\mathsf T})$.
+  - The comparison table has a row-label column, its false row is replaced, and its duplicate rows are merged.
+  - The kernel section defines $y''$ and $\omega$ and links the week-3 definition.
+  - The mean value theorem is named.
+  - The moving-average sentence is made exact.
+  - The method's abstract placeholder now links to an example.
+  - The textbook is named.
+  - Solutions: P2 links the determinant of an inverse; P6(e) links the transpose properties; P8 gets the pivot-in-every-row shortcut and a note on $2R_3-3R_1$.
+- **Not changed:** solutions still state the answer first, because the handout brief requires "Solutions say why the key move works and answer first".
+- **Verification:** new numbers rechecked with SymPy: $\det\begin{psmallmatrix}2&1\\2&3\end{psmallmatrix}=4$; shear steps $(0,2)$, $(2,0)$; row-operation figure $4,-4,12$; Cramer $\vv x=(2,1)$, $\det A_1(\vv b)=8$, $\det A_2(\vv b)=4$; parallelogram $\det=8$, image factor $5$. Built with `ink_figures.py` and solutions with pdflatex twice (0 overfull, 0 undefined). `check_handout.py`: 0 findings. `verify_all.py`: no finding for this packet (Week 7 has a stale terms block from other changes). The terms block was regenerated for this file only. Changed pages were viewed at 60–100 dpi and changed figures at 240 dpi.
+- **Solutions reordered (2026-12-17, corrected brief / writing-core rule 11).** Each of P1–P8 now opens with what a solver notices first (which rule or test applies and why), walks through every step with its reason, and states the answer at the end of each part. P6, P7 and P8 give their answers part by part. P2's long product was moved to a display. No answer changed. Rebuilt with pdflatex twice (0 overfull, 0 undefined references); `check_handout.py`: 0 findings; all 4 pages viewed at 70 dpi.
