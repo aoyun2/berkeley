@@ -81,3 +81,11 @@ Textbook section tags were removed from titles and section headings. A named res
 - Verified every stated number with sympy against the handout problem statements.
 - `python -B scripts/check_handout.py` on this folder: 0 findings. `bash build.sh` rc=0; pages inspected at 70 dpi.
 - `python -B scripts/verify_all.py semesters/2026-fall`: 136 packets, 0 findings.
+
+## 2026-12-17 review of symmetric matrices, singular values and second-order equations
+
+- The first [independent review](../../../../../handoff/briefs/critic_m54-w11.md) covered the incoming draft. The [second review](../../../../../handoff/briefs/critic_m54-w11-round2.md) covered the revision. Each report records findings before corrections. Private lecture files were unavailable for a separate comparison.
+- Added a starting problem before the generated prerequisites. Reworked the orthonormal basis argument, the treatment of repeated eigenvalues, and the real hypothesis in P4. Explained how to complete the two bases when a singular value vanishes or the dimensions differ.
+- Computed the shortest of several least-squares minimizers. Derived the condition number bound and the projection bound for error at rank at most $k$. Used a real nonzero leading coefficient for the auxiliary equation, distinguished the zero solution and handled zeros in the Wronskian and reduction of order arguments.
+- Checked the worked initial data and differential equations by substitution, the third-order determinant, the Wronskian and the pseudoinverse by exact arithmetic. All eleven exercise labels and the original targets remain. The linked textbook exercise numbers point to the corresponding method in the packet.
+- Rebuilt both PDFs. Both folder checks reported 0 findings. Inspected all 27 handout and four solution pages, each of the eight figures at 240 dpi, and the changed pages after moving the labels in the spectral decomposition and initial value figures. Checked all 227 PDF link annotations.
