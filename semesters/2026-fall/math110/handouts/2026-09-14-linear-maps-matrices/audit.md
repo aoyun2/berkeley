@@ -136,3 +136,9 @@ Verification
 
 - Rewrote the openings of `Linear maps` (preserving vector-space operations determines $T$ on a basis), `Null space and range` ($\nul T$ as directions lost, $\range T$ as outputs that survive), `Rank--nullity` (lost vs. surviving basis directions), `The matrix of a linear map` (coordinate dependence before the first example), and `Stochastic matrices and Markov chains` (matrix repetition $p\mapsto Pp$ across three states $A,B,C$, removing the outside web-surfer story and adding the forward link to Week 6 PageRank); `Ex. 33` changed to `longexample`.
 - Verification: `python -B scripts/ink_figures.py` synced 9 inked figures; `check_handout.py` and `verify_all.py` on this folder: 0 findings; changed pages rendered and inspected via `pymupdf`.
+
+## Recheck of the section openings, 2026-12-17
+
+- Derive matrix multiplication and rank from linear maps and clarify Markov iteration.
+- Compared the current sources with the week 3 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
+- Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
