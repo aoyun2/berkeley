@@ -114,6 +114,11 @@ Scope: `handout.tex`, `\subsection{Example: PageRank}`. Fourteen findings of a f
 - Commands: `python -B scripts/ink_figures.py <packet>/handout.tex` (8 inked figures); `python -B scripts/check_handout.py <packet>`: 0 findings (one caption widow fixed); `python -B scripts/verify_all.py <packet>`: 0 findings in this packet; 1 finding in the linked packet `2026-09-07-bases-dimension` (`terms-block-stale`, another folder, not edited). Pages 13--23 inspected at 80 DPI, `fig-iterates` at 200 DPI: no overflow, no label collisions.
 - Rubric status: the independent cold read is the critic pass these fixes answer; no second critic round was run after the fixes.
 
+## 2026-12-17: core-idea openings and vocabulary pass
+
+- Rewrote §1.1 opener (breaking $V$ into invariant pieces on which $T$ acts more simply), §1.1 example (`stretched direction` -> `invariant line`), §2.2 opener (dropped 1998 $n^3$ operation-count story; opened on the error recursion $p^{(k+1)}-\pi=P(p^{(k)}-\pi)$ and eigenvalues of $P$), and §2.5 opener (PageRank equation as $Gr=r$ and the invariant complement $\CC^n=\spn(r)\oplus H$ with two-page cycle check).
+- Verification: `python -B scripts/ink_figures.py` synced 8 inked figures; `check_handout.py` and `verify_all.py` on this folder: 0 findings; changed pages inspected via `pymupdf`.
+
 ## 2026-12-17: Stochastic matrices and PageRank as its own section; whole-file check against "the bar"
 
 Scope: `handout.tex` only. Nothing removed; every target of the committed file is still present (compared with `git show HEAD:`), including `sec-pagerank` and the targets linked from other packets and finals (`def-30`, `def-31`, `fact-K1`, `prop-52`--`prop-58`, `name-*`, `prob-HW6-P3`).
