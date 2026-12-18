@@ -116,3 +116,11 @@ Fixes for the independent critic's findings (`/tmp/claude-0/sp/critic_m110-w11.m
 - Also: dual-map paragraph condensed, with no cross-sentence "the second"; the caution after the how-to box moved after the $I+J$ example and restated; Prop. 99 and orthogonality lead-ins rewritten; Proof 3 idea states the reason; duplicate unitary caution reduced to the no-conjugation trap; figure captions (ellipses, four subspaces, rows-columns) made literal, with $a_{11}$ no longer blue; the length-preserving shortcut defined and given an example; solutions P1 (one method plus a check), P6(a) (eigenvectors solved) and Check 2 (answer at the end) rewritten.
 - Checks: `python -B scripts/ink_figures.py` (5 inked figures, exit 0); solutions `pdflatex` twice, 0 overfull; `python -B scripts/check_handout.py <packet>`: 0 findings; `python -B scripts/verify_all.py <packet>`: 0 in this packet (1 `terms-block-stale` in a Math 54 packet of another folder). Terms block current. All 64 original targets present. Handout 29 pages viewed at 100 DPI, the rows-columns figure at 240 DPI, solutions at 80 DPI; fixed two overflows (injectivity chain, Schur spans), a dense paragraph, and a blank-space gap (caution reordered).
 - Vocabulary (2026-12-17): "shear" removed (Axler never uses the word); the five uses now name the matrix $B=\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$ ("the matrix", or "the non-normal $B$" in the `fig-normal` caption). Rebuilt with `ink_figures.py` (exit 0); `check_handout.py`: 0 findings; pages 9, 12, 14, 15, 19 viewed at 100 DPI.
+
+## Opening and proof review · 2026-12-18
+
+[Review of the section openings](../../../../../handoff/audits/core_m110-w11.md). The private course sources were unavailable for this pass.
+
+Derived the conjugate transpose from orthonormal coordinates. Added the calculation of the axes of the ellipse and the hypotheses for diagonalization, reversibility and convergence. Distinguished the polynomial from the operator obtained by evaluation.
+
+Built both PDFs with `ink_figures.py`. The handout has 30 pages and the solutions have 5 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
