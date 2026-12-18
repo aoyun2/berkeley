@@ -23,7 +23,7 @@ Sources compared: lecture notes (Hammond, 4 Sept 2026) chapters "Sets and fields
 
 ## 3. Terms and examples the textbook/notes never use, and outside stories
 
-- "Shear": no occurrence in W1 (grep clean). One occurrence exists in week 5 (2026-09-28-quotients-duality, line 631, example label `ex-naturality-shear` and title text) which is outside this task but is exactly the term Aaron objected to.
+- The week 5 naturality example now uses the target `ex-naturality-matrix`. Neither the title nor the link uses the outside term.
 - No kernel/rank/pivot/determinant/Vandermonde vocabulary in W1.
 - Outside examples/devices (not in notes): the "x^2=1 two claims" opener; the F_2 parity proof; images/preimages subsection; well-ordering of N in the induction proof; the cow induction fallacy is in the notes (OK). The Cardano derivation of a+b with 3ab=p is the handout's own expansion of a story the notes only cite (the notes quote the formula result and (2+i)^3=2+11i); acceptable, it is the course's story.
 - Outside story replacing the course's reason: only in Sets and functions (4a).

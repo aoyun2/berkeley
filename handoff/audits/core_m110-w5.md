@@ -15,7 +15,7 @@ Sources: lecture notes ch. 8-10 (Defs 22-29, Props 38-51), HW5. Handout read in 
 
 ## 2. Outside vocabulary / outside stories
 - "coset" and "representative": not in the notes or LADR; the course says "translate", "affine subset", "parallel to U", "v+U". The handout uses "coset" throughout (W5 header even titles Def. 22 "Translates (cosets)"). Replace by "translate"/"affine subset".
-- "shear": not in visible text, but the internal target id is `ex-naturality-shear` (line 631) for the example T(x,y)=(x+y,y). Rename the id (e.g. `ex-naturality-matrix`) so the word cannot surface in links or logs.
+- The example T(x,y) = (x+y,y) now has the target `ex-naturality-matrix`. The link and title describe the example using the course vocabulary.
 - "level set / level line" (annihilator section, fig): not in the notes; say "the set where phi(v)=c" or drop.
 - "covector", "naturality", "natural", "well defined", "inclusion": all in the notes, fine.
 - Outside story: none replaces a course reason. Section 8 opens with the web-ranking forward reference (Week 6), which is the course's own application.

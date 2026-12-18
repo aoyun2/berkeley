@@ -20,7 +20,7 @@ Each section opens with the core idea of its topic, as the course's textbook and
 1. **Math 110 weeks 1-7, core-idea fixes.**
    - The audits with FAIL lists and replacement openings are `handoff/audits/core_m110-w1.md` … `core_m110-w7.md`.
    - Apply each FAIL's replacement opening, replace the outside vocabulary, and delete nothing.
-   - Week 5: rename the target id `ex-naturality-shear` everywhere it appears.
+   - Week 5: use `ex-naturality-matrix` for the naturality example in every reference.
    - Keep Gershgorin disks in week 7, since they are in Axler 4e section 5D.
    - Some of these fixes may already be on `main`. Check each FAIL against the `.tex` first.
 2. **Math 54 week 11** (`math54/handouts/2026-11-02-symmetric-svd-second-order`): finish the rewrite per `handout_brief.md`, then run a critic pass (`critic_brief.md`) and fix what it finds.

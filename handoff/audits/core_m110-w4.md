@@ -27,7 +27,7 @@ Sources read: Hammond lecture notes (4 Sept 2026) chapters "Isomorphisms [10-11]
 - Polynomial interpolation as the opening example of isomorphisms (line 69 onward, fig-interpolation): not an example of the notes (the notes' isomorphism examples are S and T on P(R), P_2 vs R^3 style coordinate maps, and the 1x2 matrix).
 - "Diagonalizing change of basis", "100th power": the notes' week 4 does not motivate change of basis with powers; eigenvalues come later.
 - The example F_p = Z/pZ as translates of pZ: not in the notes; it is an addition, and "translates"/"coset" appear there too.
-- "shear": not present in W4 (grep found none; it appears in the W5 file as ex-naturality-shear).
+- The week 5 example on the map T(x,y) = (x+y,y) now has the target `ex-naturality-matrix`.
 
 ## 3. Replacement openings for each FAIL
 
