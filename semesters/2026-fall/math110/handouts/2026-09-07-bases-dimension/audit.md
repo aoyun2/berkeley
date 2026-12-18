@@ -131,3 +131,9 @@ Build: `python -B scripts/ink_figures.py <packet>/handout.tex` (6 inked figures,
 
 - Core-idea opening (2026-12-17): §2.7 Dimension now opens on $\dim V$ as the number of independent directions, playing the role of $|A|$ for a finite set, with the basis-length sentence kept and the payoff (Prop. 13, Prop. 14) stated up front; rebuilt with `ink_figures.py` (6 figures), `check_handout.py`: 0 findings, page 15 checked at 100 DPI.
 - Core-idea follow-up (2026-12-17): replaced the redundant finite-set model paragraph before Prop. 13 with a back-reference to §2.7's opening and removed bare `This` in Prop. 14 step 2; rebuilt with `ink_figures.py` (6 figures synced); `check_handout.py` and `verify_all.py` on this folder: 0 findings; pages 15–17 inspected at 100 DPI.
+
+## Recheck of the section openings, 2026-12-17
+
+- Distinguish polynomial functions from coefficient lists and verify independence on the domain.
+- Compared the current sources with the week 2 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
+- Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
