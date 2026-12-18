@@ -114,3 +114,11 @@ Fixes for `/tmp/claude-0/sp/critic_m110-w9.md`, with the coordinator's decisions
 - P3: the nilpotency test now states only the direction "traces of powers $0$ $\Rightarrow$ nilpotent"; the converse is attributed to Exercise P3(a); the trace-0 non-nilpotent example was removed (P3(b) is pointed to). Solutions: P1 cites T2 instead of reproving it, P2 cites the exponents result, P3(b), P3(c), P4, P6, I1 open with the reason for the choice, P5 link text names Ex. 66.
 - Other: "closest polynomial to $e^x$" question removed; openings of §2, §3, §4, §5 rewritten without metaphor and shorter; parallelogram figure now follows the $\ell^1/\ell^\infty$ example; complex-angle sentence says what fails.
 - Build: `ink_figures.py` (21 pages), solutions pdflatex twice; `check_handout.py <folder>`: 0 findings (fixed a split step list and a solutions blank gap on the way). Every page viewed at 100 DPI; the attention figure at 240 DPI. All original `\target` ids still present.
+
+## Opening and proof review · 2026-12-18
+
+[Review of the section openings](../../../../../handoff/audits/core_m110-w9.md). The private course sources were unavailable for this pass.
+
+Introduced trace through a change of basis and inner products through distance. Corrected the finite-field projection and product examples, proved the minimum-distance calculation and distinguished rectangular attention weights from square stochastic matrices. The two parts of the P4 solution now share one problem heading.
+
+Built both PDFs with `ink_figures.py`. The handout has 22 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
