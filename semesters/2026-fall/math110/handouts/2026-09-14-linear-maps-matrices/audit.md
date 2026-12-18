@@ -131,3 +131,8 @@ Verification
 - `python -B scripts/check_handout.py semesters/2026-fall/math110/handouts/2026-09-14-linear-maps-matrices`: 0 findings. `verify_all.py` on the packet: no finding in this packet (one `terms-block-stale` in a Math 54 packet).
 - Gate 3: all 31 pages read at 62 DPI contact sheets, the solution-set figure at 240 DPI. Remaining: about a third of p. 27 and of p. 28 is empty, before the list of Markov terms and before the convergence plot; two rebuilds with different `\Needspace` values did not move those breaks.
 - Not run: a fresh-context second critic round.
+
+## 2026-12-17: core-idea openings and vocabulary pass
+
+- Rewrote the openings of `Linear maps` (preserving vector-space operations determines $T$ on a basis), `Null space and range` ($\nul T$ as directions lost, $\range T$ as outputs that survive), `Rank--nullity` (lost vs. surviving basis directions), `The matrix of a linear map` (coordinate dependence before the first example), and `Stochastic matrices and Markov chains` (matrix repetition $p\mapsto Pp$ across three states $A,B,C$, removing the outside web-surfer story and adding the forward link to Week 6 PageRank); `Ex. 33` changed to `longexample`.
+- Verification: `python -B scripts/ink_figures.py` synced 9 inked figures; `check_handout.py` and `verify_all.py` on this folder: 0 findings; changed pages rendered and inspected via `pymupdf`.
