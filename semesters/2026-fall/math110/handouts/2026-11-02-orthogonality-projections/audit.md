@@ -124,3 +124,11 @@ Idea lines merged or deleted; each problem now takes the form its content needs 
 - Figures redrawn: perpendicular feet (labels at \footnotesize, panel spacing), Gram--Schmidt (one $w_3$, label clear of the arrow), best approximation (competitor $u$ moved to $(-0.6,3.9,0)$ so $v-P_Uv$, $v-u$, $P_Uv-u$ labels separate; right-angle mark recomputed), Riesz level lines (axes labelled, no guide past $v$, black $\nul\psi$ label), pseudoinverse diagram (no $\nul T$ arrow to $\range T$, larger labels, $b$ box clear of the arrow). All inspected at 240 DPI.
 - Layout: heading Needspace lowered in the preamble (sections open with one lead line), one Needspace relaxed around the best-approximation box, normal-equations example made breakable, basic-properties proof merged into three steps. Largest blank gap on any page except the last is now 14% of the text height (measured by script); solutions now 4 pages with no gap over 13%.
 - Checks: `python -B scripts/check_handout.py <folder>`: 0 findings. `python -B scripts/verify_all.py <folder>`: the only finding is `terms-block-stale` in `math54/.../2026-10-26-gram-schmidt-least-squares/handout.tex`, a file another task is editing (outside this folder); this packet's terms block is current. All targets of the previous source kept; all `\ilink`s resolve. Pages rendered at 100 DPI, changed figures at 240 DPI.
+
+## Opening and proof review · 2026-12-18
+
+[Review of the section openings](../../../../../handoff/audits/core_m110-w10.md). The private course sources were unavailable for this pass.
+
+Introduced orthogonality through coordinate calculations and best approximation. Corrected Gram–Schmidt after a dependent input, justified the distinction between finite and infinite expansions, and gave two routes to a minimum-norm least-squares solution.
+
+Built both PDFs with `ink_figures.py`. The handout has 25 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
