@@ -122,3 +122,9 @@ Fixes for the 42 findings in the independent critic report (`critic_m110-w7.md`)
 - Section 2 (`Diagonalizable operators`): added the closing remark after `ex-lower-triangular-M` pointing to Week 8 (`2026-10-19-generalized-eigenvectors-jordan`) that $\nul(T-\lambda I)^k$ supplies the remaining directions when eigenspaces do not fill $V$.
 - Section 4 (`The minimal polynomial`): opened directly from linear dependence of $I,T,\dots,T^{n^2}$ in $\LL(V)$ ($\dim\LL(V)=n^2$, Week 3 Prop. 26) to motivate the existence of $m_T$, followed by the $A=\begin{psmallmatrix}2&1\\1&2\end{psmallmatrix}$ eigenvalue computation without preview narration; Gershgorin disks and real-vs-complex subsections kept intact. Replaced `cosets` in `computations.tex` with `affine subsets parallel to $U$`.
 - Verification: `python -B scripts/ink_figures.py` synced 7 inked figures; `check_handout.py` and `verify_all.py` on this folder: 0 findings; changed pages inspected via `pymupdf` (kept F3 part (b) unsplit across p.18--19 via `\Needspace{8\baselineskip}`).
+
+## Recheck of the section openings, 2026-12-17
+
+- Use dependence of powers to define the minimal polynomial and complete eigenspace bases.
+- Compared the current sources with the week 7 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
+- Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
