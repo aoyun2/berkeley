@@ -99,3 +99,9 @@ Fixed every item of the Blunt Student findings on the story rewrite; the baselin
 
 - Core-idea openings (2026-12-17): §2 now opens on the pigeonhole equivalence for finite sets of equal size and its later role (dimension in place of the number of elements), with the $x^2=1$ two-claims sentence moved to the double-inclusion paragraph; §3.3 opens on $\CC$ appearing inside a real calculation (Cardano, Bombelli) and adds the forward reason (Fundamental Theorem of Algebra, eigenvalues over $\CC$ but not always over $\RR$); rebuilt with `ink_figures.py` (14 figures), `check_handout.py`: 0 findings (a dense-prose-wall finding on p. 14 fixed by splitting the paragraph), pages 6, 7, 14, 15 checked at 100 DPI.
 - Core-idea follow-up (2026-12-17): removed cross-sentence `this fact`/`the fact` pointers in §2 and §3.3 and added the disjoint-sets counterpart sentence in §6.2 opener; rebuilt with `ink_figures.py` (14 figures synced); `check_handout.py` and `verify_all.py` on this folder: 0 findings; pages 6, 14, 15, 27 inspected at 100 DPI.
+
+## Recheck of the section openings, 2026-12-17
+
+- Connect the finite-set argument to dimension and show why complex scalars matter.
+- Compared the current sources with the week 1 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
+- Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
