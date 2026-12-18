@@ -116,3 +116,9 @@ Fixes for the 42 findings in the independent critic report (`critic_m110-w7.md`)
 - Not changed: the "(T11)" number on the generated terms item (item 16) comes from the terms block that `scripts/terms.py` owns. Items 31 and 39--42 report no error or no loss.
 - Verified: $(C-2I)(C-3I)^2=\begin{psmallmatrix}0&1&0\\0&0&0\\0&0&0\end{psmallmatrix}$ and $(C-2I)^2(C-3I)=0$ (sympy). $m_T$ of P3 factors as $(x-1)^2(x^2+3x+4)$. Figure data: $\tfrac12+\tfrac12(1-2\varepsilon)^k$. Column Gershgorin example: $\begin{psmallmatrix}1&2\\0&3\end{psmallmatrix}$.
 - Commands: `ink_figures.py` on handout and solutions (exit 0). `check_handout.py <packet>`: 0 findings. `verify_all.py <packet>`: 0 findings. All 34 handout pages and solutions pages 1--5 skimmed at 80 DPI. Figure 1, `fig-spectral-gap` and the Gershgorin figure inspected at 240 DPI.
+
+## Core-idea pass (2026-12-17)
+
+- Section 2 (`Diagonalizable operators`): added the closing remark after `ex-lower-triangular-M` pointing to Week 8 (`2026-10-19-generalized-eigenvectors-jordan`) that $\nul(T-\lambda I)^k$ supplies the remaining directions when eigenspaces do not fill $V$.
+- Section 4 (`The minimal polynomial`): opened directly from linear dependence of $I,T,\dots,T^{n^2}$ in $\LL(V)$ ($\dim\LL(V)=n^2$, Week 3 Prop. 26) to motivate the existence of $m_T$, followed by the $A=\begin{psmallmatrix}2&1\\1&2\end{psmallmatrix}$ eigenvalue computation without preview narration; Gershgorin disks and real-vs-complex subsections kept intact. Replaced `cosets` in `computations.tex` with `affine subsets parallel to $U$`.
+- Verification: `python -B scripts/ink_figures.py` synced 7 inked figures; `check_handout.py` and `verify_all.py` on this folder: 0 findings; changed pages inspected via `pymupdf` (kept F3 part (b) unsplit across p.18--19 via `\Needspace{8\baselineskip}`).
