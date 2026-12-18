@@ -232,4 +232,6 @@ if __name__ == "__main__":
     check_weekly_archives()
     check_sql_key()
     check_final_sets()
+    # Each check raises on its first finding. Only a complete run reaches here.
+    print("check_finals: 0 findings")
 
