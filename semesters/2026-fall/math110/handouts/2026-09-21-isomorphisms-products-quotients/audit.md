@@ -101,3 +101,9 @@ Textbook section tags were removed from titles and section headings. A named res
 - Rewrote the openings of `Invertible linear maps and isomorphisms` (relabeling preserving linear structure, $\PP_2(\RR)\to\RR^3$ before interpolation), `Dimension decides which spaces are isomorphic` (choosing a basis is choosing an isomorphism $V\to\FF^n$), `Change of basis` (coordinate-dependence of $\MM(T)$ before the $100$th-power application), and `Affine subsets and quotient spaces` ($V/U$ treats vectors differing by $U$ as equal, illustrated on $\RR^2/\spn((0,1))$).
 - Replaced outside terms (`coset`, `translate`, `representative`) in `handout.tex` and `solutions.tex` with the course's term `affine subset v+U (parallel to U)`.
 - Verification: `python -B scripts/ink_figures.py` on `handout.tex` and `solutions.tex`; `check_handout.py` and `verify_all.py` on this folder: 0 findings; changed pages rendered and inspected via `pymupdf`.
+
+## Recheck of the section openings, 2026-12-17
+
+- Motivate inverse maps and quotients using bases and affine subsets.
+- Compared the current sources with the week 4 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
+- Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
