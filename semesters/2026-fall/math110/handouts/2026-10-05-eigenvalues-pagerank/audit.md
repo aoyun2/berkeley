@@ -131,3 +131,9 @@ Scope: `handout.tex` only. Nothing removed; every target of the committed file i
 - Commands: `python -B scripts/ink_figures.py semesters/2026-fall/math110/handouts/2026-10-05-eigenvalues-pagerank/handout.tex` (8 inked figures, 25 pages); `python -B scripts/check_handout.py <packet>`: 0 findings; `python -B scripts/verify_all.py <packet>`: 0 findings. Changed pages (2, 7, 13, 19, 20, 23) inspected at 100 DPI: no overflow, no broken inline math, no colon at a page bottom.
 - Not changed: the generated terms block still writes the transpose as $A^t$ while the body writes $A^{\T}$; the block comes from `scripts/terms_data/math110.py` (editing it in the handout makes `verify_all` report `terms-block-stale`), so the fix belongs in that data file.
 - Rubric status: author's cold read of the new opening, the new Week 3 paragraph and every changed link; no fresh-context critic was run on this pass.
+
+## Recheck of the section openings, 2026-12-17
+
+- Start PageRank iteration from its error and derive the invariant complement for the Google matrix.
+- Compared the current sources with the week 6 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
+- Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
