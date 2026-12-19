@@ -120,3 +120,11 @@ Verification:
 - `python -B scripts/check_handout.py <packet>`: 0 findings.
 - Gate 3: changed pages read at 100 DPI; the two-solutions, three-planes, two-paths, pivot and two-lines figures and the solutions figures inspected at 200-240 DPI. Pages not re-read at full size after this round: the unchanged pages 20-26.
 - No fresh-context critic was run on this round.
+
+## Opening and computation review · 2026-12-18
+
+[Review of the section openings](../../../../../handoff/audits/core_m54-w1.md). The private course sources were unavailable for this pass.
+
+Used a reversible replacement to motivate elimination. Checked zero rows and parameter cases, and moved conclusions after the calculations in the solutions.
+
+Built both PDFs with `ink_figures.py`. The handout has 26 pages and the solutions have 5 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
