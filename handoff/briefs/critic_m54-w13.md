@@ -1,0 +1,24 @@
+# Math 54 week 13 | Gate 2
+
+H and S denote handout and solutions source lines. Scores are comprehension / boredom / exam utility. All blocks inherit 1/1/1 unless scored below. Opening inventories mark example grounding and definition by first use in that order. Review is source only.
+
+- H143 8/2/9 mathematical error. “$n$ independent solutions give all solutions” omits homogeneity. For x'=1 even the single independent solution x=t does not generate t+1. H413 “one linear system” and H372 “one system” omit hypotheses needed for uniqueness or homogeneity.
+- H873 8/1/9 mathematical error. “if $1$, use” makes nullity one the criterion for a generalized eigenvector. A simple root of diag(1,2) has nullity one and no such chain. H795 “a full set of eigenvectors or only one” omits intermediate dimensions, including H821.
+- H844,869 7/1/8 mathematical error. “The term with the largest eigenvalue” has no meaning for nonreal eigenvalues. Ties and generalized solutions can introduce powers of t. H731 “sink and source trajectories are tangent to the slow eigendirection” excludes no fast eigenline trajectory.
+- H440–441 7/1/8 mathematical error. “Constants that work for every $t$ are dependent” omits nontriviality and identifies the wrong objects as dependent. “Fewer than $n$ functions” leaves the m>n case untreated. More than n arbitrary vector functions can be independent.
+- H829 7/1/7 mathematical error. “The third solution is the eigenvector of $\Nul N$” treats a subspace as an operator and a constant vector as a solution for r=1.
+- H155 6/6/4 muddy shorthand. “where $K$ bounds the size of $A$ on any closed subinterval” leaves the norm and interval dependence unstated. Estimates on the integral need t₀ and t in the same subinterval and control of the first increment involving f. Iterates x_k, K, J and uniform convergence are abstract before H158. The deferred analysis and construction share one dense paragraph.
+- H372,576,731,799 5/2/5 wrong pedagogical order. “$W(0)$” precedes the system determinant definition. “saddle trajectories”, “sink and source trajectories” and “defective eigenvalue” precede definitions. H758 “$n$ independent eigenvectors” links to a theorem whose hypothesis fails for this example. H760 r, u₁ are not identified with the numerical pair before the trial.
+- H615 4/2/4 missing justification. “also holds when some $r_i$ and $\vv u_i$ are complex” invokes representation over complex scalars after a real IVP theorem. Splitting solutions alone does not state how uniqueness transfers. H815 “for a triple eigenvalue with a one-dimensional eigenspace” assumes existence of a chain after proving only a conditional result.
+- H49–72 2/8/5 wall of text. “Terms from earlier weeks.” lists 22 definitions before any system. H406,459,537 “the opening $3\times 3$ system” and H795 “The symmetric example” point back without a target. H506 “Abel's formula” gives no problem requiring W away from t₀.
+- S54 5/1/4 mathematical error. “one pair of constants that works for every $t$, and none exists” ignores (0,0). S83 “A symmetric matrix always has $n$ independent eigenvectors” links to a result assuming that conclusion.
+- S14,31,48,61,77,97,109 2/5/5 wrong pedagogical order. “the system is”, “Both are solutions”, “They are linearly independent”, “The eigenpairs are”, “c_1e^{3t}” (display), “\vv x_1 = e^{2t}”, “Every solution with $c_1\neq0$” announce answers before derivations. S100 “Both rows of that system say” is buried with the root, eigenspace, chain, determinant and derivative in one paragraph.
+
+## Section openings and proof blocks
+
+- H18 recall invertibility to test initial columns. M,n,m_ij,det,c,b and independence are prerequisite notation, abstract/defined.
+- H76,86 express all derivatives through current state. Position y(t), time t, velocity v, initial velocity, tank salt amounts x,y, spring mass m, stiffness k and the two matrix equations are grounded/defined. Normal form receives its definition at H133. H125 A(t), f(t) appear before H137, with forcing first illustrated at H140 (5/1/3 wrong pedagogical order, “introducing the lower derivatives as variables”).
+- H333 match initial vectors by combining solutions. x₁,x₂,t and initial vectors are grounded/defined. System Wronskian and fundamental matrix appear in the heading, defined at H393 and H459. W in the figure fails as above.
+- H546 find directions with scalar exponential growth. u,r,t,A,x, common exponential and eigenlines are grounded/defined via H547–549. H757 identifies a missing solution for a double root with A,3,I,span,(1,1) grounded/defined, then switches notation as flagged above.
+- H876,884 locate practice and set up normal form. Nagle numbers identify assignments, y,t,A,x,f are inherited.
+- Proofs H150,191,402,427,452,470,513,526,612,625,765,775,807 and P1–P8 both files use default penalties except above.
