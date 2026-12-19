@@ -111,3 +111,11 @@ Every item of the fresh-context critic's list was addressed; no problem, example
 Layout: 22 pages; the earlier one-fifth-page gaps before "Testing membership" and before the nonhomogeneous comparison example are closed. Remaining short pages are p2 and p13 (each followed by a figure that does not fit) and the last page. The spanning proof breaks between steps 2 and 3.
 
 Verification: SymPy checks of the new numbers (cost vectors, the $\RR^3$ one-equation pair, P3's $\vv b$): pass. `python -B scripts/ink_figures.py` on both files; pages viewed at 75--80 DPI and `fig-translate-line` at 240 DPI. `python -B scripts/check_handout.py <folder>`: 0 findings. `python -B scripts/verify_all.py <folder>`: no finding in this packet (one `terms-block-stale` reported for the neighbouring 2026-09-07 packet, not edited here).
+
+## Opening and computation review · 2026-12-18
+
+[Review of the section openings](../../../../../handoff/audits/core_m54-w2.md). The private course sources were unavailable for this pass.
+
+Used a fixed left side to motivate column combinations. Distinguished possible sales from an unrestricted span and checked that the parameters give all solutions.
+
+Built both PDFs with `ink_figures.py`. The handout has 23 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
