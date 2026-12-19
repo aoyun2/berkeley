@@ -150,3 +150,11 @@ Fixes for the independent critic's findings (`critic_m54-w5.md`):
 - **Not changed:** solutions still state the answer first, because the handout brief requires "Solutions say why the key move works and answer first".
 - **Verification:** new numbers rechecked with SymPy: $\det\begin{psmallmatrix}2&1\\2&3\end{psmallmatrix}=4$; shear steps $(0,2)$, $(2,0)$; row-operation figure $4,-4,12$; Cramer $\vv x=(2,1)$, $\det A_1(\vv b)=8$, $\det A_2(\vv b)=4$; parallelogram $\det=8$, image factor $5$. Built with `ink_figures.py` and solutions with pdflatex twice (0 overfull, 0 undefined). `check_handout.py`: 0 findings. `verify_all.py`: no finding for this packet (Week 7 has a stale terms block from other changes). The terms block was regenerated for this file only. Changed pages were viewed at 60–100 dpi and changed figures at 240 dpi.
 - **Solutions reordered (2026-12-17, corrected brief / writing-core rule 11).** Each of P1–P8 now opens with what a solver notices first (which rule or test applies and why), walks through every step with its reason, and states the answer at the end of each part. P6, P7 and P8 give their answers part by part. P2's long product was moved to a display. No answer changed. Rebuilt with pdflatex twice (0 overfull, 0 undefined references); `check_handout.py`: 0 findings; all 4 pages viewed at 70 dpi.
+
+## Opening and computation review · 2026-12-18
+
+[Review of the section openings](../../../../../handoff/audits/core_m54-w5.md). The private course sources were unavailable for this pass.
+
+Motivated row operations with a two by two determinant. Corrected the area calculation, the cofactor indices and the singular case of the inverse procedure.
+
+Built both PDFs with `ink_figures.py`. The handout has 28 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
