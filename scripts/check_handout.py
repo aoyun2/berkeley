@@ -708,6 +708,7 @@ BANNED = [(re.compile(p, re.I), kind) for p, kind in (
     (r"\b(?:Prof\.|Professor)\s", "meta-commentary: do not name an instructor"),
     (r"\b(?:Hammond|DeNero|Hilfinger|Massari)\b", "meta-commentary: do not name an instructor"),
     (r"\bstarter files?\b", "meta-commentary: do not name a starter file"),
+    (r"\b(?:in|of|to) this (?:handout|packet)\b|\bin this (?:sub)?section,? (?:I|we)\b|\blet me tell you\b|\b(?:look at|read) it first\b|\bnow we(?:'re| are) ready\b|\b(?:see|prove|write) (?:it|this)[^.]{0,30} later\b", "meta-commentary: write about the mathematics, not about the handout"),
 )]
 
 def _published_exam(path):
@@ -1300,7 +1301,7 @@ def check_links(path):
             continue
         if dest not in own:
             found.append((line(m.start()), "broken-link: no destination with this name in this file", dest))
-    sec = re.search(r"\\section\*?\{(?:Prerequisites|Facts from earlier weeks)[^}]*\}", text)
+    sec = re.search(r"\\section\*?\{Prerequisites[^}]*\}", text)
     if sec:
         nxt = re.search(r"\n\\section", text[sec.end():])
         end = sec.end() + (nxt.start() if nxt else len(text) - sec.end())

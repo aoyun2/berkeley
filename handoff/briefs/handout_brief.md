@@ -22,7 +22,7 @@ The goal is that each idea "clicks" for a reader seeing it for the first time, a
 
 Teaching and voice
 - Follow `standards/writing-core.md`, which is modelled on Tom Leinster's *Galois Theory* notes. The reference handout is Math 110 week 8. Copy its method and voice, not its sentences.
-- Move the prerequisites section to the end and title it *Facts from earlier weeks*. Rewrite `thmidea` paragraphs, numbered proof steps and clipped worked examples as prose. Turn long bracketed citations into links on the words of the sentence.
+- No meta commentary: nothing about the handout, its sections, what's coming or how to read it. Keep *Prerequisites* as Section 1. Rewrite `thmidea` paragraphs, numbered proof steps and clipped worked examples as prose. Turn long bracketed citations into links on the words of the sentence.
 - Add quick exercises (`quickex`, each with a `\target`) and put their answers at the end of `solutions.tex`.
 
 Completeness and correctness

@@ -1,7 +1,7 @@
 # Independent Cold-Read Review Rubric
 
 Run an independent cold-read pass (from a fresh reader's perspective, separate from drafting) on every new or revised packet, recording `PASS` on each item in `audit.md` before shipping:
-1. **Teaching:** For each section, can you say what you wanted at the start, what you tried first, what the idea was, and why it works ([writing core](writing-core.md))? Is it the course's own reason for the topic, in the course's vocabulary? Does the first page begin with the first idea?
+1. **Teaching:** For each section, can you say what you wanted at the start, what you tried first, what the idea was, and why it works ([writing core](writing-core.md))? Is it the course's own reason for the topic, in the course's vocabulary? Is there no sentence about the handout itself (meta commentary)?
 2. **Picture, idea, proof:** Where an argument has a picture, does it come first? Does each step state its main idea in notation, then prove it? Is every confusing idea drawn?
 3. **Voice:** Does it sound like one person explaining at a blackboard, in the manner of the reference handout ([voice anchors](voice-anchors.md))? Are proofs in paragraphs, with the reason before each unusual step? Is every sentence clear on a first reading, with no filler and no metaphors?
 4. **Complete:** Every result, proof, example, edge case, trick and exercise the course needs is present; every mention of any earlier or same-packet course concept, definition, theorem, technique, or worked example is hyperlinked (`\xlink`/`\ilink`) and named—never bare unlinked references or forward references.

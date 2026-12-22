@@ -128,3 +128,7 @@ Fixes for the 42 findings in the independent critic report (`critic_m110-w7.md`)
 - Use dependence of powers to define the minimal polynomial and complete eigenspace bases.
 - Compared the current sources with the week 7 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
 - Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
+
+## 2026-12-22: meta commentary removed
+
+- Sentences about the handout itself were cut or restated as mathematics (new `meta-commentary` patterns in `check_handout.py`). No result, example, figure or exercise changed. Rebuilt; `check_handout.py`: 0 findings.

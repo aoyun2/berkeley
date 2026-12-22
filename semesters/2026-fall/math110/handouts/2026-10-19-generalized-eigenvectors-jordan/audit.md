@@ -153,3 +153,7 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 - New Section 1.1, *Almost an eigenvector*. Start from an upper-triangular basis, $Tv_j=\lambda_jv_j+{}$(earlier vectors), and try to remove the extra term. For different eigenvalues it can be removed; for equal eigenvalues it can't, and a second application of $T-\lambda I$ sends it to $0$. A three-vector example shows both at once, and doing this along the whole basis shows why the vectors fill $V$. New figure `fig-extra-term`, new quick exercise 1 with its answer (nine quick exercises now).
 - Prop. 73 is now proved by that same argument. The earlier proof, with $V=\operatorname{null}T^n\oplus\operatorname{range}T^n$, is kept as a second proof.
 - Checked with sympy: $Tu=u+5e_1$ and $(T-I)^2u=0$ for the three-vector example; $T(e_2+2e_1)=3(e_2+2e_1)$. 33 pages, 9 figures, every page viewed; `check_handout.py`: 0 findings.
+
+## 2026-12-22: prerequisites back to Section 1; meta commentary removed (Aaron)
+
+- *Prerequisites* (T1--T12) is Section 1 again. About forty sentences that talked about the handout (what's coming, what was covered, how to read it, how hard a proof is) were cut or replaced by the mathematics they pointed to. Links that said "as we saw above" now state the fact. No result, example, figure, quick exercise or exercise changed.

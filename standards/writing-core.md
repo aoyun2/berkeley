@@ -24,15 +24,15 @@ These rules describe how to think. They are not a template, and sections don't a
 
 9. **Put anything optional in a `digression`.** It's short, it's interesting, and nothing later depends on it. Most sections have none.
 
-10. **Write proofs as someone explaining.** Use paragraphs, not numbered fragments. Say what's enough to show. Say why you take the unusual step before you take it ("we'd like to know what this does to $v_k$; if $v_k$ were an eigenvector, there'd be no problem; so turn it into one first"). Reuse earlier results instead of proving them again inside a longer proof. If a proof is the hardest in the handout, say so, and give the plan first. If it follows at once from what came before, say that, and be brief.
+10. **Write proofs as someone explaining.** Use paragraphs, not numbered fragments. Say what's enough to show. Say why you take the unusual step before you take it ("we'd like to know what this does to $v_k$; if $v_k$ were an eigenvector, there'd be no problem; so turn it into one first"). Reuse earlier results instead of proving them again inside a longer proof. If a proof is long, say what the approach is, in terms of the mathematics ("induction on dimension: $\range N$ is smaller than $V$, so assume it has a chain basis"). If it's short, be brief.
 
-11. **Stop and look back.** After a main theorem, say what it means for the example you began with, and which question from the beginning has now been answered.
+11. **Go back to the example.** After a main theorem, say what it means for the example you began with.
 
 ## The voice
 
 - One person talking to one student. Use "I", "you", "we" and "let's", with contractions. Read it aloud: if you wouldn't say it at a blackboard, rewrite it.
 - Vary the length of sentences. Short ones carry the turns: "That's not $0$." "Can we do better? We can."
-- Be honest. Say when something is surprising, hard, easy, tedious, or beyond the course.
+- Be honest. Say when a guess is wrong, and when a proof needs a later course.
 - Say the literal thing. No metaphors in ordinary sentences, and no theorem that "captures", "handles" or "unlocks". If an everyday comparison really helps, introduce it openly as a comparison and keep it short.
 - A little humour is fine when it comes from the mathematics. Never perform enthusiasm.
 - Mathematics goes in notation, reasons go in words. Don't pack a chain of symbols into a paragraph; display it.
@@ -40,7 +40,8 @@ These rules describe how to think. They are not a template, and sections don't a
 
 ## The page
 
-- **The first page is the first idea.** After one short paragraph fixing notation, begin. Facts and definitions from earlier weeks go in a last section, *Facts from earlier weeks*, and the text links to them where they're used.
+- **Prerequisites come first**, in Section 1, under the title *Prerequisites*: the facts and definitions from earlier weeks that the handout uses. The text links to them where they're used.
+- **No meta commentary (Aaron, banned).** The text talks about the mathematics and never about itself. Nothing about the handout, its sections, what's coming, what was covered, how to read it, or how hard it is. Cut "in this section I'll show you", "we'll prove this carefully later", "let me tell you the plan", "now we can prove the main theorem", "there's one more thing", "you've seen the whole idea", "no need to read this first". Leinster writes sentences like these. Don't copy them. If a sentence can be deleted and no mathematics is lost, delete it. A link back says the fact, not where it was: "since chains with independent bottoms are independent", not "as we saw above".
 - **Link the words of the sentence.** Write "because \ilink{T5}{polynomials in $T$ commute}", or "by \hyperref[prop-70]{Proposition~70}". Don't interrupt a sentence with a label and its full title in brackets. Every reference is still a link, and a result with no number is linked by words that say what it is.
 - **Boxes hold statements, not discussion.** Definitions, theorems and worked examples are boxed. Motivation, ideas of proofs and explanations are ordinary text. No "The idea" paragraph inside a theorem box, and no Motivation box.
 - **Method boxes keep numbered steps**, because the reader will follow them during an exam. So do long calculations with separate stages. Everything else is prose.

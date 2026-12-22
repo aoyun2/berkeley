@@ -122,3 +122,7 @@ Fixes for `/tmp/claude-0/sp/critic_m110-w9.md`, with the coordinator's decisions
 Introduced trace through a change of basis and inner products through distance. Corrected the finite-field projection and product examples, proved the minimum-distance calculation and distinguished rectangular attention weights from square stochastic matrices. The two parts of the P4 solution now share one problem heading.
 
 Built both PDFs with `ink_figures.py`. The handout has 22 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
+
+## 2026-12-22: meta commentary removed
+
+- Sentences about the handout itself were cut or restated as mathematics (new `meta-commentary` patterns in `check_handout.py`). No result, example, figure or exercise changed. Rebuilt; `check_handout.py`: 0 findings.
