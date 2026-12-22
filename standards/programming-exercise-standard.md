@@ -4,7 +4,7 @@ Applies to CS 61A, STAT 20, and future courses with programming. Read `course-st
 
 ## How to think about programming exercises (USACO Guide model)
 
-Every rule here follows `writing-core.md` for interactive code modules—modelled directly on how [USACO Guide](https://usaco.guide/) teaches algorithms, data manipulation, and problem solving:
+Every rule here mirrors `writing-core.md` (`OTIS Excerpts` / *ACPS*) for interactive code modules—modelled directly on how [USACO Guide](https://usaco.guide/) teaches algorithms, data manipulation, and problem solving:
 
 1. **Lead with the problem class and why the naive approach breaks.** Frame every section around what pattern solves a real obstacle (slow nested loop, wrong grouping granularity, leaky split, accidental mutation, off-by-one boundary)—never a dry list of functions or syntax trivia.
 2. **Teach once via one crisp Focus Example, then test transfer.** Introduce each core mechanism through one worked example: plain-English intuition -> exact invariant or data shape -> short idiomatic implementation -> exact complexity or edge-case pitfall ($O(N)$ vs. $O(N^2)$, empty or singleton input, `NA`/`NULL`, ties, mutation). Later tasks refer back and test transfer instead of re-teaching.

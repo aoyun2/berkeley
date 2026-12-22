@@ -157,3 +157,7 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 ## 2026-12-22: prerequisites back to Section 1; meta commentary removed (Aaron)
 
 - *Prerequisites* (T1--T12) is Section 1 again. About forty sentences that talked about the handout (what's coming, what was covered, how to read it, how hard a proof is) were cut or replaced by the mathematics they pointed to. Links that said "as we saw above" now state the fact. No result, example, figure, quick exercise or exercise changed.
+
+## 2026-12-22: Leinster's useful habits only, on top of the standing rules (Aaron)
+
+- The standards from before the Leinster rewrite are restored, with a few of his habits added (see the writing core, rules 2, 3, 4, 6, 8, 13, 14). In this handout: numbered steps are back in the long proofs, the digression box is gone, and phrases that sounded insightful without saying anything were cut ("where we can see everything", "look hard at", "nobody chose it", "no accident", and others). No result, example, figure or exercise changed.

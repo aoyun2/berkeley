@@ -2,7 +2,7 @@
 
 This repository holds Aaron's Berkeley study materials across all semesters. Follow the four core standards below on every future course and packet so the quality is reproducible without micromanagement:
 
-1. [Writing core](standards/writing-core.md) + [voice anchors](standards/voice-anchors.md): the teaching method and voice of Tom Leinster's *Galois Theory* notes, with Math 110 week 8 as the reference handout, checked via [the 3-gate skill](.claude/skills/packet-3gate/SKILL.md) (Spine Lock $\to$ Blunt Student $\to$ Visual Razor).
+1. [Writing core](standards/writing-core.md) + [voice anchors](standards/voice-anchors.md): the *OTIS Excerpts* + *Art and Craft of Problem Solving* thinking model, enforced via [the 3-gate skill](.claude/skills/packet-3gate/SKILL.md) (Spine Lock $\to$ Blunt Student $\to$ Visual Razor).
 2. [Programming-exercise standard](standards/programming-exercise-standard.md): the *USACO Guide* thinking/teaching model, `assets/site.css` Palatino monochrome styling inside the `.workbook`/`.code-cell` interactive layout, collapsible problem tables, and live Pyodide/WebR verification.
 3. [Course standard](standards/course-standard.md): the **Finals & Exam-Prep Blueprint (Worst-Case Exam Standard)** — three-layer finals suites (`[nopink]` Formula Sheet + Pink Finals Practice + Pink Practice/Mock Finals) audited 1-to-1 against every weekly topic, trick, and edge case in `audit.md`.
 4. [Handout standard](standards/handout-standard.md): Pink vs `[nopink]` templates, V4 ink figures, exam formatting, and anti-cutoff guards.

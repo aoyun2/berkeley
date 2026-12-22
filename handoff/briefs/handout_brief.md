@@ -4,8 +4,8 @@ Repository: the repo root (branch main). You rewrite ONE weekly packet folder na
 
 ## Read first
 - `CLAUDE.md`, `standards/writing-core.md`, `standards/voice-anchors.md`, `standards/handout-standard.md`, `standards/review-rubric.md`, `.claude/skills/packet-3gate/SKILL.md`, `.claude/skills/berkeley-latex/SKILL.md`, and the course's `course-profile.md` (canonical notation table).
-- The reference handout, which sets the bar for teaching, voice and layout: `semesters/2026-fall/math110/handouts/2026-10-19-generalized-eigenvectors-jordan/handout.tex` and its `solutions.tex`.
-- For figures in other courses, see also:
+- The handouts that set the bar for voice, story and figures:
+  `semesters/2026-fall/math110/handouts/2026-10-19-generalized-eigenvectors-jordan/handout.tex` (how an idea is introduced),
   `semesters/2026-fall/math54/handouts/2026-11-30-fourier-series/handout.tex` and
   `semesters/2026-fall/stat20/handouts/2026-10-05-expected-value-variance-normal/handout.tex` (the tail-sum / survivor-function part).
 - The whole current packet, the packet's `audit.md`, and the previous week's handout (to know what is already defined and named).
@@ -20,20 +20,29 @@ Before writing a section, write down in one or two sentences the core idea of th
 ## What Aaron (the student) requires
 The goal is that each idea "clicks" for a reader seeing it for the first time, and that nothing that could appear on the exam is missing.
 
-Teaching and voice
-- Follow `standards/writing-core.md`, which is modelled on Tom Leinster's *Galois Theory* notes. The reference handout is Math 110 week 8. Copy its method and voice, not its sentences.
-- No meta commentary: nothing about the handout, its sections, what's coming or how to read it. Keep *Prerequisites* as Section 1. Rewrite `thmidea` paragraphs, numbered proof steps and clipped worked examples as prose. Turn long bracketed citations into links on the words of the sentence.
-- Add quick exercises (`quickex`, each with a `\target`) and put their answers at the end of `solutions.tex`.
+Story and motivation
+- The handout reads as a story. Each section starts from the real problem the idea's creators were working on (in the context of this course's material, not a puzzle) and follows the train of thought that leads to the general result. No Motivation boxes; the motivation lives in the text.
+- Lead each section with its main idea stated mathematically and concisely, then earn it.
+- Never present a specific form or formula before it is motivated. Show the natural first guess, work it on a concrete example, then give the real reason it works.
+- "Proof without words" first: the picture that makes the idea obvious, then the math that formalizes it.
+- Explain why a method fails by its mechanism, shown on a concrete example in a figure.
+
+Voice
+- Write like Aaron's own proofs (goal first and reduced, "it suffices to show", reason-first steps, choices made for the goal) and like Evan Chen's OTIS Excerpts, Zeitz's Art and Craft of Problem Solving, BetterExplained and 3Blue1Brown. Fill in the train of thought that finished proofs leave out, in the same style.
+- No metaphors, metonyms or personification: say the literal thing. No filler, no preview or recap narration, no meta commentary about the packet, sources, homework status or grades. No AI tics ("yields", "crucially", "it's worth noting", "this is where X comes in", "let's dive"). No intro paragraph describing the packet. No sentence about the handout itself anywhere.
+- Mathematics in notation, not English paraphrase.
+- Every sentence readable on its own. Never let "it", "this", "the second", "the other" point back across a sentence; repeat the noun or symbol.
+- When something is out of scope, say so in one plain sentence inside the prose, with no label or marker.
 
 Completeness and correctness
 - Include every standard result, definition, worked example and homework problem from the course notes for this week; every trick or shortcut that speeds up exam problems; every confusing edge case of each method (with a worked example and the trap).
-- Every claim is derived from first principles, with proofs in paragraphs that give the reason before each unusual step. Prove each part explicitly. Sub-results get descriptive names, not bare "Lemma".
-- Never use a term, notation or result before it is defined (no forward references). Every reference to a theorem, definition, example, figure or problem is a clickable `\ilink`/`\xlink` on words that say what it is, or on its number ("Proposition 70"); never cite "part (b)" that is not labeled, never a nickname.
+- Every claim is derived from first principles, with numbered proof steps: statement, where the idea comes from, then steps. Prove each part explicitly. Sub-results get descriptive names, not bare "Lemma".
+- Never use a term, notation or result before it is defined (no forward references). Every reference to a theorem, definition, example, figure or problem is a clickable `\ilink`/`\xlink` with a descriptive name; never cite "part (b)" that is not labeled, never a nickname.
 - NEVER delete existing content (problems, examples, results, proofs, targets `\target{...}`): rewrite, reorder, merge, but keep everything. Keep every existing `\target` id so cross-packet links still resolve.
 - The handout's exercises are graded homework: the text must never work an exercise's exact example or prove it verbatim, and never cite an exercise as the source of a fact.
 - Do not hand-edit the generated "Terms from earlier weeks" block (scripts/terms.py owns it).
 - Bold answers, if any, use \boldsymbol, never \mathbf around an expression.
-- Hints only for hard problems. Solutions open with what a solver notices first, walk through every step with its reason, and state the answer at the end of each part .
+- Hints only for hard problems. Solutions open with what a solver notices first, walk through every step with its reason, and state the answer at the end of each part (writing-core rule 11).
 - Verify every number, matrix, computation and code output with python (sympy/numpy/scipy), R (Rscript) or the language itself.
 - Math 110 writes `\nul` and `\range`. Math 54 omits variation of parameters, cosine/sine half-range series and the heat equation.
 

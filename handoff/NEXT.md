@@ -6,9 +6,9 @@ Never commit `course.toml`, `materials/`, `log.md`, `due.py`, textbook PDFs, `.c
 
 Before every push: `python -B scripts/terms.py --check`, `python -B scripts/check_finals.py`, and `python -B scripts/verify_all.py semesters/2026-fall` must all report 0 findings.
 
-## The current work: Leinster's method and voice
+## The current work: how ideas are introduced
 
-Aaron asked for the teaching and writing style of Tom Leinster's *Galois Theory* notes (arXiv:2408.07499) in all study material. The standards now describe it. Each course's handouts are rewritten to match, one folder at a time.
+The standing rules in `standards/` are the base. From Tom Leinster's *Galois Theory* notes (arXiv:2408.07499) take only the useful habits: the reader reaches an idea by a calculation before the definition; one sentence on how to think of a new symbol; the natural wrong guess, tested and repaired; the reason before an unusual proof step; quick exercises; links on the words of a sentence. Do not take his commentary, asides or chattiness. Prerequisites stay in Section 1, and long proofs keep numbered steps.
 
 **Done:** Math 110 week 8 (`2026-10-19-generalized-eigenvectors-jordan`), the reference handout.
 
@@ -23,7 +23,7 @@ The mathematics in Math 110 and Math 54 was audited against each course's core i
 ## For each folder
 
 1. Read the whole handout. List its targets, results, examples and figures.
-2. Rewrite the exposition and proofs. Keep the figures, exercises and every `\target`.
+2. Fix each opening that announces its idea, and each proof that hides its reasons. Leave what already works. Keep the figures, exercises and every `\target`.
 3. Compare the lists. Nothing may be missing.
 4. Build with `python -B scripts/ink_figures.py <folder>/handout.tex` (and `solutions.tex`).
 5. Run `python -B scripts/check_handout.py <folder>`, and look at every page.
