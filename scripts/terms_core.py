@@ -7,7 +7,7 @@ the display name, the anchor slug (``def-<slug>``), the packet that defines the 
 of, and the one-line definition.
 
 For each weekly handout, the terms it uses that an earlier packet defines (or that no
-packet defines) are listed in its Prerequisites, under one item:
+packet defines) are listed in its section of facts from earlier weeks, under one item:
 
     \\ii\\target{fact-terms}\\textbf{Terms from earlier weeks.}
 
@@ -20,6 +20,10 @@ import importlib
 import os
 import re
 from dataclasses import dataclass
+
+# The writing core puts this section last, as "Facts from earlier weeks"; packets not yet
+# rewritten still open with it as "Prerequisites".
+FACTS_SECTION = re.compile(r"\\section\{(?:Facts from earlier weeks|Prerequisites)\}")
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEMESTER = os.path.join(REPO_ROOT, "semesters", "2026-fall")
@@ -152,9 +156,10 @@ def render_weekly(course: str, src: str, terms: list[Term]) -> str:
     src = ITEM_BLOCK.sub("", src)
     if not terms:
         return src
-    i = src.find(r"\section{Prerequisites}")
-    if i < 0:
-        raise ValueError("handout uses earlier terms but has no Prerequisites section")
+    m = FACTS_SECTION.search(src)
+    if not m:
+        raise ValueError("handout uses earlier terms but has no 'Facts from earlier weeks' (or Prerequisites) section")
+    i = m.start()
     j = src.find(r"\end{enumerate}", i)
     items = "\n".join("    " + item(course, t, preamble_of(src)) for t in terms)
     block = (f"  \\Needspace{{6\\baselineskip}}\\ii\\target{{fact-terms}}\\textbf{{{data.TITLE}.}}\n"
