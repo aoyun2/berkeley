@@ -165,3 +165,8 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 ## 2026-12-22: verdicts replaced by reasons (Aaron: "'the best' like this doesn't teach us anything")
 
 - Section 2 opens with what a basis of eigenvectors does, $T^k(\sum c_jv_j)=\sum c_j\lambda_j^kv_j$, in place of "the best basis". Section 3 opens with the matrix we want in place of "is there a best choice?". Other verdicts without a reason were cut. `check_handout.py`: 0 findings.
+
+## 2026-12-22: shorter, and no question-and-answer rhythm (Aaron: "I don't want it to read like AI, ever")
+
+- Connecting prose rewritten throughout: 49 question marks down to 11 (all in quick exercises), about 1,100 words cut. Sections 2 and 2.1 now reach repeated application in one page. The three-vector case is an example box. Section 2.1 is now *Removing the extra term* and Section 2.3 *The power dim V is enough*.
+- No result, example, figure, exercise or link target lost (target lists compared). Every page viewed; `check_handout.py`: 0 findings.
