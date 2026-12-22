@@ -4,8 +4,8 @@ Read [the writing core](writing-core.md) first. This file shows the difference b
 
 | Old | New | What changed |
 |---|---|---|
-| "Not every operator is diagonalizable: $T$ has an eigenbasis exactly when $\dim E(\lambda_1,T)+\dots=\dim V$, and the eigenspaces can be too small." | "Suppose I give you an operator $T$ and ask you to understand it. What you'd really like is a basis of $V$ made of eigenvectors. … There just aren't enough eigenvectors. What do you do then?" | Begins with what the reader wants, not with a fact. |
-| "The missing direction is $e_2$, so follow $e_2$ under $A-I$." | "What about $e_2$? It isn't an eigenvector. But look what happens when we apply $A-I$ to it." | Asks the question the reader has. |
+| "Not every operator is diagonalizable: … the eigenspaces can be too small. We can still complete a basis, with the vectors that $T-\lambda I$ sends to $0$ after repeated application." | "Each $v_j$ is almost an eigenvector. The only thing wrong is the extra term at the end. So let's try to get rid of it. … If $\mu\ne\lambda$, we can. … If $\mu=\lambda$, we can't. … So $T-\lambda I$ doesn't send $v_2$ to $0$, but it sends $v_2$ to something that it *does* send to $0$." | The old text announces the idea. The new text does a calculation in which the reader finds it. |
+| "The missing direction is $e_2$, so follow $e_2$ under $A-I$." | "What about $e_2$? We have $Ae_2=e_2+e_1$, so $e_2$ is almost an eigenvector, with extra term $e_1$." | Asks the question the reader has, and answers it with what they've just learned. |
 | (definition, then the next proposition) | "When you see '$v\in G(\lambda,T)$', you can think to yourself '$T-\lambda I$ sends $v$ to $0$ eventually'." | Says how to think of the definition. |
 | "Two questions come next. Is $G(\lambda,T)$ a subspace? And how many applications can a vector need?" | "There are two things about Definition 37 that should bother you. First, I called $G(\lambda,T)$ an eigen*space*, but I defined it as a union …" | Explains why anyone would ask. |
 | "The first guess $V=\nul N\oplus\range N$ fails: $\nul N=\range N=\spn(e_1)$." | "… which makes it tempting to guess that $V=\nul T\oplus\range T$. Let's try it. … The dimensions add up to $2$ as they should, but the two subspaces are the same one! What went wrong is …" | The reader makes the guess, sees it fail, and finds out why. |
@@ -14,6 +14,7 @@ Read [the writing core](writing-core.md) first. This file shows the difference b
 
 ## Signs that a draft has gone wrong
 
+- The main idea is stated as a decision ("let's also accept …") and justified only by a proof later on.
 - You can delete the first sentence of a section and lose nothing.
 - Three sentences in a row state facts, and none of them says why we're looking at those facts.
 - A paragraph would make sense only to someone who already knows the topic.

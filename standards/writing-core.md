@@ -6,25 +6,27 @@ These rules describe how to think. They are not a template, and sections don't a
 
 ## The method
 
-1. **Begin with something the reader wants.** Put the reader in a situation: they have an operator, or a dataset, or a function to write, and they'd like something. Let them try the natural thing. Let it go wrong, or nearly work. The idea of the section is what you do next. The reason must be the course's own reason, taken from its textbook and notes. For example: you'd like a basis of eigenvectors; sometimes there aren't enough; so also accept the vectors that $T-\lambda I$ sends to $0$ after several applications.
+1. **Begin with something the reader wants.** Put the reader in a situation: they have an operator, or a dataset, or a function to write, and they'd like something. Let them try the natural thing. Let it go wrong, or nearly work. The idea of the section is what you do next. The reason must be the course's own reason, taken from its textbook and notes. For example: you'd like $Tv_j=\lambda_jv_j$ for a whole basis; the best you can always have is $Tv_j=\lambda_jv_j$ plus a combination of earlier vectors; so try to get rid of the extra term.
 
-2. **Say the idea in plain words before you make it formal.** Work the smallest example that shows it, by hand, in full. Say what you notice. Only then write the definition, which should feel like a record of what the reader has just seen.
+2. **Let the reader arrive at the idea. Never announce it.** Two questions must be answered in the opening, before the definition: why is this the natural thing to do, and why does it work? A small calculation usually answers both. (Trying to remove the extra term shows that it can't be removed when the two eigenvalues are equal, and that a second application of $T-\lambda I$ then sends it to $0$. Doing the same to each vector of a basis shows why these vectors fill $V$.) The proof later is that calculation written out in general, so a reader who has understood the opening already knows how the proof goes. If a draft says "let's also allow", "it turns out that", or "the surprise is", and the reason comes pages later, the opening isn't finished: find the calculation that forces the idea.
 
-3. **After a definition, tell the reader how to think of it.** Give the sentence they should say to themselves when they see the symbol. (For $v\in G(\lambda,T)$: "$T-\lambda I$ sends $v$ to $0$ eventually".) Then give the simplest case, and go back to the example.
+3. **Say the idea in plain words before you make it formal.** Work the smallest example that shows it, by hand, in full. Say what you notice. Only then write the definition, which should feel like a record of what the reader has just seen.
 
-4. **Ask the question the reader has at that moment, and answer it.** "Is it a subspace?" "Do you have to check infinitely many powers?" "Could it be less than $k$?" These questions are the joints between paragraphs. If you can't say what question a paragraph answers, it's in the wrong place or it isn't needed.
+4. **After a definition, tell the reader how to think of it.** Give the sentence they should say to themselves when they see the symbol. (For $v\in G(\lambda,T)$: "$T-\lambda I$ sends $v$ to $0$ eventually".) Then give the simplest case, and go back to the example.
 
-5. **Let the reader guess, including wrongly.** Before a theorem, say what you'd expect and why. If the natural guess is false, test it on the example, see it fail, and find out what went wrong. The correct statement is then a repair of the guess.
+5. **Ask the question the reader has at that moment, and answer it.** "Is it a subspace?" "Do you have to check infinitely many powers?" "Could it be less than $k$?" These questions are the joints between paragraphs. If you can't say what question a paragraph answers, it's in the wrong place or it isn't needed.
 
-6. **Give the reader something small to do, straight away.** A `quickex` follows a new idea and takes a minute or two: finish a gap, try the next case, read something off the figure. If it's harder, say so and give a hint. Put short answers in `solutions.tex`. A graded problem is never used as a quick exercise.
+6. **Let the reader guess, including wrongly.** Before a theorem, say what you'd expect and why. If the natural guess is false, test it on the example, see it fail, and find out what went wrong. The correct statement is then a repair of the guess.
 
-7. **Warn about the specific wrong belief.** A `caution` says what people wrongly think and gives the smallest counterexample. It isn't for general advice.
+7. **Give the reader something small to do, straight away.** A `quickex` follows a new idea and takes a minute or two: finish a gap, try the next case, read something off the figure. If it's harder, say so and give a hint. Put short answers in `solutions.tex`. A graded problem is never used as a quick exercise.
 
-8. **Put anything optional in a `digression`.** It's short, it's interesting, and nothing later depends on it. Most sections have none.
+8. **Warn about the specific wrong belief.** A `caution` says what people wrongly think and gives the smallest counterexample. It isn't for general advice.
 
-9. **Write proofs as someone explaining.** Use paragraphs, not numbered fragments. Say what's enough to show. Say why you take the unusual step before you take it ("we'd like to know what this does to $v_k$; if $v_k$ were an eigenvector, there'd be no problem; so turn it into one first"). Reuse earlier results instead of proving them again inside a longer proof. If a proof is the hardest in the handout, say so, and give the plan first. If it follows at once from what came before, say that, and be brief.
+9. **Put anything optional in a `digression`.** It's short, it's interesting, and nothing later depends on it. Most sections have none.
 
-10. **Stop and look back.** After a main theorem, say what it means for the example you began with, and which question from the beginning has now been answered.
+10. **Write proofs as someone explaining.** Use paragraphs, not numbered fragments. Say what's enough to show. Say why you take the unusual step before you take it ("we'd like to know what this does to $v_k$; if $v_k$ were an eigenvector, there'd be no problem; so turn it into one first"). Reuse earlier results instead of proving them again inside a longer proof. If a proof is the hardest in the handout, say so, and give the plan first. If it follows at once from what came before, say that, and be brief.
+
+11. **Stop and look back.** After a main theorem, say what it means for the example you began with, and which question from the beginning has now been answered.
 
 ## The voice
 

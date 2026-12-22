@@ -147,3 +147,9 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 - Checked with sympy: powers of $A-I$ in Ex. 61 and the eigenvector for $3$; $(B-I)^2=0$, $(C-I)^3=0$ and the chain of $C$; $S^{-1}AS$ in Ex. 62, $S^{-1}MS$, the two-eigenvalue example, $J_3(0)^2$, $\Delta^jx^3$, and the second column of $N$ (quick exercise 7).
 - `ink_figures.py` (8 figures, 31 pages), solutions built, `check_handout.py`: 0 findings. Every page of the handout and the new solutions pages were viewed.
 - Rubric: Teaching, Picture, Voice, Complete, Layout, Automated gate: PASS (read by the author of the rewrite; no independent reader yet).
+
+## 2026-12-22: the opening now derives repeated application (Aaron: "it doesn't explain why repeated applications are the natural thing and why they fill V")
+
+- New Section 1.1, *Almost an eigenvector*. Start from an upper-triangular basis, $Tv_j=\lambda_jv_j+{}$(earlier vectors), and try to remove the extra term. For different eigenvalues it can be removed; for equal eigenvalues it can't, and a second application of $T-\lambda I$ sends it to $0$. A three-vector example shows both at once, and doing this along the whole basis shows why the vectors fill $V$. New figure `fig-extra-term`, new quick exercise 1 with its answer (nine quick exercises now).
+- Prop. 73 is now proved by that same argument. The earlier proof, with $V=\operatorname{null}T^n\oplus\operatorname{range}T^n$, is kept as a second proof.
+- Checked with sympy: $Tu=u+5e_1$ and $(T-I)^2u=0$ for the three-vector example; $T(e_2+2e_1)=3(e_2+2e_1)$. 33 pages, 9 figures, every page viewed; `check_handout.py`: 0 findings.
