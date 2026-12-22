@@ -161,3 +161,7 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 ## 2026-12-22: Leinster's useful habits only, on top of the standing rules (Aaron)
 
 - The standards from before the Leinster rewrite are restored, with a few of his habits added (see the writing core, rules 2, 3, 4, 6, 8, 13, 14). In this handout: numbered steps are back in the long proofs, the digression box is gone, and phrases that sounded insightful without saying anything were cut ("where we can see everything", "look hard at", "nobody chose it", "no accident", and others). No result, example, figure or exercise changed.
+
+## 2026-12-22: verdicts replaced by reasons (Aaron: "'the best' like this doesn't teach us anything")
+
+- Section 2 opens with what a basis of eigenvectors does, $T^k(\sum c_jv_j)=\sum c_j\lambda_j^kv_j$, in place of "the best basis". Section 3 opens with the matrix we want in place of "is there a best choice?". Other verdicts without a reason were cut. `check_handout.py`: 0 findings.
