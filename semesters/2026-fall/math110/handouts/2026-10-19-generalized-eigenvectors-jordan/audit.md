@@ -138,3 +138,12 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 - Verified with sympy: $A(x,y)=(x+y,y)$, $(A-I)(x,y)=(y,0)$, $(A-I)^2=0$, $\nul(A-I)=\spn(e_1)$, $(A-I)e_2=e_1$, $A^j=\begin{psmallmatrix}1&j\\0&1\end{psmallmatrix}$ for $j\le7$.
 - Commands (from the repo root): `python -B scripts/ink_figures.py semesters/2026-fall/math110/handouts/2026-10-19-generalized-eigenvectors-jordan/handout.tex` (8 inked figures, 32 pages); `python -B scripts/check_handout.py <packet>`: 0 findings (an intermediate build had a 3.1pt right-margin overflow on p. 5 and the p. 12 gap, both fixed); `python -B scripts/verify_all.py <packet>`: 0 findings. Changed pages (4--9, 12, 15, 18, 29) viewed at 100 DPI, the new figure at 240 DPI.
 - Rubric: Story PASS (the course's own reason, no outside vocabulary); Picture/idea/proof PASS; Language PASS (cold read by the rewriting agent, not an independent critic); Complete PASS; Layout PASS; Automated gate PASS.
+
+## 2026-12-22: rewritten in the manner of Leinster's *Galois Theory* notes (reference handout)
+
+- Method and voice follow the new `standards/writing-core.md`. All exposition and all proofs were rewritten as prose; `thmidea` paragraphs and numbered proof steps are gone, and numbered steps remain only in method boxes. The prerequisites are now the last section, *Facts from earlier weeks* (T1--T12 unchanged). Citations are links on the words of the sentence or on "Proposition N".
+- New: eight quick exercises, with answers at the end of `solutions.tex`. New subsection 1.5 collects the computations. Prop. 75 now uses "chains with independent bottoms are independent" instead of proving independence again.
+- Kept: every result, example, method box, shortcut, caution, figure and exercise. Target comparison with the previous version: only `fig-shear` changed (renamed `fig-opening-map`; nothing linked to it). Counts before and after: figures 8/8, examples 17/17, method boxes 6/6, exercises 12/12.
+- Checked with sympy: powers of $A-I$ in Ex. 61 and the eigenvector for $3$; $(B-I)^2=0$, $(C-I)^3=0$ and the chain of $C$; $S^{-1}AS$ in Ex. 62, $S^{-1}MS$, the two-eigenvalue example, $J_3(0)^2$, $\Delta^jx^3$, and the second column of $N$ (quick exercise 7).
+- `ink_figures.py` (8 figures, 31 pages), solutions built, `check_handout.py`: 0 findings. Every page of the handout and the new solutions pages were viewed.
+- Rubric: Teaching, Picture, Voice, Complete, Layout, Automated gate: PASS (read by the author of the rewrite; no independent reader yet).

@@ -1300,7 +1300,7 @@ def check_links(path):
             continue
         if dest not in own:
             found.append((line(m.start()), "broken-link: no destination with this name in this file", dest))
-    sec = re.search(r"\\section\*?\{Prerequisites[^}]*\}", text)
+    sec = re.search(r"\\section\*?\{(?:Prerequisites|Facts from earlier weeks)[^}]*\}", text)
     if sec:
         nxt = re.search(r"\n\\section", text[sec.end():])
         end = sec.end() + (nxt.start() if nxt else len(text) - sec.end())

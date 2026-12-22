@@ -1,39 +1,56 @@
 # Writing core
 
-Aaron, 2026-12-15. Every rule below is a rule for **how to think about writing a packet**—grounded in how Evan Chen thinks in *OTIS Excerpts* and Paul Zeitz investigates in *The Art and Craft of Problem Solving*—never a mechanical rule, template, or post-hoc checker gate for finished prose.
+The model for all study material is Tom Leinster's *Galois Theory* course notes ([arXiv:2408.07499](https://arxiv.org/abs/2408.07499)). Aaron asked for its writing and its way of thinking about teaching to be copied one to one (2026-12-22). Before you write anything, read Sections 1.1, 4.3, 5.1 and 8.1 of those notes, and then [Math 110 week 8](../semesters/2026-fall/math110/handouts/2026-10-19-generalized-eigenvectors-jordan/handout.tex), which is the reference handout in this repository. Copy the method and the voice. Never copy his sentences.
 
-1. **Start from the goal and leverage, never from a definitional triviality.**
-   Before designing a section, ask: *what is our GOAL with this concept or method—what does it ACCOMPLISH, and what hard thing does it MAKE EASIER?* Never waste an opening on dry facts, obvious properties, or flaws of a previous definition (for example, opening bases with *"a spanning set can contain redundant vectors"* misses the point). Lead with the capability that changes how the reader solves problems—decomposing vectors uniquely into a coordinate system tailored to the problem, splitting an operator into directions where it acts as scalar multiplication, turning an absence into a concrete object to compute with, or collapsing a size-$n$ problem into a single local step. Build every definition and theorem around achieving that goal.
+These rules describe how to think. They are not a template, and sections don't all have to have the same parts. Where an older rule in this repository disagrees with this file, this file wins.
 
-2. **Follow the arc of discovery: desire $\to$ guess $\to$ the real "WHY".**
-   Before arranging subsections, ask three questions in order: (1) *Why do we want this representation or tool?* (What hard task becomes easy if we have it?) (2) *What natural guess and computation does a solver try first?* (Work it out cleanly on a concrete example.) (3) *Why does that guess actually work?* Put the true conceptual heart of the chapter front and center as the answer to *"why does this work?"*—never demote it to a pedantic technical patch (for example, orthogonal projection in Fourier series is not a footnote to avoid term-by-term integration; it is the exact reason the coefficient formulas work even for discontinuous waves).
+## The method
 
-3. **Think top-down from what the reader already knows (picture/example before $n$-generalization).**
-   Stay inside the mind of a reader who has only read up to the current sentence, assuming zero prior familiarity with the new topic. Never introduce an abstract $n$-object noun (`"$n$ states"`, `"$n$ variables"`) or use a symbol before a concrete picture or small motivating example has grounded *what it models and why we care*; earn every definition from what came above so the exposition flows strictly top-down. Whenever you mention any concept, definition, theorem, formula, or worked example from earlier in the course or earlier in the packet across any discipline, hyperlink it directly (`\xlink` across weeks, `\ilink` within the packet)—never leave bare course references unlinked.
+1. **Begin with something the reader wants.** Put the reader in a situation: they have an operator, or a dataset, or a function to write, and they'd like something. Let them try the natural thing. Let it go wrong, or nearly work. The idea of the section is what you do next. The reason must be the course's own reason, taken from its textbook and notes. For example: you'd like a basis of eigenvectors; sometimes there aren't enough; so also accept the vectors that $T-\lambda I$ sends to $0$ after several applications.
 
-4. **Put depth where the real difficulty lives.**
-   Whenever you introduce a definition, term, or trick, ask: *"why would a sharp student think to put that there?"* Unpack those genuine conceptual leaps honestly (for instance, why a constant term is needed so a trig sum is not forced to have average value $0$, or why multiplying by $\cos x$ turns $\cos x$ into $\cos^2 x\ge 0$ while keeping cross integrals $0$). Once the core hurdle is cleared, trust the reader and move briskly past routine algebra without repeating the same point across extra boxes.
+2. **Say the idea in plain words before you make it formal.** Work the smallest example that shows it, by hand, in full. Say what you notice. Only then write the definition, which should feel like a record of what the reader has just seen.
 
-5. **Golden rule — REDUCE ENGLISH: Picture $\to$ Math $\to$ English as glue.**
-   English should be the glue tying pictures and formulas together, never the main course. If an idea is clearer in a **picture or diagram** (e.g., a directed state graph for a Markov chain, a linear map parallelogram, an orthogonal projection, a recursion tree, an environment diagram, or a data pipeline), draw the figure and let it carry the weight instead of writing a 6-line paragraph explaining it. If it is clearer in **math or code**, write math or code (for instance, `(b) terms of $f(x)\cos x$` and `$\int_{-\pi}^{\pi} 2\cos^2 x\,dx = 2\pi$`, never `(b) the three terms of $f$ times $\cos x$` or `integral $2\pi$`). Reserve English strictly for short connective glue, keep equation formatting natural (never chop one question across stacked display equations or leave `\quad ?` floating), and apply the exact same discipline across every subject.
+3. **After a definition, tell the reader how to think of it.** Give the sentence they should say to themselves when they see the symbol. (For $v\in G(\lambda,T)$: "$T-\lambda I$ sends $v$ to $0$ eventually".) Then give the simplest case, and go back to the example.
 
-6. **Words are precious; time is precious.**
-   Every sentence must earn its place by causing a helpful realization or advancing the argument. Do not waste the reader's time on mundane facts, throat-clearing, meta-commentary, or obvious remarks that teach nothing new, and never pack 5+ lines of symbols or theorems into one dense prose block—define symbols inline where first needed and split dense blocks into crisp bullets or display equations. Treat awareness of *Wikipedia: Signs of AI writing* (inflated significance, forced contrasts, performative interjections, mechanical symmetry, and summary wrap-ups) purely as an internal thinking discipline—never as a rigid checklist over prose.
+4. **Ask the question the reader has at that moment, and answer it.** "Is it a subspace?" "Do you have to check infinitely many powers?" "Could it be less than $k$?" These questions are the joints between paragraphs. If you can't say what question a paragraph answers, it's in the wrong place or it isn't needed.
 
-7. **Keep rigor in the math, not fog in the prose.**
-   Take Evan Chen's *"won't get too technical"* habit from *OTIS Excerpts* seriously: keep every definition, hypothesis, and proof completely rigorous, while explaining the intuition in plain, everyday English you would actually say aloud at a chalkboard. Never compress a simple concrete idea into dense textbook-speak (for example, do not write *"makes the unknown coefficients completely linear"* when the real point is *"the unknown shift $\varphi$ is stuck inside $\sin$, so expanding it pulls both unknowns out front as plain numbers we can solve for"*).
+5. **Let the reader guess, including wrongly.** Before a theorem, say what you'd expect and why. If the natural guess is false, test it on the example, see it fail, and find out what went wrong. The correct statement is then a repair of the guess.
 
-8. **Think at a chalkboard, and pass the cold-reader *"what do you even MEAN?"* test.**
-   Follow [voice anchors](voice-anchors.md) (the 3-Gate Asymmetric Loop: Spine Lock $\to$ Blunt Student $\to$ Visual Razor) to prime how you think before drafting and how an adversarial cold reader critiques afterward, never as a find-and-replace word list. Never echo internal thinking labels verbatim onto the page (such as turning a planning note about "desire" into an abrupt *"We want to, because..."* after a question instead of natural speech like *"Well, we would like to, because..."*). Always read adjacent sentences aloud together: if a transition sounds weird, abrupt, or like an outline prompt peeking through, rethink how a human teacher bridges those two thoughts—and whenever a sentence hides concrete mathematics behind vague wording, discard it and state the real point directly in present-tense math rather than swapping single words.
+6. **Give the reader something small to do, straight away.** A `quickex` follows a new idea and takes a minute or two: finish a gap, try the next case, read something off the figure. If it's harder, say so and give a hint. Put short answers in `solutions.tex`. A graded problem is never used as a quick exercise.
 
-9. **Respect course scope and prerequisites (never import a higher course's proof).**
-   Before proving an auxiliary lemma, ask: *does this proof actually live inside the current course's prerequisite toolbox?* If establishing a step requires machinery from a later course (for instance, least-upper-bound completeness, `\sup`, nested intervals, or Bolzano--Weierstrass from real analysis inside an algebra or differential-equations handout), do not sneak in an unmotivated crash course or half-rigorous sketch. State clearly what the theorem assumes from that higher subject in one plain sentence and cite the target course (such as Math 104). Never put a `\qed` box on a proof sketch whose key step is deferred to a higher course; present the intuition honestly in `\begin{proofidea}` (no `\qed`) and state which higher course supplies the omitted step. Conversely, every claim whose proof lies within course scope must be proved in full using only definitions and results already established or explicitly linked.
+7. **Warn about the specific wrong belief.** A `caution` says what people wrongly think and gives the smallest counterexample. It isn't for general advice.
 
-10. **Give real multi-week arcs real sections and explicit bridges.**
-    When a topic in one week plants the seed for a centerpiece theorem or application weeks later (such as stochastic matrices in Math 110 Week 3 setting up Google PageRank in Week 6), promote it to its own named `\subsection{...}\target{...}` rather than burying it inside a bold inline paragraph. Open with the true destination application so the student knows why they are learning the setup right now, hyperlink forward to the payoff section (`\xlink`), and hyperlink back from the payoff week so the course reads as one connected story.
+8. **Put anything optional in a `digression`.** It's short, it's interesting, and nothing later depends on it. Most sections have none.
 
-11. **Write solutions as walkthroughs (OTIS Excerpts style with full details), never answer-spoiler dumps.**
-    Dumping an unlabeled answer summary right above part `(a)` confuses the reader before they have even seen the setup or how a solver chooses the first move. Instead, open with what a solver notices first—the target or key observation—walk step by step through every computation and justification with all details filled in, and state the final answer cleanly at the conclusion of each part.
+9. **Write proofs as someone explaining.** Use paragraphs, not numbered fragments. Say what's enough to show. Say why you take the unusual step before you take it ("we'd like to know what this does to $v_k$; if $v_k$ were an eigenvector, there'd be no problem; so turn it into one first"). Reuse earlier results instead of proving them again inside a longer proof. If a proof is the hardest in the handout, say so, and give the plan first. If it follows at once from what came before, say that, and be brief.
 
-12. **Present modular, parameterized general schemas on formula sheets and reference blocks—not hardcoded single-case toys.**
-    On a formula sheet or syntax summary, a snippet tied to one invented dataset (`penguins`, `bay_housing`, `"cargo"` ships) or one special-case example forces the student to reverse-engineer what changes on a new problem and misses the other exam variants. Frame every code block, proof move, and computation recipe as a **modular general template** with clear generic placeholders (`df`, `x`, `cat`, `treat`, `cov1 + cov2`, $A$, $T$, `Link`, `Tree`), paired inline with option menus and decision tables covering every in-scope case—so any concrete check stays brief and subordinate to the reusable skeleton.
+10. **Stop and look back.** After a main theorem, say what it means for the example you began with, and which question from the beginning has now been answered.
+
+## The voice
+
+- One person talking to one student. Use "I", "you", "we" and "let's", with contractions. Read it aloud: if you wouldn't say it at a blackboard, rewrite it.
+- Vary the length of sentences. Short ones carry the turns: "That's not $0$." "Can we do better? We can."
+- Be honest. Say when something is surprising, hard, easy, tedious, or beyond the course.
+- Say the literal thing. No metaphors in ordinary sentences, and no theorem that "captures", "handles" or "unlocks". If an everyday comparison really helps, introduce it openly as a comparison and keep it short.
+- A little humour is fine when it comes from the mathematics. Never perform enthusiasm.
+- Mathematics goes in notation, reasons go in words. Don't pack a chain of symbols into a paragraph; display it.
+- Give the noun again when "it" or "this" could be unclear.
+
+## The page
+
+- **The first page is the first idea.** After one short paragraph fixing notation, begin. Facts and definitions from earlier weeks go in a last section, *Facts from earlier weeks*, and the text links to them where they're used.
+- **Link the words of the sentence.** Write "because \ilink{T5}{polynomials in $T$ commute}", or "by \hyperref[prop-70]{Proposition~70}". Don't interrupt a sentence with a label and its full title in brackets. Every reference is still a link, and a result with no number is linked by words that say what it is.
+- **Boxes hold statements, not discussion.** Definitions, theorems and worked examples are boxed. Motivation, ideas of proofs and explanations are ordinary text. No "The idea" paragraph inside a theorem box, and no Motivation box.
+- **Method boxes keep numbered steps**, because the reader will follow them during an exam. So do long calculations with separate stages. Everything else is prose.
+- **Pictures** come right after the sentence they illustrate and show the mechanism, not only the result. Draw one whenever an idea is geometric, or is a process with steps. Don't describe in words what the picture already shows; ask a question about it instead.
+- **Headings** say what the section is about, or ask its question.
+
+## What doesn't change
+
+- **Complete coverage.** Every result, method, shortcut, trap and edge case that could come up on the exam is included and proved. When you rewrite, move and reword, but never drop a result, an example or an exercise.
+- **Course scope.** Use the course's vocabulary, notation and code conventions (see each `course-profile.md`; in Stat 20, `df |> summarize(...)`, never `df$col`). If a proof needs a later course, say so in one sentence and don't sketch it as if it were complete. No `\qed` on a sketch.
+- **Nothing before it's defined.** This includes words in headings and figures.
+- **Links between weeks.** When a topic returns weeks later, say so in both places, with links.
+- **Solutions** begin with what a solver would notice first, give every step, and end with the answer.
+- **Formula sheets** are for looking things up, so they stay compact: general templates with clear placeholders, and tables of cases. The voice above doesn't apply to them.
+- **Code courses** use the same method. The situation is a function you want to write or a question about data, the smallest example is a few lines you can run, and the wrong guess is the bug you'd really write.
