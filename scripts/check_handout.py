@@ -1288,7 +1288,10 @@ def check_links(path):
             course, week, dest = m.groups()
             dests = None
             for kind in ("handouts", "finals"):
-                d = _destinations(os.path.join(sem_root, course, kind, week, "handout.tex"))
+                # The linked course may belong to another semester (Math 53 links to Math 54).
+                roots = [sem_root] + sorted(glob.glob(os.path.join(os.path.dirname(sem_root), "*")))
+                d = next((x for x in (_destinations(os.path.join(r, course, kind, week, "handout.tex")) for r in roots)
+                          if x is not None), None)
                 if d is not None:
                     dests = d
                     break

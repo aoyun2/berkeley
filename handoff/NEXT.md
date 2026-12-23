@@ -4,7 +4,7 @@ Read `CLAUDE.md`, `standards/writing-core.md`, `standards/voice-anchors.md`, `st
 
 Never commit `course.toml`, `materials/`, `log.md`, `due.py`, textbook PDFs, `.cursor/`, `__pycache__/`, `scripts/exercise_pages/stat20_extras/`, `scripts/exercise_pages/build_cs61a_weekly.py`, `scripts/exercise_pages/cs61a_weekly_problems.py`, or the CS 61A weeks 1-4 `exercises.html`.
 
-Before every push: `python -B scripts/terms.py --check`, `python -B scripts/check_finals.py`, and `python -B scripts/verify_all.py semesters/2026-fall` must all report 0 findings.
+Before every push: `python -B scripts/terms.py --check`, `python -B scripts/check_finals.py`, `python -B scripts/verify_all.py semesters/2026-fall` and `python -B scripts/verify_all.py semesters/2027-spring` must all report 0 findings.
 
 ## Where things stand
 
@@ -16,6 +16,10 @@ Every handout has been revised under `standards/writing-core.md`, with an entry 
 - The final-review packets contain only problems, so they did not change.
 
 No reader other than the author has read the revised text. When a passage is revised later, write or correct the week's topic note first, then read the whole handout before you change it.
+
+## Math 52 and Math 53 (Spring 2027)
+
+Both courses are self-study, without lectures. The week plans and sources are in `semesters/2027-spring/math52/course-profile.md` and `semesters/2027-spring/math53/course-profile.md`. Week 1 of each is done; the next one is Week 2. `\xlink{math52}{...}` and `\xlink{math53}{...}` resolve to the Spring 2027 folder, and all other courses to Fall 2026 (`\hb@semester` in `templates/handout.sty`).
 
 ## Formatting notes
 

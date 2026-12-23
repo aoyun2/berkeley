@@ -68,3 +68,11 @@ For each week: the idea, what is difficult about it, and the kind of teaching th
 - **Positive operators, isometries, SVD.** The analogy with $z=e^{i\theta}|z|$ is the content of polar decomposition.
 - **Complexification.** Solve over $\mathbb C$, then use conjugation to find what was real.
 - **Determinant.** There is only one way, up to scale, to measure oriented volume; so $T$ changes every such measure by the same factor.
+
+## Math 52
+
+- **Parts, rational functions, trigonometric powers.** There is no formula for the integral of a product, so every method changes one integral into another. The difficulty is seeing which change makes it easier. *Teach by* trying a choice that makes the integral harder beside one that makes it easier, and by asking who could have produced a given rational function by adding fractions.
+
+## Math 53
+
+- **Vectors, dot and cross product.** A drawing of space does not show true lengths and angles, so they must come from the coordinates. The dot product is what remains of the law of cosines after the squares cancel. The cross product is the solution of two perpendicularity equations, and its components are areas of projections. *Teach by* asking for an angle or an area first and letting the product appear in the answer.
