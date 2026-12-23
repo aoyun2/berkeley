@@ -20,6 +20,15 @@
 | 8 | 2027-02-15 | complex numbers, 17.1-17.4 |
 | 9 | 2027-02-22 | review and practice finals |
 
+## Sources (public pages; download to a folder outside the repository and never commit them)
+
+- Paulin's practice exams, `https://math.berkeley.edu/~apaulin/<file>`: `1BMidterm1(Practice1).pdf`, `1BMidterm2(Practice1).pdf`, `1BFinal(Practice1).pdf`, each also with `Practice2` and `Practice3`, and with solutions in `...(Practice1)sol.pdf`. Also `1BMidterm2(001).pdf`, `1BMidterm2(002).pdf`, `Final(001).pdf`, `Final(002).pdf`.
+- Paulin's course page: `https://math.berkeley.edu/~apaulin/Teaching.html` links it (Spring 2026: `52%20(Spring%202026).html`). Look there for a Spring 2027 page.
+- Department archive of Math 1B midterms and finals: `https://math.berkeley.edu/courses/archives/exams/math-1b-exams`. Some files are scans; read them as images.
+- Apostol, vol. 1: `https://archive.org/details/tom-apostol-calculus-vol.-1-one-variable-calculus-with-an-introduction-to-linear-algebra-1975`.
+
+Take exercises from these exams first and name the instructor and the term. Write a new problem only for something that no exam covers.
+
 ## Canonical Notation
 
 | Concept | Canonical LaTeX |

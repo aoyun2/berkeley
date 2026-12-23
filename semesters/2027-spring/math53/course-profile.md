@@ -23,7 +23,17 @@
 | 12 | 2027-03-22 | 16.4-16.5 |
 | 13 | 2027-03-29 | 16.6-16.7 |
 | 14 | 2027-04-05 | 16.8-16.9 |
-| 15 | 2027-04-12 | review and practice finals |
+| 15 | 2027-04-12 | review of chapters 10, 12-14 |
+| 16 | 2027-04-19 | review of chapters 15-16 and practice finals |
+
+## Sources (public pages; download to a folder outside the repository and never commit them)
+
+- Auroux, Fall 2017: `https://people.math.harvard.edu/~auroux/53f17/` with `hw1.pdf` to `hw13.pdf`, `hw1sol.pdf` to `hw13sol.pdf`, `prac1A.pdf`, `prac1B.pdf`, `prac2A.pdf`, `prac2B.pdf`, `prfinal.pdf` (solutions: `prac1Asol.pdf` and so on), `midterm1sol.pdf`, `midterm2asol.pdf`, `midterm2bsol.pdf`.
+- Auroux, Fall 2013: the same names under `https://people.math.harvard.edu/~auroux/53f13/`.
+- Department archive of Math 53 midterms and finals: `https://math.berkeley.edu/courses/archives/exams/math-53-exams`. Several finals are scans; read them as images.
+- Apostol, vol. 2: `https://archive.org/stream/calculus-volume-1/Calculus%2C%20Volume%202_djvu.txt`.
+
+Take exercises from these exams first and name the instructor and the term. Write a new problem only for something that no exam covers.
 
 ## Canonical Notation
 

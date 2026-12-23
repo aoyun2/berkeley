@@ -19,7 +19,7 @@ No reader other than the author has read the revised text. When a passage is rev
 
 ## Math 52 and Math 53 (Spring 2027)
 
-Both courses are self-study, without lectures. The week plans and sources are in `semesters/2027-spring/math52/course-profile.md` and `semesters/2027-spring/math53/course-profile.md`. Week 1 of each is done; the next one is Week 2. `\xlink{math52}{...}` and `\xlink{math53}{...}` resolve to the Spring 2027 folder, and all other courses to Fall 2026 (`\hb@semester` in `templates/handout.sty`).
+Both courses are self-study, without lectures. The week plans and sources are in `semesters/2027-spring/math52/course-profile.md` and `semesters/2027-spring/math53/course-profile.md`. A week counts as done when its folder has a built `handout.pdf` and `solutions.pdf` on `main` and a row in the course's `index.html`. Build every planned week whose Monday is at most nine days away. `\xlink{math52}{...}` and `\xlink{math53}{...}` resolve to the Spring 2027 folder, and all other courses to Fall 2026 (`\hb@semester` in `templates/handout.sty`).
 
 ## Formatting notes
 
