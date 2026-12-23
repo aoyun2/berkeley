@@ -170,3 +170,10 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 
 - Connecting prose rewritten throughout: 49 question marks down to 11 (all in quick exercises), about 1,100 words cut. Sections 2 and 2.1 now reach repeated application in one page. The three-vector case is an example box. Section 2.1 is now *Removing the extra term* and Section 2.3 *The power dim V is enough*.
 - No result, example, figure, exercise or link target lost (target lists compared). Every page viewed; `check_handout.py`: 0 findings.
+
+## 2026-12-23: Sections 2 and 3 rewritten from scratch (Aaron: "still horrible and saturated with AI slop writing")
+
+- All connecting prose, proofs and examples of Sections 2 and 3, and the nine quick-exercise answers, were written again in the register of the course notes: full connected sentences, "we", no contractions, the reason beside each step. Aaron approved the opening before the rest was written. Lead-in sentences that repeated the boxed result below them are gone, and so is the name "the extra term". Prerequisites, figures, method boxes, shortcuts and exercises are unchanged except for four captions.
+- Two proofs are shorter: the Chain lemma (apply one power of $N$, chosen from the first nonzero coefficient) and $m_N=x^k$ (a monic divisor of $x^k$ is a power of $x$). The proposition on commuting operators now comes before the one on $G(\lambda,T)$ as a range, which uses it.
+- The caution on Jordan bases now gives a correct top next to the wrong one: for $J_3(0)\oplus J_2(0)$, $N(f_2+e_2)=f_1+e_1$ and $N(f_1+e_2)=e_1$.
+- Link targets compared with the previous version: none lost, none new. Every page viewed; `check_handout.py`: 0 findings. No independent reader yet.
