@@ -122,3 +122,8 @@ Handout:
 - Solutions: every problem opens with the observation and ends with the answer (P1--P8, P11, and P3's parts); P9(a) no longer repeats the hint.
 
 Verification: `python -B scripts/ink_figures.py` on handout (21 inked figures) and solutions; every new number checked with SymPy (new dependence relations, shear preimage $(b_1-b_2,b_2)$, rotation $35^\circ$ coordinates, projection points, P2 and P11 checks); changed figures inspected at 240 DPI and all pages at 60--100 DPI. `python -B scripts/check_handout.py <packet>`: 0 findings. `python -B scripts/verify_all.py <packet>`: no findings in this packet (it reports a stale terms block in math110 2026-10-12, another folder). Rubric: cold read of every changed block done by the writer (no fresh-context critic available in this session).
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

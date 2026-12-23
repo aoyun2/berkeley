@@ -128,3 +128,8 @@ Verification:
 Used a reversible replacement to motivate elimination. Checked zero rows and parameter cases, and moved conclusions after the calculations in the solutions.
 
 Built both PDFs with `ink_figures.py`. The handout has 26 pages and the solutions have 5 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 4 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

@@ -77,3 +77,8 @@ Textbook section tags were removed from titles and section headings. A named res
 Derive trial functions and distinguish piecewise solutions at a jump.
 
 Rebuilt both PDFs with `python -B scripts/ink_figures.py` and inspected the rendered pages. Both `python -B scripts/check_handout.py` and `python -B scripts/verify_all.py` reported 0 findings for this folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 2 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

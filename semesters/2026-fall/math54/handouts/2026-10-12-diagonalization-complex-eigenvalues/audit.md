@@ -94,3 +94,8 @@ Textbook section tags were removed from titles and section headings. A named res
 - **Solutions.** P2 is one problem again (the $B$ part continues after the box, under its own heading) and all three eigenvectors of $B$ are checked; P7's transpose part illustrates "no invertibility needed" with $\operatorname{diag}(1,0)$.
 - **Verification.** sympy: the $3\times3$ determinant after factoring, both $4\times4$ null spaces, $[\vv v\ \overline{\vv v}]^{-1}$ and the complex factorization of the rotation, the new $3\times3$ ($\det(A-\lambda I)=(2-\lambda)(\lambda^2-2\lambda+2)$, $A\vv v=(1-i)\vv v$, $AP=PM$), $\begin{psmallmatrix}2&-5\\1&0\end{psmallmatrix}$ ($AP=PC$, $63.43^\circ$), $\begin{psmallmatrix}\sqrt3&1\\-1&\sqrt3\end{psmallmatrix}$ ($-30^\circ$), trace and determinant check of the repeated-eigenvalue example.
 - **Build and checks.** `ink_figures.py` (5 figures), solutions with pdflatex twice; `check_handout.py` on the folder: 0 findings. Changed pages viewed at 100 dpi, the $PDP^{-1}$ and ellipse figures at 240 dpi. Remaining layout gaps: about a quarter page before the $3\times3$ block example (p.~19) and before Exercises (p.~20, where the section heading needs 20 lines); no proof is split to close them.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

@@ -107,3 +107,8 @@ Textbook section tags were removed from titles and section headings. A named res
 - Motivate inverse maps and quotients using bases and affine subsets.
 - Compared the current sources with the week 4 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
 - Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 4 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

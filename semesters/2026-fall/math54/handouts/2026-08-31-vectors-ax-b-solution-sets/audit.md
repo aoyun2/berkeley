@@ -119,3 +119,8 @@ Verification: SymPy checks of the new numbers (cost vectors, the $\RR^3$ one-equ
 Used a fixed left side to motivate column combinations. Distinguished possible sales from an unrestricted span and checked that the parameters give all solutions.
 
 Built both PDFs with `ink_figures.py`. The handout has 23 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

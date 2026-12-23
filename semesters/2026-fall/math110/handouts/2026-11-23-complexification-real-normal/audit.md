@@ -121,3 +121,8 @@ Idea lines merged or deleted; each problem now takes the form its content needs 
 - **Other critic items.** Proposition 123 step 3 now shows the computation (via the factor i, not O3's route); U_C identified as the complexification of U before it is used; walls split (Section 3 opening, Section 5 opening, 5.3 prelude, Theorem 126 eigenvalue step, M example step 2); pronoun and positional references removed; metaphors removed ("copies", "stands for a copy", "split off", "halve"); exercise labels explained in one line; T9 link named; solutions P3(a)(b), O1(a), O6(b) reason-first with the answer at the end; O4 wording fixed; O5 independence shown without a 3x3 determinant.
 - **Verification.** sympy: new A (eigenvectors, A^2 - 2A + 5I = 0, Au = u - 2v, Av = 2u + v, AA^T != A^TA); C (charpoly (x-2)(x^2-2x+2), e_2 orbit relation, w, x, Cu = u - v, Cv = u + v, P^{-1}CP, CC^T, C^TC); M (normal, MM^T, Q^T Q = I, Q^T M Q, Mq_2, Mq_3); Q^T N Q not block diagonal; p_k coordinates.
 - **Checks.** `ink_figures.py` (5 figures), solutions pdflatex x2; `verify_all.py` on the packet: 0 findings; `check_handout.py`: 0 findings; `terms.py --check`: 0 findings. All pages viewed at 100 dpi, the three redrawn figures at 240 dpi.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

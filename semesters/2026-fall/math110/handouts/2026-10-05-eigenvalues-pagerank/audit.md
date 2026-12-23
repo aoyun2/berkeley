@@ -137,3 +137,8 @@ Scope: `handout.tex` only. Nothing removed; every target of the committed file i
 - Start PageRank iteration from its error and derive the invariant complement for the Google matrix.
 - Compared the current sources with the week 6 audit and reviewed the revised handout and solution pages. The private course files were unavailable for a separate source check.
 - Rebuilt both PDFs with ink_figures.py. Both check_handout.py and verify_all.py reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

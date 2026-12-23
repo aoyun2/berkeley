@@ -94,3 +94,8 @@ Textbook section tags were removed from titles and section headings. A named res
 - Restored: square A gives an orthogonal Q (QR how-to); (Au)·(Av) is an inner product iff A is invertible (stated with reason, B displayed); topic notes for every textbook exercise, linked, without answer hints. Added the reason QQ^T is the projection matrix.
 - Special-case bullets titled "Special inputs"; reverse-order bullet names x1, x2. Removed the duplicated evaluation shortcut and the Cauchy–Schwarz-against-a-constant box (it gave away P8's method). Captions cut to the one idea. Riemann-limit sentence names its calculus source. Solutions: P6 and P8 openers rewritten as first observations; tuple notation unified.
 - `ink_figures.py` on handout and solutions; `check_handout.py`: 0 findings; `verify_all.py` (packet): 0 findings; `terms.py --check`: 0. Changed pages viewed at 100 DPI, figure 1 at 240 DPI.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

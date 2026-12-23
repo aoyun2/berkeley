@@ -133,3 +133,8 @@ Fixes for every finding in the independent critic report (`critic_m110-w12.md`),
 Derived the square root and polar formulas with their hypotheses. Added an example connecting QR to Cholesky, corrected the unit-vector label in the quadratic-form plot, and explained how to complete the two bases in a rectangular singular value decomposition.
 
 Built both PDFs with `ink_figures.py`. The handout has 32 pages and the solutions have 5 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

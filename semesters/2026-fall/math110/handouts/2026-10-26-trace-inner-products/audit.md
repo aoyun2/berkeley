@@ -126,3 +126,8 @@ Built both PDFs with `ink_figures.py`. The handout has 22 pages and the solution
 ## 2026-12-22: meta commentary removed
 
 - Sentences about the handout itself were cut or restated as mathematics (new `meta-commentary` patterns in `check_handout.py`). No result, example, figure or exercise changed. Rebuilt; `check_handout.py`: 0 findings.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

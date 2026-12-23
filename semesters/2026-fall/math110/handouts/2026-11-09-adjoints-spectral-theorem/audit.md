@@ -124,3 +124,8 @@ Fixes for the independent critic's findings (`/tmp/claude-0/sp/critic_m110-w11.m
 Derived the conjugate transpose from orthonormal coordinates. Added the calculation of the axes of the ellipse and the hypotheses for diagonalization, reversibility and convergence. Distinguished the polynomial from the operator obtained by evaluation.
 
 Built both PDFs with `ink_figures.py`. The handout has 30 pages and the solutions have 5 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 4 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

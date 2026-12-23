@@ -132,3 +132,8 @@ Idea lines merged or deleted; each problem now takes the form its content needs 
 Introduced orthogonality through coordinate calculations and best approximation. Corrected Gram–Schmidt after a dependent input, justified the distinction between finite and infinite expansions, and gave two routes to a minimum-norm least-squares solution.
 
 Built both PDFs with `ink_figures.py`. The handout has 25 pages and the solutions have 4 pages. Reviewed the changed pages in both PDFs. All previous targets remain. Both `check_handout.py` and `verify_all.py` reported 0 findings for the folder.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 4 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

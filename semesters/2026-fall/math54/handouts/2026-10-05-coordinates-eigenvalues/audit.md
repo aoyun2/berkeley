@@ -95,3 +95,8 @@ Rates (handout, check_prose): we 1.4, you 0.7, questions 2.1 → we 2.1, you 0.7
 - Figures: the eigenvector figure's two panels use one scale (1 unit = 5); the area figure's three panels (already one scale) now show tick marks at $\pm1,-2$ so the common scale is visible; the change-of-basis figure is larger, names $\mathcal B$ and $\mathcal C$ in the caption, and its panel titles are aligned.
 - Blank areas: moved the row-versus-column caution up to the computation it corrects, placed the two abstract change-of-basis examples right after the theorem (the proof now flows into the page end), and gave §3.2 an 8-line keep-with-next instead of 14. Largest remaining page-end gaps are 18% (pages 5 and 8, before unbreakable example boxes); the handout is 21 pages.
 - Checks: `python -B scripts/ink_figures.py`, solutions `pdflatex` twice; `python -B scripts/check_handout.py <packet>`: 0 findings; `python -B scripts/verify_all.py <packet>`: 0 findings. Changed pages viewed at 100 DPI, the three changed figures at 240 DPI. New numbers checked by hand ($A-2I$ rank for the parameter example).
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.

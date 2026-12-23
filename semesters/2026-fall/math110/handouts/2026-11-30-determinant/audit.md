@@ -140,3 +140,8 @@ Idea lines merged or deleted; each problem now takes the form its content needs 
 - **Solutions (A15).** P2 is split into three annotated displays. P3(a) and P8(a) are split into steps. P2, P3, P7, P8 are unboxed so they break across pages.
 - **Nits (A16).** "Minor" now means $\det M_{ij}$. "Computing determinants" is its own section, so Section 4 has no lone subsection.
 - **Checks.** sympy: the $\PP_2$ matrices and determinant $6$; the diagonal rule equals the $3\times3$ Leibniz expansion; the $4\times4$ rule gives $-1$ against $\det=1$; $\omega(2e_1+e_3,e_2,e_1+e_3)=1\cdot\omega(e_1,e_2,e_3)$. The terms block was regenerated for this file. `python -B scripts/ink_figures.py` succeeded, and the solutions compiled twice with 0 overfull lines. `python -B scripts/check_handout.py <folder>` reports 0 findings, and `python -B scripts/verify_all.py <folder>` reports 2 packets, 0 findings. All pages were viewed at 100 dpi and the two changed figures at 240 dpi.
+
+## 2026-12-23: Leinster pass
+
+- Openings, connecting prose and proofs revised after `standards/writing-core.md`.
+- Link targets compared before and after: none lost. 3 quick exercises with answers at the end of `solutions.tex`. Results, examples, figures and exercises all kept.
