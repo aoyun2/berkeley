@@ -1,4 +1,4 @@
-# Next steps (2026-12-22)
+# Next steps (2026-12-23)
 
 Read `CLAUDE.md`, `standards/writing-core.md`, `standards/voice-anchors.md`, `standards/handout-standard.md`, then `handoff/briefs/handout_brief.md`. Commits: author `Aoyun <70720711+aoyun2@users.noreply.github.com>`.
 
@@ -6,12 +6,17 @@ Never commit `course.toml`, `materials/`, `log.md`, `due.py`, textbook PDFs, `.c
 
 Before every push: `python -B scripts/terms.py --check`, `python -B scripts/check_finals.py`, and `python -B scripts/verify_all.py semesters/2026-fall` must all report 0 findings.
 
-## The current work: teach each topic in its own way
+## Where things stand
 
-Aaron, 2026-12-22: "Every single topic needs a unique methodology for teaching it because the core ideas, the foundational ideas, are unique." `standards/writing-core.md` was rewritten around this, and `standards/topic-notes.md` has an entry for each week.
+Every handout has been revised under `standards/writing-core.md`, with an entry for each week in `standards/topic-notes.md`.
 
-An earlier pass (audit entries "Leinster pass", 2026-12-23) edited openings and added short exercises in Math 110 and Math 54. It improved many sentences but made the same kind of change everywhere, so those handouts still need the topic-by-topic treatment.
+- Stat 20 weeks 1-14, the weeks 9-12 review, and CS 61A weeks 1-15: openings and explanatory paragraphs were rewritten around the week's own problems and programs.
+- Math 54 and Math 110: the general announcements ("In this section we ...") were replaced by sentences about the topic. Results, proofs, figures and exercises did not change. Math 110 week 8 was rewritten in full and is the reference for a new math handout.
+- The final-review packets contain only problems, so they did not change.
 
-For each folder: read the whole handout; write or correct its topic note; decide what this topic needs and rewrite the text for it, keeping every result, figure, exercise and `\target`; build with `python -B scripts/ink_figures.py`; run `check_handout.py`; look at every page; record what was decided and why in `audit.md`.
+No reader other than the author has read the revised text. When a passage is revised later, write or correct the week's topic note first, then read the whole handout before you change it.
 
-`templates/handout.sty` now leaves smaller forced gaps before headings and theorems. A packet picks up the change when it's rebuilt.
+## Formatting notes
+
+- `\inlinecodetextsize` in a handout's preamble gives `\pycd`, `\rcd`, `\sqlcd` and `\gleamcd` the size of the surrounding text. The CS 61A formula sheet uses it too. The CS 61A exams and their solutions keep the smaller size. Inline code does not break across lines, so reword the sentence if the checker reports a right-margin overflow.
+- Build with `python -B scripts/ink_figures.py`, then run `check_handout.py` on the PDF and look at every changed page.
