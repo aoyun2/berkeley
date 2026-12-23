@@ -181,3 +181,8 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 ## 2026-12-23: no conditional after a colon (Aaron, on the opening sentence)
 
 - "If $T$ is diagonalizable, …: if $Tv_j=\lambda_jv_j$, then …" now states the condition once. The five other sentences of the handout and the one in the solutions with ": if …" were rewritten the same way.
+
+## 2026-12-22: the opening starts from the decomposition, not from powers (Aaron: "surely there are more important things an eigenbasis does")
+
+- Section 2 now opens with $V=E(\lambda_1,T)\oplus\dots\oplus E(\lambda_m,T)$ and $T$ acting on each summand as multiplication by $\lambda_i$, then asks for larger invariant subspaces with direct sum $V$. The upper-triangular calculation shows which vectors those subspaces contain and ends at the definition of $G(\lambda,T)$. The diagonal entries are now $\alpha_j$, so that $\lambda_i$ always means a distinct eigenvalue. The order follows Leinster's slides *In search of the spectrum* (decomposition first); no text was copied.
+- The powers $A^k$ in Section 2.1 remain as a computation. Section 3 now says that every $N_i$ is $0$ when $T$ is diagonalizable.
