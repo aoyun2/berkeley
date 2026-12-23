@@ -35,9 +35,9 @@
 
 \subsection{Execution traces}
 
-When a recursive function returns a wrong value, scattered \cd{print} calls do not show which call ran or how deeply it was nested---running \cd{print(n)} inside recursive \cd{fib(n)} prints nine flat numbers for \cd{fib(4)} with no tree structure. How can a program capture a structured record of every call and its result?
+A recursive function returns a wrong value, and we want to know which call went wrong. If we put \cd{print(n)} into \cd{fib(n)}, the call \cd{fib(4)} prints nine numbers. They do not show which call was made by which other call, or what each call returned.
 
-That record is an \vocab{execution trace}: one entry each time a function is entered and one each time a function returns normally. We build this tracer with a decorator, so the traced function's body does not change. The decorator wraps it and appends a tuple to the list \cd{log} on the way in and on the way out.
+An \vocab{execution trace} contains this information. It has one entry each time a function is entered and one each time it returns normally. We do not want to change the body of the function for this, so we write a decorator that wraps the function and appends a tuple to the list \cd{log} on the way in and on the way out.
 
 \begin{py}
 def make_tracer():
@@ -62,6 +62,10 @@ def make_tracer():
     return trace, log
 \end{py}
 
+\begin{caution}
+A wrapper that binds \cd{result} and has no \cd{return result} returns \cd{None} from every decorated call. \cd{depth -= 1} placed after the \cd{try}, outside \cd{finally}, is skipped when \cd{fn} raises, so later calls observe the increased \cd{depth}.
+\end{caution}
+
 \medskip\noindent\textbf{Inside \cd{make\_tracer}.} Each statement inside \cd{wrapped} keeps the wrapped function's behavior and the depth count.
 
 \medskip
@@ -81,11 +85,8 @@ def make_tracer():
 \pycd@wrapped.__name__ = fn.__name__@ & Function metadata attribute preserved before returning \pycd@wrapped@ & Keeps trace logs and debugging tools reporting the original target name instead of \pycd@"wrapped"@. \\
 \bottomrule
 \end{tabular}}
-\begin{caution}
-A wrapper that binds \cd{result} and has no \cd{return result} returns \cd{None} from every decorated call. \cd{depth -= 1} placed after the \cd{try}, outside \cd{finally}, is skipped when \cd{fn} raises, so later calls observe the increased \cd{depth}.
-\end{caution}
 
-\medskip\noindent\textbf{Root-cause bug localization from a trace.} Because \cd{"exit"} events enter \cd{log} in post-order (innermost base case first, outer callers afterward), scanning \cd{log} forward and checking each exit result against an \vocab{oracle} (a trusted reference specification or hand-computed expected output) isolates the deepest failing call first, before outer callers propagate the wrong value upward.
+\medskip\noindent\textbf{Finding the bug from a trace.} A wrong value is passed on from call to call, so usually many calls return wrong values, and most of them are not to blame. A call returns after all the calls it has made. So the \cd{"exit"} events are in the order in which the calls finished, the innermost first. We go through them in this order and compare each result with the correct one, which we take from the specification or compute by hand (an \vocab{oracle}).
 
 \target{fact-first-wrong-exit}\begin{proposition*}[The first wrong exit contains the bug]
 Scan the \cd{"exit"} events of a trace in log order and stop at the first one whose result disagrees with the oracle. The body of that call computes a wrong result from correct results of all its recursive calls.
@@ -187,11 +188,11 @@ The two counters measure different things:
 
 \medskip\noindent\textbf{Invariant-checking wrappers.} A wrapper can also verify structural invariants at every call boundary during debugging, such as confirming a sorted container stays sorted or raising \cd{AssertionError} immediately if a list shrinks unexpectedly.
 
-A single decorator wrapping \cd{fn(*args)} inside \cd{try ... finally} gives a record of each call with its depth: it appends balanced \cd{("enter", ...)} and \cd{("exit", ...)} events at exact depths, a forward scan of that list finds the deepest failing exit, and the same wrapper pattern with a cache counts wrapper calls separately from cache misses.
+So one decorator with \cd{try ... finally} records every call with its depth, and with a cache added it counts the calls and the cache misses separately.
 
 \subsection{Fairness and anonymity}
 
-Software now screens loans and job applications, yet hiding an applicant's group column still leaves disparities intact---for instance, a bank's loan model that is never given an applicant's group may still approve $60\%$ of Group~A and $20\%$ of Group~B. How do we measure fairness across groups, and can every fairness criterion hold simultaneously?
+A bank's model for loans is never told to which group an applicant belongs. Still, it approves $60\%$ of Group~A and $20\%$ of Group~B. So leaving out the column with the group did not make the results equal.
 
 \medskip\noindent\textbf{Proxy variables and feedback loops.} Dropping a protected column (\emph{fairness through unawareness}) fails whenever remaining features such as postal code, school, or browsing patterns correlate strongly with the omitted group; such a feature is a \vocab{proxy variable} for the group. Moreover, if historical records reflect unequal access or biased labels, training a model to predict those labels reproduces the historical disparity. When the model's own outputs determine which outcomes get recorded (only an approved applicant can show that a loan is repaid), the next model trains on data shaped by the last one, and the disparity grows; this is a \vocab{feedback loop}.
 
@@ -298,7 +299,7 @@ By definition of $\mathrm{PPV}_g$, we have
 Every \cd{zip} and every \cd{age} can appear at least $k$ times while one pair \cd{(zip, age)} appears once. $k$-anonymity counts that joint tuple, so a pair of size $1$ fails $k = 2$.
 \end{caution}
 
-Both parts of the loan-classifier disparity follow from these structural limits: omitting a sensitive column leaves correlated proxies and biased historical labels intact, while unequal base rates mathematically force $\mathrm{FPR}_A \neq \mathrm{FPR}_B$ whenever $\mathrm{PPV}$ and $\mathrm{FNR}$ match across groups.
+In the loan example, the model could not see the group, but it could see variables that are associated with it. And if the base rates of the two groups differ, then no imperfect model can have the same $\mathrm{PPV}$, $\mathrm{FNR}$ and $\mathrm{FPR}$ for both. So we have to decide which of these rates should be equal, and arithmetic cannot make this decision for us.
 
 \subsection{Accountable engineering}
 

@@ -18,7 +18,6 @@
   \begin{itemize}[itemsep=1pt,topsep=2pt]
     \ii \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-class}{\textbf{Class, instance, attribute, method}}: a class describes a kind of object; calling it creates an instance; attributes are names bound inside an object (\cd{obj.name}), and a method is a function attribute of the class that receives the instance as \cd{self}.
     \ii \xlink{cs61a}{2026-09-21-sequences-containers-objects}{def-list}{\textbf{List}}: an ordered, mutable sequence \cd{[a, b, c]}; \cd{s[i]} indexes from $0$, \cd{s[i:j]} is the slice of elements $i,\dots,j-1$ (a new list), and \cd{[f(x) for x in s if c(x)]} is a list comprehension.
-    \ii \xlink{cs61a}{2026-10-05-problem-solving-mutation-classes}{def-mutable}{\textbf{Mutable, mutation}}: a mutable object (a list, a dictionary, an instance) can be changed in place, and every name bound to it refers to the changed object; an immutable object (a number, a string, a tuple) cannot.
   \end{itemize}
 \end{enumerate}
 
@@ -27,9 +26,9 @@
 
 \subsection{The DOM tree and event handlers}\target{sec-dom}
 
-Unlike an interpreter that computes one value and exits, a web page stays open and updates on every click, keystroke, or server reply. To update the screen without manual node edits, the browser represents the page as a tree of elements paired with event handlers.
+A web page looks like a sheet with things on it, but it is a tree. The page contains a section, the section contains a heading and a list, and the list contains buttons. We can write programs for it with what we know about trees.
 
-A web browser parses HyperText Markup Language (HTML) into the \vocab{Document Object Model} (DOM), a tree of page elements styled by Cascading Style Sheets (CSS). Each DOM element has a tag name, attributes (such as event listeners like \cd{on\_click(Msg)}), and a list of child elements; interactive leaf elements emit messages when clicked.
+A browser reads HyperText Markup Language (HTML) and builds this tree, the \vocab{Document Object Model} (DOM). Cascading Style Sheets (CSS) say how its elements look. Each element has a tag name, attributes, and a list of child elements. An attribute can also say what happens on a click. With \cd{on\_click(Msg)}, the element sends the message \cd{Msg}.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -50,7 +49,7 @@ A web browser parses HyperText Markup Language (HTML) into the \vocab{Document O
 
 \subsection{The Model--View--Update architecture}\target{sec-browser}
 
-If event handlers mutate individual page nodes directly, different parts of the screen drift out of sync whenever one handler omits an update. Model--View--Update keeps all application state in one immutable \cd{Model} and separates state transitions from rendering across three parts:
+Suppose a click on a button should change a number at the top of the page, a list in the middle, and a badge in the corner. If the code for the button changes all three elements, we may forget one of them, and the page then shows two different numbers. In the Model--View--Update design, no event changes the page. An event changes only the data, and the page is drawn again from the data. The program has three parts besides the \cd{Model}, which holds the data:
 \begin{itemize}
   \ii \textbf{\cd{Msg}:} An algebraic data type with one constructor per event that the page handles (button clicks, text inputs, timers, or server replies).
   \ii \textbf{\gleamcd@view(model) -> Element(Msg)@:} A pure function turning the current \cd{Model} into DOM elements that emit \cd{Msg} values.
@@ -78,7 +77,7 @@ If event handlers mutate individual page nodes directly, different parts of the 
 
 \subsection{Single source of truth and client--server state}\target{sec-mvu-app}
 
-Storing both a list of items and its length separately in \cd{Model} creates stale counts whenever an update arm changes the list without updating the length field. Under a single source of truth, \cd{Model} stores each independent fact once and \cd{view} computes derived values. For a shopping list storing \gleamcd@items: List(Item)@, omit \cd{item\_count} from \cd{Model} and compute \gleamcd@list.length(model.items)@ directly when rendering.
+The same problem returns if the \cd{Model} contains one fact twice. If it stores a list of items and also the number of items, then every change of the list must also change the number. So we store only the list, \gleamcd@items: List(Item)@, and \cd{view} computes \gleamcd@list.length(model.items)@ when it draws the page. Each fact is stored once, and everything that follows from it is computed (a \vocab{single source of truth}).
 
 \begin{example*}[Step-by-step counter application]
 \begin{gleam}

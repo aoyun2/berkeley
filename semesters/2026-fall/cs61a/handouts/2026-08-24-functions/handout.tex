@@ -13,7 +13,7 @@
 
 \subsection{Call expressions}
 
-A single line of Python can nest calls inside other calls, and some calls display output. In what exact order does Python evaluate every part of the line so we can predict both what displays and what value comes back?
+The line \cd{print(print(1), print(2))} displays three lines, and the third one is \cd{None None}. Python follows one short procedure for every call, and this output is what the procedure produces. We need a few words to state it.
 
 \begin{itemize}
   \ii An \vocab{expression} describes a computation and \vocab{evaluates to a value}. \cd{2026}, \cd{'hello'}, \cd{2 + 3}, \cd{max(1, 2)} are expressions.
@@ -30,9 +30,9 @@ A single line of Python can nest calls inside other calls, and some calls displa
 \end{steps}
 \end{howto}
 
-\noindent The procedure refers to itself: step 2 specifies to evaluate each operand, and an operand may be another call expression, which we evaluate by the same three steps. A nested expression is therefore evaluated from the inside out, and operands at the same level from left to right.
+\noindent The procedure refers to itself. Step 2 says to evaluate each operand, and an operand may be another call expression, which we evaluate by the same three steps. So a nested expression is evaluated from the inside out, and operands at the same level from left to right.
 
-The order matters when evaluating an operand displays something, as a call to \cd{print} does. The lines appear on the screen in the order this procedure evaluates the calls. For example, \cd{print(1) + print(2)} displays \cd{1} and then \cd{2}, because the operands are evaluated from left to right, and then raises a \cd{TypeError}, because both calls return \cd{None} and \cd{None + None} is an error.
+The order matters when evaluating an operand displays something, as a call to \cd{print} does. For example, \cd{print(1) + print(2)} displays \cd{1} and then \cd{2}, because the operands are evaluated from left to right. Then it raises a \cd{TypeError}, because both calls return \cd{None}, and \cd{None + None} is an error.
 
 \begin{example*}[Evaluating \cd{mul(add(4, mul(4, 6)), add(3, 5))} step by step]
 The product $(4 + 4\cdot 6)(3 + 5)$ written with calls is \cd{mul(add(4, mul(4, 6)), add(3, 5))}. We apply \ilink{how-call-expression}{the three steps} to it, which gives the order of evaluation for every call it contains:
@@ -101,7 +101,7 @@ An \vocab{expression tree} draws this evaluation: each call is a box, and the op
 \end{itemize}
 
 \Needspace{10\baselineskip}
-\target{fact-floor}\textbf{Negative numbers and floats.} Floor division and remainder behave differently on negative numbers than many people expect.
+\target{fact-floor}\textbf{Negative numbers and floats.} For negative numbers, \cd{//} does not simply drop the digits after the decimal point.
 \begin{itemize}
   \ii \cd{//} rounds \emph{down} (toward minus infinity), not toward zero: \cd{-7 // 2} is \cd{-4}. The remainder then has the sign of the divisor: \cd{-7 \% 2} is \cd{1}, because $-7 = 2 \cdot (-4) + 1$.
   \ii So the digit rules above need a non-negative \cd{n}: \cd{-2026 \% 10} is \cd{4} and \cd{-2026 // 10} is \cd{-203}. When \cd{n} may be negative, apply the absolute-value function \cd{abs} first: \cd{abs(-2026) \% 10} is \cd{6}.
@@ -122,7 +122,7 @@ A call expression is grouped before all of these: \cd{abs(-3) ** 2} is \cd{9}.
 
 \subsection{Names and the environment}
 
-Programs refer to values by name, and the value bound to a name can shift from one line to the next. How do we track which value each name refers to after every assignment?
+In mathematics, $x$ is the same number throughout a calculation. In a program, \cd{x} can be \cd{2} on one line and \cd{5} on the next. So a line such as \cd{y = x + 1} is not a fact about \cd{x} and \cd{y}. It is an instruction, carried out once, with the value that \cd{x} has at that time.
 
 In an interactive Python session, a line that starts with \cd{>{}>{}>} is typed in, and an unprefixed line below it is what Python displays.
 \begin{example*}[Changing \cd{x} after \cd{y = x + 1}]
@@ -187,7 +187,7 @@ The results differ (\cd{2, 3} against \cd{2, 4}) because the second version eval
 
 \subsection{Defining new functions}
 
-Squaring a number is the same computation no matter what the input is---how do we give our own computation a name and reuse it on any input just like a built-in function?
+We have used functions that come with Python, such as \cd{abs} and \cd{pow}. Now we make our own.
 
 The assignment \cd{x = 2 * 4 + 1} doubles \cd{4} and adds \cd{1} only for the \cd{4} written in it. A \cd{def} statement saves the computation under a name, to be run later on any number:
 \begin{py}
@@ -257,9 +257,7 @@ The local name \cd{s} (half the perimeter) is used four times, so binding it onc
 
 \subsection{Environments}
 
-Once programs define functions, the same name can appear as a parameter in one function, a local name in another, and a global name at the top level. What picture of Python's memory lets us look up every name unambiguously?
-
-For example, the body of \cd{g} assigns \cd{x = 2 * y}, and a program that calls \cd{g} may have its own global \cd{x}; if the global \cd{x} is \cd{100}, it is still \cd{100} after \cd{g(3)} returns \cd{7}. Each call keeps the names it binds in a frame of its own. The rest of the model follows from that.
+The body of \cd{g} assigns \cd{x = 2 * y}. Suppose the program that calls \cd{g} also has a name \cd{x}, bound to \cd{100}. After \cd{g(3)} returns \cd{7}, this \cd{x} is still \cd{100}. There were two names \cd{x} at the same time, and Python did not mix them up, because each call keeps its names in a frame of its own. The rest of the model says where Python looks when it needs a name.
 \begin{itemize}
   \ii \target{def-frame}A \vocab{frame} holds bindings of names to values. A name appears at most once in a frame.
   \ii The \vocab{global frame} holds the names bound at the top level. The \vocab{built-in names}, such as \cd{max}, \cd{pow}, \cd{abs} and \cd{print}, are names Python provides without any \cd{def} or \cd{import}; lookup reaches them after the global frame.
@@ -388,7 +386,7 @@ square(3)
 
 \subsection{Pure and non-pure functions}
 
-\target{sec-print-none}Some functions only compute a value, while others change external state such as displayed text---how do we separate return values from printed output? A function can display a value with \cd{print} or return it to its caller with \cd{return}, and the two have different effects. The function \cd{def double(n): print(2 * n)} displays twice its argument, so \cd{double(3) + double(4)} displays \cd{6} and \cd{8} and then stops with a \cd{TypeError}.
+\target{sec-print-none}Let \cd{double} be defined by \cd{def double(n): print(2 * n)}. At the prompt, \cd{double(3)} shows \cd{6}, just as it would if the body were \cd{return 2 * n}. But \cd{double(3) + double(4)} displays \cd{6} and \cd{8} and then stops with a \cd{TypeError}. The number \cd{6} was put on the screen, and it was not given back to the expression that asked for it.
 \begin{itemize}
   \ii \cd{return} makes a value the value of the call expression. Nothing is displayed.
   \ii \cd{print} \emph{displays} its arguments (separated by spaces) and \emph{returns} \cd{None}.

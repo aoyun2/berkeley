@@ -112,3 +112,8 @@ Two original exam-level queries were added to the page, `week13.sql`, the refere
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. Blank labels fixed ("Part (a) uses" read as a part of the problem; now "Blank (a) is"); output rows added for R1(b), R1(d), R3(b) (all eleven rows), R4 totals, E3, E6, E8; explanation of why HAVING COUNT(*) = MAX(COUNT(*)) is invalid and of NOT IN with a NULL title. All R1-R4 and E1-E9 queries run with Python's sqlite3 module (the sqlite3 CLI is not installed); every stated row matches. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Openings rewritten (say which rows, not how to find them; answers that depend on many rows). No content removed.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

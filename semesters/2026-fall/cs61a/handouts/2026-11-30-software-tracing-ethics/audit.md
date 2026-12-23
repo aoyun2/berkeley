@@ -85,3 +85,8 @@ Corrected the denominator check for a false-positive rate. With three false posi
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. P1(a) trace shown as an indented log instead of an arrow chain; P1(b) as a table of the 7 wrapper entries (calls 7, misses 5, checked with count_and_memo in python3); P2 prose; P4 adds a concrete table that passes per-column checks; P5 rates in a table, identity checked with fractions; P6 adds the other decorator order (11 checks, run in python3). Removed a claim that the fix logs exits at the enter depth (the broken version already did). Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Openings rewritten from the wrong value that is passed on and from the loan model that never saw the group. No content removed.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

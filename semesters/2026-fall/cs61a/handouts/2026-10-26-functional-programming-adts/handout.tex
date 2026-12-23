@@ -32,7 +32,7 @@
 
 \subsection{Immutable bindings, operators, and types}\target{sec-gleam-syntax}
 
-In Python, passing the wrong type, mutating a shared container, or omitting an edge case produces an error only when that branch executes. In Gleam, the compiler verifies types, forbids mutation, and checks that \cd{case} expressions cover every variant before the program runs. Values are immutable, repetition uses recursion (Gleam has no \cd{while} or \cd{for} loops), and a \gleamcd@{ ... }@ block evaluates to its final expression (with no \cd{return} keyword).
+In Python, a mistake in a branch that is rarely used can stay unnoticed for months, because the error appears only when the branch runs. In Gleam, the compiler reads the whole program first. It refuses to run it if a type is wrong or if a \cd{case} expression leaves out a possibility. To make these checks possible, the language is stricter. Values never change, there are no \cd{while} or \cd{for} loops, so repetition uses recursion, and there is no \cd{return}, because the value of a block \gleamcd@{ ... }@ is the value of its last expression.
 
 \begin{itemize}
   \ii \gleamcd@let x = 5@ binds a name; a second \gleamcd@let x = x + 1@ in the same block introduces a new binding that shadows the earlier \cd{x} without mutating it.
@@ -66,7 +66,7 @@ Because Gleam evaluates \gleamcd@10 / 0@ to \cd{0}, functions that must treat di
 
 \subsection{Algebraic data types and \cd{case} patterns}\target{sec-case}
 
-Accessing an element of an empty Python list raises an error at runtime unless the caller checks length first. In Gleam, a custom \vocab{algebraic data type} (\cd{pub type}) lists every constructor a value can take, and a \cd{case} expression tests patterns from top to bottom and binds the inner fields inside each matching arm.
+In Python, \cd{s[0]} is an error if \cd{s} is empty, and we have to remember to check. In Gleam, we say what a value can look like, and then we have to say what to do in each case. An \vocab{algebraic data type} (\cd{pub type}) lists all the forms a value can have. A \cd{case} expression tries its patterns from top to bottom, and the first one that fits binds the names in it to the parts of the value.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -105,7 +105,7 @@ pub fn eights(items: List(Nest)) -> Int {
   }
 }
 \end{gleam}
-The arm \gleamcd@[Leaf(8), ..rest]@ precedes \gleamcd@[Leaf(_), ..rest]@ because arms execute top to bottom and \cd{Leaf(\_)} matches every leaf. Adding \cd{if} after a pattern guards on values computed from outer names: writing \gleamcd@Var(s) if s == key@ compares against parameter \cd{key}, whereas \gleamcd@Var(key)@ shadows \cd{key} and matches every \cd{Var}.
+The order of the arms matters. \cd{Leaf(\_)} fits every leaf, so \gleamcd@[Leaf(8), ..rest]@ has to come before it. A name in a pattern is always a new name. The pattern \gleamcd@Var(key)@ fits every \cd{Var} and binds \cd{key} to its content, even if there is already a parameter \cd{key}. To compare with the parameter, use a guard, \gleamcd@Var(s) if s == key@.
 
 \begin{caution}
 The compiler rejects any \cd{case} that omits a possible shape. Matching two lists \gleamcd@case xs, ys@ with only \gleamcd@[], []@ and \gleamcd@[x, ..xt], [y, ..yt]@ omits the cases where one list is empty; add a final arm \gleamcd@_, _ -> []@ to cover those remaining shapes.
@@ -113,7 +113,7 @@ The compiler rejects any \cd{case} that omits a possible shape. Matching two lis
 
 \subsection{Tuples, records, and function values}\target{sec-gleam-closures}
 
-Gleam provides tuples, record updates, and closures for grouping immutable data and deferring evaluation:
+Three more ways to build values are used all the time:
 \begin{itemize}
   \ii \textbf{Tuples \gleamcd@#(x, y)@:} Fixed-size bundles accessed by pattern matching (\gleamcd@let #(x, y) = p@) or zero-based dot access (\cd{p.0}, \cd{p.1}).
   \ii \textbf{Record update:} Given \gleamcd@pub type Box { Box(label: String, item: Int) }@, \gleamcd@Box(..b, item: 8)@ creates a copy of \cd{b} with \cd{item} changed while leaving \cd{b} unchanged.
@@ -137,11 +137,11 @@ pub fn take(s: Stream, k: Int) -> List(Int) {
   }
 }
 \end{gleam}
-In \cd{More(first, rest)}, \cd{rest} has type \gleamcd@fn() -> Stream@, so evaluating \cd{from(5)} returns immediately without infinite recursion, and \cd{take(from(5), 3)} calls \cd{rest()} three times to collect \cd{[5, 6, 7]}.
+A stream contains its first number and a function that returns the rest. The call \cd{from(5)} returns at once, because nobody has called this function yet, and so the recursion does not run forever. The call \cd{take(from(5), 3)} calls \cd{rest()} three times and collects \cd{[5, 6, 7]}.
 
 \subsection{Pipelines \cd{|>} and the \cd{use} expression}\target{sec-use}
 
-Nested function calls read inside out, and chaining callbacks pushes code to the right. The pipe operator \gleamcd@x |> f(a)@ passes \cd{x} as the first argument of \cd{f}, so it evaluates as \gleamcd@f(x, a)@ (to pass \cd{x} in another position, place \cd{\_} explicitly, as in \gleamcd@f(a, _)@). For callbacks, \cd{use} rewrites the rest of a block into an anonymous function passed as the trailing argument:
+In \gleamcd@f(g(h(x)))@, the function that runs first is written last. The pipe operator lets us write the steps in the order in which they run. The expression \gleamcd@x |> f(a)@ means \gleamcd@f(x, a)@, with \cd{x} as the first argument. (To put \cd{x} in another position, mark it with \cd{\_}, as in \gleamcd@f(a, _)@.) The expression \cd{use} has a similar purpose for functions that take a function as their last argument. It takes everything that follows in the block and makes it the body of this function:
 \[
   \text{\cd{use x <- f(a)} followed by \emph{rest}} \quad\text{desugars to}\quad \text{\cd{f(a, fn(x) \{ rest \})}.}
 \]

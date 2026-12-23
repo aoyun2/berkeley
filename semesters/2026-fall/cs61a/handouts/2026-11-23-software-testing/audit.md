@@ -79,3 +79,8 @@
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. P1 split by part; P2 is now a partition table with a worked off-by-one example; P4 is a table of mutant outputs and catching tests, checked by running implementations of M1-M4 in python3; P6 participle tail split. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Taught by asking where test inputs come from, where the treatment of inputs changes, and by breaking a function on purpose. No content removed.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

@@ -36,7 +36,7 @@
 
 \subsection{Black-box and white-box testing}
 
-A function passing every example its author tried can still fail on untested inputs. How do we design tests that catch bugs we would overlook by simply reading the code?
+A test calls a function with an input for which we know the correct result. The question is where we get the inputs from.
 
 The docstring of \cd{clamp\_value(x, low, high)} promises a \cd{ValueError} when \cd{low > high}, and otherwise the number in $[\text{low}, \text{high}]$ closest to \cd{x}. If the author forgot the \cd{ValueError} check, tests written by reading the body would not test \cd{low > high} either.
 
@@ -74,13 +74,13 @@ def clamp_value(x, low, high):
 \cd{assert fn(x) == True} passes when \cd{fn(x)} returns the integer \cd{1}, because \cd{True == 1} (\ilink{W4}{W4}). A boolean result needs \cd{assert fn(x) is True} or \cd{assert fn(x) is False}.
 \end{caution}
 
-For the \cd{clamp\_value} body with no \cd{ValueError} check, deriving tests directly from the docstring (\cd{clamp\_value(0, 5, 4)} raises \cd{ValueError}; \cd{clamp\_value(12, 0, 10) == 10}) catches missing validation or wrong boundary inequalities immediately, whereas reading an author's code first often reproduces the same oversight inside the test.
+For the version of \cd{clamp\_value} without the \cd{ValueError} check, the docstring gives us the tests \cd{clamp\_value(0, 5, 4)}, which has to raise a \cd{ValueError}, and \cd{clamp\_value(12, 0, 10) == 10}. The first test fails and shows the missing check. Someone who reads only the body finds no line about \cd{low > high} and nothing that suggests this test.
 
 \subsection{Equivalence partitioning and boundary analysis}
 
-We cannot test infinitely many inputs, yet off-by-one bugs hide at the edges between input categories. How can a small suite cover every distinct case?
+There are infinitely many inputs, and we can test only a few. If the function treats all numbers between \cd{low} and \cd{high} in the same way, one of them is enough. Where the treatment changes, a \cd{<} in place of a \cd{<=} makes a difference, and we have to test exactly there.
 
-Suppose \cd{binary\_search\_left(nums, target)} is specified for a sorted list \cd{nums} of integers to return the smallest index \cd{i} ($0 \le i \le \cd{len(nums)}$) at which \cd{target} can be inserted while keeping \cd{nums} sorted, without mutating \cd{nums}. To get a few categories of input that together catch almost every bug, an \vocab{equivalence partition} divides the inputs into disjoint regions where the specification predicts uniform behavior. Testing one representative from each region avoids redundant checks on identical cases, while \vocab{boundary analysis} targets the exact borders between regions where \cd{<} vs.\ \cd{<=} and \cd{lo < hi} vs.\ \cd{lo <= hi} errors concentrate.
+Suppose \cd{binary\_search\_left(nums, target)} is specified for a sorted list \cd{nums} of integers. It returns the smallest index \cd{i} ($0 \le i \le \cd{len(nums)}$) at which \cd{target} can be inserted so that \cd{nums} stays sorted, and it does not change \cd{nums}. An \vocab{equivalence partition} divides the inputs into groups that the specification treats in the same way, and we test one input from each group. In \vocab{boundary analysis} we also test the inputs at the borders between the groups.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -163,7 +163,7 @@ The partition with a target equal to an element, and the one with a run of dupli
 
 \subsection{Regression testing and test doubles}
 
-Functions depending on wall-clock time or randomness can pass on one run and fail on the next; once a bug is fixed, how do we keep future edits from bringing it back?
+We find a bug, fix it, and three months later someone changes the function and the bug is back. A test can prevent this. But some bugs are hard to reproduce, because they depend on the time or on a random number.
 
 A rate limiter \cd{SlidingLimiter(limit, window, clock)} should accept at most \cd{limit} requests in any \cd{window} seconds. One version keeps counting an old request while \cd{now - t <= window}, so a request made exactly \cd{window} seconds later is wrongly rejected, and a test on the real clock would have to land on that exact instant.
 
@@ -222,11 +222,11 @@ def test_sliding_limiter_expiration():
 \bottomrule
 \end{tabular}}
 
-Returning to the \cd{SlidingLimiter} expiration bug, injecting \cd{clock=lambda: now[0]} lets a test advance simulated time directly to \cd{109.9} and \cd{110.0} without sleeping, and writing a failing regression test before changing~\cd{<=}~to~\cd{<}~fixes the expiration boundary permanently in the suite.
+With \cd{clock=lambda: now[0]} the test moves the time to \cd{109.9} and \cd{110.0} without waiting. We write it while the code still contains \cd{<=} and see it fail. Then we change \cd{<=} to \cd{<}, and it passes.
 
 \subsection{Mutation testing}
 
-Passing tests do not show which bugs a suite misses; how can we score how many small faults a test suite catches?
+If all tests pass, either the function is correct or the tests are too weak. To find out how strong the tests are, we put a bug into the function on purpose and see whether a test fails.
 
 For example, two tests for \cd{clamp\_value} still pass after the line that handles \cd{x > high} is deleted, because neither test calls \cd{clamp\_value} with an \cd{x} above \cd{high}.
 
@@ -247,7 +247,7 @@ Suppose a weak suite tests only \cd{clamp\_value(5, 0, 10) == 5} and \cd{clamp\_
 \end{enumerate}
 \end{example}
 
-Mutation testing gives a measure of which bugs a suite misses: inject single small faults such as \cd{M1} and \cd{M2}, discard equivalent mutants like \cd{M3}, and add targeted cases until every non-equivalent mutant fails at least one assertion.
+So we put in one small fault at a time, such as \cd{M1} and \cd{M2}, ignore equivalent mutants such as \cd{M3}, and add tests until every other mutant fails at least one of them.
 \begin{caution}
 A list stored in one global name and reused by several tests is a single object, so an early test that appends to it changes the input that later tests receive. Each test builds a fresh list inside the test function.
 \end{caution}

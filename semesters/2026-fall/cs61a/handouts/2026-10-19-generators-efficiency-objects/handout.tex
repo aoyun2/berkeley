@@ -33,9 +33,9 @@
 
 \subsection{Generators and \cd{yield}}\target{sec-generators}
 
-Writing a custom iterator class requires \cd{\_\_init\_\_}, \cd{\_\_iter\_\_}, \cd{\_\_next\_\_}, and attributes that track state across calls. A generator function avoids writing a custom iterator class: the generator pauses its local frame after producing each value and resumes from that point on the next \cd{next} call.
+An iterator has to remember where it is. If we write it as a class, we store the position in attributes and have to restore it on every call of \cd{next}. A function already remembers where it is while it runs: its frame contains the values of all names and the line it has reached. If a function could stop in the middle, hand over a value, and continue later from the same line, it would be an iterator.
 
-A \vocab{generator} function contains a \pycd@yield@ statement in its body. Calling a generator function returns a generator iterator without executing the function body; each \cd{next(g)} runs until a \pycd@yield@, returns that value, and pauses the local frame until the caller requests another item.
+The statement \pycd@yield@ does this. A function whose body contains \pycd@yield@ is a \vocab{generator function}. Calling it does not run the body. It returns an iterator, called a \vocab{generator}. Each \cd{next(g)} runs the body until the next \pycd@yield@, returns the value given there, and keeps the frame until it is asked again.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -62,7 +62,7 @@ def gen_mix(seq):
 g = gen_mix([1, 2, 3])
 print(next(g), list(g), list(g))     # prints: 2 [4, 6] []
 \end{py}
-The statement \pycd@yield from sub@ delegates requests to sub-generator \cd{sub} and emits all values of \cd{sub} in order. Because a generator computes values only when requested, it can represent an infinite sequence or emit recursive results one by one without building the full list in memory.
+In the last line, the first \cd{list(g)} takes what is left, and the second finds nothing. The statement \pycd@yield from sub@ yields all the values of \cd{sub}, one after another. Since values are computed only when they are requested, a generator can represent an infinite sequence, and a recursive one can produce its results one at a time without building a list.
 \begin{py}
 def rev(s):
     if s:
@@ -77,7 +77,7 @@ def gen_partitions(n, m):
             yield [m] + p
         yield from gen_partitions(n, m - 1)
 \end{py}
-Evaluating \cd{list(rev([3, 4, 5]))} yields \cd{s[0]} after \pycd@yield from rev(s[1:])@ and produces \cd{[5, 4, 3]}. An iterable class \cd{Bag} can also define \pycd@__iter__@ as a generator with \pycd@for x in self.items: yield x@, so each \cd{for} loop receives a fresh generator cursor.
+In \cd{rev}, the values of the rest come first and \cd{s[0]} last, so \cd{list(rev([3, 4, 5]))} is \cd{[5, 4, 3]}. A class can also define \pycd@__iter__@ as a generator, for example \cd{Bag} with \pycd@for x in self.items: yield x@. Then each \cd{for} loop gets a new generator.
 
 \begin{caution}
 Inside a generator, writing \pycd@return gen(n - 1)@ terminates the generator immediately and yields none of the inner values; use \pycd@yield from gen(n - 1)@ to emit them. A base case in a generator uses a bare \pycd@return@ or reaches the end of the body.
@@ -85,9 +85,9 @@ Inside a generator, writing \pycd@return gen(n - 1)@ terminates the generator im
 
 \subsection{Counting calls and orders of growth}\target{sec-growth}
 
-Wall-clock timing varies across computers, and small inputs hide how quickly work grows as $n$ doubles. To compare algorithms independently of hardware, we count primitive calls with a recurrence and classify the dominant growth rate.
+The number of seconds a program takes depends on the computer. What does not depend on it is how the work grows with the input. If \cd{n} is doubled, some programs do one more step, some do twice the work, and some do so much more that they never finish. To find this out, we count calls.
 
-For a recursive function \cd{f(n)}, let $C(n)$ count total calls including \cd{f(n)} itself: a base case gives $1$, and any recursive call adds $1$ plus the calls inside each subcall.
+For a recursive function \cd{f}, let $C(n)$ be the total number of calls that \cd{f(n)} causes, including \cd{f(n)} itself. In a base case $C(n)=1$. Otherwise it is $1$ plus the numbers for the calls in the body.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -109,7 +109,7 @@ Single call \cd{f(n // 2)}, base $n \le 1$ & $C(n) = 1 + C(\lfloor n/2\rfloor)$ 
 Two recursive calls written in a function body execute only if short-circuit evaluation reaches both. In \pycd@return has(n - 1) or has(n - 2)@, once \cd{has(n - 1)} returns \pycd@True@, Python skips \cd{has(n - 2)}, so the recursion makes only $n$ calls instead of an exponential tree.
 \end{caution}
 
-For large inputs of size $n$, dropping constant multipliers and smaller terms leaves the \target{def-order-of-growth}\vocab{order of growth}, written $\Theta(f(n))$.
+For large $n$, constant factors and smaller terms do not change how the work grows. If we leave them out, we get the \target{def-order-of-growth}\vocab{order of growth}, written $\Theta(f(n))$. When $n$ is doubled, the work for $\Theta(\log n)$ increases by a constant, for $\Theta(n)$ it doubles, for $\Theta(n^2)$ it becomes four times as large, and for $2^n$ it is squared.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -136,9 +136,9 @@ Exponential & Two or more recursive calls on inputs smaller by a constant (\cd{f
 
 \subsection{Memoization and call counting}\target{sec-memo}
 
-Tree-recursive \cd{ways(19)} makes $13{,}529$ calls while solving only $20$ distinct subproblems ($0$ through $19$). Storing each subproblem result on its first call converts exponential repeated recursion into linear table lookup.
+The call \cd{ways(19)} of the function below, without the line \cd{@memo}, causes $13{,}529$ calls. But there are only $20$ different questions, \cd{ways(0)} to \cd{ways(19)}, so most of the calls compute something that has been computed before. If we write down each answer the first time, we never compute it again.
 
-\target{def-memoization}\vocab{Memoization} stores the return value for each distinct argument tuple in a dictionary cache and returns the cached value on later calls. Writing \cd{@memo} as a decorator replaces the global function name so recursive calls inside the body enter the wrapper too.
+\target{def-memoization}This is called \vocab{memoization}. The answers are kept in a dictionary, with the argument as the key. The line \cd{@memo} above the \cd{def} binds the name \cd{ways} to the function returned by \cd{memo}. The recursive calls in the body look up the same name, so they use the dictionary too.
 \begin{py}
 def memo(f):
     cache = {}
@@ -186,7 +186,7 @@ Calls to \cd{memoized} split into two counts: a \vocab{miss} occurs when \cd{n} 
 \figcap{Calls of memoized \cd{ways(4)}: $5$ misses (blue and gray) evaluate each subproblem once, and $2$ hits (green) reuse cached values, so total calls drop from $9$ to $7$.}
 \end{fig}
 
-When a helper takes multiple parameters that affect future answers, such as position \cd{i} and remaining picks \cd{rem}, combine all state-determining parameters into an immutable tuple key \pycd@(i, rem)@.
+If the answer depends on several parameters, such as a position \cd{i} and the number \cd{rem} of picks that remain, the key has to contain all of them, as the tuple \pycd@(i, rem)@. If we left out \cd{rem}, we would return an answer to a different question.
 \begin{py}
 def max_non_adj(nums, k):
     memo = {}
@@ -204,7 +204,7 @@ def max_non_adj(nums, k):
 
 \subsection{Bottom-up tables}\target{sec-bottom-up}
 
-Top-down memoization recurses from the large problem down to base cases. When subproblems can be ordered from smallest to largest, filling a table iteratively from the base cases upward avoids recursion depth limits and dictionary overhead.
+Memoization starts with the large problem and finds out on the way which small ones it needs. If we already know the order, we can start with the small ones and fill a table, without any recursive calls. Then there is no limit on the depth of the recursion.
 
 In a number triangle of $R$ rows, let $B(r, c)$ be the largest path sum from row $r$, column $c$ to the bottom row, so $B(r, c) = \cd{tri[r][c]} + \max(B(r+1, c), B(r+1, c+1))$. Because row $r$ depends only on row $r + 1$, filling rows from bottom to top computes all $R(R + 1)/2$ entries in $\Theta(R^2)$ time.
 \begin{py}

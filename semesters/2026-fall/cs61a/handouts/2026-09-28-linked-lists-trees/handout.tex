@@ -28,7 +28,7 @@
 
 \subsection{Linked lists}\target{sec-linked}
 
-Inserting a new item at index \cd{0} of a Python list via \cd{[x] + s} copies every existing element of \cd{s}. If instead each node holds one element together with a reference to the remaining sequence, we can prepend or splice elements by updating a reference without copying the entire list.
+Look at the list \cd{<3 5 7>} from the front. It has a first item, \cd{3}, and after it comes \cd{<5 7>}, which is again a list. A linked list is built in exactly this way, from a first item and a smaller list. To put \cd{2} in front of it, we make one new object that contains \cd{2} and refers to the old list. For a Python list, \cd{[2] + s} has to copy every item of \cd{s}.
 
 A \target{def-linked-list}\vocab{linked list} \cd{Link(first, rest)} holds a single element \cd{first} and a reference \cd{rest} to either another \cd{Link} or the empty list \cd{Link.empty}.
 \begin{py}
@@ -52,7 +52,7 @@ class Link:
 Link(3, Link(5, Link(7)))
 \end{py}
 
-To transform a linked list without mutating existing nodes, build new \cd{Link} instances and leave \cd{s.first} and \cd{s.rest} unchanged. Following the definition \cd{Link(first, rest)}, handle \cd{Link.empty} first and combine \cd{s.first} with the result computed from \cd{s.rest}.
+Since a linked list contains a smaller linked list, a function on linked lists usually calls itself on \cd{s.rest}. It says what to do with the empty list, and it combines \cd{s.first} with the result for \cd{s.rest}. The following functions build new \cd{Link} objects and leave \cd{s} as it is.
 \begin{py}
 def map_link(f, s):
     if s is Link.empty:
@@ -72,7 +72,7 @@ def join_link(s, sep):
         return str(s.first)
     return str(s.first) + sep + join_link(s.rest, sep)
 \end{py}
-On \cd{s = Link(3, Link(5, Link(7)))}, \cd{join\_link(s, '-')} returns \cd{'3-5-7'}; the second base case \pycd@s.rest is Link.empty@ prevents a trailing separator after \cd{7}. Similarly, any function that reads \cd{s.rest.first} must handle lists with fewer than two elements:
+On \cd{s = Link(3, Link(5, Link(7)))}, \cd{join\_link(s, '-')} returns \cd{'3-5-7'}. Without the second base case \pycd@s.rest is Link.empty@ there would be a separator after \cd{7}. In the same way, a function that reads \cd{s.rest.first} needs a base case for the lists in which \cd{s.rest} is empty.
 \begin{py}
 def max_pair_sum(s):
     """Return the largest sum of two adjacent items; s has at least two items."""
@@ -81,11 +81,11 @@ def max_pair_sum(s):
         return here
     return max(here, max_pair_sum(s.rest))
 \end{py}
-To traverse iteratively without mutating nodes, advance a local pointer via \pycd@s = s.rest@. Two pointers \cd{k} steps apart locate the \cd{k}-th item from the end in one scan: advance \cd{lead} by \cd{k} nodes first, then step both \cd{s} and \cd{lead} together until \cd{lead} equals \cd{Link.empty}.
+A loop can also go through a linked list, with \pycd@s = s.rest@ in each pass. This changes the name \cd{s} and not the list. To find the \cd{k}-th item from the end in one pass, use two names. Move \cd{lead} forward by \cd{k} nodes first, and then move \cd{s} and \cd{lead} together until \cd{lead} is \cd{Link.empty}. Then \cd{s} is \cd{k} nodes before the end.
 
 \subsection{Mutating linked lists}\target{sec-link-mutation}
 
-Assigning directly to \cd{s.first} or \cd{s.rest} updates values or splices the existing chain without allocating fresh nodes. Because multiple variables may point into the same chain, mutating \cd{s.first} versus mutating \cd{s.rest} affects existing aliases differently:
+Assigning to \cd{s.first} or \cd{s.rest} changes the list itself, and every name that refers to it sees the change:
 \begin{itemize}
   \ii \textbf{Changing values:} Assigning to \cd{s.first} keeps every \cd{Link} object at its current place in the chain.
   \ii \textbf{Relinking pointers:} Assigning to \cd{s.rest} rewires the chain. Writing \pycd@s.rest = Link(v, s.rest)@ inserts \cd{v} after the first node, while \pycd@s.rest = s.rest.rest@ removes the second node.
@@ -104,7 +104,7 @@ def cycle(s):
     s.rest, last.rest, result = Link.empty, s, s.rest
     return result
 \end{py}
-Simultaneous assignment evaluates \cd{Link.empty}, \cd{s}, and the old \cd{s.rest} before updating any attribute, so \cd{result} binds to the second node even as \cd{s.rest} becomes \cd{Link.empty}. Because the node holding \cd{3} is now at the tail, calling \cd{cycle(a)} on \cd{a = <3 5 7 9>} returns \cd{<5 7 9 3>}, while \cd{a} prints \cd{<3>}.
+The right side of the last assignment is evaluated before any attribute changes, so \cd{result} is bound to the second node, although \cd{s.rest} becomes \cd{Link.empty} in the same line. For \cd{a = <3 5 7 9>}, \cd{cycle(a)} returns \cd{<5 7 9 3>}. The name \cd{a} still refers to the node with \cd{3}, which is now the last one, so \cd{print(a)} displays \cd{<3>}.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -150,7 +150,7 @@ When a recursive helper mutates \cd{s} and returns the front of the list, callin
 
 \subsection{Trees}\target{sec-trees}
 
-Nested folders or branching recursive calls connect one node to zero or more children instead of a single \cd{rest}. A tree representation stores each node's value paired with a sequence of child subtrees, so tree-recursive functions combine results from every branch.
+A folder on a computer contains files and other folders, and those contain more folders. So one node can have several smaller structures of the same kind below it, where a linked list has only one.
 
 A \target{def-tree}\vocab{tree} \cd{Tree(label, branches)} stores a value \cd{label} and a list \cd{branches} of subtrees, each itself a \cd{Tree}. A \vocab{leaf} is a tree with an empty \cd{branches} list, tested by \cd{is\_leaf(t)}.
 \begin{py}
@@ -194,7 +194,7 @@ def is_leaf(t):
 \figcap{Diagram of \cd{Tree(1, [Tree(2, [Tree(4), Tree(5)]), Tree(3, [Tree(6)])])}. Internal nodes combine recursive calls over \cd{t.branches}; shaded circles mark leaves where \cd{is\_leaf(t)} returns \cd{True}.}
 \end{fig}
 
-By the recursive leap of faith, combine the results of every branch: assume each recursive call on a branch \cd{b} returns the value for subtree \cd{b}, then join those branch values with \cd{t.label}. Functions using \cd{max} or path tracking must handle leaves in a base case; sums over \cd{t.branches} often need no separate leaf test because \cd{sum([])} is \cd{0}.
+A function on trees calls itself on every branch. Assume that each call returns the correct value for its branch, and combine these values with \cd{t.label}. For the height, for example, we take the largest height of a branch and add $1$. A leaf has no branches, and \cd{max([])} is an error, so \cd{height} needs a base case. A sum over the branches usually needs none, because \cd{sum([])} is \cd{0}.
 \begin{py}
 def height(t):
     if is_leaf(t):
@@ -212,7 +212,7 @@ def paths(t):
 def count_if(t, pred):
     return sum([count_if(b, pred) for b in t.branches]) + (1 if pred(t.label) else 0)
 \end{py}
-Four recurring tree patterns handle most problems:
+Four patterns are used in many problems.
 \begin{itemize}
   \ii \textbf{Flattening branch lists with \cd{extend}:} Each recursive call returns a list, and \cd{result.extend(helper(b))} merges them into one flat list (\cd{append} would nest lists).
   \ii \textbf{Recording subtree values in a dictionary:} A helper returns each subtree's value and stores \cd{table[t.label] = value}.
@@ -229,7 +229,7 @@ def count_paths_between(t, low, high):
 
 \subsection{Mutating trees and binary trees}\target{sec-tree-mutation}
 
-Replacing a branch, appending leaves, or removing intermediate levels mutates \cd{t.branches} in place without rebuilding unchanged subtrees. Modifying \cd{t.branches} before looping over \cd{t.branches} causes the loop to visit newly attached nodes.
+The branches of a tree are a Python list, so we can change a tree by changing \cd{t.branches}. The order of the steps matters. A loop over \cd{t.branches} also visits what we have added to the list before the loop.
 \begin{py}
 def add_leaf_everywhere(t, v):       # recurse before appending
     for b in t.branches:
@@ -243,7 +243,7 @@ def shorten(t):                      # loop until t no longer has 1 child
         shorten(b)
     return t
 \end{py}
-In \cd{add\_leaf\_everywhere}, recursing before \cd{append} prevents the new \cd{Tree(v)} leaf from receiving an extra leaf. In \cd{shorten}, looping with \cd{while} bypasses chains of consecutive single-child nodes by replacing \cd{t.branches} with \cd{t.branches[0].branches} repeatedly before recursing.
+In \cd{add\_leaf\_everywhere}, the recursive calls come before \cd{append}, so the new leaf \cd{Tree(v)} does not get a leaf of its own. In \cd{shorten}, one step may produce another node with a single branch, so we need \cd{while} and not \cd{if}.
 
 In a \vocab{binary tree}, \cd{BinTree(label, left, right)} replaces the list of branches with two fixed attributes \cd{left} and \cd{right}, using \cd{BinTree.empty} for an absent child. A binary tree recursion checks \pycd@t is BinTree.empty@ as its base case and makes separate calls on \cd{t.left} and \cd{t.right}.
 \begin{py}
@@ -252,7 +252,7 @@ def size(t):
         return 0
     return 1 + size(t.left) + size(t.right)
 \end{py}
-To track horizontal offsets (\cd{col}) in a binary tree, pass column \cd{k - 1} down \cd{t.left} and \cd{k + 1} down \cd{t.right} from root column \cd{0}; search both sides completely because a distant descendant of a left branch can shift back right to column \cd{0}.
+To find the column of each node in a drawing of a binary tree, pass \cd{k - 1} to \cd{t.left} and \cd{k + 1} to \cd{t.right}, starting from column \cd{0} at the root. A node in the left half can be in column \cd{0} too, for example the right child of the left child, so a search for column \cd{0} has to look at both sides.
 
 \begin{shortcuts}
   \ii \textbf{Linked lists:} Base case \cd{s is Link.empty}; use \cd{s.rest is Link.empty} when inspecting two nodes or avoiding trailing separators.

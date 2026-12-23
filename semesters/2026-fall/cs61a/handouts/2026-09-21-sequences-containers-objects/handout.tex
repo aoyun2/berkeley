@@ -27,7 +27,13 @@
 
 \subsection{Lists, indexing, and slicing}\target{sec-listops}
 
-Earlier functions operated on one number or one string at a time. To hold several values in one object, inspect a slice of them, or update one entry without rebinding separate variables, we need an ordered container that supports indexing and in-place updates.
+After the following lines, \cd{s} is \cd{[10, 99, 30]} and \cd{t} is \cd{[20, 30]}.
+\begin{py}
+s = [10, 20, 30]
+t = s[1:]
+s[1] = 99
+\end{py}
+Two things happen here that do not happen with numbers and strings. A list can be changed after it has been created, and \cd{t} does not follow the change, because a slice is a new list with copies of the entries.
 
 A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, b, c]}. Every item is indexed forward from \cd{0} to \cd{len(s) - 1} and backward from \cd{-1} down to \cd{-len(s)}. With \cd{s = [10, 20, 30, 40, 50]}, positive index \cd{s[1]} and negative index \cd{s[-4]} both evaluate to \cd{20}, while the slice \cd{s[1:4]} copies indices $1, 2, 3$ into a new list \cd{[20, 30, 40]} and leaves \cd{s} unchanged.
 
@@ -70,7 +76,7 @@ A \target{def-list}\vocab{list} is an ordered, mutable sequence written \cd{[a, 
 \figcap{Indexing and slicing on \cd{s = [10, 20, 30, 40, 50]}: forward indices run $0$ to $4$, backward indices $-5$ to $-1$, and \cd{s[1:4]} copies indices $1, 2, 3$.}
 \end{fig}
 
-Some list methods mutate the list in place (and return \pycd@None@ or a removed item), whereas other operations build a new list and leave the original unchanged.
+For every list operation we have to know whether it changes the list or builds a new one. The operations that change the list usually return \pycd@None@, so there is nothing to assign.
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -98,7 +104,7 @@ Some list methods mutate the list in place (and return \pycd@None@ or a removed 
 
 \subsection{Tuples, dictionaries, and objects}\target{sec-dict}
 
-Indexing a list requires an item's integer position. To store word counts or map coordinates to values, we look up entries by key and use an immutable sequence when a key has multiple parts.
+In a list, an item is found by its position. If we count how often each word occurs in a text, we want to find the count by the word. A dictionary does this. We often need a key with two parts, such as the row and the column of a square on a board, and for this we use a tuple.
 
 A \target{def-tuple}\vocab{tuple} is an immutable sequence written with commas, such as \cd{(3, 5)}. Indexing, slicing, \cd{len}, \cd{in}, and \cd{+} work as they do for lists, while assigning to an index raises \pycd@TypeError@ and tuples have no \cd{append} method.
 \begin{itemize}
@@ -111,7 +117,7 @@ A \target{def-tuple}\vocab{tuple} is an immutable sequence written with commas, 
 If \cd{s = []}, calling \pycd@s.append((1, 2))@ adds the pair as one element, whereas \pycd@s.extend((3, 4))@ adds \cd{3} and \cd{4} as two separate numbers, so \cd{s} becomes \cd{[(1, 2), 3, 4]}. To add one pair with \cd{extend}, wrap it in a one-element list: \pycd@s.extend([(3, 4)])@.
 \end{caution}
 
-A \target{def-dictionary}\vocab{dictionary} maps distinct immutable keys to values. Keys must be immutable values (numbers, strings, or tuples made of immutable values); passing a list as a key raises \pycd@TypeError@.
+A \target{def-dictionary}\vocab{dictionary} stores values under keys, and no two entries have the same key. Python finds an entry from the contents of the key, so a key must not change afterwards. This is why keys are immutable values (numbers, strings, or tuples of immutable values), and a list as a key raises \pycd@TypeError@.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -181,9 +187,9 @@ In the last line, \pycd@{t: u, u: t}@ maps \cd{3} to \cd{5} and \cd{5} to \cd{3}
 
 \subsection{Comprehensions and sequence built-ins}\target{sec-builtins}
 
-Many sequence tasks filter items, transform each element, or select an extreme item such as the longest string. A list comprehension \pycd@[expr for x in s if cond]@ builds a new list in one expression without a manual accumulator loop: it evaluates \cd{s} once, binds \cd{x} to each item in order, keeps every item where \cd{cond} is true, and collects the values of \cd{expr}. The loop variable \cd{x} stays local to the comprehension, so any outer variable named \cd{x} is unchanged.
+To build a list from another list, we have written a loop that starts with \cd{[]} and appends. The expression \pycd@[expr for x in s if cond]@, a \vocab{list comprehension}, does the same in one line. It evaluates \cd{s} once, binds \cd{x} to each item in order, keeps every item where \cd{cond} is true, and collects the values of \cd{expr}. The name \cd{x} belongs to the comprehension, so a name \cd{x} outside is not changed.
 
-Two clauses can appear in one comprehension, and comprehensions can be nested inside expressions:
+With two \cd{for} clauses, the first is the outer loop. A comprehension can also be the expression of another one:
 \begin{py}
 pairs = [(x, y) for x in range(3) for y in range(x)]
 # [(1, 0), (2, 0), (2, 1)]: outer 'for x' runs first, inner 'for y' runs per x
@@ -219,15 +225,15 @@ Writing brackets inside \cd{any([...])} or \cd{all([...])} builds the entire lis
 
 \subsection{Building every solution and sequence splits}\target{sec-all-solutions}
 
-Earlier work on tree recursion (\xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{Tree recursion}) counted the partitions of $n$ into parts up to $m$. To list all valid partitions, apply the same recursive decomposition with lists of lists in place of numbers.
+With tree recursion (\xlink{cs61a}{2026-09-14-recursion}{def-tree-recursive}{Tree recursion}) we counted the partitions of $n$ into parts up to $m$. Suppose we want to see the partitions themselves. The recursion splits the partitions into those that use $m$ and those that do not, and this is still correct. Only what a call returns has to change, from a number to a list of partitions.
 
-In a counting recursion, \cd{1} marks success, \cd{0} marks failure, and \cd{+} combines branches. To construct every solution explicitly, make three direct replacements:
+There is one partition of $0$, the empty one. So where the counting function returned \cd{1}, we return a list that contains one partition, \cd{[[]]}. Where it returned \cd{0}, there is no partition, and we return \cd{[]}. Where it added two counts, we join two lists:
 \[
   1 \;\longrightarrow\; \cd{[[]]}\ \text{(one solution, the empty list)}, \qquad
   0 \;\longrightarrow\; \cd{[]}\ \text{(no solutions)}, \qquad
   + \;\longrightarrow\; \text{list concatenation},
 \]
-and prepend the choice \cd{x} to each smaller solution \cd{r} in \cd{sub} via
+A partition that uses \cd{m} consists of \cd{m} and a partition of the rest. So we put the chosen part \cd{x} in front of every smaller solution \cd{r} in \cd{sub}:
 \begin{py}
 [[x] + r for r in sub]
 \end{py}
@@ -242,13 +248,13 @@ def partitions(n, m):
     with_m = [[m] + p for p in partitions(n - m, m)]
     return with_m + partitions(n, m - 1)
 \end{py}
-Calling \cd{partitions(5, 3)} returns \cd{[[3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1], [1, 1, 1, 1, 1]]}. The length of that returned list equals the partition count because each recursive branch constructs the exact partitions counted before.
+Calling \cd{partitions(5, 3)} returns \cd{[[3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1], [1, 1, 1, 1, 1]]}. Its length is $5$, the number that the counting function returns.
 
 \begin{caution}
 Returning \cd{[]} on success discards all solutions, because \pycd@[[m] + p for p in []]@ produces \cd{[]}. The successful base case must return \cd{[[]]}, a list containing one empty solution.
 \end{caution}
 
-When splitting a string or list into chunks of varying length (such as inserting \cd{+} signs between digits of \cd{'1234'} to reach a target), the first choice is where the first chunk ends. For each split point \cd{k} from \cd{1} to \cd{len(digits)}, take the prefix \cd{digits[:k]} and solve the smaller problem on \cd{digits[k:]}.
+The same method works when we cut a string into pieces, for example to put \cd{+} signs between the digits of \cd{'1234'} so that the sum is a given number. The first choice is where the first piece ends. For each \cd{k} from \cd{1} to \cd{len(digits)}, take the piece \cd{digits[:k]} and solve the smaller problem for \cd{digits[k:]}.
 
 \begin{py}
 def can_make(digits, target):

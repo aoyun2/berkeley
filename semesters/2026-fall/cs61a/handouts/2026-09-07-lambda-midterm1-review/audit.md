@@ -104,3 +104,8 @@ The problems now live in `scripts/exercise_pages/cs61a_weekly_problems.py`, and 
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. P1, P5, E2 prose; P2 split by part; P4 as a display chain; E1 kept as a numbered trace. Answers unchanged and re-run in python3. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Openings rewritten from the program of each subsection (one roll instead of two, pow with two arguments, SyntaxError in a lambda). No content removed.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

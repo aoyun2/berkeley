@@ -32,7 +32,7 @@
 \section{Recursive functions}
 
 \subsection{Lexical scope}
-Nested functions reference names bound in enclosing functions---how can we tell from program text alone which definition each name resolves to without drawing the entire environment diagram?
+We can find out what a name means without running the program. It is enough to look at where the expression is written.
 If Python looked up names in the frame of the caller, renaming a variable in one function could change what a different function computes. Python looks names up in the frames of the definitions that enclose the expression in the program text, as in the function below.
 \begin{py}
 def exp(x):
@@ -62,7 +62,7 @@ def make_shout(print):
 \end{example*}
 
 \subsection{The anatomy of recursive functions}
-Since $n! = n\cdot (n-1)!$, computing $n!$ naturally invokes a smaller instance of the exact same problem---what guarantees that a function calling itself on smaller inputs actually terminates with the right answer?
+Since $n! = n\cdot (n-1)!$, someone who knows $4!$ can compute $5!$ with one multiplication. A recursive function uses this. It does one multiplication itself, and it gets the other factor by calling a function that computes factorials, namely itself.
 \begin{py}
 def fact(n):
     """Compute n factorial."""
@@ -161,7 +161,7 @@ A digit recursion with base case \cd{n == 0} treats \cd{0} as having no digits. 
 
 \subsection{Iteration and recursion}
 
-Every loop can also be written recursively---yet a loop mutates names in one frame, whereas each recursive call opens a fresh frame. Where does a recursive version keep the running state between steps?
+In a loop, the names \cd{n} and \cd{result} get new values in the same frame. In a recursive function nothing has to be changed. Each call has a new frame, and the new values are the arguments of the next call.
 
 \Needspace{12\baselineskip}
 The loop below computes factorial.
@@ -230,8 +230,7 @@ def fact_tail(n):
 
 \subsection{Printing in recursive functions}
 
-A recursive function can run statements both before and after its recursive call; in what order do those two halves execute?
-For example, \cd{cascade(n)} prints \cd{n}, calls \cd{cascade(n // 10)}, and then prints \cd{n} again, so \cd{cascade(123)} prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}.
+The call \cd{cascade(123)} of the function below prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}. The numbers get shorter and then longer again, although the function contains no loop and no line that makes a number longer.
 
 In non-recursive code, each statement finishes before the next line runs. In a recursive body, the caller's body stops at the recursive call and continues only after that call returns. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse.
 \begin{py}
@@ -307,8 +306,8 @@ shrink = lambda n: f_then_g(print, shrink, n // 10)
 
 \subsection{Helper functions and mutual recursion}
 
-Some recursive tasks track an extra state value (such as the next candidate divisor) that the outer function does not accept, while others alternate between two rules at each step; how do inner helpers and mutual recursion handle both?
-To find the smallest factor of \cd{n}, we try \cd{k = 2, 3, 4, ...} until one divides \cd{n}, so the value that changes is \cd{k}, which \cd{smallest\_factor(n)} does not take. Counting the distinct prime factors of \cd{n} switches between two jobs: finding a divisor, and dividing out every copy of it.
+To find the smallest factor of \cd{n}, we have to remember which candidates we have already tried.
+We try \cd{k = 2, 3, 4, ...} until one divides \cd{n}, so the value that changes is \cd{k}, which \cd{smallest\_factor(n)} does not take. Counting the distinct prime factors of \cd{n} switches between two jobs: finding a divisor, and dividing out every copy of it.
 
 Two patterns handle an extra changing input like \cd{k} and alternating recursive jobs. When recursion needs a changing number \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} and reads the outer arguments from its parent frame (\ilink{W5}{W5}); when two functions call each other, the leap of faith checks each one by assuming both satisfy their docstrings on smaller inputs.
 \begin{example*}[A recursive helper with its own parameter: \cd{smallest\_factor}]
@@ -408,8 +407,7 @@ The parameter \cd{n} of \cd{no\_k} shadows \cd{unique\_prime\_factors}'s \cd{n}.
 For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2 so 1125 remains; count 1 for 3 so 125 remains; count 1 for 5 so 1 remains. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 
 \subsection{Tree recursion}
-Some counting problems branch into multiple disjoint smaller subproblems at the very first choice---such as filling a row of $n$ parking spots where each spot starts empty, holds a motorcycle, or starts a two-spot car. How do multiple recursive calls add up all cases?
-In a row of $n$ parking spots, each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots. Deciding what goes in the first spot leaves one of three smaller rows.
+In a row of $n$ parking spots, each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots. To count the ways to fill the row, we decide what goes in the first spot. If it is empty or holds a motorcycle, a row of $n-1$ spots is left. If a car starts there, $n-2$ spots are left. So the answer for $n$ is a sum of three smaller answers.
 \target{def-tree-recursive}A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
 
 \begin{howto}{How to count with tree recursion}

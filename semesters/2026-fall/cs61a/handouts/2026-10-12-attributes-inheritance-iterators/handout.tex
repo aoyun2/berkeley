@@ -28,7 +28,7 @@
 
 \subsection{Objects referring to objects and properties}\target{sec-object-links}
 
-An instance attribute can store a reference to another instance to form parent links like a \cd{Link} chain, and a method can return \cd{self} so method calls chain in sequence:
+An attribute can refer to another object. In the class \cd{Counter} below, each counter knows its parent, and a click on one counter is also counted by all its ancestors. In the class \cd{Path}, the method \cd{go} returns the object itself, so we can write one call after another:
 \begin{py}
 class Counter:
     def __init__(self, parent=None):
@@ -50,7 +50,7 @@ class Path:
 \end{py}
 With \pycd@tot = Counter()@, \pycd@x, y = tot.spawn(), tot.spawn()@, and \pycd@z = x.spawn()@, calling \cd{z.inc()} updates \cd{z}, \cd{x}, and \cd{tot}. Because \cd{go} returns \cd{self}, \pycd@Path().go('N').go('E').steps@ evaluates to \cd{['N', 'E']}.
 
-If an attribute depends on other attributes (such as the area of a circle or rectangle), a separately stored value becomes stale whenever dimensions change. Decorating a zero-argument method with \cd{@property} computes \cd{c.area} on every read without parentheses.
+The area of a circle depends on its radius. If we stored both, then changing \cd{c.r} would leave a wrong area behind. It is better to compute the area each time someone asks for it. With \cd{@property} above a method, \cd{c.area} calls the method without parentheses.
 \begin{py}
 class Circle:
     pi = 3
@@ -64,11 +64,11 @@ On \cd{c = Circle(2)}, evaluating \cd{c.area} returns \cd{12}; after \pycd@c.r =
 
 \subsection{Single and multiple inheritance}\target{sec-inheritance}
 
-Suppose a \cd{CheckingAccount} shares withdrawal, balance tracking, and minimum balance rules with a standard \cd{Account} except for fees and higher limits. Duplicating the whole class copies every method; inheritance lets a subclass define only what differs and reuse shared logic directly.
+A \cd{CheckingAccount} is an \cd{Account} that charges a fee and has another minimum balance. Everything else is the same, and we do not want to copy it, because a correction in one copy would be missing in the other.
 
-\target{def-inheritance}The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A} via \vocab{inheritance}: any attribute not found in the instance or in \cd{B} is looked up in \cd{A}. Inside an inherited method of \cd{A}, reading \cd{self.attr} still starts at the instance and then checks the class of \cd{self}, so overriding a class attribute in \cd{B} changes what the inherited method computes.
+\target{def-inheritance}The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A} (\vocab{inheritance}). We write only what is different into \cd{B}, and an attribute that is not found in the instance or in \cd{B} is looked up in \cd{A}. The lookup always starts at the object. When an inherited method of \cd{A} reads \cd{self.attr}, Python looks in the instance first, then in the class of the instance, and only then in \cd{A}. So if \cd{B} sets another \cd{min\_balance}, the method \cd{withdraw} of \cd{A} uses it, although \cd{A} was written before \cd{B}.
 
-When a class combines multiple mixins, Python resolves attributes and \cd{super()} calls along the linear \emph{method resolution order} (MRO) stored in \cd{type(obj).\_\_mro\_\_}. Every class appears once in its MRO, each subclass precedes its base classes, and left-to-right base order in the header is preserved.
+A class can have several base classes, and these can have a common base. For attribute lookup and for \cd{super()}, Python puts all of them into one line, the \emph{method resolution order} (MRO), stored in \cd{type(obj).\_\_mro\_\_}. Every class appears once, each subclass comes before its base classes, and the base classes keep the order in which the header lists them.
 
 \begin{py}
 class Account:
@@ -132,9 +132,9 @@ Writing \pycd@super().withdraw(self, amount)@ passes \cd{self} twice and raises 
 
 \subsection{Iterators and the iteration protocol}\target{sec-iterators}
 
-A \cd{for} loop steps through lists, ranges, dictionaries, and strings with identical syntax even though each container stores elements differently. Python implements that uniform traversal through one stateful cursor protocol producing one element per step.
+A \cd{for} loop works for lists, ranges, dictionaries, and strings, although they store their items in different ways. The loop does not know how they are stored. It asks for the next item, again and again, until there is none.
 
-\target{def-iterator}An \vocab{iterable} is any object accepted by \cd{iter(s)}. An \vocab{iterator} is an object that supplies elements one at a time via \pycd@next(it)@ and raises \pycd@StopIteration@ once exhausted. A \pycd@for x in s:@ loop calls \cd{iter(s)} once at entry and invokes \cd{next} before each pass until \pycd@StopIteration@ stops the loop.
+\target{def-iterator}An \vocab{iterator} is an object that answers this question. Each call \pycd@next(it)@ returns the next item, and when there are no more, it raises \pycd@StopIteration@. The iterator remembers how far it has come, and it cannot go back. An \vocab{iterable} is an object from which \cd{iter(s)} makes an iterator. A loop \pycd@for x in s:@ calls \cd{iter(s)} once at the beginning and then \cd{next} before each pass, until \pycd@StopIteration@ ends the loop.
 
 \Needspace{14\baselineskip}
 \begin{fig}
@@ -176,7 +176,7 @@ A custom class becomes an iterator by defining \pycd@__iter__(self)@ (returning 
 
 \subsection{Lazy built-in iterators}\target{sec-builtin}
 
-Applying a transformation to a long sequence when only the first matching result is needed wastes work if every element is transformed up front. Built-in functions such as \cd{map}, \cd{filter}, and \cd{zip} compute values only on demand: creating a pipeline runs zero steps at construction time, each call to \cd{next} pulls one item through the chain, and stopping early leaves the rest untouched.
+The calls \cd{map}, \cd{filter}, and \cd{zip} return iterators, and they compute nothing until someone asks for an item. If we stop after the first item, the others are never computed. We can see this if the function we map is \cd{print}:
 \begin{py}
 def delay(it):
     for x in it:

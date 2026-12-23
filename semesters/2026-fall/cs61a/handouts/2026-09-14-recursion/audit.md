@@ -119,3 +119,8 @@ The problems now live in `scripts/exercise_pages/cs61a_weekly_problems.py`, and 
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. P2 written as one paragraph per function; P6 states the recurrence first and tabulates 1, 2, 3, 5, 8 with the n = 2 check. Answers re-run in python3. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Openings rewritten; the parking example now explains why the recursion is a sum. No content removed.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

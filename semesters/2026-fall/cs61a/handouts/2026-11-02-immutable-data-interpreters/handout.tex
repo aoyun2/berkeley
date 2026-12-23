@@ -32,7 +32,7 @@
 
 \subsection{Standard library and accumulator recursion}\target{sec-stdlib}
 
-Without loops or in-place mutation, Gleam programs transform lists, propagate failures across steps, and build lists in linear time using library functions and accumulator recursion on \cd{List}, \cd{Option}, \cd{Result}, and \cd{Dict}.
+We have no loops and cannot change a list, so every list function is a recursion. Many of these recursions have the same form, and the standard library contains them:
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.22}%
@@ -56,7 +56,7 @@ list.flat_map([1, 2], fn(x) { [x, x * 10] })          // [1, 10, 2, 20]
 result.all([Ok(1), Error("a"), Error("b")])           // Error("a")
 \end{gleam}
 
-Prepending via \gleamcd@[x, ..acc]@ takes $\Theta(1)$ time, whereas \gleamcd@list.append(acc, [x])@ copies \cd{acc} on every step ($\Theta(n^2)$ total). A tail-recursive builder therefore prepends onto \cd{acc} and reverses once at the base case with \gleamcd@list.reverse(acc)@ to run in $\Theta(n)$ time.
+With \gleamcd@[x, ..acc]@ we put one item in front of a list in $\Theta(1)$ time. Putting it at the end with \gleamcd@list.append(acc, [x])@ copies \cd{acc}, and if we do this at every step, the total is $\Theta(n^2)$. So we build the list backwards, always adding at the front, and reverse it once at the end with \gleamcd@list.reverse(acc)@. The total is $\Theta(n)$.
 \begin{gleam}
 pub fn doubled(xs: List(Int)) -> List(Int) {
   doubled_help(xs, [])
@@ -72,11 +72,11 @@ fn doubled_help(xs: List(Int), acc: List(Int)) -> List(Int) {
 
 \subsection{Syntax trees and values}\target{sec-expr}
 
-An \vocab{interpreter} executes programs written in another language by reading source text into structured data and computing a value from that structure. The Animator interpreter runs in four stages from text to value:
+An \vocab{interpreter} is a program that runs programs. What it reads is text, but \cd{square(3 + 5)} is a call whose operand is another call, and as a string of characters it does not show this structure. So the interpreter first turns the text into a tree and then computes the value of the tree:
 \[
   \text{source text} \xrightarrow{\ \text{tokenize}\ } \text{tokens} \xrightarrow{\ \text{parse}\ } \text{syntax tree (\cd{Expr})} \xrightarrow{\ \cd{eval(expr, env)}\ } \cd{Value}.
 \]
-Each syntactic form is a variant of the immutable \cd{Expr} algebraic data type, and each evaluated result is a \cd{Value}.
+We have already met the right kind of type for this. Each form of expression is one variant of the type \cd{Expr}, and a \cd{Call} contains smaller expressions.
 \begin{gleam}
 pub type Expr {
   Var(String)
@@ -90,7 +90,7 @@ pub type Expr {
   FieldAccess(record: Expr, field: String)
 }
 \end{gleam}
-Binary operators become calls whose function expression is a \cd{Var}, so \cd{square(3 + 5)} parses into nested \cd{Call} nodes:
+There is no variant for \cd{+}. An operator is a function with a special way of writing it, so \cd{3 + 5} becomes a call of the function named \cd{"+"}, and \cd{square(3 + 5)} is a \cd{Call} inside a \cd{Call}:
 
 \Needspace{12\baselineskip}
 \begin{fig}
@@ -128,7 +128,7 @@ In \gleamcd@VData("Point", [VInt(0), VInt(0)])@, the field sequence uses Gleam's
 
 \subsection{Evaluation and lexical scope}\target{sec-evaluation}
 
-Evaluating a variable looks up its nearest enclosing binding, while calling a user function must resolve free variables in the environment where that function was defined even if the caller rebinds the same name. In the Animator, an \cd{Env} is an immutable linked chain of \cd{Local} frames ending at \cd{Global}, and each \cd{UserFn} stores the \cd{Env} active when its \cd{Lambda} was evaluated:
+To evaluate an expression, the interpreter does what we did by hand in environment diagrams. A name is looked up in the current frame, then in its parent, and so on. A function remembers the frame in which it was created, and this frame becomes the parent when the function is called. In the Animator, an \cd{Env} is a chain of \cd{Local} frames that ends at \cd{Global}, and each \cd{UserFn} stores the \cd{Env} in which its \cd{Lambda} was evaluated:
 \begin{gleam}
 pub type Callable {
   Builtin(name: String, num_args: Int, run: fn(List(Value)) -> Result(Value, EvalError))
@@ -151,7 +151,7 @@ pub type Env {
 \end{steps}
 \end{howto}
 
-\cd{Let}, \cd{Lambda}, and \cd{Case} are \vocab{special forms}: they evaluate only selected parts instead of all subexpressions eagerly. Tracing \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5)} illustrates lexical scope: \cd{f} captures frame \cd{e1} where \cd{x = 10}, so \cd{apply} creates \cd{call\_env} with parent \cd{e1} and returns \cd{Ok(VInt(15))} (dynamic scope would look up \cd{x} from caller \cd{e3} and get \cd{104}).
+\cd{Let}, \cd{Lambda}, and \cd{Case} are \vocab{special forms}. They do not evaluate all of their parts, or not right away, so they cannot be calls. As a test of the rule for the parent, take \cd{let x = 10 in let f = fn(y) \{ x + y \} in let x = 99 in f(5)}. The function \cd{f} was created in the frame \cd{e1}, where \cd{x} is \cd{10}. So \cd{apply} creates \cd{call\_env} with parent \cd{e1}, and the result is \cd{Ok(VInt(15))}. If the parent were the frame \cd{e3} of the caller (dynamic scope), the result would be \cd{104}.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -181,7 +181,7 @@ Because \cd{Call} evaluates operands with \cd{result.all} from left to right, ev
 
 \subsection{Order of errors and rewriting syntax trees}\target{sec-eval-order}
 
-When an expression contains two potential failures (such as dividing by zero in the first operand and reading an unbound variable in the second), the sequence of \cd{use} lines in \cd{ev} sets which error stops evaluation.
+An expression can contain two errors, for example a division by zero in the first operand and an unbound variable in the second. The interpreter reports only one of them, the one it meets first. The order of the \cd{use} lines in \cd{ev} decides which one this is.
 \begin{gleam}
 pub type Ex {
   Lit(Int)
@@ -211,7 +211,7 @@ pub fn ev(e: Ex) -> Result(Int, String) {
   }
 }
 \end{gleam}
-In \cd{Add(a, b)}, \cd{ev(a)} runs first: if \cd{a} produces an \cd{Error}, \cd{b} is never evaluated. For the conditional tree \cd{If(Lit(0), Div(Lit(1), Lit(0)), Lit(7))}, \cd{ev} evaluates the condition \cd{Lit(0)} first and runs only the false branch \cd{Lit(7)}, so it returns \cd{Ok(7)} without triggering the zero-division error:
+In \cd{Add(a, b)}, \cd{ev(a)} runs first. If it is an \cd{Error}, \cd{b} is never evaluated. In the following tree, \cd{ev} evaluates the condition \cd{Lit(0)} and then only the false branch \cd{Lit(7)}. The division by zero in the other branch never happens, and the result is \cd{Ok(7)}:
 \begin{gleam}
 If(Lit(0), Div(Lit(1), Lit(0)), Lit(7))
 \end{gleam}
