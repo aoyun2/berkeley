@@ -12,3 +12,8 @@
 
 - Permutation test taught by dealing cards to the shifts, errors by one cutoff between two overlapping curves, multiple testing by what the 5% promise is about. Content, propositions, proofs, figures, code and exercises kept.
 - Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.
+
+## 2026-12-23: the reader follows a search
+
+- Explanatory paragraphs revised after the section with this name in `standards/writing-core.md`: they begin with what we want and cannot do yet, ask the question, show the attempt and bring in the definition or tool when it is needed. Compared with the text of 18 December (commit `c333c1e`).
+- Results, proofs, examples, figures and exercises did not change. Link targets compared before and after: none lost. Built with `ink_figures.py`; `check_handout.py` reports 0 findings. No reader other than the author.

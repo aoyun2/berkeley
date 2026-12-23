@@ -29,7 +29,7 @@
 
 \subsection{Objects referring to objects and properties}\target{sec-object-links}
 
-An attribute can refer to another object. In the class \cd{Counter} below, each counter knows its parent, and a click on one counter is also counted by all its ancestors. In the class \cd{Path}, the method \cd{go} returns the object itself, so we can write one call after another:
+How can one object use another? An attribute can refer to any object, also to one of the same class. In the class \cd{Counter} below, each counter knows its parent, and a click on one counter is also counted by all its ancestors. In the class \cd{Path}, the method \cd{go} returns the object itself, so we can write one call after another:
 \begin{py}
 class Counter:
     def __init__(self, parent=None):
@@ -65,9 +65,9 @@ On \cd{c = Circle(2)}, evaluating \cd{c.area} returns \cd{12}; after \pycd@c.r =
 
 \subsection{Single and multiple inheritance}\target{sec-inheritance}
 
-A \cd{CheckingAccount} is an \cd{Account} that charges a fee and has another minimum balance. Everything else is the same, and we do not want to copy it, because a correction in one copy would be missing in the other.
+A \cd{CheckingAccount} is an \cd{Account} that charges a fee and has another minimum balance. Everything else is the same. Do we have to write everything again? We could copy the class and change two lines. But if we later correct a mistake in \cd{Account}, the copy still contains it. We would like to write only what is different.
 
-\target{def-inheritance}The header \cd{class B(A)} makes \cd{B} a \vocab{subclass} of \cd{A} (\vocab{inheritance}). We write only what is different into \cd{B}, and an attribute that is not found in the instance or in \cd{B} is looked up in \cd{A}. The lookup always starts at the object. When an inherited method of \cd{A} reads \cd{self.attr}, Python looks in the instance first, then in the class of the instance, and only then in \cd{A}. So if \cd{B} sets another \cd{min\_balance}, the method \cd{withdraw} of \cd{A} uses it, although \cd{A} was written before \cd{B}.
+\target{def-inheritance}The header \cd{class B(A)} makes this possible. It makes \cd{B} a \vocab{subclass} of \cd{A} (\vocab{inheritance}). We write only what is different into \cd{B}, and an attribute that is not found in the instance or in \cd{B} is looked up in \cd{A}. But what if a method of \cd{A} uses an attribute that \cd{B} has changed? The lookup always starts at the object. When an inherited method of \cd{A} reads \cd{self.attr}, Python looks in the instance first, then in the class of the instance, and only then in \cd{A}. So if \cd{B} sets another \cd{min\_balance}, the method \cd{withdraw} of \cd{A} uses it, although \cd{A} was written before \cd{B}.
 
 A class can have several base classes, and these can have a common base. For attribute lookup and for \cd{super()}, Python puts all of them into one line, the \emph{method resolution order} (MRO), stored in \cd{type(obj).\_\_mro\_\_}. Every class appears once, each subclass comes before its base classes, and the base classes keep the order in which the header lists them.
 
@@ -133,7 +133,7 @@ Writing \pycd@super().withdraw(self, amount)@ passes \cd{self} twice and raises 
 
 \subsection{Iterators and the iteration protocol}\target{sec-iterators}
 
-A \cd{for} loop works for lists, ranges, dictionaries, and strings, although they store their items in different ways. The loop does not know how they are stored. It asks for the next item, again and again, until there is none.
+A \cd{for} loop works for lists, ranges, dictionaries, and strings, although they store their items in different ways. How can one loop work for all of them? The loop does not know how the items are stored. It asks for the next item, again and again, until there is none. So everything that can answer the question ``what is the next item?'' can be used in a loop.
 
 \target{def-iterator}An \vocab{iterator} is an object that answers this question. Each call \pycd@next(it)@ returns the next item, and when there are no more, it raises \pycd@StopIteration@. The iterator remembers how far it has come, and it cannot go back. An \vocab{iterable} is an object from which \cd{iter(s)} makes an iterator. A loop \pycd@for x in s:@ calls \cd{iter(s)} once at the beginning and then \cd{next} before each pass, until \pycd@StopIteration@ ends the loop.
 
@@ -177,7 +177,7 @@ A custom class becomes an iterator by defining \pycd@__iter__(self)@ (returning 
 
 \subsection{Lazy built-in iterators}\target{sec-builtin}
 
-The calls \cd{map}, \cd{filter}, and \cd{zip} return iterators, and they compute nothing until someone asks for an item. If we stop after the first item, the others are never computed. We can see this if the function we map is \cd{print}:
+When does \cd{map(f, s)} call \cd{f}? We might expect that it happens when \cd{map} is called. We can find out if the function we map is \cd{print}, because then we see each call. The calls \cd{map}, \cd{filter}, and \cd{zip} return iterators, and they compute nothing until someone asks for an item. If we stop after the first item, the others are never computed:
 \begin{py}
 def delay(it):
     for x in it:

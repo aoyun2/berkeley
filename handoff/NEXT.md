@@ -10,8 +10,9 @@ Before every push: `python -B scripts/terms.py --check`, `python -B scripts/chec
 
 Every handout has been revised under `standards/writing-core.md`, with an entry for each week in `standards/topic-notes.md`.
 
-- Stat 20 weeks 1-14, the weeks 9-12 review, and CS 61A weeks 1-15: openings and explanatory paragraphs were rewritten around the week's own problems and programs.
-- Math 54 and Math 110: the general announcements ("In this section we ...") were replaced by sentences about the topic. Results, proofs, figures and exercises did not change. Math 110 week 8 was rewritten in full and is the reference for a new math handout.
+- On 2026-12-23 the explanatory text of all 58 weekly handouts and the Stat 20 weeks 9-12 review was revised under "The reader follows a search, not a result" in `standards/writing-core.md`. An earlier pass (18 to 22 December) had replaced most questions in the text by announcements. The questions, the attempts and the reasons for each tool are back, in new wording. Results, proofs, figures and exercises did not change.
+- Math 110 week 8 was rewritten in full and is the reference for a new math handout.
+- The text before 18 December is at commit `c333c1e`.
 - The final-review packets contain only problems, so they did not change.
 
 No reader other than the author has read the revised text. When a passage is revised later, write or correct the week's topic note first, then read the whole handout before you change it.

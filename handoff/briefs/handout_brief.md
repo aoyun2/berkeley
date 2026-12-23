@@ -22,7 +22,8 @@ The goal is that each idea "clicks" for a reader seeing it for the first time, a
 
 How ideas are introduced and written
 - `standards/writing-core.md` is binding. Work out the topic first (its idea, what is difficult about it, what activity makes it clear) and write or correct its entry in `standards/topic-notes.md`. The shape of the handout follows from that entry, and it differs from topic to topic. The opening and the order of ideas must fail the exchange test: they should make no sense for last week's topic.
-- No Motivation boxes, no commentary about the handout, no metaphors or personification, no verdicts without reasons, no question-and-answer rhythm, no "people think X, but really Y". When a passage reads badly, write it again from the mathematics.
+- No Motivation boxes, no commentary about the handout, no metaphors or personification, no verdicts without reasons, no question that is answered at once by one word, no "people think X, but really Y". When a passage reads badly, write it again from the mathematics.
+- The reader follows a search, not a result (`standards/writing-core.md`, the section with this name; it has priority over brevity). Begin with something we want and cannot do yet, ask the question a thinking person would ask, show the attempt and where it stops, and bring in the tool when it is needed. Never replace such a question by an announcement ("We now show", "For the null space, we use"). Do not begin every section with a question either.
 - Figures show the mechanism and come after the mathematics they illustrate.
 
 Completeness and correctness

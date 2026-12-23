@@ -32,7 +32,7 @@
 \section{Recursive functions}
 
 \subsection{Lexical scope}
-We can find out what a name means without running the program. It is enough to look at where the expression is written.
+Two functions in a program both use a name \cd{x}. Which \cd{x} does an expression mean? It would be inconvenient if we had to run the program to find out. We do not have to. It is enough to look at where the expression is written.
 If Python looked up names in the frame of the caller, renaming a variable in one function could change what a different function computes. Python looks names up in the frames of the definitions that enclose the expression in the program text, as in the function below.
 \begin{py}
 def exp(x):
@@ -62,7 +62,7 @@ def make_shout(print):
 \end{example*}
 
 \subsection{The anatomy of recursive functions}
-Since $n! = n\cdot (n-1)!$, someone who knows $4!$ can compute $5!$ with one multiplication. A recursive function uses this. It does one multiplication itself, and it gets the other factor by calling a function that computes factorials, namely itself.
+How do we compute $5!$? Since $n! = n\cdot (n-1)!$, one multiplication is enough if we know $4!$. And who computes $4!$? A function that computes factorials, and we are just writing one. So a recursive function does one multiplication itself, and gets the other factor by calling itself. This looks as if we used a function before it is finished, or as if the calls would never end. We will see why neither happens.
 \begin{py}
 def fact(n):
     """Compute n factorial."""
@@ -161,7 +161,7 @@ A digit recursion with base case \cd{n == 0} treats \cd{0} as having no digits. 
 
 \subsection{Iteration and recursion}
 
-In a loop, the names \cd{n} and \cd{result} get new values in the same frame. In a recursive function nothing has to be changed. Each call has a new frame, and the new values are the arguments of the next call.
+We can compute $n!$ with a loop as well. What is the difference? In a loop, the names \cd{n} and \cd{result} get new values in the same frame. In a recursive function nothing has to be changed. Each call has a new frame, and the new values are the arguments of the next call. So if we want to turn a loop into a recursive function, we ask which names change in the loop, and make them parameters.
 
 \Needspace{12\baselineskip}
 The loop below computes factorial.
@@ -230,7 +230,7 @@ def fact_tail(n):
 
 \subsection{Printing in recursive functions}
 
-The call \cd{cascade(123)} of the function below prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}. The numbers get shorter and then longer again, although the function contains no loop and no line that makes a number longer.
+The call \cd{cascade(123)} of the function below prints \cd{123}, \cd{12}, \cd{1}, \cd{12}, \cd{123}. The numbers get shorter and then longer again, although the function contains no loop and no line that makes a number longer. Where do the last two numbers come from?
 
 In non-recursive code, each statement finishes before the next line runs. In a recursive body, the caller's body stops at the recursive call and continues only after that call returns. Statements before \cd{cascade(n // 10)} have already run. Statements after it run only when that call returns, which is why \cd{cascade(123)} reprints \cd{12} and \cd{123} in reverse.
 \begin{py}
@@ -306,8 +306,8 @@ shrink = lambda n: f_then_g(print, shrink, n // 10)
 
 \subsection{Helper functions and mutual recursion}
 
-To find the smallest factor of \cd{n}, we have to remember which candidates we have already tried.
-We try \cd{k = 2, 3, 4, ...} until one divides \cd{n}, so the value that changes is \cd{k}, which \cd{smallest\_factor(n)} does not take. Counting the distinct prime factors of \cd{n} switches between two jobs: finding a divisor, and dividing out every copy of it.
+Can we write a recursive function that finds the smallest factor of \cd{n}? A smaller \cd{n} does not help us here, because the smallest factor of $n-1$ says nothing about the one of $n$. We have to try candidates, and to remember which ones we have already tried.
+We try \cd{k = 2, 3, 4, ...} until one divides \cd{n}. So the value that changes is \cd{k}, and \cd{smallest\_factor(n)} has no parameter for it. Another difficulty appears when we count the distinct prime factors of \cd{n}. There we have to switch between two jobs: finding a divisor, and dividing out every copy of it.
 
 Two patterns handle an extra changing input like \cd{k} and alternating recursive jobs. When recursion needs a changing number \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} and reads the outer arguments from its parent frame (\ilink{W5}{W5}); when two functions call each other, the leap of faith checks each one by assuming both satisfy their docstrings on smaller inputs.
 \begin{example*}[A recursive helper with its own parameter: \cd{smallest\_factor}]
@@ -407,7 +407,7 @@ The parameter \cd{n} of \cd{no\_k} shadows \cd{unique\_prime\_factors}'s \cd{n}.
 For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2 so 1125 remains; count 1 for 3 so 125 remains; count 1 for 5 so 1 remains. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 
 \subsection{Tree recursion}
-In a row of $n$ parking spots, each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots. To count the ways to fill the row, we decide what goes in the first spot. If it is empty or holds a motorcycle, a row of $n-1$ spots is left. If a car starts there, $n-2$ spots are left. So the answer for $n$ is a sum of three smaller answers.
+In how many ways can we fill a row of $n$ parking spots, if each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots? We could list all the rows for small $n$, but for $n=20$ there are far too many. We want to find the answer from the answers for shorter rows. What do we know about any such row? Something is in the first spot. If it is empty or holds a motorcycle, a row of $n-1$ spots is left. If a car starts there, $n-2$ spots are left. So the answer for $n$ is a sum of three smaller answers.
 \target{def-tree-recursive}A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
 
 \begin{howto}{How to count with tree recursion}

@@ -35,7 +35,7 @@
 
 \subsection{Sharing, aliasing, and identity}\target{sec-sharing}
 
-After \pycd@s = [1, 2]@, \pycd@t = s@ and \pycd@t.append(3)@, the value of \cd{s} is \cd{[1, 2, 3]}, although no line mentions \cd{s} after the first two. The line \pycd@t = s@ did not make a second list. There is one list with two names. In a program with mutation we therefore have to keep track of the objects, and for each line we ask whether it changes an object or makes a new one.
+After \pycd@s = [1, 2]@, \pycd@t = s@ and \pycd@t.append(3)@, what is the value of \cd{s}? It is \cd{[1, 2, 3]}, although no line mentions \cd{s} after the first two. How can \cd{s} change if we do not touch it? The line \pycd@t = s@ did not make a second list. There is one list with two names. So in a program with mutation it is not enough to follow the names. We have to keep track of the objects, and for each line we ask whether it changes an object or makes a new one.
 
 \target{def-mutable}Lists and dictionaries are \vocab{mutable}: they can change after they have been created. Numbers, strings, and tuples are immutable. A \vocab{mutation} changes the contents of an existing list or dictionary, and every name that refers to it sees the change.
 
@@ -96,9 +96,9 @@ The slice \pycd@u = t[:]@ copies only the outer list. The copy \cd{u[1]} refers 
 
 \subsection{Local state and \cd{nonlocal}}\target{sec-state}
 
-A rate limiter allows, say, at most three requests in any ten seconds. So the call \cd{allow(12)} can return \cd{True} once and \cd{False} the next time, with the same argument. It has to remember the earlier requests. A name in its own frame cannot do this, because each call gets a new frame.
+A rate limiter allows, say, at most three requests in any ten seconds. So the call \cd{allow(12)} can return \cd{True} once and \cd{False} the next time, with the same argument. How can a function give two different answers to the same question? It has to remember the earlier requests. Where can it store them? A name in its own frame does not work, because each call gets a new frame. A global name would work for one limiter, but two limiters would share it.
 
-But all calls of \cd{allow} have the same parent frame, the frame of the call of \cd{make\_rate\_limiter} in which \cd{allow} was defined. We keep the list \cd{accepted} there. The body of \cd{allow} changes this list with \pycd@accepted[:] = [...]@ and \cd{accepted.append(...)}, and the next call finds the changed list.
+There is a frame between these two. All calls of \cd{allow} have the same parent frame, the frame of the call of \cd{make\_rate\_limiter} in which \cd{allow} was defined, and another call of \cd{make\_rate\_limiter} makes another frame. We keep the list \cd{accepted} there. The body of \cd{allow} changes this list with \pycd@accepted[:] = [...]@ and \cd{accepted.append(...)}, and the next call finds the changed list.
 
 \begin{py}
 def make_rate_limiter(limit, window):
@@ -121,7 +121,9 @@ Writing \pycd@x = x + 1@ inside an inner function without \cd{nonlocal x} raises
 
 \subsection{Classes, attributes, and lookup}\target{sec-classes}
 
-A bank account has a balance, and we can deposit, withdraw and ask for the balance. With closures we would need three inner functions that share one frame. A \target{def-class}\vocab{class} is made for this. It describes a kind of object, with its data and its functions, and calling the class creates an object of this kind, an \vocab{instance}. An \vocab{attribute} is a name that belongs to an object and is written after a dot, as in \cd{obj.name}. A \vocab{method} is a function defined inside the class. The statements in a \cd{class} body run once, when the class is defined, and the names they bind are \vocab{class attributes}, shared by all instances.
+A bank account has a balance, and we can deposit, withdraw and ask for the balance. How would we write this with what we know? With closures we would need three inner functions that share one frame, and we would have to pass around all three. We would like to have one value that contains the balance together with the functions that work on it.
+
+A \target{def-class}\vocab{class} is made for this. It describes a kind of object, with its data and its functions, and calling the class creates an object of this kind, an \vocab{instance}. An \vocab{attribute} is a name that belongs to an object and is written after a dot, as in \cd{obj.name}. A \vocab{method} is a function defined inside the class. The statements in a \cd{class} body run once, when the class is defined, and the names they bind are \vocab{class attributes}, shared by all instances.
 
 Calling \cd{C(a, b)} creates a new instance \cd{obj} and then calls \pycd@C.__init__(obj, a, b)@, which sets the attributes that belong to this instance alone, such as \pycd@self.name = a@.
 
@@ -143,14 +145,14 @@ Assigning \pycd@self.sold += 1@ reads \cd{Ticket.sold} and creates an instance a
 
 \subsection{Methods and string representations}\target{sec-methods}
 
-In \pycd@b.sit('Ann')@ there is one argument, but the function \pycd@def sit(self, who): ...@ has two parameters. The object before the dot becomes the first argument. For an instance \cd{b = Seat()} of the class \cd{Seat}, compare three expressions:
+In \pycd@b.sit('Ann')@ there is one argument, but the function \pycd@def sit(self, who): ...@ has two parameters. Where does the other argument come from? The object before the dot becomes the first argument. For an instance \cd{b = Seat()} of the class \cd{Seat}, compare three expressions:
 \begin{itemize}
   \ii \cd{b.sit} evaluates to a \vocab{bound method}: the function \cd{Seat.sit} already paired with \cd{self = b}, without running the body yet.
   \ii \pycd@b.sit('Ann')@ calls that bound method with \cd{self = b} and \cd{who = 'Ann'}.
   \ii \pycd@Seat.sit(b, 'Bo')@ looks up the function directly on the class and requires passing \cd{b} explicitly as the first argument.
 \end{itemize}
 
-An object has two forms as text, one for the user of a program and one for the programmer. The methods \pycd@__str__@ and \pycd@__repr__@ return them.
+What should Python display if we print an object of our own class? It cannot know this, so we have to tell it. An object has two forms as text, one for the user of a program and one for the programmer. The methods \pycd@__str__@ and \pycd@__repr__@ return them.
 \begin{py}
 class Card:
     def __init__(self, rank, suit):
@@ -162,7 +164,10 @@ class Card:
 \end{py}
 With \cd{c = Card(7, 'hearts')}, \cd{print(c)}, \cd{str(c)}, and f-strings invoke \pycd@__str__@ (\cd{7 of hearts}). Typing \cd{c} at the prompt, calling \cd{repr(c)}, or printing a list \cd{print([c])} uses \pycd@__repr__@ (\cd{[Card(7, 'hearts')]}). If a class defines \pycd@__repr__@ without \pycd@__str__@, Python falls back to \pycd@__repr__@ for \cd{str(c)} and \cd{print(c)} as well; neither method should call \cd{print}.
 
+\Needspace{8\baselineskip}
 \subsection{Problem solving: code with blanks}\target{sec-blanks}
+
+An exam question often gives a function with some parts missing. What do the parts that are there tell us about the blanks? They tell us the type of each blank, what a call has to return, and in which order the work is done. So we read them before we write anything.
 
 \begin{howto}{How to fill in a partly written function}
 \begin{steps}
