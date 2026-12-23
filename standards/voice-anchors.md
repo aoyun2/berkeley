@@ -36,7 +36,7 @@ Stylometric and human-detection research (Russell, Karpinska, & Iyyer, ACL; Shai
 | "Now for the big question. This is the hardest proof in this handout, so let me tell you the plan." | "To construct a basis of chains for $N$, we use induction on $\dim V$. If $V\ne\{0\}$, then $N$ is not injective, so $\range N$ is a proper subspace of $V$, and we may assume that it has a basis of chains." | Mathematics, not commentary on the handout. |
 | "by (T5: polynomials in $T$ commute) and null spaces stop growing by $T^n$ (Prop. 70)" | "since polynomials in $T$ commute" (linked); "by Proposition 70" (linked) | The link is part of the sentence. |
 | "Could some $\lambda$ have generalized eigenvectors but no eigenvectors? No. Take a generalized eigenvector and keep applying $T-\lambda I$. …" | "There is no need to define generalized eigenvalues, because a generalized eigenvector can only belong to an ordinary eigenvalue." | One sentence in place of a question, an answer and an explanation. |
-| "The best basis for an operator is a basis of eigenvectors." | "If $T$ is diagonalizable, an eigenbasis describes $T$ completely: if $Tv_j=\lambda_jv_j$, then the matrix of $T^k$ in the basis $v_1,\dots,v_n$ is diagonal with entries $\lambda_1^k,\dots,\lambda_n^k$." | The claim comes with what it does. |
+| "The best basis for an operator is a basis of eigenvectors." | "If $T$ is diagonalizable, an eigenbasis $v_1,\dots,v_n$ with $Tv_j=\lambda_jv_j$ describes $T$ completely. In this basis, the matrix of $T^k$ is diagonal with entries $\lambda_1^k,\dots,\lambda_n^k$." | The claim comes with what it does. |
 
 ## Mandatory 3-Gate Asymmetric Loop (Spine $\to$ Blunt Student $\to$ Visual Razor)
 

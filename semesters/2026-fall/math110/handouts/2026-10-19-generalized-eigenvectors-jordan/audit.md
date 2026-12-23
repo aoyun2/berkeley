@@ -177,3 +177,7 @@ Scope: `handout.tex` only (`solutions.tex` never used the word and needed no cha
 - Two proofs are shorter: the Chain lemma (apply one power of $N$, chosen from the first nonzero coefficient) and $m_N=x^k$ (a monic divisor of $x^k$ is a power of $x$). The proposition on commuting operators now comes before the one on $G(\lambda,T)$ as a range, which uses it.
 - The caution on Jordan bases now gives a correct top next to the wrong one: for $J_3(0)\oplus J_2(0)$, $N(f_2+e_2)=f_1+e_1$ and $N(f_1+e_2)=e_1$.
 - Link targets compared with the previous version: none lost, none new. Every page viewed; `check_handout.py`: 0 findings. No independent reader yet.
+
+## 2026-12-23: no conditional after a colon (Aaron, on the opening sentence)
+
+- "If $T$ is diagonalizable, …: if $Tv_j=\lambda_jv_j$, then …" now states the condition once. The five other sentences of the handout and the one in the solutions with ": if …" were rewritten the same way.
