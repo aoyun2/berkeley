@@ -102,3 +102,8 @@ Commands: `python -B scripts/check_prose.py` on each changed .tex (rates below),
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. The terse stubs (C1-C5, P1-P11, T3-T10) expanded into full sentences with every intermediate value; P1 bootstrap distribution in a table; part labels removed where the statement has none (P2, P6, P9, P10, P11, T12); T10 display split to fix an overfull box. All numbers re-run in python3. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Section openings rewritten from the concrete case of each section (five penguins, the yawning experiment, five tosses, comet orbits, degree 9 against a line, the spam filter). Content, theorems, proofs, figures and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

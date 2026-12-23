@@ -22,9 +22,7 @@
 
 \subsection{Summarizing categorical data}\target{sec-tables}
 
-Out of $100$ students in two tracks, $36$ of $60$ Data Science students and $14$ of $40$ Economics students attended office hours. Asking whether attendees come mostly from Data Science gives $36/50$, whereas asking whether Data Science students attend more often gives $36/60$; choosing the right denominator requires distinguishing joint, marginal, and conditional proportions.
-
-For a single categorical variable, the natural center is the \vocab{mode}, the most frequent level, and the distribution is summarized by the count or proportion in each level. With \cd{ggplot(students, aes(x = track)) + geom\_bar()}, R counts the rows in each level automatically without needing a \cd{y} mapping. When two categorical variables appear together, a \vocab{contingency table} organizes those counts across combinations:
+One hundred students are in two tracks, and we know which of them went to office hours. A \vocab{contingency table} counts the students in each combination:
 
 \begin{center}
 \small
@@ -41,21 +39,28 @@ Total     & $50$ & $50$ & $100$ \\
 \end{tabular}
 \end{center}
 
-Write $n_{ij}$ for the count in row $i$ and column $j$, $n_{i\cdot}$ for row total $i$, $n_{\cdot j}$ for column total $j$, and $n$ for the table total.
+There are $36$ Data Science students who went to office hours. As a percentage, this is $36\%$, $60\%$ or $72\%$, depending on the group we divide by:
 \begin{itemize}
-  \ii \textbf{Joint proportion} $n_{ij}/n$: share of all $n$ units in one cell, such as $36/100 = 0.36$ in \cd{DS} and attending.
-  \ii \textbf{Marginal proportion} $n_{i\cdot}/n$ or $n_{\cdot j}/n$: share in a row or column margin, such as $50/100 = 0.50$ attending overall.
-  \ii \textbf{Conditional proportion} $n_{ij}/n_{i\cdot}$ or $n_{ij}/n_{\cdot j}$: share within a single row or column group; the denominator is the subgroup named after ``of'' or ``among''. Among \cd{DS} students, $36/60 = 0.60$ attended; among attendees, $36/50 = 0.72$ are in \cd{DS}.
+  \ii Of all $100$ students, $\frac{36}{100}=36\%$ are in Data Science and went. This is a \textbf{joint proportion}.
+  \ii Of the $60$ students in Data Science, $\frac{36}{60}=60\%$ went. This is a \textbf{conditional proportion}, because we look only at the students who satisfy a condition.
+  \ii Of the $50$ students who went, $\frac{36}{50}=72\%$ are in Data Science. This is also a conditional proportion, with the other condition.
 \end{itemize}
+The two conditional proportions answer different questions. If you want to know whether Data Science students like office hours, you need $60\%$. If you run the office hours and want to know who is in the room, you need $72\%$. To find the right one in a sentence, look for the group named after ``of'' or ``among'', and divide by its size. A proportion that ignores one of the variables, such as $\frac{50}{100}=50\%$ of students going to office hours, is a \textbf{marginal proportion}, since the $50$ is in the margin of the table.
+
+For a general table, write $n_{ij}$ for the count in row $i$ and column $j$, $n_{i\cdot}$ and $n_{\cdot j}$ for the totals of row $i$ and column $j$, and $n$ for the table total. Then the joint proportions are $n_{ij}/n$, the marginal ones are $n_{i\cdot}/n$ and $n_{\cdot j}/n$, and the conditional ones are $n_{ij}/n_{i\cdot}$ and $n_{ij}/n_{\cdot j}$.
+
+We compare the tracks. In Data Science $60\%$ went, and in Economics $\frac{14}{40}=35\%$. If you had to guess whether a student went, it would help to know the track.
 
 \begin{definition*}[Association of two categorical variables]\target{def-assoc-cat}
 Two categorical variables are \vocab{associated} when the conditional proportions of one variable differ across levels of the other. They are not associated when every conditional proportion equals the corresponding marginal proportion.
 \end{definition*}
 
-Track and office-hour attendance are associated because $36/60 = 0.60 \ne 14/40 = 0.35$. Moreover, a marginal proportion is always a weighted average of the conditional proportions across rows:
+Note that $50\%$, the proportion of all students who went, is between $35\%$ and $60\%$. It is closer to $60\%$ because there are more Data Science students. In general a marginal proportion is a weighted average of the conditional ones, with the sizes of the groups as weights:
 \[
   \frac{n_{\cdot j}}{n} = \sum_i \frac{n_{i\cdot}}{n}\cdot\frac{n_{ij}}{n_{i\cdot}}, \qquad 0.50 = 0.60(0.60) + 0.40(0.35).
 \]
+
+In R, \cd{ggplot(students, aes(x = track)) + geom\_bar()} counts the rows in each level of \cd{track} and draws a bar for each. The most frequent level is called the \vocab{mode}. With a second variable as \cd{fill}, we can draw the counts or the conditional proportions, and again we have to choose which group is divided.
 
 \Needspace{22\baselineskip}
 \begin{fig}
@@ -155,31 +160,37 @@ Track and office-hour attendance are associated because $36/60 = 0.60 \ne 14/40 
 
 \subsection{Summarizing numerical data}\target{sec-numerical}
 
-Five workers earn $30, 35, 40, 40, 45$ thousand dollars a year, and adding one owner earning $500$ thousand raises the sample mean from $38$ to $115$ while the median stays $40$. To explain why center and spread statistics respond so differently to outliers and choose between them on skewed data, we examine the loss function each summary minimizes. For values $x_1, \dots, x_n$, the \target{def-mean}\vocab{mean} is $\bar x = \frac1n \sum_{i=1}^n x_i$, and the \target{def-median}\vocab{median} is the middle value after sorting (or the mean of the two middle values when $n$ is even):
+Five workers earn $30, 35, 40, 40, 45$ thousand dollars a year. We want one number $g$ that is as close as possible to all five. Put a marker at $g$ on a number line and move it slightly to the right. It comes closer to every worker on its right and moves away from every worker on its left, by the same small amount each time.
+
+If we add up the distances, only the number of workers on each side matters. As long as more of them are on the right, moving right makes the sum smaller. The marker stops when the numbers on the two sides balance, and that is the \target{def-median}\vocab{median}, the middle value after sorting (or the mean of the two middle values when $n$ is even). Here it is $40$. Now the owner joins the list with $500$ thousand. There is one more person on the right, and the median is still $40$. It would be $40$ if the owner earned five million, because only the side matters.
+
+If we add up the \emph{squared} distances, the distance of each worker matters as well. Moving the marker from $g$ to $g+\delta$ changes $(x-g)^2$ by about $-2\delta(x-g)$, so a worker who is ten times as far away has ten times the effect. The marker stops when $\sum_i(x_i-g)=0$, and this is the \target{def-mean}\vocab{mean} $g=\bar x = \frac1n \sum_{i=1}^n x_i$. For the five workers it is $38$. The owner is very far away and moves it to $115$, more than twice what any of the five workers earns.
 
 \begin{theorem*}[Mean and median as best guesses]\target{thm-center}
 Given data $x_1, \dots, x_n$, the guess $g = \bar x$ minimizes $\sum_{i=1}^n (x_i - g)^2$, and every median minimizes $\sum_{i=1}^n |x_i - g|$.
 \end{theorem*}
 \begin{proof}
-To minimize squared error, we rewrite $x_i - g = (x_i - \bar x) + (\bar x - g)$ so the cross term isolates $\sum_{i=1}^n (x_i - \bar x) = \sum_{i=1}^n x_i - n\bar x = 0$. Expanding the square gives
+For squared error, write $x_i - g = (x_i - \bar x) + (\bar x - g)$. The deviations from the mean add up to $\sum_i (x_i - \bar x) = \sum_i x_i - n\bar x = 0$, so the cross term disappears when we expand the square:
 \[
   \sum_{i=1}^n (x_i - g)^2 = \sum_{i=1}^n (x_i - \bar x)^2 + 2(\bar x - g)\sum_{i=1}^n (x_i - \bar x) + n(\bar x - g)^2 = \sum_{i=1}^n (x_i - \bar x)^2 + n(\bar x - g)^2.
 \]
-Since $n(\bar x - g)^2 \ge 0$ with equality only at $g = \bar x$, the sample mean uniquely minimizes squared error.
+The first sum does not depend on $g$, and $n(\bar x - g)^2$ is smallest, namely $0$, only at $g = \bar x$.
 
-For absolute error, suppose a guess $g$ has strictly more observations above $g$ than at or below $g$. Shifting $g$ right by $\delta > 0$ small enough not to pass any $x_i$ reduces $|x_i - g|$ by $\delta$ on the majority above $g$ and raises it by $\delta$ on fewer values, strictly lowering $\sum_{i=1}^n |x_i - g|$. By the same argument, if strictly more values lie below $g$ than at or above $g$, shifting $g$ left lowers the sum, so any minimizer has at most half the points strictly on each side. Hence $g$ is a median.
+For absolute error, suppose more observations are above $g$ than at or below $g$. If we move $g$ to the right by some $\delta > 0$ small enough not to pass any $x_i$, then $|x_i - g|$ decreases by $\delta$ for each observation above $g$ and increases by $\delta$ for each of the others, which are fewer. So the sum decreases, and $g$ was not a minimizer. In the same way, if more observations are below $g$ than at or above $g$, moving left makes the sum smaller. So at a minimizer at most half of the observations are strictly on each side, which means that $g$ is a median. Between the two middle values (when $n$ is even), moving $g$ changes nothing, so every median is a minimizer.
 \end{proof}
 
-Because signed deviations $(x_i - \bar x)$ always sum to zero, spread summaries use squares or absolute gaps:
+Next we measure how far the values are from the center. We cannot average the deviations $x_i-\bar x$, because they add up to $0$. As for the center, we can use squares or we can count.
 \begin{itemize}
-  \ii \target{def-var-sd}\textbf{Sample variance and SD:} $s = \sqrt{s^2}$, where the sample variance is
+  \ii \target{def-var-sd}With squares, we get the \textbf{sample variance}
   \[
     s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i - \bar x)^2.
   \]
-  Shifting every observation by $a$ and multiplying by $b$ gives $\overline{a + bx} = a + b\bar x$ and $s_{a + bx} = |b|s_x$.
-  \ii \textbf{Quartiles and IQR:} $Q_1$ ($25$th percentile) and $Q_3$ ($75$th percentile) enclose the middle half of sorted values; their difference is $\mathrm{IQR} = Q_3 - Q_1$.
-  \ii \textbf{Robustness and skewness:} Adding extreme outliers shifts $\bar x$ and $s$ toward the tail while leaving the median and IQR nearly unchanged. In a right-skewed distribution (long upper tail), the mean sits above the median, so median and IQR are preferred; for roughly symmetric unimodal data, mean and SD are preferred.
+  Since the deviations add up to $0$, the last one is determined by the others, and we divide by $n-1$, the number of deviations that can vary freely. The variance is in squared units (dollars squared), so we take the square root $s=\sqrt{s^2}$, the \textbf{standard deviation} (SD), which is in the units of the data.
+  \ii With counting, we take the \textbf{quartiles}: $Q_1$ has a quarter of the sorted values below it, and $Q_3$ has three quarters below it. Between them is the middle half of the data, and its width $\mathrm{IQR} = Q_3 - Q_1$ is the interquartile range.
 \end{itemize}
+The two pairs behave as the mean and the median do. One extreme value changes $\bar x$ and $s$ a lot and changes the median and the IQR very little. If the histogram has a long tail to the right (\emph{right-skewed}), as incomes and waiting times usually do, the few large values make the mean larger than the median, and the median and IQR describe a typical value better. If the histogram is roughly symmetric with one peak, the mean and median are about equal, and we report the mean and the SD.
+
+If the workers each get a raise of $5$ thousand, every value moves by the same amount, so the center moves and the distances do not change. If all salaries are converted to another currency, all distances are multiplied by the same factor.
 
 \begin{proposition*}[Linear rescaling of mean and SD]\target{prop-affine-center-spread}
 Let $y_i = a + bx_i$ for constants $a, b \in \mathbb{R}$ and $i = 1, \dots, n$. Then $\bar y = a + b\bar x$ and $s_y = |b|s_x$.

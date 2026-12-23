@@ -4,8 +4,8 @@ Repository: the repo root (branch main). You rewrite ONE weekly packet folder na
 
 ## Read first
 - `CLAUDE.md`, `standards/writing-core.md`, `standards/voice-anchors.md`, `standards/handout-standard.md`, `standards/review-rubric.md`, `.claude/skills/packet-3gate/SKILL.md`, `.claude/skills/berkeley-latex/SKILL.md`, and the course's `course-profile.md` (canonical notation table).
-- The handouts that set the bar for voice, story and figures:
-  `semesters/2026-fall/math110/handouts/2026-10-19-generalized-eigenvectors-jordan/handout.tex` (how an idea is introduced),
+- The handouts that set the bar:
+  `semesters/2026-fall/math110/handouts/2026-10-19-generalized-eigenvectors-jordan/handout.tex` (Sections 2 and 3: how ideas are introduced and written),
   `semesters/2026-fall/math54/handouts/2026-11-30-fourier-series/handout.tex` and
   `semesters/2026-fall/stat20/handouts/2026-10-05-expected-value-variance-normal/handout.tex` (the tail-sum / survivor-function part).
 - The whole current packet, the packet's `audit.md`, and the previous week's handout (to know what is already defined and named).
@@ -20,19 +20,10 @@ Before writing a section, write down in one or two sentences the core idea of th
 ## What Aaron (the student) requires
 The goal is that each idea "clicks" for a reader seeing it for the first time, and that nothing that could appear on the exam is missing.
 
-Story and motivation
-- The handout reads as a story. Each section starts from the real problem the idea's creators were working on (in the context of this course's material, not a puzzle) and follows the train of thought that leads to the general result. No Motivation boxes; the motivation lives in the text.
-- Lead each section with its main idea stated mathematically and concisely, then earn it.
-- Never present a specific form or formula before it is motivated. Show the natural first guess, work it on a concrete example, then give the real reason it works.
-- "Proof without words" first: the picture that makes the idea obvious, then the math that formalizes it.
-- Explain why a method fails by its mechanism, shown on a concrete example in a figure.
-
-Voice
-- Write like Aaron's own proofs (goal first and reduced, "it suffices to show", reason-first steps, choices made for the goal) and like Evan Chen's OTIS Excerpts, Zeitz's Art and Craft of Problem Solving, BetterExplained and 3Blue1Brown. Fill in the train of thought that finished proofs leave out, in the same style.
-- No metaphors, metonyms or personification: say the literal thing. No filler, no preview or recap narration, no meta commentary about the packet, sources, homework status or grades. No AI tics ("yields", "crucially", "it's worth noting", "this is where X comes in", "let's dive"). No intro paragraph describing the packet. No sentence about the handout itself anywhere.
-- Mathematics in notation, not English paraphrase.
-- Every sentence readable on its own. Never let "it", "this", "the second", "the other" point back across a sentence; repeat the noun or symbol.
-- When something is out of scope, say so in one plain sentence inside the prose, with no label or marker.
+How ideas are introduced and written
+- `standards/writing-core.md` is binding. Work out the topic first (its idea, what is difficult about it, what activity makes it clear) and write or correct its entry in `standards/topic-notes.md`. The shape of the handout follows from that entry, and it differs from topic to topic. The opening and the order of ideas must fail the exchange test: they should make no sense for last week's topic.
+- No Motivation boxes, no commentary about the handout, no metaphors or personification, no verdicts without reasons, no question-and-answer rhythm, no "people think X, but really Y". When a passage reads badly, write it again from the mathematics.
+- Figures show the mechanism and come after the mathematics they illustrate.
 
 Completeness and correctness
 - Include every standard result, definition, worked example and homework problem from the course notes for this week; every trick or shortcut that speeds up exam problems; every confusing edge case of each method (with a worked example and the trap).
@@ -42,7 +33,7 @@ Completeness and correctness
 - The handout's exercises are graded homework: the text must never work an exercise's exact example or prove it verbatim, and never cite an exercise as the source of a fact.
 - Do not hand-edit the generated "Terms from earlier weeks" block (scripts/terms.py owns it).
 - Bold answers, if any, use \boldsymbol, never \mathbf around an expression.
-- Hints only for hard problems. Solutions open with what a solver notices first, walk through every step with its reason, and state the answer at the end of each part (writing-core rule 11).
+- Hints only for hard problems. Solutions open with what a solver notices first, walk through every step with its reason, and state the answer at the end of each part (writing core, *Requirements*).
 - Verify every number, matrix, computation and code output with python (sympy/numpy/scipy), R (Rscript) or the language itself.
 - Math 110 writes `\nul` and `\range`. Math 54 omits variation of parameters, cosine/sine half-range series and the heat equation.
 

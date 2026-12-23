@@ -27,12 +27,27 @@
 
 \subsection{The grammar of graphics}\target{sec-ggplot}
 
-Calling \cd{geom\_point(color = species)} stops R with ``object 'species' not found'', while placing \cd{color = "blue"} inside \cd{aes()} colors every point salmon red and draws a legend labeled ``blue''. To understand why, we separate properties mapped from data columns inside \cd{aes()} from constant visual settings outside \cd{aes()}. Leland Wilkinson's grammar of graphics (implemented in \cd{ggplot2}) builds every chart by combining three layers with \cd{+}:
+Each of these two programs is meant to draw a scatter plot of penguins. Decide what they do before reading on.
+\begin{rcode}
+# (a)
+ggplot(penguins, aes(x = bill_length_mm, y = bill_depth_mm)) +
+  geom_point(color = species)
+
+# (b)
+ggplot(penguins, aes(x = bill_length_mm, y = bill_depth_mm, color = "blue")) +
+  geom_point()
+\end{rcode}
+Program (a) stops with ``object 'species' not found''. Program (b) runs, but the points are salmon red, and there is a legend with the single entry ``blue''.
+
+Both follow from one rule: \emph{inside \cd{aes()} we name columns of the data; outside \cd{aes()} we give values.} In (a), \cd{color = species} is outside \cd{aes()}, so R looks for a value called \cd{species}. There is none, because \cd{species} is a column of \cd{penguins}. In (b), \cd{"blue"} is inside \cd{aes()}, so \cd{ggplot2} treats it as a column that has the entry \cd{"blue"} in every row. This column has one level. The first level always gets the first color of the default palette, which is salmon red, and the legend shows the name of the level.
+
+Leland Wilkinson's grammar of graphics, which \cd{ggplot2} implements, describes a plot by the answers to four questions. In the code, the answers are joined with \cd{+}.
 
 \begin{enumerate}
-  \ii \textbf{Data.} A data frame holding one row per unit and every plotted variable as a column, passed as the first argument of \cd{ggplot()}.
-  \ii \textbf{Aesthetic mapping.} Inside \cd{aes()}, visual properties (\cd{x}, \cd{y}, \cd{color}, \cd{fill}, \cd{size}, \cd{alpha}, \cd{shape}) are bound to column names, so they vary across units and produce axes or legends.
-  \ii \textbf{Geometry and labels.} Geometries (\cd{geom\_point()}, \cd{geom\_line()}, \cd{geom\_bar()}, \cd{geom\_histogram()}, \cd{geom\_boxplot()}) draw marks from those mappings; \cd{labs()} updates displayed text only and never changes which column sits on an axis.
+  \ii \textbf{Which data?} A data frame with one row per unit, the first argument of \cd{ggplot()}.
+  \ii \textbf{Which column controls which visual property?} This is the \textbf{aesthetic mapping} in \cd{aes()}. The properties are \cd{x}, \cd{y}, \cd{color}, \cd{fill}, \cd{size}, \cd{alpha} (transparency) and \cd{shape}. Since they vary with the data, each one gets an axis or a legend.
+  \ii \textbf{What is drawn for each row or group?} This is the \textbf{geometry}: \cd{geom\_point()}, \cd{geom\_line()}, \cd{geom\_bar()}, \cd{geom\_histogram()} or \cd{geom\_boxplot()}. Properties that are the same for every mark, such as \cd{size = 3}, go here.
+  \ii \textbf{What do the texts say?} \cd{labs()} changes the title and the axis labels. It changes nothing else.
 \end{enumerate}
 
 \Needspace{18\baselineskip}
@@ -68,44 +83,57 @@ Writing \cd{labs(x = "Wait (min)", y = "Distance (km)")} changes axis text only;
 
 \subsection{Data wrangling with dplyr}\target{sec-wrangle}
 
-Running \cd{df |> summarize(avg = mean(score)) |> group\_by(track)} stops with ``Column \cd{track} is not found'', because \cd{summarize()} already reduced \cd{df} to one row containing only \cd{avg} before \cd{group\_by()} ran. Swapping steps in a data pipeline changes columns or rows predictably once we trace what table each verb receives and returns.
+Every \cd{dplyr} verb takes a table and gives back a table. So we can understand a long program by looking at the table after each line. Let \cd{boats} be the following log of a harbor, with lengths in meters and weights in tons.
 
-Consider a harbor log \cd{boats} with $7$ rows and columns \cd{name}, \cd{type} (\cd{"ferry"}, \cd{"tug"}, \cd{"yacht"}), \cd{port} (\cd{"Oakland"}, \cd{"Richmond"}), \cd{length} (m), and \cd{weight} (t). Each \cd{dplyr} verb accepts a data frame as its first argument and returns a new data frame without modifying the original unless assigned back via \cd{<-}. Joining calls with the native pipe \cd{x |> f(y)} passes the output table of \cd{x} as the first argument of \cd{f}:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lllrr@{}}
+\toprule
+\cd{name} & \cd{type} & \cd{port} & \cd{length} & \cd{weight} \\
+\midrule
+Alma & ferry & Oakland  & $42$ & $300$ \\
+Brio & tug   & Richmond & $18$ & $120$ \\
+Cora & yacht & Oakland  & $25$ & $60$  \\
+Dune & ferry & Richmond & $50$ & $410$ \\
+Eddy & tug   & Oakland  & $22$ & $150$ \\
+Fara & yacht & Richmond & $30$ & $160$ \\
+Gale & ferry & Oakland  & $38$ & $260$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+We want the average weight of the heavy boats of each type, where heavy means at least $150$ tons. The table that we want has one row for each type. The table that we have has one row for each boat. We get from one to the other in three steps, shown in the figure below the list of verbs.
+
+The \vocab{pipe} \cd{x |> f(y)} means \cd{f(x, y)}: the table on the left becomes the first argument on the right. The verbs do not change \cd{boats} itself. To keep a result, we store it under a name with \cd{<-}.
 
 \begin{itemize}
-  \ii \textbf{Rows:} \cd{filter(df, cond)} keeps rows where \cd{cond} is \cd{TRUE} (operators \cd{==}, \cd{!=}, \cd{<}, \cd{<=}, \cd{>}, \cd{>=}, \cd{\%in\%}, \cd{\&}, \cd{|}, \cd{!}); \cd{arrange(df, desc(x))} sorts rows; \cd{slice(df, 1:k)} takes row positions $1$ through $k$.
-  \ii \textbf{Columns:} \cd{select(df, col1, col2)} keeps (or drops with \cd{-col}) listed columns in order; \cd{mutate(df, z = expr)} adds or overwrites a column while keeping all rows.
-  \ii \textbf{Grouped summaries:} \cd{group\_by(df, grp)} attaches group tags without changing rows, and \cd{summarize(df, avg = mean(x), n = n())} reduces each group to one summary row.
+  \ii Verbs that choose or order \textbf{rows}. \cd{filter(df, cond)} keeps the rows for which \cd{cond} is \cd{TRUE}. In \cd{cond} we can use \cd{==}, \cd{!=}, \cd{<}, \cd{<=}, \cd{>}, \cd{>=}, \cd{\%in\%}, and combine conditions with \cd{\&} (and), \cd{|} (or) and \cd{!} (not). \cd{arrange(df, x)} sorts by \cd{x}, and \cd{arrange(df, desc(x))} sorts from largest to smallest. \cd{slice(df, 1:k)} keeps the first $k$ rows.
+  \ii Verbs that choose or make \textbf{columns}. \cd{select(df, col1, col2)} keeps the listed columns, in this order, and \cd{select(df, -col)} drops one. \cd{mutate(df, z = expr)} adds a column \cd{z}, or replaces it if there already is one. The number of rows stays the same.
+  \ii Verbs that change \textbf{what a row is}. \cd{group\_by(df, grp)} changes no entry of the table. It only records which rows belong together. Then \cd{summarize(df, avg = mean(x), n = n())} makes one row out of each group.
 \end{itemize}
 
-\begin{theorem*}[Valid reordering of \cd{dplyr} verbs]\target{thm-verb-order}
-\begin{enumerate}[(i)]
-  \ii \cd{filter()} and \cd{arrange()} commute: filtering then sorting returns the same rows in the same order as sorting then filtering.
-  \ii \cd{group\_by()} and \cd{filter()} commute when \cd{filter()} tests per-row values: keeping or dropping whole rows preserves group tags on surviving rows.
-  \ii \cd{select()} must retain every column referenced by downstream verbs.
-  \ii \cd{group\_by()} must precede \cd{summarize()}.
-\end{enumerate}
-\end{theorem*}
-\begin{proof}
-(i) Because \cd{filter()} evaluates a row predicate using only values in each individual row, deleting non-matching rows from a sorted sequence leaves all remaining rows in the same sorted order. (ii) \cd{group\_by()} attaches grouping metadata to each row; removing a subset of rows preserves that metadata on surviving rows, so \cd{summarize()} receives identical groups in both orders. (iii) \cd{select()} drops all unlisted columns, so referencing a dropped column afterward fails lookup. (iv) \cd{summarize()} on an ungrouped table reduces all rows to a single summary row carrying only the computed summary columns, so no grouping column remains for a later \cd{group\_by()}.
-\end{proof}
 
 \Needspace{18\baselineskip}
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},
-  tbl/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize,minimum width=4.3cm},
-  op/.style={ink v3 stroke,draw=inkblue!90!black,fill=white,postaction={ink grain=inkslate},line width=0.7pt,inner sep=5pt,align=left,font=\scriptsize,minimum width=4.3cm}]
-  \node[tbl] (t0) at (0, 2.3) {\textbf{boats (6 rows)}\\Alma ferry 300, Dune ferry 400\\Brio tug 120, Eddy tug 150\\Cora yacht 60, Fara yacht 160};
-  \node[op] (t1) at (7.4, 2.3) {\InkLabel[inkblue]{\textbf{filter(weight >= 150)}}\\Drops Brio (120), Cora (60)};
-  \node[op] (t2) at (0, 0) {\InkLabel[inkblue]{\textbf{group\_by(type)}}\\Splits 4 rows into 3 groups};
-  \node[tbl] (t3) at (7.4, 0) {\textbf{summarize(avg)}\\ferry: 350, yacht: 160, tug: 150};
-
-  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (t0.east) -- (t1.west);
-  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (t1.south west) -- (t2.north east);
-  \draw[ink v3 arrow,->,inkblue,line width=0.7pt,shorten <=3pt,shorten >=3pt] (t2.east) -- (t3.west);
+  tbl/.style={ink v3 stroke,draw=black!85,fill=white,line width=0.55pt,inner sep=5pt,align=left,font=\ttfamily\scriptsize},
+  op/.style={font=\scriptsize,align=center}]
+  \node[tbl,anchor=north] (t0) at (0, 0) {\textbf{boats}\\Alma  ferry 300\\Brio  tug~~~120\\Cora  yacht~60\\Dune  ferry 410\\Eddy  tug~~~150\\Fara  yacht 160\\Gale  ferry 260};
+  \node[tbl,anchor=north] (t1) at (3.95, 0) {\textbf{5 rows}\\Alma  ferry 300\\Dune  ferry 410\\Eddy  tug~~~150\\Fara  yacht 160\\Gale  ferry 260};
+  \node[tbl,anchor=north] (t2) at (7.9, 0) {\textbf{5 rows, 3 groups}\\Alma  ferry 300\\Dune  ferry 410\\Gale  ferry 260\\[2pt]Eddy  tug~~~150\\[2pt]Fara  yacht 160};
+  \node[tbl,anchor=north] (t3) at (11.75, 0) {\textbf{type~~n~avg}\\ferry 3 323.3\\tug~~~1 150\\yacht 1 160};
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt] (1.5,-0.95) -- (2.45,-0.95);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt] (5.45,-0.95) -- (6.4,-0.95);
+  \draw[ink v3 arrow,->,inkblue,line width=0.7pt] (9.4,-0.95) -- (10.35,-0.95);
+  \node[op] at (1.95,0.42) {\InkLabel[inkblue]{\texttt{filter(weight >= 150)}}};
+  \node[op] at (5.9,0.42) {\InkLabel[inkblue]{\texttt{group\_by(type)}}};
+  \node[op] at (9.9,0.42) {\InkLabel[inkblue]{\texttt{summarize(...)}}};
 \end{tikzpicture}
-\figcap{Tracing a split-apply-combine pipeline: filter removes light boats, then \cd{group\_by} and \cd{summarize} reduce each group to one row.}
+\figcap{The table after each verb (only the columns \cd{name}, \cd{type}, \cd{weight} are shown). Until \cd{summarize()}, a row is a boat. After \cd{summarize()}, a row is a type.}
 \end{fig}
+
+The full program also sorts the result:
 
 \begin{rcode}
 # Heavy boats (weight >= 150) per type, highest average first
@@ -115,6 +143,26 @@ boats |>
   summarize(n = n(), avg_weight = mean(weight, na.rm = TRUE)) |>
   arrange(desc(avg_weight))
 \end{rcode}
+
+Now suppose we group after summarizing:
+\begin{rcode}
+boats |>
+  summarize(avg = mean(weight)) |>
+  group_by(type)
+\end{rcode}
+Without groups, \cd{summarize()} makes one row out of the whole table, and this row has the single column \cd{avg}. When \cd{group\_by(type)} runs, there is no column \cd{type} any more, and R stops with ``Column \cd{type} is not found''. Some other pairs of verbs can be exchanged without changing the result. To decide, look at which rows and columns are left when each verb runs.
+
+\begin{theorem*}[Valid reordering of \cd{dplyr} verbs]\target{thm-verb-order}
+\begin{enumerate}[(i)]
+  \ii \cd{filter()} and \cd{arrange()} commute: filtering then sorting returns the same rows in the same order as sorting then filtering.
+  \ii \cd{group\_by()} and \cd{filter()} commute when \cd{filter()} tests per-row values: the rows that are kept stay in their groups.
+  \ii \cd{select()} must retain every column that a later verb uses.
+  \ii \cd{group\_by()} must precede \cd{summarize()}.
+\end{enumerate}
+\end{theorem*}
+\begin{proof}
+(i) \cd{filter()} decides about each row from the entries of that row only, so deleting some rows from a sorted table leaves the other rows in the same order. (ii) \cd{group\_by()} attaches grouping metadata to each row; removing a subset of rows preserves that metadata on surviving rows, so \cd{summarize()} receives identical groups in both orders. (iii) \cd{select()} drops all unlisted columns, so referencing a dropped column afterward fails lookup. (iv) \cd{summarize()} on an ungrouped table reduces all rows to a single summary row carrying only the computed summary columns, so no grouping column remains for a later \cd{group\_by()}.
+\end{proof}
 
 \begin{caution}
 Writing \cd{boats |> mean(weight)} passes a whole data frame as the first argument of \cd{mean()}, which triggers a warning and returns \cd{NA}. Also, \cd{mean("weight")} averages a text string and returns \cd{NA}; pass unquoted column names inside \cd{summarize()}.

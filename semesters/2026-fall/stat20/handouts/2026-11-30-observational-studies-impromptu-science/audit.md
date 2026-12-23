@@ -118,3 +118,8 @@ Commands: `python -B scripts/check_prose.py` on each changed .tex (rates below),
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. Steps lists replaced by part paragraphs, a list for P3, tables for P8(c) and P9; verdict first. P10(d) answers the why question directly. All numbers re-run in python3 (numpy for P7's correlation). Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- Snow's two water companies now show what "as good as random" means, against the hospital visits; adjustment from "compare sick patients with sick patients"; matching from the twin; sensitivity as an answer to the objection about motivation. Question-and-answer sentences removed. Content, theorems, proofs, figures, data, code and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

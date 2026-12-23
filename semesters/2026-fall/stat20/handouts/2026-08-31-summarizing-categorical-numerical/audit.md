@@ -7,3 +7,8 @@
 - **Figures:** Two hand-inked (`figure-ink`) 4-panel figures: (1) contingency bar positions (`geom_bar`, `dodge`, `fill`, swapped $x$/`fill`); (2) histogram, density+rug, box plot, violin plot of 30 right-skewed commute times.
 - **Checks:** Separate-context `humanizer` + `declaude_lint.py`, built via `ink_figures.py`, `check_handout.py` (`0 findings`), visual inspection at 100 DPI and 240 DPI, Python numerical check on `P1`--`P6`.
 - **Cold-Read Rubric (1--6):** PASS (story-first running-text openings with no `qbox`, $100$-student office-hours counts and $5$-worker outlier case before theorems and proofs, explicit proofs on both results, 100/240 DPI verified).
+
+## 2026-12-23: Leinster pass
+
+- Categorical part built on one count (36) divided by three different groups; numerical part on moving a marker along the number line, which gives the median by counting sides and the mean by adding distances, and explains the effect of an outlier. Content, targets, figures, code and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

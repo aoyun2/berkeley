@@ -7,3 +7,8 @@
   - §2.3 Confidence intervals: derives $\bar x \pm z^\ast s/\sqrt{n}$ and $\hat p \pm z^\ast\sqrt{\hat p(1-\hat p)/n}$, illustrates $20$ repeated $95\%$ intervals around $\mu = 87.6$, and guards against the four common interpretation mistakes.
 - **Figures:** Two hand-inked (`figure-ink`) diagrams: (1) bias vs.\ variability sampling densities; (2) twenty $95\%$ confidence intervals around $\mu = 87.6$.
 - **Checks:** Separate-context `humanizer` + `declaude_lint.py`, built via `ink_figures.py`, verified via `check_handout.py` (`0 findings`), visual inspection at 100/240 DPI, Python verification on `P1`--`P6`. Cold-Read Rubric (1--6): PASS.
+
+## 2026-12-23: Leinster pass
+
+- Taught from what is fixed and what varies; the interval comes from the remark that "x-bar is close to mu" and "mu is close to x-bar" are the same statement. Bias and variability as two separate ways to be wrong. Content, theorems, proofs, figures and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

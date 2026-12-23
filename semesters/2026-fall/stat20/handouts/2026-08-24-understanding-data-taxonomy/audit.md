@@ -8,3 +8,8 @@
 - **Figures:** Two hand-inked (`figure-ink`) diagrams: (1) four claim types from observed data; (2) taxonomy of variables tree.
 - **Checks:** Separate-context `humanizer` + `declaude_lint.py`, built via `ink_figures.py`, `check_handout.py` (`0 findings`), visual inspection at 100 DPI and 240 DPI (fixed leaf box spacing in Figure 2), Python numerical verification on `P1`--`P6`.
 - **Cold-Read Rubric (1--6):** PASS (story-first running-text openings with no `qbox`, concrete $40$-student gap and $144$-stop table before formal taxonomy, code blocks aligned cleanly inside `prob` and running text, zero unlinked term/week references, 100/240 DPI verified).
+
+## 2026-12-23: Leinster pass
+
+- Taught from one table and four sentences about it (what would you need to have seen?), and from one data set written as two tables (what is one row?). The former text defined eight terms before using any. All targets, definitions, figures and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

@@ -33,9 +33,11 @@
 
 \subsection{The bootstrap and percentile intervals}\target{sec-boot}
 
-In \xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{thm-normal-ci}{Normal confidence intervals}, we built confidence intervals for a mean or proportion because $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ and $\mathrm{SE}(\hat p) = \sqrt{p(1-p)/n}$ are known. For a sample median or a regression slope, we have no elementary formula for the standard error from one data frame. In 1979 Bradley Efron estimated standard errors for such statistics by using the observed sample as a stand-in for the population.
+A city measures $n=100$ randomly chosen emergency response times. The mean is $18.4$ minutes, and we know how to put an interval around it, because we have the formula $\mathrm{SE}(\bar X) = \sigma/\sqrt{n}$ (\xlink{stat20}{2026-10-12-samples-populations-confidence-intervals}{thm-normal-ci}{Normal confidence intervals}). But suppose the city wants the median, or the slope of a regression line. The question is the same (by how much would the answer change if we had drawn another sample?), and we have no formula.
 
-Consider $n = 100$ randomly sampled emergency response times with sample mean $\bar x = 18.4$ minutes. Because a large random sample matches the population shape closely, we place the $n$ observed tickets into a box and draw $n$ tickets \emph{with replacement} to form one \vocab{bootstrap resample}. Recomputing the statistic on $B$ independent resamples gives the \vocab{bootstrap sampling distribution}.
+If we had the whole population, we would not need a formula. We would draw many samples of size $100$ from it, compute the median of each, and look at how much the medians vary. We do not have the population. We have $100$ values from it, chosen at random. Because they were chosen at random, their histogram looks roughly like the histogram of the population. In 1979 Bradley Efron suggested drawing the samples from these $100$ values instead.
+
+So we put the $100$ observed values into a box and draw $100$ times \emph{with replacement}. This is a \vocab{bootstrap resample}. Some values occur twice or more in it, and others not at all. (Without replacement we would get the original sample every time.) We compute the statistic for the resample, repeat this $B$ times, and obtain the \vocab{bootstrap sampling distribution}.
 
 \Needspace{15\baselineskip}
 \begin{fig}
@@ -73,7 +75,9 @@ Consider $n = 100$ randomly sampled emergency response times with sample mean $\
 \figcap{Bootstrap distribution of $\bar X^\ast$ around $\bar x = 18.4$. Taking the $2.5$th and $97.5$th percentiles removes $2.5\%$ from each tail and leaves $[17.44, 19.38]$.}
 \end{fig}
 
-For $B = 500$ resample means of the emergency response times, the histogram is centered at the observed sample mean $\bar x = 18.4$ instead of the unknown parameter $\mu$, so the spread of $\bar X^\ast$ around $\bar x$ approximates the sampling spread of $\bar X$ around $\mu$, and the shaded middle $95\%$ spans $[17.44, 19.38]$. To form a level-$L$ \vocab{percentile interval}, take the $(1-L)/2$ and $1-(1-L)/2$ quantiles of the $B$ bootstrap statistics (for $95\%$, quantiles $0.025$ and $0.975$). Every resample must contain exactly $n$ rows drawn with replacement while keeping paired variables $(x_i, y_i)$ in the same row together.
+The histogram shows $500$ resample means. It is centered at $\bar x=18.4$, not at $\mu$. This is what we should expect, because the box we drew from has mean $18.4$. So the bootstrap cannot tell us where $\mu$ is. It tells us how far a sample mean typically is from the mean of its box, and we use this distance for the real sample and $\mu$ as well.
+
+To get a $95\%$ interval, we cut off $2.5\%$ of the resample statistics on each side. Here this leaves $[17.44, 19.38]$. In general, a level-$L$ \vocab{percentile interval} goes from the $(1-L)/2$ quantile to the $1-(1-L)/2$ quantile. If the data are pairs $(x_i,y_i)$, one ticket is one pair, so that we resample whole rows and do not break the relationship between $x$ and $y$. For the mean we can check the method against the formula.
 
 \begin{proposition*}[Mean and SE of a bootstrap mean]\target{prop-boot-se}
   Let the sample $x_1, \dots, x_n$ have mean $\bar x$ and box SD $\hat\sigma = \sqrt{\frac1n\sum_{i=1}^n (x_i - \bar x)^2}$. Then a bootstrap resample mean $\bar X^\ast$ of $n$ draws with replacement satisfies
@@ -82,10 +86,16 @@ For $B = 500$ resample means of the emergency response times, the histogram is c
   \]
 \end{proposition*}
 \begin{proof}
-  A single draw $X_1^\ast$ equals each value $x_i$ with probability $1/n$, so $E(X_1^\ast) = \frac1n\sum_{i=1}^n x_i = \bar x$ and $\operatorname{Var}(X_1^\ast) = \frac1n\sum_{i=1}^n (x_i - \bar x)^2 = \hat\sigma^2$. Because the $n$ bootstrap draws $X_1^\ast, \dots, X_n^\ast$ are i.i.d.\ draws from the sample box, applying \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-sum-avg}{sum and average scaling} to $\bar X^\ast = \frac1n(X_1^\ast + \dots + X_n^\ast)$ yields $E(\bar X^\ast) = \bar x$ and $\mathrm{SE}(\bar X^\ast) = \hat\sigma/\sqrt{n}$.
+  One draw $X_1^\ast$ equals each $x_i$ with probability $1/n$, so
+  \[
+    E(X_1^\ast) = \frac1n\sum_{i=1}^n x_i = \bar x, \qquad \operatorname{Var}(X_1^\ast) = \frac1n\sum_{i=1}^n (x_i - \bar x)^2 = \hat\sigma^2.
+  \]
+  The $n$ draws are with replacement, so they are i.i.d., and the \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-sum-avg}{formulas for the average of i.i.d.\ draws} give $E(\bar X^\ast) = \bar x$ and $\mathrm{SE}(\bar X^\ast) = \hat\sigma/\sqrt{n}$.
 \end{proof}
 
-The box SD $\hat\sigma$ divides by $n$, whereas the sample SD $s$ divides by $n - 1$, so $\hat\sigma = \sqrt{(n-1)/n}\,s$; for large $n$, $\hat\sigma$ and $s$ yield nearly identical intervals. Using more bootstrap replicates $B$ (such as $10{,}000$ instead of $500$) makes the interval endpoints less noisy without shrinking the width; only a larger original sample $n$ shrinks width. In R, the \cd{infer} package computes bootstrap intervals for single variables or regression coefficients.
+This is the SE we would have used for a normal interval, except that $\hat\sigma$ divides by $n$ and $s$ divides by $n-1$. Since $\hat\sigma = \sqrt{(n-1)/n}\,s$, the difference is negligible for large $n$.
+
+The number of resamples $B$ can be as large as we like. A larger $B$ makes the ends of the interval less dependent on chance in the simulation, but it does not make the interval shorter. The width depends on $n$, the number of values we really observed. In R we use the \cd{infer} package.
 
 \Needspace{10\baselineskip}
 \begin{rcode}
@@ -108,9 +118,11 @@ The bootstrap fails when the statistic depends on an extreme value such as the s
 
 \subsection{Hypothesis tests and $p$-values}\target{sec-test}
 
-Suppose $100$ coin flips yield $62$ heads, whereas a fair coin has expected count $50$ heads. Could chance alone produce an outcome that far from $50$, or is the coin biased? In 1710 John Arbuthnot made the same comparison on $82$ consecutive years of London births where boy christenings outnumbered girls ($2^{-82}$ under a fair coin) and rejected pure chance.
+You flip a coin $100$ times and get $62$ heads. Is the coin unfair? A fair coin rarely gives exactly $50$ heads, so $62$ alone proves nothing. We have to know how often a fair coin gives a result like this one, and this we can calculate, because we know everything about a fair coin. The probability of $62$ or more heads is about $0.0105$. So either the coin is fair and something happened that happens about once in $100$ times, or the coin is not fair.
 
-To test a claim formally, we propose a concrete baseline probability model and measure how extreme the observed data are under the baseline model.
+John Arbuthnot argued in this way in 1710. In London, more boys than girls had been christened in each of the last $82$ years. If boys and girls were equally likely to be ahead in a given year, this would have probability $2^{-82}$. He concluded that it was not chance.
+
+The argument always has the same parts, and each has a name.
 
 \begin{definition*}[Hypothesis testing terms]\target{def-test-core}
   \begin{itemize}
@@ -120,7 +132,9 @@ To test a claim formally, we propose a concrete baseline probability model and m
   \end{itemize}
 \end{definition*}
 
-A \vocab{point null} sets a parameter to a single number, such as $H_0\colon p = 0.50$. For $n = 100$ coin flips with $62$ heads ($\hat p_{\text{obs}} = 0.62$), the null box holds one ``H'' and one ``T'' drawn $100$ times with replacement ($\mathrm{Binomial}(100, 0.50)$). Under $H_A\colon p > 0.50$ (one-sided), the $p$-value is $P(X \ge 62) \approx 0.0105$. Under $H_A\colon p \neq 0.50$ (two-sided), outcomes $\le 38$ are equally far from $50$, so we double the tail on the side of $\hat p_{\text{obs}}$ (capping at $1$) to obtain $p \approx 0.0210$. Because the choice of $H_A$ affects $p$, state both $H_0$ and $H_A$ before seeing the data, using a two-sided $H_A$ by default unless only one direction is possible or relevant.
+In the example, $H_0$ is $p=0.50$. A hypothesis that gives one number for the parameter is called a \vocab{point null}, and it tells us exactly which box to draw from: one ticket H and one ticket T, $100$ draws with replacement. The number of heads is $\mathrm{Binomial}(100, 0.50)$.
+
+What counts as ``at least as extreme'' depends on $H_A$. If we only ask whether heads are too likely ($H_A\colon p > 0.50$, one-sided), it means $62$ or more, and the $p$-value is $0.0105$. If we ask whether the coin is unfair in either direction ($H_A\colon p \neq 0.50$, two-sided), then $38$ heads would be just as surprising as $62$, so we count both tails. We take the tail on the side of the observation and double it, which gives $0.0210$ (if doubling gives more than $1$, we report $1$). Since the choice of $H_A$ changes the $p$-value, we must make it before we see the data. Use a two-sided $H_A$ unless only one direction is possible or of interest.
 
 \Needspace{8\baselineskip}
 \begin{rcode}
@@ -133,6 +147,8 @@ coin |>
 \end{rcode}
 
 \Needspace{15\baselineskip}
+
+We have now drawn from two different boxes. For the interval, the box contained the data ($62$ H and $38$ T), because we wanted to imitate the world as it probably is. For the test, the box contained one H and one T, because we wanted to see what happens if $H_0$ is true.
 \begin{fig}
 \begin{tikzpicture}[>={Stealth[length=4.6pt,width=2pt,inset=1.2pt]},font=\small]
   \begin{scope}[xshift=-3.6cm]
@@ -161,14 +177,18 @@ coin |>
 \figcap{Bootstrap distributions resample the observed data (centered at $\hat p_{\text{obs}}$ for intervals); null distributions draw from the $H_0$ model (centered at $p_0$ for $p$-values).}
 \end{fig}
 
-When testing proportions across $k > 2$ categories with null probabilities $p_1, \dots, p_k$, expected counts equal $E_j = n p_j$. Any nonzero difference $O_j - E_j$ increases the \vocab{chi-squared statistic}
+The same reasoning works for more than two categories. Suppose $H_0$ gives the probabilities $p_1,\dots,p_k$ of $k$ categories, for example $\frac16$ for each face of a die. In $n$ rolls we expect $E_j=np_j$ of category $j$ and observe $O_j$. We need one number for the difference between all the $O_j$ and $E_j$. Adding the differences gives $0$, so we square them, and we divide by $E_j$ because a difference of $5$ means more when we expected $10$ than when we expected $1000$. This is the \vocab{chi-squared statistic}
 \[
   \chi^2 = \sum_{j=1}^k \frac{(O_j - E_j)^2}{E_j},
 \]
-so \cd{calculate(stat = "Chisq")} pairs with \cd{direction = "greater"} using \cd{type = "draw"}. When testing a point null about a mean $H_0\colon \mu = \mu_0$, \cd{infer} shifts the sample to mean $\mu_0$ and draws with \cd{type = "bootstrap"}. When the test statistic and interval use the same standard-error method, two-sided tests at level $\alpha = 0.05$ agree with $95\%$ confidence intervals: $H_0\colon \theta = \theta_0$ is rejected at $\alpha = 0.05$ when $\theta_0$ lies outside the interval.
+It is large when the counts are far from what $H_0$ predicts, in whichever categories, so only large values are evidence against $H_0$, and we use \cd{direction = "greater"} with \cd{calculate(stat = "Chisq")} and \cd{type = "draw"}.
+
+For a point null about a mean, $H_0\colon \mu = \mu_0$, we need a box with mean $\mu_0$ and a realistic spread. \cd{infer} takes the sample, adds the same number to every value so that the mean becomes $\mu_0$, and draws with \cd{type = "bootstrap"}.
+
+Tests and intervals answer related questions. If both use the same SE, a two-sided test at level $0.05$ rejects $\theta = \theta_0$ exactly when $\theta_0$ is outside the $95\%$ confidence interval.
 
 \begin{caution}
-A $p$-value is \emph{not} $P(H_0 \text{ is true})$: it is computed assuming $H_0$ is true. Failing to reject $H_0$ ($p \ge \alpha$) means the evidence is insufficient against $H_0$, never that $H_0$ is proved true. Likewise, if an analyst doubles the \emph{wrong} tail when $\hat p_{\text{obs}} < p_0$ (e.g.\ \cd{2 * mean(stat >= obs\_stat)}), the result exceeds $1$.
+The $p$-value is not the probability that $H_0$ is true. We \emph{assumed} that $H_0$ is true in order to compute it, so it cannot tell us how likely that is. A large $p$-value does not show that $H_0$ is true either. With only $10$ flips even a rather unfair coin often gives a large $p$-value. Finally, double the tail on the side of the observation. If $\hat p_{\text{obs}} < p_0$ and you compute \cd{2 * mean(stat >= obs\_stat)}, the result is larger than $1$.
 \end{caution}
 
 \begin{shortcuts}

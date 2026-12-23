@@ -7,3 +7,8 @@
   - §2.3 Wrong by design: explains post-hoc one-sided switching and proves $P(\ge 1\text{ false positive}) = 1 - (1-\alpha)^m$.
 - **Figures:** One hand-inked (`figure-ink`) density plot: null vs.\ alternative Normal curves with Type I ($\alpha$), Type II ($\beta$), and power ($1-\beta$) regions shaded.
 - **Checks:** Separate-context `humanizer` + `declaude_lint.py`, built via `ink_figures.py`, verified via `check_handout.py` (`0 findings`), visual inspection at 100/240 DPI, Python verification on `P1`--`P6`. Cold-Read Rubric (1--6): PASS.
+
+## 2026-12-23: Leinster pass
+
+- Permutation test taught by dealing cards to the shifts, errors by one cutoff between two overlapping curves, multiple testing by what the 5% promise is about. Content, propositions, proofs, figures, code and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

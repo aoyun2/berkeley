@@ -8,3 +8,8 @@
   - §2.4 Box models: translates real random processes into $0/1$ box tickets and R `replicate(sample())`.
 - **Figures:** Two hand-inked (`figure-ink`) diagrams: (1) $6\times 6$ two-dice grid ($A \cap B$ and $M = \max$); (2) two-draw without-replacement probability tree.
 - **Checks:** Separate-context `humanizer` + `declaude_lint.py`, built via `ink_figures.py`, verified via `check_handout.py` (`0 findings`), visual inspection at 100/240 DPI, Python verification on `P1`--`P6`. Cold-Read Rubric (1--6): PASS.
+
+## 2026-12-23: Leinster pass
+
+- Taught by counting cells, crossing out, and asking what was counted twice: the addition rule from the cell (6,6), combinations from the committee counted twice, conditional probability from crossing out outcomes. Content, theorems, proofs, figures and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

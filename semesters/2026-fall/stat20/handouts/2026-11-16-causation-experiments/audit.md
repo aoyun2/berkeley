@@ -115,3 +115,8 @@ Commands: `python -B scripts/check_prose.py` on each changed .tex (rates below),
 ## Solutions rewrite (2026-12-11)
 
 2026-12-11: solutions rewritten to the no-fixed-template rule. Idea lines and steps lists removed; verdict first per dossier R-S2, Stat 20 voice (we/you, contractions). P8(c) adds the decomposition 0.83 + 1.00 = 1.83 of the naive difference. All numbers re-run in python3. Commands: `python3 -B scripts/check_handout.py <folder>` (0 findings), `python3 -B scripts/check_prose.py solutions.tex` (remaining candidates are the linter reading inline code as repeated words or three-item lists that list three things; "robust", participle tails and "the part that" were rewritten), `bash /tmp/wt/build.sh <solutions.tex>` (0 overfull boxes), pages inspected at 70 dpi. No independent reader pass.
+
+## 2026-12-23: Leinster pass
+
+- The week already follows its own topic (counterfactuals, a table with one outcome missing, assignment by coin). Three openings that began with stacked questions were rewritten. No other change.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.

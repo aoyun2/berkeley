@@ -83,9 +83,9 @@
 
 \section{Bootstrapping}
 
-What share of penguins on an island belong to one species, and how much should we trust a range built from a single small sample? A random sample of $5$ penguins contains $2$ Chinstraps, so $\hat p = 0.4$. Resampling those $5$ penguins $500$ times gives the $95\%$ interval $[0, 0.8]$ for the proportion of Chinstraps. Can the lower end really be $0$ when we saw two Chinstraps, and would $10{,}000$ resamples make the interval narrower?
+A random sample of $5$ penguins contains $2$ Chinstraps, so we estimate their share on the island as $\hat p = 0.4$. With such a small sample the estimate could be far off. If we resample these $5$ penguins $500$ times, we get the $95\%$ interval $[0, 0.8]$ for the proportion of Chinstraps. The lower end is $0$, although we saw two Chinstraps, because some resamples contain none. (There is at least one Chinstrap on the island, so $0$ itself is impossible. This is a weakness of a small sample, and more resamples do not cure it.)
 
-To build a confidence interval we need the sampling distribution of the statistic: how the statistic would vary over many samples from the population. But we have only one sample in hand. Formulas give the SE of a sample mean or proportion (\ilink{W3}{W3}, \ilink{W4}{W4}), but we have no such formula for a sample median or for a slope in a multiple regression. How else can we approximate the sampling distribution?
+Formulas give the SE of a sample mean or proportion (\ilink{W3}{W3}, \ilink{W4}{W4}), but not of a sample median or of a slope in a multiple regression. To see how the statistic would vary, we would like to draw many samples from the population. We have only one sample, so we draw from the sample instead.
 
 \medskip\noindent\textbf{The bootstrap principle.} When a sample is representative of the population, its empirical distribution approximates the unknown population distribution. So we copy the sample many times over to make a substitute population, and draw samples of size $n$ from it. When the number of copies is very large, removing one drawn ticket barely changes the substitute population, so each draw is a uniform pick from the $n$ sample values: drawing from the copies is the same as drawing $n$ values \emph{with replacement} from the original sample.
 
@@ -97,7 +97,7 @@ To build a confidence interval we need the sampling distribution of the statisti
 Once we have computed a $95\%$ percentile interval, both endpoints and the parameter are fixed numbers. The $95\%$ is the long-run share of repeated samples whose intervals cover that parameter (\ilink{W5}{W5}).
 \end{caution}
 
-Why must we resample $n$ values \emph{with} replacement? First, spread depends on $n$ (\ilink{W3}{W3}: $\mathrm{SE} = \sigma/\sqrt{n}$), so each resample must match the original sample size. Second, if you draw $n$ items without replacement, you only permute the data, so every mean, proportion, and median is unchanged across resamples.
+We resample $n$ values \emph{with} replacement, and both parts matter. The spread depends on $n$ (\ilink{W3}{W3}: $\mathrm{SE} = \sigma/\sqrt{n}$), so each resample must be as large as the original sample. And if you draw $n$ items without replacement, you only permute the data, so every mean, proportion, and median is the same for all resamples.
 
 \begin{howto}{How to compute a bootstrap percentile interval}
 \begin{steps}
@@ -281,9 +281,7 @@ penguins |>
 
 \section{Hypothesis tests}
 
-When an experiment shows a gap between groups---such as more yawning after seeing someone yawn---could the luck of random assignment alone explain it? MythBusters randomly split $50$ people. Of the $34$ who saw someone yawn, $10$ yawned ($\hat p_s = 0.294$); of the $16$ who did not, $4$ yawned ($\hat p_n = 0.25$), a gap of $0.044$. The random split by itself could produce a gap like that even if yawns were not contagious, so we ask how often it would.
-
-To answer this kind of question with a hypothesis test, we write down one specific chance process that could have produced the data, and we ask how unusual the observed statistic is under that process.
+The MythBusters wanted to know whether yawning is contagious. They split $50$ people at random. Of the $34$ who saw someone yawn, $10$ yawned ($\hat p_s = 0.294$); of the $16$ who did not, $4$ yawned ($\hat p_n = 0.25$). They declared the myth confirmed. But the gap is $0.044$, and if yawns are not contagious, the two proportions will still not be exactly equal, because the split is random. Before we believe in an effect, we should find out how often a gap like this occurs without one.
 
 \begin{definition*}[Null hypothesis, alternative hypothesis, test statistic, $p$-value]
   \target{def-hypothesis-test}A hypothesis test uses four pieces:
@@ -444,7 +442,7 @@ rolls |> mutate(face = as.character(face)) |>
 
 \section{Type I errors, Type II errors, and power}
 
-A hypothesis test can make two mistakes---a false alarm or a missed effect---with different costs. Suppose you want to test whether a coin is fair ($H_0\colon p = 0.5$, two-sided, level $\alpha = 0.05$), but you get only $n = 5$ tosses. Before tossing, you can ask whether this test can ever reject $H_0$, and how often it would reject $H_0$ for a coin that lands heads $90\%$ of the time.
+Suppose you want to test whether a coin is fair ($H_0\colon p = 0.5$, two-sided, level $\alpha = 0.05$), but you get only $n = 5$ tosses. If all five are heads, what do you conclude? Even for a fair coin, five equal results occur with probability $2\cdot(\frac12)^5=0.0625$, so you may not reject. And there is no more extreme result. This test will never reject $H_0$, even if the coin lands heads $90\%$ of the time, and we could have known this before tossing. To plan a test, we have to consider both ways in which it can go wrong.
 
 \noindent The \vocab{significance level} $\alpha$ is a number between $0$ and $1$ chosen before seeing the data (by convention $0.05$): the test rejects $H_0$ when the $p$-value is less than $\alpha$, and the result is then called statistically significant. Turning the $p$-value into this yes/no decision allows two kinds of mistake:
 \begin{itemize}
@@ -454,10 +452,10 @@ A hypothesis test can make two mistakes---a false alarm or a missed effect---wit
 \end{itemize}
 
 \begin{caution}
-Is power the same as $1 - \alpha$, the chance of not rejecting? No: power is $1 - \beta$, the rejection probability computed under $H_A$; $1 - \alpha$ is the probability of \emph{not} rejecting, computed under $H_0$. In the figure below, power is $0.82$ while $1 - \alpha = 0.95$.
+Power is not $1-\alpha$. Power is $1 - \beta$, the rejection probability computed under $H_A$; $1 - \alpha$ is the probability of \emph{not} rejecting, computed under $H_0$. In the figure below, power is $0.82$ while $1 - \alpha = 0.95$.
 \end{caution}
 
-Let's return to the test with $n = 5$ tosses: even the most extreme outcomes, $0$ or $5$ heads, have two-sided $p$-value $2(0.5)^5 = 0.0625$, which is not less than $0.05$. No outcome lets us reject $H_0$, so the Type~I error rate is $0$ and the power against $p = 0.9$ is also $0$: the test never rejects $H_0$ for the $90\%$ coin.
+So with $n=5$ tosses no outcome lets us reject $H_0$. The Type~I error rate is $0$, and the power against $p = 0.9$ is also $0$.
 
 \begin{caution}
 If you fail to reject when power is low, you have only weak evidence for $H_0$. A test with $n = 5$ tosses fails to reject for a coin with $p = 0.9$ every time, so ``not rejected'' there gives no evidence that the coin is fair.
@@ -537,7 +535,7 @@ The outcomes $0$ and $6$ heads have two-sided $p$-value $2/64 = 0.031 < 0.05$; t
 
 \section{Prediction and least squares}
 
-Adrien-Marie Legendre introduced least squares in 1805 to fit comet orbits to noisy observations---among all lines through the data, which rule picks the best predictor? Four units have $x = (1,2,3,4)$ and $y = (2,3,5,6)$. If we ignore $x$, the best single guess for every unit is $\bar y = 4$. A line $b_0 + b_1x$ can use $x$, but there are infinitely many lines to choose from, so we look for the one with the smallest average squared prediction error.
+Legendre published the method of least squares in 1805, in a book on the orbits of comets. He had more observations than unknowns, they did not agree exactly, and he needed a rule for choosing the orbit that fits them best. Take a small case. Four units have $x = (1,2,3,4)$ and $y = (2,3,5,6)$. If we ignore $x$, the best single guess for every unit is $\bar y = 4$. A line $b_0 + b_1x$ can use $x$, but no line passes through all four points. Every line makes errors, and we take the line with the smallest average squared error.
 
 \target{def-features}A predictive task maps known \vocab{features} $X_1,\dots,X_q$ to an unknown \vocab{target} $Y$, called \vocab{regression} when $Y$ is numerical and \vocab{classification} when $Y$ is categorical. We can check a prediction claim later on the unit itself (the next email is spam or not); a generalization claim is about a population parameter such as $\mu$ or $p$, which is never observed; a causal claim is about what would happen to $Y$ if something were changed.
 
@@ -680,7 +678,7 @@ Here \cd{par = c(0, 0)} sets initial guesses, \cd{fn} wraps our loss into a sing
 
 \section{Improving predictions and overfitting}
 
-A very flexible model can fit its training points almost perfectly and still fail badly on new data---how should we evaluate a model on unseen cases? A degree-$9$ polynomial fit to $12$ training points has training $R^2 = 0.987$, and a straight line has $0.835$. When both predict $200$ new points from the same process, the line scores $R^2 = 0.813$ and the polynomial scores $-4.1$.
+Fit a polynomial of degree $9$ to $12$ training points, and also a straight line. The polynomial has training $R^2 = 0.987$, and the line only $0.835$. Now let both predict $200$ new points from the same process. The line has $R^2 = 0.813$, almost as good as before. The polynomial has $-4.1$, which is much worse than guessing the mean every time.
 
 $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$ restores the units of $Y$, whereas $R^2$ is unitless and compares a model against the sample baseline MSE:
 \[
@@ -697,7 +695,7 @@ Three facts about training $R^2$ for OLS with an intercept, each with its reason
 \[
   R^2_{\text{test}} = 1 - \frac{5/3}{2/3} = -1.5 .
 \]
-Why did the degree-$9$ polynomial score below $0$? Its test MSE is $5.1$ times the baseline MSE, so $R^2_{\text{test}} = 1 - 5.1 = -4.1$. Training $R^2$ always rises with the degree, so it cannot choose between the models; test $R^2$ can, and it chooses the line.
+In the same way, the test MSE of the degree-$9$ polynomial is $5.1$ times the baseline MSE, so its $R^2_{\text{test}}$ is $1 - 5.1 = -4.1$. Training $R^2$ always rises with the degree, so it cannot choose between the models; test $R^2$ can, and it chooses the line.
 
 \begin{caution}
 Two conventions appear for test $R^2$. One computes $\mathrm{MSE}_{\text{baseline}}$ around the mean of the test responses $\bar Y_{\text{test}}$; the other uses the training mean $\bar Y_{\text{train}}$ as the baseline prediction for the test rows, since a fitted model cannot look at test answers. The two give different numbers whenever $\bar Y_{\text{train}} \ne \bar Y_{\text{test}}$ (for test values $1,2,3$ and training mean $3$, the baseline MSE is $5/3$ instead of $2/3$, and the predictions $3,3,3$ get $R^2_{\text{test}} = 0$ instead of $-1.5$). State which baseline mean you use when reporting $R^2_{\text{test}}$.
@@ -806,7 +804,7 @@ bio_test |>
 
 \section{Logistic regression and classification workflow}
 
-When the target is binary---yes or no, spam or ham---how should we predict probabilities and compare a classifier against a simple baseline? A spam filter is fit to $3{,}921$ emails, $367$ of them spam, using one feature: the log of the number of characters. It flags $18$ emails, $5$ of them spam, and gets $9.56\%$ of all emails wrong. To judge whether that is good, we need to compare it with a filter that uses no features at all.
+A spam filter is fit to $3{,}921$ emails, $367$ of them spam, using one feature: the log of the number of characters. It gets $9.56\%$ of the emails wrong. It flags $18$ emails, and $5$ of these are spam, so it misses $362$ of the $367$. A filter that never flags anything would be wrong for $367/3921=9.4\%$ and would do better.
 
 \target{def-logistic}For binary targets $Y \in \{0,1\}$, a linear model can give predicted probabilities outside $[0,1]$, and outliers pull its fitted line sharply. Logistic regression passes the linear score $h = b_0 + b_1 X_1 + \dots + b_q X_q$ through the sigmoid $f(t) = 1/(1 + e^{-t})$ to estimate $\hat p(X) = \mathbb P(Y = 1 \mid X) = f(h)$, fitting coefficients numerically by minimizing cross-entropy $H = -\frac{1}{n}\sum [Y_i \log p(X_i) + (1-Y_i)\log(1-p(X_i))]$ and classifying $\hat Y = 1$ when $\hat p(X) \ge 0.5$. (Some sources denote the sigmoid $f_\sigma$; cross-entropy is small when the model assigns high probability to units with $Y_i = 1$ and low probability to units with $Y_i = 0$.) The rule $\hat p \ge 0.5$ holds exactly when $h \ge 0$:
 \[

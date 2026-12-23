@@ -33,11 +33,15 @@
 
 \subsection{Prediction baselines and data splits}\target{sec-predict}
 
-In a survey of $120$ students, $68$ prefer a morning section and $5$ Foothill students have only $1$ preferring mornings. Predicting ``morning'' for all $120$ students does not use residence hall and errs on $52/120 \approx 43.3\%$ of students, whereas predicting ``afternoon'' for Foothill students lowers the Foothill error rate to $1/5 = 20\%$.
+You are told the residence hall of a student and have to guess whether the student prefers a morning or an afternoon section. In a survey of $120$ students, $68$ prefer mornings. If you ignore the hall and always say ``morning'', you are wrong for $52$ of the $120$, about $43\%$. Of the $5$ students in Foothill, only $1$ prefers mornings, so for them it is better to say ``afternoon''. Then you are wrong for $1$ of $5$.
 
-To formalize prediction, distinguish three actions: we \emph{calculate} a parameter from a full population, \emph{estimate} an unknown population parameter ($\mu$ or $p$) from a sample, and \emph{predict} an unobserved individual outcome $Y$ using features $\mathbf X = (X_1, \dots, X_q)$. Predicting a numerical $Y$ is \vocab{regression}, whereas predicting a categorical label $Y$ is \vocab{classification}.
+A model is useful only if it is better than the guess without it, the \vocab{baseline}. For a categorical target (\vocab{classification}) the baseline is the most common category. For a numerical target $Y$ (\vocab{regression}) and squared error it is the mean, by what we know about best guesses.
 
-\target{def-train-test}We fit a model on the \vocab{training set} and measure accuracy on a held-out \vocab{test set} created uniformly without replacement (e.g.\ an $80/20$ split via \cd{slice\_sample(prop = 0.80, replace = FALSE)}); when comparing several candidate models, we use a third \vocab{validation set} to choose one model before evaluating the test set once. The \vocab{baseline} regression predictor uses no features and predicts the \emph{training} mean $\bar y$ (even on test rows). Even with infinite data, variation in $Y$ at identical features leaves nonzero \vocab{irreducible error}.
+But the $20\%$ for Foothill should make us suspicious. We chose the rule by looking at these five students, and then we judged it by the same five students. For the next student from Foothill, it may do much worse. To find out how well a rule predicts, we have to test it on students who had no influence on the rule.
+
+\target{def-train-test}So we split the data at random, for example $80/20$ with \cd{slice\_sample(prop = 0.80, replace = FALSE)}. We fit the model on the \vocab{training set} and measure its error on the \vocab{test set}. If we want to choose among several models, we compare them on a third part, the \vocab{validation set}, and use the test set only once at the end. The baseline also has to be computed from the training set, so on the test rows we predict the \emph{training} mean $\bar y$.
+
+Note the difference between three words. We \emph{calculate} a parameter if we have the whole population, we \emph{estimate} it from a sample, and we \emph{predict} the value $Y$ of one new individual from its features $\mathbf X = (X_1, \dots, X_q)$. Even if we knew the population exactly, two individuals with the same features can have different $Y$. The part of the error that comes from this is the \vocab{irreducible error}, and no model removes it. In the following theorem it is $\sigma^2$, and $\sigma^2/n$ is the price for estimating the mean.
 
 \begin{theorem*}[Expected squared error of the baseline]\target{thm-baseline-mse}
   Let $Y_1, \dots, Y_n$ be an i.i.d.\ training sample with $E(Y_i) = \mu$ and $\operatorname{Var}(Y_i) = \sigma^2$, and let $Y$ be an independent new observation from the same distribution. Then the baseline predictor $\bar Y$ has expected squared prediction error
@@ -46,7 +50,7 @@ To formalize prediction, distinguish three actions: we \emph{calculate} a parame
   \]
 \end{theorem*}
 \begin{proof}
-  Set $W = Y - \bar Y$. Because $E(W) = \mu - \mu = 0$, the \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-var-shortcut}{variance shortcut} yields $E(W^2) = \operatorname{Var}(W) + [E(W)]^2$, which equals $\operatorname{Var}(Y - \bar Y)$. By independence of $Y$ and $\bar Y$, \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-exp-var}{variance addition} gives
+  Set $W = Y - \bar Y$. Then $E(W) = \mu - \mu = 0$, so the \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-var-shortcut}{variance shortcut} gives $E(W^2) = \operatorname{Var}(W)$. The new observation $Y$ is independent of the training sample, so \xlink{stat20}{2026-10-05-expected-value-variance-normal}{thm-exp-var}{the variances add}:
   \[
     \operatorname{Var}(Y - \bar Y) = \operatorname{Var}(Y) + \operatorname{Var}(\bar Y) = \sigma^2 + \frac{\sigma^2}{n} = \Bigl(1 + \frac1n\Bigr)\sigma^2. \qedhere
   \]
@@ -54,9 +58,13 @@ To formalize prediction, distinguish three actions: we \emph{calculate} a parame
 
 \subsection{Least squares and error metrics}\target{sec-lm}
 
-\target{def-linear-model}The \vocab{linear model} combines $q$ numerical features into $\hat y = b_0 + b_1 x_1 + \dots + b_q x_q$, fitted in R by \cd{lm()}. Given points $(x_i, y_i)$ for $i = 1, \dots, n$, \target{def-ls-r2}a \vocab{residual} is $e_i = y_i - \hat y_i$ (observed minus predicted), and the \vocab{least squares} fit minimizes the \vocab{mean squared error} $\mathrm{MSE} = \frac1n\sum_{i=1}^n e_i^2$ over $(b_0, \dots, b_q)$. For $q = 1$, setting partial derivatives $\partial\,\mathrm{MSE}/\partial b_0 = -\frac2n\sum_i e_i = 0$ and $\partial\,\mathrm{MSE}/\partial b_1 = -\frac2n\sum_i x_i e_i = 0$ yields $b_0 = \bar y - b_1\bar x$ and $b_1 = r\,s_y/s_x$. The units of $b_j$ are units of $y$ per unit of $x_j$ (rescaling $x$ or $y$ rescales $b_j$ and $\mathrm{MSE}$ accordingly).
+\target{def-linear-model}With one feature we fitted a line. With $q$ numerical features, the \vocab{linear model} is $\hat y = b_0 + b_1 x_1 + \dots + b_q x_q$. The coefficient $b_j$ is the change in the prediction when $x_j$ increases by $1$ and the other features stay the same, so its unit is the unit of $y$ per unit of $x_j$.
 
-When a model mixes a numerical predictor \cd{sqft} with a $k$-level categorical predictor \cd{district} (\cd{"Central"}, \cd{"East"}, \cd{"North"}), R uses the alphabetically first level (\cd{"Central"}) as the baseline and creates $k - 1$ indicator columns (\cd{0} or \cd{1}). Fitting \cd{lm(rent \textasciitilde{} sqft + district)} gives intercept $600$, slope $2$, \cd{districtEast -300}, and \cd{districtNorth 250}.
+\target{def-ls-r2}As before, the \vocab{residual} is $e_i = y_i - \hat y_i$, observed minus predicted, and \vocab{least squares} chooses the coefficients that make the \vocab{mean squared error} $\mathrm{MSE} = \frac1n\sum_{i=1}^n e_i^2$ as small as possible. In R, \cd{lm()} finds them. For $q=1$ we can use calculus. At the minimum both partial derivatives are zero, $\partial\,\mathrm{MSE}/\partial b_0 = -\frac2n\sum_i e_i = 0$ and $\partial\,\mathrm{MSE}/\partial b_1 = -\frac2n\sum_i x_i e_i = 0$, and solving these equations gives $b_0 = \bar y - b_1\bar x$ and $b_1 = r\,s_y/s_x$ again.
+
+How can a district be a feature in such a formula? We cannot multiply ``East'' by a number. R turns the district into questions with the answers $0$ and $1$. For \cd{"Central"}, \cd{"East"} and \cd{"North"}, it makes one column ``is it East?'' and one column ``is it North?''. For Central, both are $0$, so no third column is needed. Central, the first level in the alphabet, is the baseline level, and in general $k$ levels need $k-1$ such indicator columns.
+
+Suppose \cd{lm(rent \textasciitilde{} sqft + district)} gives intercept $600$, slope $2$, \cd{districtEast -300}, and \cd{districtNorth 250}. For an apartment in Central the prediction is $600+2x$. In East it is $600-300+2x$, and in North $600+250+2x$.
 
 \Needspace{18\baselineskip}
 \begin{fig}
@@ -93,15 +101,15 @@ When a model mixes a numerical predictor \cd{sqft} with a $k$-level categorical 
 \figcap{Fitted rent lines for three districts: Central ($600+2x$, baseline), East ($300+2x$), and North ($850+2x$). All three share slope $2$, so vertical gaps between lines stay constant across $x$.}
 \end{fig}
 
-With one numerical slope $b_1$ and $k - 1$ category indicators $b_2, \dots, b_k$, the model forms $k$ parallel lines: level $j \ge 2$ predicts $(b_0 + b_j) + b_1 x$, so comparing two non-baseline levels $j$ and $m$ at equal $x$ gives $b_j - b_m$ (for North minus East, $250 - (-300) = 550$). A logical predictor has $2$ levels (\cd{FALSE} baseline, $1$ indicator for \cd{TRUE}), and \cd{poly(x, d, raw = TRUE)} adds $d$ coefficients ($x, x^2, \dots, x^d$).
+So an indicator moves the line up or down and does not change its slope. The model consists of $k$ parallel lines, and the coefficient of a level is its distance from the baseline level. To compare two other levels, subtract their coefficients: at the same size, North costs $250-(-300)=550$ more than East. A logical column has two levels, with \cd{FALSE} as the baseline, so it needs one indicator. The term \cd{poly(x, d, raw = TRUE)} stands for $d$ columns $x, x^2, \dots, x^d$ and needs $d$ coefficients.
 
-To judge prediction error across units independent of scale, pair $\mathrm{MSE}$ and $\mathrm{RMSE} = \sqrt{\mathrm{MSE}}$ with $R^2$:
+Is an MSE of $400$ good? It depends on the units, and on how hard the target is to predict. $\mathrm{RMSE}=\sqrt{\mathrm{MSE}}$ is at least in the units of $y$. To take the difficulty into account, we compare with the baseline:
 \[
   \mathrm{RSS} = \sum_{i=1}^n (y_i - \hat y_i)^2 = n\,\mathrm{MSE}, \qquad
   \mathrm{TSS} = \sum_{i=1}^n (y_i - \bar y)^2, \qquad
   R^2 = 1 - \frac{\mathrm{MSE}_{\text{model}}}{\mathrm{MSE}_{\text{baseline}}} = 1 - \frac{\mathrm{RSS}}{\mathrm{TSS}}.
 \]
-Thus $R^2$ is unitless and measures the fractional reduction in MSE over the training-mean baseline.
+So $R^2$ is the fraction of the baseline's squared error that the model removes. $R^2=0$ means no better than always guessing the mean, and $R^2=1$ means no error.
 
 \begin{theorem*}[Zero-sum residuals and bounded training $R^2$]\target{thm-ols-residuals}
   Every OLS linear model with an intercept $b_0$ satisfies $\sum_{i=1}^n \hat e_i = 0$ and $0 \le R^2 \le 1$ on the training set.
@@ -110,7 +118,7 @@ Thus $R^2$ is unitless and measures the fractional reduction in MSE over the tra
   Holding the slopes fixed makes $b_0$ a single best constant guess for $u_i = y_i - \sum_{j=1}^q b_j x_{j,i}$, so by \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{thm-center}{the mean minimizing squared error}, the optimal intercept equals $\bar u$, which gives $\sum_{i=1}^n \hat e_i = \sum_{i=1}^n (u_i - b_0) = 0$. Since the baseline $\hat y = \bar y$ is a linear model with $b_0 = \bar y$ and all slopes equal to $0$, and OLS minimizes training MSE over all linear models, we have $0 \le \mathrm{MSE}_{\text{OLS}} \le \mathrm{MSE}_{\text{baseline}}$, which implies $0 \le R^2 \le 1$.
 \end{proof}
 
-For a \emph{test} set, predictions can have larger squared error than the training mean $\bar y$, so test $R^2$ is negative when $\mathrm{MSE}_{\text{test}} > \mathrm{MSE}_{\text{baseline}}$. In R, pass \cd{newdata = test} to \cd{predict()}:
+On the \emph{test} set there is no such guarantee. The model was not fitted to these points, and it can be worse than the training mean. Then $R^2$ is negative. In R, pass \cd{newdata = test} to \cd{predict()}:
 
 \Needspace{7\baselineskip}
 \begin{rcode}
@@ -122,7 +130,7 @@ test |> mutate(Y_hat = predict(model, newdata = test)) |>
 
 \subsection{Polynomials and overfitting}\target{sec-overfit}
 
-Fitting higher-degree polynomials \cd{poly(x, d, raw = TRUE)} or extra predictors lets a model match the training data more closely, which raises the question of how training error and test error change as degree $d$ grows.
+We can make the training error as small as we like. Through $10$ points with different $x$ there is a polynomial of degree $9$ that passes through all of them, so its training MSE is $0$. Between the points it usually goes up and down wildly, and it is useless for a new point. It has described these ten points, including everything about them that was accidental. The figure shows both errors for polynomials of degree $d$ fitted with \cd{poly(x, d, raw = TRUE)}.
 
 \Needspace{15\baselineskip}
 \begin{fig}
@@ -156,7 +164,7 @@ Fitting higher-degree polynomials \cd{poly(x, d, raw = TRUE)} or extra predictor
 \figcap{Training MSE (blue) decreases monotonically with polynomial degree $d$, whereas test MSE (red) attains its minimum at $d = 3$ and increases in the shaded overfitting zone.}
 \end{fig}
 
-In the error plot, training MSE declines monotonically with degree $d$, whereas test MSE reaches its minimum at $d = 3$ and increases for $d \ge 4$ once the model fits training noise.
+Up to $d=3$ the extra terms describe a pattern that the new points share, and both errors fall. From $d=4$ on they describe the noise in the training set. The training error keeps falling, and the test error rises. The training error could not have warned us, because it can only fall:
 
 \begin{proposition*}[Training RSS of nested models]\target{prop-nested}
   On a fixed training set, adding predictors to an OLS model never increases training RSS (and never lowers training $R^2$), whereas dropping the intercept or adding training observations never decreases training RSS.
@@ -165,7 +173,7 @@ In the error plot, training MSE declines monotonically with degree $d$, whereas 
   Setting all coefficients of newly added predictors to $0$ reproduces the smaller model's fit, so minimizing RSS over the larger parameter space cannot exceed the smaller model's minimum RSS. Conversely, dropping the intercept restricts optimization to $b_0 = 0$, a subset of the original space, so its minimum RSS cannot be smaller. Finally, adding row $n+1$ satisfies $\mathrm{RSS}_{n+1}(\mathbf b') \ge \mathrm{RSS}_n(\mathbf b') \ge \mathrm{RSS}_n(\mathbf b)$ because adding a squared term is nonnegative and $\mathbf b$ minimizes $\mathrm{RSS}_n$.
 \end{proof}
 
-A model \vocab{overfits} when it fits random noise in the training set ($\mathrm{MSE}_{\text{train}} \ll \mathrm{MSE}_{\text{test}}$). Consequently, model selection uses validation or test error, never training error.
+A model \vocab{overfits} if it fits the noise in the training set, and we recognize this by a test error that is much larger than the training error. So we never choose between models by their training error. We use the validation error.
 
 \begin{shortcuts}
   \ii \textbf{Coefficients:} $1$ (intercept) $+$ numericals $+$ $\sum (k_j - 1)$ (categoricals) $+$ $d$ per \cd{poly(x, d, raw = TRUE)}.

@@ -30,9 +30,15 @@
 
 \subsection{Binary classification and the sigmoid}\target{sec-classify}
 
-Among $4{,}000$ emails with \cd{spam} coded $0/1$, $10\%$ are spam overall; emails containing ``winner'' are $30\%$ spam, so predicting spam from ``winner'' alone misclassifies $70\%$ of flagged messages. Because a classifier using one feature cannot combine multiple predictors, we want a smooth model mapping features $X_1, \dots, X_q$ into a predicted probability $\hat p(\mathbf X) = P(Y = 1 \mid \mathbf X)$.
+We want to predict whether an email is spam. A yes-or-no answer hides how sure we are, so we first predict a probability $\hat p$. Of $4{,}000$ emails $10\%$ are spam, and of those that contain the word ``winner'' $30\%$ are. The word raises the probability, and other features may raise or lower it further. A linear formula $b_0 + b_1 x_1 + \dots + b_q x_q$ is a good way to add up the evidence from several features. But it cannot be the probability itself, since for some emails it gives $1.3$ or $-0.2$.
 
-Fitting OLS directly to $Y \in \{0, 1\}$ fails because a linear score $h = b_0 + b_1 x_1 + \dots + b_q x_q$ can leave $[0, 1]$ (giving invalid predictions like $-0.2$ or $1.3$), and outliers tilt the line. To keep $\hat p \in (0, 1)$ smoothly, logistic regression passes the linear \vocab{log-odds} $\eta = b_0 + b_1 x_1 + \dots + b_q x_q$ through the increasing \vocab{sigmoid} function $f(\eta) = (1 + e^{-\eta})^{-1}$.
+The remedy is to measure probability on a scale that has no ends. This takes two steps. Take $\hat p=0.8$. In place of the probability, we can give the \vocab{odds}, the probability of yes divided by the probability of no, $\frac{0.8}{0.2}=4$. Odds have no upper end, but they cannot be less than $0$. For $\hat p=0.2$ they are $\frac14$. Now take logarithms. The \vocab{log-odds} are $\log4\approx1.39$ for $\hat p=0.8$ and $\log\frac14\approx-1.39$ for $\hat p=0.2$. For $\hat p=0.5$ they are $0$. Log-odds can be any number, and opposite numbers belong to opposite predictions.
+
+So logistic regression uses the linear formula for the log-odds:
+\[
+  \eta=\log\frac{\hat p}{1-\hat p} = b_0 + b_1 x_1 + \dots + b_q x_q .
+\]
+If we solve for $\hat p$, we get $\hat p=f(\eta)$ with the \vocab{sigmoid} function $f(\eta) = (1 + e^{-\eta})^{-1}$, which turns every number into a probability.
 
 \Needspace{15\baselineskip}
 \begin{fig}
@@ -73,15 +79,17 @@ Fitting OLS directly to $Y \in \{0, 1\}$ fails because a linear score $h = b_0 +
   Subtracting $\hat p$ from $1$ gives $1 - \hat p = e^{-\eta}/(1 + e^{-\eta})$, so dividing $\hat p$ by $1 - \hat p$ cancels $(1 + e^{-\eta})$ and leaves $e^{\eta}$. Increasing $x_j$ by $1$ replaces $\eta$ by $\eta + b_j$, so $e^\eta$ becomes $e^{\eta + b_j} = e^\eta \cdot e^{b_j}$.
 \end{proof}
 
-For one feature, the $\hat p = 0.5$ decision boundary satisfies $b_0 + b_1 x = 0$, so $x = -b_0/b_1$.
+So the coefficient $b_j$ does not tell us by how much the probability changes. It tells us that the odds are multiplied by $e^{b_j}$. If $b_j=0.7$, one more unit of $x_j$ doubles the odds, since $e^{0.7}\approx2$. For someone with $\hat p=0.5$, the odds go from $1$ to $2$ and the probability from $0.5$ to $0.67$. For someone with $\hat p=0.98$, the odds go from $49$ to $98$ and the probability only from $0.98$ to $0.99$. The curve in the figure is steep in the middle and flat at the ends.
+
+With one feature, the prediction changes from ``no'' to ``yes'' where $\hat p = 0.5$, that is, where $b_0 + b_1 x = 0$. This is at $x = -b_0/b_1$.
 
 \subsection{Cross-entropy loss and fitting in R}\target{sec-glm}
 
-To fit $(b_0, \dots, b_q)$, logistic regression minimizes the average \vocab{cross-entropy loss}
+To choose the coefficients, we have to say how bad a predicted probability is. If we say $0.9$ and the email is spam, we did well. If we say $0.01$ and it is spam, we were very sure and wrong, and we want a large penalty. The penalty $-\log(\text{probability we gave to what happened})$ does this. It is $-\log0.9\approx0.11$ in the first case and $-\log0.01\approx4.6$ in the second, and it grows without bound as the probability approaches $0$. The squared error could never be more than $1$. We take the average penalty, called the \vocab{cross-entropy loss}. The probability given to what happened is $\hat p_i$ if $y_i=1$ and $1-\hat p_i$ if $y_i=0$, and we can write both cases in one formula:
 \[
   H = -\frac1n \sum_{i=1}^n \Bigl[ y_i \log \hat p_i + (1 - y_i)\log(1 - \hat p_i) \Bigr]
 \]
-instead of MSE. Each $y_i = 1$ unit contributes $-\log \hat p_i$, which approaches $0$ when $\hat p_i \approx 1$ and grows large when $\hat p_i$ is near $0$. Because $H$ has no closed-form solution, \cd{glm()} solves for $(b_0, \dots, b_q)$ numerically by iterative optimization. Always encode $Y$ as $0/1$ or logical \cd{TRUE}/\cd{FALSE}, pass \cd{family = "binomial"}, and specify \cd{type = "response"} inside \cd{predict()} to obtain probabilities instead of raw log-odds $\eta$.
+For the minimum there is no formula as there was for the line, so \cd{glm()} searches for it step by step. In R, code $Y$ as $0/1$ or as \cd{TRUE}/\cd{FALSE}, and pass \cd{family = "binomial"}. By default \cd{predict()} gives the log-odds $\eta$. To get probabilities, add \cd{type = "response"}.
 
 \Needspace{8\baselineskip}
 \begin{rcode}
@@ -98,7 +106,7 @@ Omitting \cd{type = "response"} returns raw log-odds $\eta \in (-\infty, \infty)
 
 \subsection{Confusion matrices and threshold trade-offs}\target{sec-confusion}
 
-Given threshold $\tau \in (0,1)$ (default $\tau = 0.5$), predict $\hat Y = 1$ when $\hat p > \tau$ and $\hat Y = 0$ otherwise. Comparing predictions against truth $Y$ yields true positives ($\mathrm{TP}$), false positives ($\mathrm{FP}$), false negatives ($\mathrm{FN}$), and true negatives ($\mathrm{TN}$) summing to $n$:
+In the end we have to decide. We choose a threshold $\tau$ (often $0.5$) and predict $\hat Y = 1$ when $\hat p > \tau$. There are two ways to be right and two ways to be wrong. ``Positive'' and ``negative'' refer to our prediction, and ``true'' and ``false'' to whether the prediction is correct. So a false negative ($\mathrm{FN}$) is a spam email that we let through, and a false positive ($\mathrm{FP}$) is a good email that we put in the spam folder.
 
 \begin{center}
 \small
@@ -118,16 +126,18 @@ $\begin{aligned}
 \end{aligned}$
 \end{center}
 
-Precision $\hat P(Y = 1 \mid \hat Y = 1)$ measures reliability among predicted positives, whereas recall $\hat P(\hat Y = 1 \mid Y = 1)$ measures sensitivity on actual positives. Accuracy alone is misleading on imbalanced data: if $10\%$ of customers cancel ($90\%$ stay), the baseline classifier predicting ``stays'' everywhere achieves $90\%$ accuracy ($\mathrm{MCR} = 0.10$) yet has recall $0$ and undefined precision ($0/0$, \cd{NaN} in R).
+Accuracy counts every case alike, and this can mislead. If $10\%$ of customers cancel their membership, the rule ``nobody cancels'' has an accuracy of $90\%$, and it finds none of the people we are looking for. So we ask two more specific questions. Of the customers we flagged, how many really cancel? This is \textbf{precision}, an estimate of $P(Y = 1 \mid \hat Y = 1)$. Of the customers who cancel, how many did we flag? This is \textbf{recall}, an estimate of $P(\hat Y = 1 \mid Y = 1)$. They are the two conditional proportions of a contingency table, with the same count $\mathrm{TP}$ divided by a row total or by a column total. The rule ``nobody cancels'' has recall $0$, and its precision is $0/0$ (\cd{NaN} in R), because it flags no one.
+
+If we raise the threshold, we flag fewer customers.
 
 \begin{proposition*}[Threshold monotonicity]\target{prop-threshold}
   On a fixed test set, raising the classification threshold $\tau$ never increases recall and never decreases $\mathrm{TN}$.
 \end{proposition*}
 \begin{proof}
-  Let $\tau' > \tau$. Every unit predicted positive at $\tau'$ ($\hat p_i > \tau'$) also satisfies $\hat p_i > \tau$, so the set of predicted positives shrinks or stays equal. Since actual positives ($\mathrm{TP} + \mathrm{FN}$) remain constant while $\mathrm{TP}$ cannot increase, recall $\mathrm{TP}/(\mathrm{TP} + \mathrm{FN})$ cannot increase. Similarly, every unit predicted negative at $\tau$ ($\hat p_i \le \tau$) remains predicted negative at $\tau'$, so $\mathrm{TN}$ cannot decrease.
+  Let $\tau' > \tau$. Every unit flagged at $\tau'$ has $\hat p_i > \tau'>\tau$, so it is also flagged at $\tau$. So $\mathrm{TP}$ cannot increase when we go from $\tau$ to $\tau'$. The number of actual positives $\mathrm{TP} + \mathrm{FN}$ does not depend on the threshold, so recall cannot increase. In the same way, every unit that is not flagged at $\tau$ is not flagged at $\tau'$, so $\mathrm{TN}$ cannot decrease.
 \end{proof}
 
-Select $\tau$ on training or validation data (never the test set), lowering $\tau$ when missed positives ($\mathrm{FN}$) are costlier and raising $\tau$ when false alarms ($\mathrm{FP}$) are costlier.
+The right threshold depends on the cost of the two errors. If it is worse to miss a positive, as for a dangerous disease, lower $\tau$. If a false alarm is worse, as for a good email in the spam folder, raise $\tau$. Choose $\tau$ on training or validation data and not on the test set, for the same reason as every other choice in a model.
 
 \begin{shortcuts}
   \ii \textbf{Log-odds:} $\eta = b_0 + \mathbf b\cdot \mathbf x$; $\hat p = (1 + e^{-\eta})^{-1}$; $+1$ in $x_j$ multiplies odds by $e^{b_j}$.

@@ -20,7 +20,6 @@
   \begin{itemize}[itemsep=1pt,topsep=2pt]
     \ii \xlink{stat20}{2026-10-19-bootstrapping-hypothesis-tests}{def-p-value}{\textbf{$p$-value, significance level}}: the $p$-value is the probability, computed assuming the null hypothesis is true, of a test statistic at least as extreme as the observed one; the result is statistically significant at level $\alpha$ (often $0.05$) when $p\le\alpha$.
     \ii \xlink{stat20}{2026-09-14-numerical-associations-visualization}{def-assoc-corr}{\textbf{Association, correlation}}: two variables are associated when the distribution of one changes with the value of the other; the correlation $r\in[-1,1]$ measures the strength and direction of a linear association.
-    \ii \xlink{stat20}{2026-08-24-understanding-data-taxonomy}{def-cat-num}{\textbf{Categorical, numerical variables}}: a categorical variable records a group label (nominal, or ordinal if the labels are ordered); a numerical variable records a number (discrete counts or continuous measurements).
     \ii \xlink{stat20}{2026-09-21-probability-computing}{def-indep}{\textbf{Independence}}: events $A$ and $B$ are independent if $P(A\cap B)=P(A)P(B)$; random variables $U$ and $V$ are independent, written $U \perp V$, if knowing one does not change the distribution of the other.
     \ii \xlink{stat20}{2026-08-31-summarizing-categorical-numerical}{def-mean}{\textbf{Mean}}: the average $\bar x=\frac1n(x_1+\dots+x_n)$ of $n$ values.
     \ii \xlink{stat20}{2026-10-19-bootstrapping-hypothesis-tests}{def-hypotheses}{\textbf{Null and alternative hypotheses}}: the null hypothesis $H_0$ is the claim being tested (for example, no difference between groups); the alternative $H_A$ is the claim that the data are not explained by $H_0$.
@@ -33,9 +32,11 @@
 
 \subsection{Permutation tests for comparing two groups}\target{sec-permutation}
 
-A hospital recorded $1{,}641$ nursing shifts and whether a patient died. Nurse Kristen Gilbert worked $257$ shifts with $40$ deaths ($\hat p_G = 40/257 \approx 0.156$), whereas the remaining $1{,}384$ shifts had $34$ deaths ($\hat p_{NG} = 34/1384 \approx 0.025$), a difference of $+0.131$. Unlike testing one coin against $p = 0.5$, $H_0\colon p_G - p_{NG} = 0$ specifies no single death rate, so we cannot build a single numerical box of tickets for both groups directly.
+In a hospital ward, $1{,}641$ shifts were recorded, and on $74$ of them a patient died. Nurse Kristen Gilbert worked on $257$ of the shifts, and there were deaths on $40$ of these, about $15.6\%$. On the other $1{,}384$ shifts there were deaths on $34$, about $2.5\%$. Can a difference of $13.1$ percentage points be a coincidence?
 
-Under $H_0$, death is unrelated to which nurse worked, so the $74$ deaths would occur on the same shifts regardless of group labels. Because labels can be swapped without altering the distribution under $H_0$ (\vocab{exchangeability}), \target{def-perm-test}a \vocab{permutation test} builds the null distribution by repeatedly shuffling one group column \emph{without replacement} and recomputing $\hat p_G - \hat p_{NG}$ (or $\bar x_1 - \bar x_2$ for means).
+For a coin, we compared the data with what a fair coin does. Here ``coincidence'' does not tell us the probability of a death, so we do not know what to put in the box. But it tells us something else. If the deaths had nothing to do with who was working, then the same $74$ shifts would have had a death whichever $257$ shifts were Gilbert's. Her $257$ shifts would be like any other $257$ shifts.
+
+So we can write the word ``Gilbert'' on $257$ cards and ``other'' on $1{,}384$ cards, shuffle them, and deal one to each shift. Then we compute the difference again. We repeat this many times and see how often a random assignment of the cards gives a difference as large as the real one. This is \target{def-perm-test}a \vocab{permutation test}. Under $H_0$ all the assignments of the labels are equally likely (\vocab{exchangeability}). We deal every card exactly once, so we shuffle \emph{without replacement}. The same method compares two means $\bar x_1-\bar x_2$.
 
 \Needspace{9\baselineskip}
 \begin{rcode}
@@ -50,13 +51,15 @@ null_dist <- gilbert |>
 null_dist |> get_p_value(obs_stat = obs_diff, direction = "greater")
 \end{rcode}
 
-None of $1{,}000$ shuffles approached $+0.131$ (expected Gilbert deaths under $H_0$ equal $257(74/1641) \approx 11.6$), so $p < 0.001$ and we reject chance variation. However, a permutation test checks only whether random assignment explains the difference; confounders such as shift time of day can still account for an association in observational data.
+On average, a random set of $257$ shifts contains $257\cdot\frac{74}{1641} \approx 11.6$ shifts with a death. Gilbert's contained $40$. In $1{,}000$ shuffles, not one came close, so $p < 0.001$, and we reject the hypothesis that this is chance.
 
-For two-sided alternatives ($H_A\colon \mu_1 - \mu_2 \neq 0$), compute the tail on the side of \cd{obs\_stat} and set the two-sided $p$-value to twice that tail (capped at $1$, as \cd{direction = "both"} computes). For example, in a CPR blood-thinner trial where $14/40 = 0.35$ treated patients and $11/50 = 0.22$ control patients survived ($\hat p_T - \hat p_C = 0.13$), $1{,}000$ label shuffles gave $13.1\%$ with differences $\ge 0.13$, so the two-sided $p$-value is $2(0.131) = 0.262$ and we fail to reject $H_0$.
+The test rules out chance and nothing else. If Gilbert had mostly worked at night, and if patients died more often at night, there would be a real association between her shifts and the deaths without any guilt. The shuffling cannot tell the two explanations apart.
+
+If either group could have the larger value, $H_A$ is two-sided, and as before we double the tail on the side of the observed difference (\cd{direction = "both"}, at most $1$). In a trial of a blood thinner given with CPR, $14$ of $40$ treated patients survived ($35\%$) and $11$ of $50$ others ($22\%$). In $1{,}000$ shuffles, $13.1\%$ gave a difference of $0.13$ or more. So the two-sided $p$-value is $2(0.131) = 0.262$. A difference like this one is quite common even if the drug does nothing, and we do not reject $H_0$.
 
 \subsection{Decision errors and power}\target{sec-errors}
 
-Even a valid hypothesis test can produce an error, just as a jury trial can convict an innocent defendant or acquit a guilty one.
+When we reject $H_0$ for $p<0.05$, we accept that we will be wrong in one of $20$ cases in which $H_0$ is true. This is not an accident. We chose the number. A test can also fail in the other direction, when $H_0$ is false and we do not notice.
 
 \begin{center}
 \small
@@ -71,7 +74,9 @@ $H_A$ true & Correct decision & \textbf{Type II error} (false negative) \\
 \end{tabular}
 \end{center}
 
-\target{def-type-errors}A \vocab{Type I error} rejects a true null hypothesis, with probability at most $\alpha$ for a valid level-$\alpha$ test. A \vocab{Type II error} fails to reject a false null hypothesis, with probability $\beta$ under $H_A$, while \vocab{power} equals $P(\text{reject } H_0 \mid H_A \text{ true}) = 1 - \beta$.
+\target{def-type-errors}A \vocab{Type I error} is to reject a true null hypothesis. For a valid test its probability is at most $\alpha$. A \vocab{Type II error} is to fail to reject a false one, and its probability is called $\beta$. The probability of noticing that $H_0$ is false, $P(\text{reject } H_0 \mid H_A \text{ true}) = 1 - \beta$, is the \vocab{power} of the test. To compute it, we need to know how false $H_0$ is, because a large effect is easier to notice than a small one.
+
+In the figure, the test statistic is $\mathcal{N}(0,1)$ if $H_0$ is true and $\mathcal{N}(2.8,1)$ if a particular alternative is true. We see one value, and we have to decide which curve it came from. We reject $H_0$ if it is to the right of the cutoff $c = 1.645$. Since the curves overlap, no cutoff avoids both errors.
 
 \Needspace{16\baselineskip}
 \begin{fig}
@@ -110,7 +115,7 @@ $H_A$ true & Correct decision & \textbf{Type II error} (false negative) \\
 \figcap{Rejection cutoff $c = 1.645$ ($\alpha = 0.05$) separating $\mathcal{N}(0,1)$ under $H_0$ and $\mathcal{N}(2.8,1)$ under $H_A$: Type I error $\alpha$ (red), Type II error $\beta$ (gray), and power $1-\beta$ (blue).}
 \end{fig}
 
-With null density $\mathcal{N}(0,1)$, alternative density $\mathcal{N}(2.8,1)$, and cutoff $c = 1.645$, the red tail area is $\alpha = 0.05$, the gray area under $H_A$ is $\beta = 0.124$, and the blue area under $H_A$ is power $1 - \beta = 0.876$.
+The red area is $\alpha = 0.05$, the gray area is $\beta = 0.124$, and the blue area is the power, $0.876$. Now imagine that we move the cutoff to the left. The gray area shrinks, so we miss fewer real effects, but the red area grows, so we raise more false alarms.
 
 \begin{proposition*}[Cutoff trade-off at fixed $n$]\target{prop-cutoff-tradeoff}
   For a continuous right-tail test with fixed sample size $n$ and fixed alternative $H_A$, moving the rejection cutoff $c$ left (raising $\alpha$) increases both the Type I error rate $\alpha$ and power $1-\beta$, whereas moving $c$ leaves the observed $p$-value and both density curves unchanged.
@@ -119,11 +124,15 @@ With null density $\mathcal{N}(0,1)$, alternative density $\mathcal{N}(2.8,1)$, 
   Let $c' < c$. Because the rejection event $\{Z \ge c'\}$ strictly contains $\{Z \ge c\}$ while the null and alternative densities depend only on $H_0$, $H_A$, and $n$, integrating nonnegative densities over a larger set increases both $\alpha = P_0(Z \ge c') > P_0(Z \ge c)$ and power $P_A(Z \ge c') > P_A(Z \ge c)$. For any fixed observation $z_{\mathrm{obs}}$, the $p$-value $P_0(Z \ge z_{\mathrm{obs}})$ depends only on $z_{\mathrm{obs}}$ and the null density, so it stays unchanged when $c$ moves.
 \end{proof}
 
-To raise power \emph{without} raising $\alpha$, either the true effect $|\mu_A - \mu_0|$ must be larger or the sample size $n$ must grow so that $\mathrm{SE} = \sigma/\sqrt{n}$ narrows both curves. When a false negative is costly, pick a larger $\alpha$ (say $0.10$); when a false positive is costly, pick a smaller $\alpha$ (say $0.01$ or $0.001$).
+So at a fixed sample size we can only exchange one error for the other. Which exchange is right depends on what the errors cost. For a first screening for a dangerous disease, a false alarm costs a second test, and a miss may cost a life, so we would take a larger $\alpha$ such as $0.10$. Before we put an expensive drug with side effects on the market, we would take a smaller one, such as $0.01$ or $0.001$.
+
+To reduce both errors at once, we have to separate the two curves. A larger effect $|\mu_A - \mu_0|$ does this, but we cannot choose the effect. A larger $n$ does it too, because $\mathrm{SE} = \sigma/\sqrt{n}$ becomes smaller and both curves become narrower.
 
 \subsection{Multiple testing and p-hacking}\target{sec-phacking}
 
-Switching from a two-sided test to whichever one-sided $H_A$ matches the observed sign \emph{after} seeing the data doubles the false-positive rate: rejecting in either $5\%$ tail gives Type I error rate $5\% + 5\% = 10\%$. The same inflation happens whenever an analyst tests many hypotheses or tries multiple subsets and reports only those with $p < \alpha$ (\vocab{$p$-hacking}).
+The promise that we are wrong in at most $5\%$ of the cases with a true $H_0$ holds for one test, chosen before we saw the data. It is easy to break without noticing. Suppose we look at the data, see that the difference is positive, and then choose the one-sided $H_A$ for a positive difference. If the difference had been negative, we would have chosen the other one. So we reject in either $5\%$ tail, and the true rate of false alarms is $10\%$.
+
+The same happens if we test many hypotheses, or try the test on several subgroups, and report only the results with $p<\alpha$. This is called \vocab{$p$-hacking}. Among enough true null hypotheses, some will have a small $p$-value by chance.
 
 \begin{proposition*}[Family-wise Type I error under independent tests]\target{prop-mult-test}
   If $m$ independent true null hypotheses are each tested at significance level $\alpha$, then
@@ -132,10 +141,10 @@ Switching from a two-sided test to whichever one-sided $H_A$ matches the observe
   \]
 \end{proposition*}
 \begin{proof}
-  To find $P(\text{at least one Type I error})$, we compute the complementary probability that none of the $m$ true null hypotheses is rejected. For a single test, $P(\text{fail to reject } H_0) = 1 - \alpha$. By independence across the $m$ tests, the probability that all $m$ fail to reject $H_0$ is $(1 - \alpha)^m$, so subtracting from $1$ yields $1 - (1 - \alpha)^m$.
+  The complement of ``at least one Type I error'' is ``no Type I error''. Each test avoids the error with probability $1-\alpha$. The tests are independent, so all $m$ avoid it with probability $(1 - \alpha)^m$.
 \end{proof}
 
-Testing $m = 20$ independent true nulls at $\alpha = 0.05$ yields $1 - 0.95^{20} \approx 0.6415$ ($64\%$ chance of at least one false positive) and an expected $m\alpha = 1$ spurious rejection. Checking covariate balance on $20$ variables in a randomized experiment therefore has a $64\%$ chance of producing at least one fluke with $p < 0.05$ (and $1$ expected false positive).
+For $m=20$ true null hypotheses and $\alpha=0.05$, this is $1 - 0.95^{20} \approx 0.64$, and we expect $m\alpha=1$ false alarm. So if a randomized experiment is done perfectly, and we then compare the two groups in $20$ independent characteristics, we will probably find one in which they differ ``significantly''. This does not mean that something went wrong with the randomization.
 
 \begin{shortcuts}
   \ii \textbf{Permutation test:} Under $H_0\colon \text{independence}$, shuffle group labels \emph{without} replacement; use \cd{order = c(g1, g2)}.

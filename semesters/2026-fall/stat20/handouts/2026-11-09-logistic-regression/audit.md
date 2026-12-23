@@ -7,3 +7,8 @@
   - §2.3 Confusion matrix & threshold trade-offs: presents Accuracy, MCR, Precision, Recall, imbalanced-class trap, and proves threshold monotonicity for recall and $\mathrm{TN}$.
 - **Figures:** One hand-inked (`figure-ink`) sigmoid curve $f(\eta) = (1+e^{-\eta})^{-1}$ shading the $\eta \ge 0$ prediction region.
 - **Checks:** Separate-context `humanizer` + `declaude_lint.py`, built via `ink_figures.py`, verified via `check_handout.py` (`0 findings`), visual inspection at 100/240 DPI, Python verification on `P1`--`P6`. Cold-Read Rubric (1--6): PASS.
+
+## 2026-12-23: Leinster pass
+
+- The sigmoid is reached by walking one probability through odds and log-odds; coefficients interpreted with numbers in the middle and at the end of the scale; the loss from the penalty for being sure and wrong; precision and recall as the two conditional proportions of Week 2. Content, propositions, figures, code and exercises kept.
+- Link targets compared before and after: none lost. Results, examples, figures and exercises all kept.
