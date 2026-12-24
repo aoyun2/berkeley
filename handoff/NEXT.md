@@ -15,6 +15,8 @@ Every handout has been revised under `standards/writing-core.md`, with an entry 
 - The text before 18 December is at commit `c333c1e`.
 - The final-review packets contain only problems, so they did not change.
 
+- On 2026-12-24 the titles, headings, box titles, step names and bold labels of all handouts and formula sheets were read as one list, and the ones that were slogans, questions or "label: explanation" were renamed. Clipped questions such as "What goes wrong?" were replaced by statements. The rule is "Titles and labels" in `standards/writing-core.md`, and `check_titles` in `scripts/check_handout.py` finds the common patterns.
+
 No reader other than the author has read the revised text. When a passage is revised later, write or correct the week's topic note first, then read the whole handout before you change it.
 
 ## Math 52 and Math 53 (Spring 2027)

@@ -61,7 +61,7 @@ def make_shout(print):
 \cd{shout} is written inside \cd{make\_shout}, so the environment of a call to \cd{shout} is the \cd{shout} frame, then a \cd{make\_shout} frame, then the global frame. The name \cd{print} is a parameter of \cd{make\_shout}, so it is found in the \cd{make\_shout} frame before the built-in \cd{print} is reached. In \cd{make\_shout(len)('hi')}, the name \cd{print} is bound to \cd{len}: the call returns \cd{len('hi!')}, which is \cd{3}, with no printed output.
 \end{example*}
 
-\subsection{The anatomy of recursive functions}
+\subsection{Base cases and recursive calls}
 How do we compute $5!$? Since $n! = n\cdot (n-1)!$, one multiplication is enough if we know $4!$. And who computes $4!$? A function that computes factorials, and we are just writing one. So a recursive function does one multiplication itself, and gets the other factor by calling itself. This looks as if we used a function before it is finished, or as if the calls would never end. We will see why neither happens.
 \begin{py}
 def fact(n):
@@ -114,7 +114,7 @@ In the environment diagram, each call gets its own frame with its own \cd{n} (\i
 \end{steps}
 \end{howto}
 
-\begin{example*}[Why the leap of faith proves \cd{fact} correct]
+\begin{example*}[A proof that \cd{fact} is correct]
 \textbf{Claim.} For every integer $n\ge0$, \cd{fact(n)} returns $n!$.
 \begin{steps}
   \ii \textbf{Base cases.} \cd{fact(0)} and \cd{fact(1)} return \cd{1}, and $0! = 1! = 1$.
@@ -161,7 +161,7 @@ A digit recursion with base case \cd{n == 0} treats \cd{0} as having no digits. 
 
 \subsection{Iteration and recursion}
 
-We can compute $n!$ with a loop as well. What is the difference? In a loop, the names \cd{n} and \cd{result} get new values in the same frame. In a recursive function nothing has to be changed. Each call has a new frame, and the new values are the arguments of the next call. So if we want to turn a loop into a recursive function, we ask which names change in the loop, and make them parameters.
+We can compute $n!$ with a loop as well. In a loop, the names \cd{n} and \cd{result} get new values in the same frame. In a recursive function nothing has to be changed. Each call has a new frame, and the new values are the arguments of the next call. So if we want to turn a loop into a recursive function, we ask which names change in the loop, and make them parameters.
 
 \Needspace{12\baselineskip}
 The loop below computes factorial.
@@ -205,7 +205,7 @@ The same steps convert any \cd{while} loop.
   \ii Check the input for which the loop would run zero times: the first call must then hit the base case.
 \end{steps}
 \end{howto}
-\begin{example*}[Converting \cd{fact\_iter}: the state of the loop becomes the arguments]
+\begin{example*}[Converting \cd{fact\_iter} to recursion]
 The loop has two changing names, \cd{n} and the running total. Pass both:
 \begin{py}
 def fact_k(n, k):
@@ -280,7 +280,7 @@ def cascade(n):
 The first \cd{print(n)} of each call runs on the way down: \cd{123}, \cd{12}, \cd{1}. The call \cd{cascade(1)} is a base case where \cd{1 >= 10} is false, so it prints only once; then the second \cd{print(n)} runs on the way back in \cd{cascade(12)} and \cd{cascade(123)}. For a single-digit input such as \cd{cascade(5)}, \cd{5} is displayed just once.
 \end{example*}
 
-\begin{example*}[The inverse cascade: the order of two calls in one body]
+\begin{example*}[The inverse cascade]
 The goal is to display \cd{1}, \cd{12}, \cd{123}, \cd{1234}, \cd{123}, \cd{12}, \cd{1} for the input \cd{1234}: growing prefixes, then \cd{n}, then shrinking prefixes.
 \begin{py}
 def inverse_cascade(n):
@@ -310,7 +310,7 @@ Can we write a recursive function that finds the smallest factor of \cd{n}? A sm
 We try \cd{k = 2, 3, 4, ...} until one divides \cd{n}. So the value that changes is \cd{k}, and \cd{smallest\_factor(n)} has no parameter for it. Another difficulty appears when we count the distinct prime factors of \cd{n}. There we have to switch between two jobs: finding a divisor, and dividing out every copy of it.
 
 Two patterns handle an extra changing input like \cd{k} and alternating recursive jobs. When recursion needs a changing number \cd{k} that the outer function does not accept, an inner helper introduces \cd{k} and reads the outer arguments from its parent frame (\ilink{W5}{W5}); when two functions call each other, the leap of faith checks each one by assuming both satisfy their docstrings on smaller inputs.
-\begin{example*}[A recursive helper with its own parameter: \cd{smallest\_factor}]
+\begin{example*}[A recursive helper function for \cd{smallest\_factor}]
 The recursion runs over \cd{k}, so a helper takes \cd{k} as its parameter.
 \begin{py}
 def smallest_factor(n):
@@ -331,7 +331,7 @@ def smallest_factor(n):
 \end{example*}
 Two functions are \vocab{mutually recursive} if each calls the other. The leap of faith applies to each of them: assume both return what their docstrings say for smaller inputs.
 
-\begin{example*}[The smallest mutual recursion: \cd{is\_even} and \cd{is\_odd}]
+\begin{example*}[\cd{is\_even} and \cd{is\_odd} by mutual recursion]
 For an integer $n\ge0$: $0$ is even and not odd, and $n\ge1$ is even exactly when $n-1$ is odd, and odd exactly when $n-1$ is even.
 \begin{py}
 def is_even(n):
@@ -347,7 +347,7 @@ def is_odd(n):
 \cd{is\_even(4)} calls \cd{is\_odd(3)}, \cd{is\_even(2)}, \cd{is\_odd(1)}, \cd{is\_even(0)}, which returns \cd{True}, and every waiting call returns that value unchanged. Replacing the call \cd{is\_odd(n - 1)} by the body of \cd{is\_odd} turns the pair into one function: \cd{is\_even(n)} is \cd{True} for \cd{n == 0}, \cd{False} for \cd{n == 1}, and \cd{is\_even(n - 2)} otherwise. Mutual recursion can be removed this way whenever one of the two functions is called only by the other.
 \end{example*}
 
-\begin{longexample}[The Luhn sum: two jobs that alternate digit by digit]
+\begin{longexample}[The Luhn sum]
 The \vocab{Luhn sum} of a number is used to check credit card numbers. Going from the rightmost digit to the left, every second digit, starting with the second from the right, is doubled, and a doubled digit above $9$ is replaced by the sum of its two digits; the Luhn sum adds all the resulting digits. A card number is valid when its Luhn sum is a multiple of $10$. For $138743$, the digits $4$, $8$, $1$ are doubled to $8$, $16$, $2$, the $16$ becomes $1+6=7$, and the sum is $3+8+7+7+3+2 = 30$.
 \begin{py}
 def sum_digits(n):
@@ -407,7 +407,7 @@ The parameter \cd{n} of \cd{no\_k} shadows \cd{unique\_prime\_factors}'s \cd{n}.
 For $72000=2^6\cdot3^2\cdot5^3$: count 1 for 2 so 1125 remains; count 1 for 3 so 125 remains; count 1 for 5 so 1 remains. Answer 3. For a prime such as \cd{97}: \cd{k = 97}, \cd{no\_k(97)} calls \cd{no\_k(1)}, which is \cd{0}; answer 1.
 
 \subsection{Tree recursion}
-In how many ways can we fill a row of $n$ parking spots, if each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots? We could list all the rows for small $n$, but for $n=20$ there are far too many. We want to find the answer from the answers for shorter rows. What do we know about any such row? Something is in the first spot. If it is empty or holds a motorcycle, a row of $n-1$ spots is left. If a car starts there, $n-2$ spots are left. So the answer for $n$ is a sum of three smaller answers.
+In how many ways can we fill a row of $n$ parking spots, if each spot is empty, holds a motorcycle, or holds half of a car, since a car takes two neighboring spots? We could list all the rows for small $n$, but for $n=20$ there are far too many. We want to find the answer from the answers for shorter rows. In any such row, something is in the first spot. If it is empty or holds a motorcycle, a row of $n-1$ spots is left. If a car starts there, $n-2$ spots are left. So the answer for $n$ is a sum of three smaller answers.
 \target{def-tree-recursive}A function is \vocab{tree recursive} if one call makes more than one recursive call. The calls form a tree.
 
 \begin{howto}{How to count with tree recursion}
@@ -421,7 +421,7 @@ In how many ways can we fill a row of $n$ parking spots, if each spot is empty, 
 \end{steps}
 \end{howto}
 
-\begin{longexample}[The parking problem: split by what happens at the first spot]
+\begin{longexample}[The parking problem]
 We write an empty spot as \cd{.}, a motorcycle as \cd{\%} and a car as \cd{<>}. For the row of $n$ parking spots, we split by what happens at the first spot. The three possibilities do not overlap and together cover every arrangement, so the count is the sum of three recursive calls, one for each:
 \begin{itemize}
   \ii The first spot is empty: the remaining $n-1$ spots can be filled in \cd{count\_park(n - 1)} ways.
@@ -480,7 +480,7 @@ def count_park(n):
 \figcap{Call tree of \cd{count\_park(3)}, written \cd{cp}. Each call returns twice its left child plus its right child; a leaf at $n=0$ counts one way and a leaf at $n<0$ counts none.}
 \end{fig}
 
-\begin{longexample}[The partition count: split by a yes/no question]
+\begin{longexample}[Counting partitions]
 \cd{count\_partitions(n, m)} is the number of ways to write \cd{n} as a sum of positive integers, each at most \cd{m}, in non-decreasing order. \cd{count\_partitions(6, 4)} is 9: $2+4$, $1+1+4$, $3+3$, $1+2+3$, $1+1+1+3$, $2+2+2$, $1+1+2+2$, $1+1+1+1+2$, $1+1+1+1+1+1$. Split the partitions into two disjoint groups by asking whether the largest allowed part, \cd{m}, is used at least once:
 \begin{itemize}
   \ii Yes: remove one \cd{m}. What remains is a partition of \cd{n - m} with parts up to \cd{m} (another \cd{m} may still be used). \cd{count\_partitions(n - m, m)}.
@@ -505,7 +505,7 @@ def count_partitions(n, m):
 \cd{count\_partitions(n - m, m - 1)} lowers the largest allowed part as soon as one \cd{m} is used. After one \cd{m}, another \cd{m} is still allowed, so that call is \cd{count\_partitions(n - m, m)}.
 \end{caution}
 
-\begin{example*}[Fibonacci: the number of calls grows exponentially]
+\begin{example*}[The call tree of \cd{fib}]
 \cd{fib(n) = fib(n - 1) + fib(n - 2)} with \cd{fib(0) = 0}, \cd{fib(1) = 1} is the simplest tree recursion. It recomputes the same values many times. Write $C(n)$ for the total number of calls made by \cd{fib(n)} (including \cd{fib(n)} itself).
 \begin{steps}
   \ii $C(0)=C(1)=1$, and for $n\ge2$, $C(n) = 1 + C(n-1) + C(n-2)$, because the call makes itself plus the two recursive calls with all of their calls.
@@ -593,10 +593,10 @@ The recurrence $C(n) = 1 + C(n-1) + C(n-2)$ looks like the Fibonacci recurrence 
   \ii \textbf{Counting problems}: split by the first choice (or by a yes/no question about one element), make one recursive call per option, add the results. ``One way'' when nothing is left; ``zero ways'' when the count runs past what is left or run out of options.
   \ii \textbf{Order of base cases}: when one input can pass a success test and a failure test, test success first. In \cd{count\_partitions}, testing \cd{m == 0} first makes \cd{count\_partitions(0, 0)} return \cd{0}.
   \ii \textbf{Exact call count of \cd{fib}}: \cd{fib(n)} makes $2\,\mathrm{fib}(n+1) - 1$ calls; for small $n$, drawing the call tree and counting boxes yield the same number.
-  \ii \textbf{Need extra state?} Write a helper with more parameters and call it with the starting values.
+  \ii \textbf{Helper functions}: if a call needs more information, write a helper with more parameters and call it with the starting values.
   \ii \textbf{One-line recursive booleans}: \cd{base or (guard and local\_check and f(smaller))}, as in \cd{streak}.
-  \ii \textbf{Print before or after?} Lines printed before the recursive call appear in call order; lines printed after appear in reverse.
-  \ii \textbf{Trust the docstring}: when reading or filling in a recursive call, replace it mentally by what the docstring specifies.
+  \ii \textbf{Printing around the recursive call}: lines printed before the recursive call appear in call order; lines printed after appear in reverse.
+  \ii \textbf{Recursive calls}: when reading or filling in a recursive call, replace it mentally by what the docstring specifies.
 \end{shortcuts}
 
 \clearpage

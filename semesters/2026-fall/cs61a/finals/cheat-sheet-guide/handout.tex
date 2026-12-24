@@ -44,7 +44,7 @@
   \ii \textbf{Defining functions and counting frames:} \pycd@def f(x):@ binds \cd{f} in the current frame to the function value \cd{func f(x) [parent=F]}, where \cd{F} is the current frame; the body does not run. \pycd@lambda x: expr@ evaluates to \cd{func <lambda>(x) [parent=F]}. A function defined inside another function retains its parent frame after the outer call returns; such a function, together with its parent frame, is called a closure.
   \ii \textbf{Frame labels and operands:} A call's frame is labelled with the function's \xlink{cs61a}{2026-09-07-lambda-midterm1-review}{def-intrinsic-name}{intrinsic name} (the name on its \cd{def} line, whatever name the call used), and a lambda's frame with $\lambda$ \cd{<line N>}. The operands are evaluated in the caller's frame, before the new frame exists.
   \ii \textbf{Name lookup:} Look in the current frame, then in its parent, and so on up to the global frame. The first frame that binds the name gives its value; the frame of the caller and other unrelated frames are never searched. A name in a body is looked up when that line runs, so a later rebinding in the parent frame takes effect; rebinding a built-in (\pycd@max = 3@) is legal and later \pycd@max(1, 2)@ raises \cd{TypeError}.
-  \ii \textbf{Local assignment trap:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} local for the whole body, so reading \cd{x} earlier raises \cd{UnboundLocalError}.
+  \ii \textbf{Assignment makes a name local:} An assignment \pycd@x = ...@ \emph{anywhere} in a function body makes \cd{x} local for the whole body, so reading \cd{x} earlier raises \cd{UnboundLocalError}.
   \ii \textbf{\cd{nonlocal} and \cd{global}:} \pycd@nonlocal x@ rebinds the nearest enclosing non-global frame (\cd{SyntaxError} if \cd{x} is only global), \pycd@global x@ rebinds global, or mutate a parent list directly (\pycd@state[0] += 1@).
   \ii \textbf{Functions created in a loop:} A \pycd@lambda@ created in a loop body looks up the loop variable \cd{i} when it is \emph{called}, in the frame where the loop ran, so after the loop every such function reads the last value of \cd{i}. To preserve the value \cd{i} had when the function was created, make it a default argument, \pycd@lambda x, i=i: ...@, or create the function inside a call to a helper function that takes \cd{i} as a parameter.
   \ii \textbf{Currying:} Currying turns a function of two arguments into a function of one argument that returns a function of the second argument. Each pair of parentheses is one call: \pycd@f(1)(2)@ calls \cd{f} on \cd{1}, then calls the result on \cd{2}. With \pycd@def add(x):@ followed by \pycd@return lambda y: x + y@, the call \pycd@add(3)@ returns a function whose parent frame binds \cd{x} to \cd{3}, so \pycd@add(3)(4)@ is \cd{7}.
@@ -52,7 +52,7 @@
   \ii \textbf{Lambda syntax:} The body is one expression with no \pycd@return@ (\pycd@lambda x: return x@ is a \cd{SyntaxError}). To call a lambda on the spot, parenthesize it: \pycd@(lambda x: x * 2)(4)@ is \cd{8}, while \pycd@lambda x: x * 2 (4)@ has body \pycd@x * 2(4)@, which raises \cd{TypeError} (calling the integer \cd{2}) when the function is called.
 \end{itemize}
 
-\begin{timesaver}[Time-saver (frame count rule).]
+\begin{timesaver}[Number of frames.]
 \begin{itemize}[itemsep=1pt,topsep=2pt]
   \ii Open a new environment frame \emph{only} when a user-defined function is called (once per function call), \textbf{never} on \cd{def}, \cd{lambda}, or built-in calls.
   \ii Count the calls in \pycd@f(a)(b)(c)@ by counting pairs of parentheses: three calls, applied left to right, each to the value the previous call returned.
@@ -65,7 +65,7 @@ In a box-and-pointer diagram each list is a box and each name is an arrow to a b
 \begin{itemize}
   \ii \textbf{Equality and identity:} \pycd@a == b@ compares values; \pycd@a is b@ is true only when \cd{a} and \cd{b} are the same object (the same box).
   \ii \textbf{Copies and slices:} \pycd@t = s[:]@ makes a new outer box, but a list inside \cd{s}, such as \pycd@s[0]@, is the same box in both \cd{s} and \cd{t} (the copy is shallow). A slice \pycd@s[a:b:step]@ stops before index \cd{b}; \pycd@s[::-1]@ is a reversed copy; \pycd@s[1:1] = [9]@ inserts \cd{9} at index \cd{1} without removing anything.
-  \ii \textbf{List methods with surprising results:} \pycd@s.append(x)@ returns \pycd@None@, so \pycd@s = s.append(x)@ sets \cd{s} to \pycd@None@. \pycd@s.append((1, 2))@ adds one item and \pycd@s.extend((3, 4))@ adds two. \pycd@s.pop()@ removes and returns the last item, \pycd@s.pop(0)@ the first. \pycd@s.remove(v)@ removes the first item equal to \cd{v} (\cd{ValueError} if there is none). \pycd@s.count(v)@ and \pycd@s.index(v)@ do not change \cd{s}.
+  \ii \textbf{Return values of list methods:} \pycd@s.append(x)@ returns \pycd@None@, so \pycd@s = s.append(x)@ sets \cd{s} to \pycd@None@. \pycd@s.append((1, 2))@ adds one item and \pycd@s.extend((3, 4))@ adds two. \pycd@s.pop()@ removes and returns the last item, \pycd@s.pop(0)@ the first. \pycd@s.remove(v)@ removes the first item equal to \cd{v} (\cd{ValueError} if there is none). \pycd@s.count(v)@ and \pycd@s.index(v)@ do not change \cd{s}.
   \ii \textbf{Out of range:} A slice never raises: \pycd@s[len(s):]@ and \pycd@s[10:]@ are \pycd@[]@. An index does: \pycd@s[len(s)]@ raises \cd{IndexError}.
   \ii \textbf{\pycd@s += t@ is not \pycd@s = s + t@:} \pycd@s += t@ extends the existing list in place, so every alias shares the update; \pycd@s = s + t@ builds a new list and rebinds only \cd{s}. Inside a function, \pycd@s += [x]@ on a global \cd{s} with no \pycd@global s@ is an assignment, so it raises \cd{UnboundLocalError}. On a tuple, \pycd@+=@ builds a new tuple. \pycd@list(log).append(a)@ appends to a copy and leaves \cd{log} unchanged.
   \ii \textbf{Dictionaries:} Keys must be immutable (never a list or dict; numbers, strings, and immutable tuples work). Common forms: \pycd@d.get(k, default)@, \pycd@for k in d@ (keys, in insertion order), and \pycd@d.items()@ (key--value pairs). \pycd@d[k]@ for a missing key raises \cd{KeyError}; \pycd@d.pop(k)@ removes \cd{k} and returns its value; adding a key while \pycd@for k in d@ runs raises \cd{RuntimeError}.
@@ -131,11 +131,11 @@ When \pycd@items = []@ is a class attribute, \pycd@self.items.append(x)@ modifie
 \subsection{Iterators and generators}\target{sec-iter}
 \begin{itemize}
   \ii \textbf{Iterables vs.\ \xlink{cs61a}{2026-10-12-attributes-inheritance-iterators}{sec-iterators}{iterators}:} An \emph{iterable} accepts \pycd@iter(s)@ and returns a fresh iterator each time (\cd{list}, \cd{tuple}, \cd{str}, \cd{range}, \cd{dict}). An \emph{iterator} tracks a cursor: \pycd@iter(it) is it@, \pycd@next(it)@ advances by one item (or raises \cd{StopIteration}; \pycd@next(it, default)@ returns \cd{default} instead), and a second pass yields nothing (\pycd@list(it) == []@).
-  \ii \textbf{Shared cursor across calls:} Any loop, \pycd@next(it)@, \pycd@map@, \pycd@filter@, or \pycd@zip@ advances the same iterator \cd{it} in place; when a second call reads \cd{it}, it resumes from the current cursor. Wrap single-step reads in \pycd@try: x = next(it) / except StopIteration: ...@.
+  \ii \textbf{Two names for one iterator:} Any loop, \pycd@next(it)@, \pycd@map@, \pycd@filter@, or \pycd@zip@ advances the same iterator \cd{it} in place; when a second call reads \cd{it}, it resumes from the current cursor. Wrap single-step reads in \pycd@try: x = next(it) / except StopIteration: ...@.
   \ii \textbf{Lazy built-ins \& \xlink{cs61a}{2026-10-19-generators-efficiency-objects}{sec-generators}{generators}:} \pycd@map(f, s)@, \pycd@filter(p, s)@, \pycd@zip(s, t)@ (stops at shorter input), and \pycd@reversed(s)@ evaluate items one at a time on \pycd@next@. Calling a generator function (\pycd@g = gen(args)@) returns a generator without running its body until \pycd@next(g)@ runs to the next \pycd@yield v@.
 \end{itemize}
 \begin{py}
-# Modular custom iterator vs. reusable iterable collection
+# An iterator class, and an iterable class that can be looped over again
 class CursorIter:
     def __init__(self, state): self.state = state
     def __iter__(self): return self                # iterator returns self
@@ -145,7 +145,7 @@ class CursorIter:
         return val
 # Collection returning fresh iterators: def __iter__(self): return iter(self.items)
 
-# Modular recursive generator & lazy pipeline template
+# Recursive generator; generator that filters another iterator
 def gen(state):
     if base_cond(state):
         if emit_base(state): yield base_val(state)
@@ -163,14 +163,14 @@ def gen(state):
 
 \section{Recursion, Counting Calls, and Memoization}
 
-\subsection{Modular recursion design patterns}
+\subsection{Templates for recursive functions}
 Put success base cases before failure/bounds checks (\pycd@i >= len(seq)@ before reading \pycd@seq[i]@), split choices so every path is counted once (take-and-repeat \pycd@solve(i, rem - val)@ vs.\ take-once \pycd@solve(i + 1, rem - val)@ vs.\ skip \pycd@solve(i + 1, rem)@), and pass changing constraints in helper parameters:
 
 \medskip
 {\small\renewcommand{\arraystretch}{1.15}%
 \noindent\begin{tabular}{@{}p{0.20\linewidth}p{0.16\linewidth}p{0.20\linewidth}p{0.37\linewidth}@{}}
 \toprule
-\textbf{Task type} & \textbf{Success base} & \textbf{Failure base} & \textbf{Combine branches} \\
+\textbf{Task type} & \textbf{Success} & \textbf{Failure} & \textbf{Combine branches} \\
 \midrule
 Count ways & \pycd@return 1@ & \pycd@return 0@ & \pycd@b_take + b_skip@ \\
 Decision (\cd{bool}) & \pycd@return True@ & \pycd@return False@ & \pycd@b_take or b_skip@ (short-circuits) \\
@@ -179,7 +179,7 @@ All solutions (list of lists) & \pycd@return [[]]@ & \pycd@return []@ & \pycd@[[
 \bottomrule
 \end{tabular}}
 \begin{py}
-# Parameterized take-or-skip / helper skeleton (works for digits, sequences, budgets, trees)
+# Take-or-skip recursion (digits, sequences, budgets, trees)
 def solve(choices, target):
     def helper(i, rem):                            # state vars = every constraint left
         if rem == 0:   return BASE_OK              # test success BEFORE exhaustion/bounds!
@@ -219,7 +219,7 @@ In \pycd@f(n - 1) or f(n - 2)@, when \pycd@f(n - 1)@ is truthy, \pycd@f(n - 2)@ 
 \medskip
 \noindent\textbf{\xlink{cs61a}{2026-10-19-generators-efficiency-objects}{sec-memo}{Memoization} and Bottom-Up DP:} Key the cache by a \textbf{tuple} of \emph{every} parameter that affects the return value (\cd{list} keys raise \cd{TypeError}). Writing \cd{@memo} above \pycd@def fn@ rebinds \pycd@fn = memo(fn)@ so recursive calls inside \cd{fn} also hit the cache (unlike \pycd@g = memo(fn)@).
 \begin{py}
-# Modular multi-argument memo decorator + general top-down & bottom-up DP templates
+# memo for several arguments; top-down and bottom-up DP templates
 def memo(f):
     cache, calls, misses = {}, [0], [0]
     def memoized(*args):                           # tuple args keys 1 or many hashable args
@@ -241,13 +241,13 @@ for state1 in order1:
   \ii \textbf{Nested loops vs.\ halving:} Loop \cd{j} from \cd{i+1} to \cd{n} runs $n(n-1)/2 \in \Theta(n^2)$ iterations; \pycd@n //= 2@ runs $\Theta(\log n)$.
 \end{itemize}
 
-\begin{timesaver}[Time-saver (exact memoized \cd{fib(n)} counts).]
+\begin{timesaver}[Number of calls of a memoized \cd{fib(n)}.]
 For \pycd@fib(n)@ with \cd{@memo}: $n\in\{0,1\} \implies 1$ call, $1$ miss, $0$ hits. For $n\ge 2$: $n+1$ misses (keys $0,\dots,n$), $2n-1$ total calls, $n-2$ hits. Spot-check general $C(n)$ on $n=0,1,2,3$.
 \end{timesaver}
 
 \section{Linked Lists and Trees}
 
-\subsection{Linked lists (\cd{Link}): functional and in-place patterns}
+\subsection{Linked lists (\cd{Link})}
 The empty list is \pycd@Link.empty@ (\pycd@()@). Always guard with \pycd@s is Link.empty@ or \pycd@not isinstance(s, Link)@ (never \pycd@s == None@); when reading \cd{s.rest.first} or suppressing trailing separators, also guard \pycd@s.rest is Link.empty@. \pycd@Link(v, s)@ runs in $\Theta(1)$ and shares \cd{s}.
 \begin{py}
 class Link:
@@ -256,7 +256,7 @@ class Link:
         assert rest is Link.empty or isinstance(rest, Link)
         self.first, self.rest = first, rest        # print(s) -> <a b c>; repr -> Link(a, ...)
 
-# (1) Modular functional recursion (map / filter) & (2) in-place mutation / pointer rewiring
+# (1) map and filter by recursion; (2) changing the links in place
 def transform_link(f, p, s):
     if s is Link.empty: return Link.empty
     rest = transform_link(f, p, s.rest)
@@ -295,7 +295,7 @@ def prune_in_place(keep, t):                       # filter branches in place BE
     for b in t.branches: prune_in_place(keep, b)
 \end{py}
 \begin{itemize}[itemsep=1pt,topsep=2pt]
-  \ii \textbf{Leaf guard \& flattening:} Always guard \pycd@is_leaf(t)@ before \pycd@max@/\pycd@min@ over \cd{t.branches} (\cd{ValueError} on \cd{[]}); \pycd@sum([]) == 0@ needs no guard. Use \pycd@out.extend(sub)@ to flatten lists (not \cd{append}), and pass top-down bounds via \cd{helper(b, lo - t.label, hi - t.label)}.
+  \ii \textbf{Leaves, and joining lists of labels:} Always guard \pycd@is_leaf(t)@ before \pycd@max@/\pycd@min@ over \cd{t.branches} (\cd{ValueError} on \cd{[]}); \pycd@sum([]) == 0@ needs no guard. Use \pycd@out.extend(sub)@ to flatten lists (not \cd{append}), and pass top-down bounds via \cd{helper(b, lo - t.label, hi - t.label)}.
   \ii \textbf{Post-order mutation \& BSTs:} To append a child to every original node, recurse on \cd{t.branches} \emph{before} appending, or the loop visits newly appended children. In a \pycd@BinTree(label, left, right)@, guard \pycd@t is BinTree.empty@ first; BST order keeps all left labels $< \text{\cd{t.label}}$ and right labels $> \text{\cd{t.label}}$.
 \end{itemize}
 \begin{caution}
@@ -304,13 +304,13 @@ If a functional prune removes all branches of \cd{t} by returning \pycd@None@, r
 
 \section{Gleam, the Animator Interpreter, and Browsers}
 
-\subsection{Gleam modular patterns and \cd{gleam\_stdlib}}
+\subsection{Gleam templates and \cd{gleam\_stdlib}}
 \begin{itemize}
   \ii \textbf{Static types \& immutability:} Every value is immutable, types check before running, blocks return their last expression (no \cd{return}, no \cd{while}/\cd{for}; use recursion or \cd{list} HOFs), and \gleamcd@let x = x + 1@ shadows without mutating. \gleamcd@x |> f(a, b)@ passes \cd{x} as argument~1; \gleamcd@x |> f(a, _)@ fills \cd{\_}.
-  \ii \textbf{Python vs.\ Gleam traps:} Int \cd{/} truncates toward $0$ (\gleamcd@-7 / 2 == -3@) and \cd{\%} keeps left sign (\gleamcd@-7 % 2 == -1@); dividing by $0$ returns $0$ without error (guard \gleamcd@denom == 0@ explicitly). Floats use \cd{+., -., *., /.} and never mix with \cd{Int}; strings use \cd{<>}; booleans use \cd{\&\&}, \cd{||}, \cd{!}; choices use \cd{case}; tuples \gleamcd@#(a, b)@ access via \cd{p.0, p.1}.
+  \ii \textbf{Python vs.\ Gleam:} Int \cd{/} truncates toward $0$ (\gleamcd@-7 / 2 == -3@) and \cd{\%} keeps left sign (\gleamcd@-7 % 2 == -1@); dividing by $0$ returns $0$ without error (guard \gleamcd@denom == 0@ explicitly). Floats use \cd{+., -., *., /.} and never mix with \cd{Int}; strings use \cd{<>}; booleans use \cd{\&\&}, \cd{||}, \cd{!}; choices use \cd{case}; tuples \gleamcd@#(a, b)@ access via \cd{p.0, p.1}.
 \end{itemize}
 \begin{gleam}
-// 1. Modular ADT, record update, and exhaustive case with guard
+// 1. Custom type, record update, and exhaustive case with a guard
 pub type Expr { Literal(Int) Var(String) Pair(left: Expr, right: Expr) }
 pub type State { State(count: Int, items: List(Int)) }
 let next_state = State(..state, count: state.count + 1)
@@ -412,7 +412,7 @@ pub type Env {
 \end{gleam}
 \begin{itemize}
   \ii \textbf{Binary/unary ops are \cd{Call}s:} \cd{a op b} parses to \gleamcd@Call(Var("op"), [a_ast, b_ast])@ with \cd{"op"} bound to a \cd{Builtin} in \cd{Global}.
-  \ii \textbf{\cd{eval(expr, env)} per AST form:} \cd{Literal*} $\to$ \gleamcd@Ok(V*)@. \cd{Var(name)} walks \cd{bindings} $\to$ \cd{parent} $\to$ \cd{Global} else \gleamcd@Error(UnboundVar)@. \cd{Lambda} captures \cd{env} into \gleamcd@VFunc(UserFn(...))@ without running \cd{body}. \cd{Let(name, val, body)} evaluates \cd{val} in \cd{env}, then \cd{body} in \gleamcd@Local(#{name -> val_v}, env)@. \cd{Case} evaluates only the matching arm.
+  \ii \textbf{\cd{eval(expr, env)} for each kind of expression:} \cd{Literal*} $\to$ \gleamcd@Ok(V*)@. \cd{Var(name)} walks \cd{bindings} $\to$ \cd{parent} $\to$ \cd{Global} else \gleamcd@Error(UnboundVar)@. \cd{Lambda} captures \cd{env} into \gleamcd@VFunc(UserFn(...))@ without running \cd{body}. \cd{Let(name, val, body)} evaluates \cd{val} in \cd{env}, then \cd{body} in \gleamcd@Local(#{name -> val_v}, env)@. \cd{Case} evaluates only the matching arm.
   \ii \textbf{\cd{Call(fn\_expr, operands)}:} Evaluate \cd{fn\_expr}, then \cd{operands} left to right via \gleamcd@result.all@; any \gleamcd@Error@ aborts immediately before evaluating later operands or calling \cd{apply}. \cd{apply} verifies arity, then evaluates \cd{body} in a new \cd{Local} frame binding \cd{params} to arguments with \textbf{parent = \cd{fn\_val.env}} (never the caller's frame).
   \ii \textbf{\cd{VData}, \cd{FieldAccess}, \& substitution:} \cd{VData(tag, fields)} holds host fields by tag schema (invalid field name errors). \cd{Let(n, rhs, body)} substitutes into \cd{rhs} always, and into \cd{body} only when \cd{n != target} (shadowing).
 \end{itemize}
@@ -429,7 +429,7 @@ pub type Env {
 \figcap{Calling \cd{f(5)} from the frame where \cd{a} is \cd{100}: the new frame's parent is \cd{f}'s own \cd{env}, so \cd{a} in the body is \cd{3}.}
 \end{fig}
 
-\begin{timesaver}[Time-saver (strict left-to-right vs.\ short-circuit evaluation order).]
+\begin{timesaver}[Order of evaluation.]
 \begin{itemize}[itemsep=1pt,topsep=2pt]
   \ii \textbf{Strict calls:} Walk \cd{fn\_expr}, then operands left to right, depth first; stop at the first \gleamcd@Error@ (later operands and \cd{apply} never run). Function bodies run \emph{only} inside \cd{apply}.
   \ii \textbf{Short-circuit forms (\cd{Case}, \cd{If}, boolean ops):} Evaluate the test/condition first, then evaluate \emph{only} the chosen branch—unselected branches never trigger errors or side effects.
@@ -437,7 +437,7 @@ pub type Env {
 \end{timesaver}
 
 \begin{gleam}
-// Modular evaluator arm templates: strict binary op (via use) vs. lazy branch
+// Branches of eval: binary operator (both operands), if (one branch)
 Op(left, right) -> {                             // strict: left fails -> right never runs
   use lv <- result.try(eval(left, env))
   use rv <- result.try(eval(right, env))
@@ -480,7 +480,7 @@ An aggregate function combines the rows of a group into one value: \sqlcd@COUNT@
 \end{howto}
 
 \begin{sql}
--- 1. Modular SQL SELECT execution order: FROM/JOIN -> WHERE (rows) -> GROUP BY -> HAVING (groups) -> SELECT -> ORDER BY -> LIMIT
+-- 1. Order of evaluation of SELECT: FROM/JOIN -> WHERE (rows) -> GROUP BY -> HAVING (groups) -> SELECT -> ORDER BY -> LIMIT
 SELECT DISTINCT a.grp, COUNT(*) AS n_rows, AVG(b.score) AS avg_s
 FROM table_a AS a
 LEFT JOIN table_b AS b ON a.id = b.id AND b.flag = 1  -- keep filter in ON to preserve unmatched NULL rows!
@@ -528,7 +528,7 @@ The final exam's scope ends before these topics; they stay here for reference.
 \begin{itemize}
   \ii \textbf{Black-box \& white-box testing:} Write black-box tests from the docstring before reading code, partitioning inputs into equivalence classes (empty, singleton, sorted, ties) and boundaries ($<,\le$); write white-box tests to hit every branch and error path. Never write \pycd@assert (cond, msg)@ (non-empty tuple is always true).
   \ii \textbf{Regression tests, test doubles, and mutation score:} A \xlink{cs61a}{2026-11-23-software-testing}{def-regression-test}{regression test} permanently pins a fixed bug; replace live time/RNG with test doubles (\pycd@clock=fake_clock@). \emph{Mutation score} is the fraction of non-equivalent mutants (small syntax edits) rejected by the suite.
-  \Needspace{11\baselineskip}\ii \textbf{\xlink{cs61a}{2026-11-30-software-tracing-ethics}{fact-first-wrong-exit}{Execution traces} (pinpoint the deepest failing call):} Log paired \cd{"enter"} and \cd{"exit"} events using \pycd@finally@ so exceptions still close depth \cd{d}; the first \cd{"exit"} disagreeing with the oracle is the deepest buggy call:
+  \Needspace{11\baselineskip}\ii \textbf{\xlink{cs61a}{2026-11-30-software-tracing-ethics}{fact-first-wrong-exit}{Execution traces} (the first call that returns a wrong value):} Log paired \cd{"enter"} and \cd{"exit"} events using \pycd@finally@ so exceptions still close depth \cd{d}; the first \cd{"exit"} disagreeing with the oracle is the deepest buggy call:
 \begin{py}
 def trace(fn):
     def wrapped(*args):
