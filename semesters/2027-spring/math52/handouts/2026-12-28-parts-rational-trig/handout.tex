@@ -3,6 +3,8 @@
 \usepackage{handout}
 \usepackage{figure-ink}
 \newcommand{\dd}{\,dx}
+\usepackage{multicol}
+\setlength{\multicolsep}{4pt}\raggedcolumns
 \title{Math 52 --- Week 1}
 \subtitle{Integration by parts; rational functions; powers of trigonometric functions}
 \author{}\date{}\ihead{}
@@ -12,7 +14,7 @@
 \section{Prerequisites from Math 51}
 
 \begin{enumerate}[label=(W\arabic*),leftmargin=*,widest=00,itemsep=6pt,topsep=4pt]
-  \ii \target{fact-ftc}\textbf{Fundamental theorem of calculus.} If $f$ is continuous and $F'=f$ on $[a,b]$, then the integral of $f$ over $[a,b]$ is $\int_a^b f(x)\dd=F(b)-F(a)$, also written $\bigl[F(x)\bigr]_a^b$. Two antiderivatives of $f$ on an interval differ by a constant, and $\int f(x)\dd=F(x)+C$ denotes all of them.
+  \ii \target{fact-ftc}\textbf{Fundamental theorem of calculus.} If $f$ is continuous and $F'=f$ on $[a,b]$, then the integral of $f$ over $[a,b]$ is $\int_a^b f(x)\dd=F(b)-F(a)$, also written $\bigl[F(x)\bigr]_a^b$. Two antiderivatives of $f$ on an interval differ by a constant, and $\int f(x)\dd=F(x)+C$ denotes all of them. (Apostol calls an antiderivative a \emph{primitive}, and he writes $\log x$ for the natural logarithm $\ln x$.)
   \ii \target{fact-sub}\textbf{Substitution.} If $u=g(x)$, then $\int f(g(x))\,g'(x)\dd=\int f(u)\,du$. For example, $u=x^2$ has $du=2x\dd$, so $\int xe^{x^2}\dd=\tfrac12\int e^u\,du=\tfrac12e^{x^2}+C$. For a definite integral the limits change to $g(a)$ and $g(b)$.
   \ii \target{fact-table}\textbf{Basic antiderivatives} (add $C$ to each).
   \begin{center}
@@ -264,6 +266,61 @@ The next example is an integral that we will need for rational functions. Here t
 \target{quick-wallis}Find $\displaystyle\int_0^{\pi/2}\cos^6x\dd$, and use it to find $\displaystyle\int_0^{2\pi}\cos^6x\dd$.
 \end{quickex}
 
+\subsection{Bounds for integrals}
+
+There is no antiderivative of $\sin(t^2)$ among the functions that are built from powers, exponentials, logarithms and trigonometric functions. (The proof is beyond the scope of this course.) We can still ask how large $\int_a^b\sin(t^2)\,dt$ can be for $0<a<b$. From $|\sin(t^2)|\le1$ we get the bound $b-a$, which grows with $b$. The graph shows that the integral is much smaller. The positive and the negative parts have almost the same area, and they cancel.
+
+\begin{fig}
+\begin{tikzpicture}
+  \begin{axis}[width=12.6cm,height=3.9cm,axis lines*=middle,
+    axis line style={black!80,line width=0.52pt},
+    xmin=0,xmax=5.75,ymin=-1.25,ymax=1.35,xtick={1,2,3,4,5},ytick={-1,1},
+    xticklabels={},yticklabels={\InkLabel{$-1$},\InkLabel{$1$}},
+    tick style={black!65,line width=0.50pt},tick label style={font=\footnotesize},clip=false]
+    \path[pattern=inkgrain,pattern color=inkblue] plot[domain=0:5.6050,samples=700] (axis cs:\x,{max(0,sin(deg(\x*\x)))}) -- (axis cs:5.6050,0) -- (axis cs:0,0) -- cycle;
+    \path[pattern=inkgrain,pattern color=inkred] plot[domain=0:5.6050,samples=700] (axis cs:\x,{min(0,sin(deg(\x*\x)))}) -- (axis cs:5.6050,0) -- (axis cs:0,0) -- cycle;
+    \addplot[ink plot,black,line width=0.8pt,domain=0:5.6050,samples=700] {sin(deg(x*x))};
+    \node[font=\footnotesize,anchor=west] at (axis cs:5.80,0) {\InkLabel{$t$}};
+    \node[font=\footnotesize,anchor=south] at (axis cs:0.62,0.98) {\InkLabel{$\sin(t^2)$}};
+  \end{axis}
+\end{tikzpicture}
+\figcap{The arches of $\sin(t^2)$ become narrower, and each one nearly cancels the one before it.}
+\end{fig}
+
+To use the cancellation we need an antiderivative of something. The derivative of $\cos(t^2)$ is $-2t\sin(t^2)$, so we would like to have the factor $2t$. We put it there and divide by it, $\sin(t^2)=\frac1{2t}\cdot2t\sin(t^2)$, and integrate by parts with $u=\frac1{2t}$ and $dv=2t\sin(t^2)\,dt$:
+\[
+  \int_a^b\sin(t^2)\,dt=\Bigl[-\frac{\cos(t^2)}{2t}\Bigr]_a^b-\int_a^b\frac{\cos(t^2)}{2t^2}\,dt .
+\]
+Now $t$ stands in every denominator. With $|\cos(t^2)|\le1$ we get
+\target{eq-fresnel}
+\[
+  \left|\int_a^b\sin(t^2)\,dt\right|\le\frac1{2a}+\frac1{2b}+\int_a^b\frac{dt}{2t^2}=\frac1{2a}+\frac1{2b}+\Bigl(\frac1{2a}-\frac1{2b}\Bigr)=\frac1a .
+\]
+
+This bound does not depend on $b$. What did we use? The integrand is a product $fg$, where $g$ has an antiderivative that stays bounded and $f$ only decreases. For such products the integration by parts can be done once and for all.
+
+\begin{theorem*}[Second mean-value theorem for integrals]\target{thm-second-mean}
+  Let $g$ be continuous on $[a,b]$, and let $f$ have a continuous derivative that never changes sign on $[a,b]$. Then there is a number $c$ in $[a,b]$ with
+  \[
+    \int_a^bf(x)g(x)\dd=f(a)\int_a^cg(x)\dd+f(b)\int_c^bg(x)\dd .
+  \]
+\end{theorem*}
+\Needspace{16\baselineskip}
+\begin{proof}
+  \begin{steps}
+    \ii Let $G(x)=\int_a^xg(t)\,dt$. Then $G'=g$ and $G(a)=0$, and \ilink{thm-parts}{integration by parts} gives
+    \[ \int_a^bf(x)g(x)\dd=f(b)G(b)-\int_a^bf'(x)G(x)\dd . \]
+    \ii We want to take $G$ out of the last integral. Suppose $f'\ge0$, and let $m$ and $M$ be the smallest and the largest value of $G$ on $[a,b]$. From $mf'\le f'G\le Mf'$ we get
+    \[ m\int_a^bf'(x)\dd\le\int_a^bf'(x)G(x)\dd\le M\int_a^bf'(x)\dd . \]
+    So the integral in the middle is $k\int_a^bf'(x)\dd$ with a number $k$ between $m$ and $M$. By the intermediate value theorem $k=G(c)$ for some $c$ in $[a,b]$. If $f'\le0$, we apply this to $-f'$.
+    \ii Since $\int_a^bf'(x)\dd=f(b)-f(a)$, we have
+    \[ \int_a^bf(x)g(x)\dd=f(b)G(b)-G(c)\bigl(f(b)-f(a)\bigr)=f(a)G(c)+f(b)\bigl(G(b)-G(c)\bigr). \]
+    Here $G(c)=\int_a^cg(x)\dd$ and $G(b)-G(c)=\int_c^bg(x)\dd$. \qedhere
+  \end{steps}
+\end{proof}
+
+This theorem goes beyond the outline of Math 52. The integration by parts before it is the part to remember, because it gives a bound whenever one factor has a bounded antiderivative.
+
 \section{Rational functions}
 
 \subsection{Distinct linear factors}
@@ -304,7 +361,7 @@ The graph shows why $A$ can be found without $B$. Near $x=2$ the fraction $\frac
     \addplot[ink plot,black,line width=1.1pt,domain=-4:-1.137,samples=90] {3/(x-2)+1/(x+1)};
     \addplot[ink plot,black,line width=1.1pt,domain=-0.891:1.6389,samples=120] {3/(x-2)+1/(x+1)};
     \addplot[ink plot,black,line width=1.1pt,domain=2.3907:6,samples=90] {3/(x-2)+1/(x+1)};
-    \node[font=\footnotesize] at (axis cs:3.75,4.6) {\InkLabel{$\dfrac{4x+1}{(x-2)(x+1)}$}};
+    \node[font=\footnotesize] at (axis cs:4.45,4.7) {\InkLabel{$\dfrac{4x+1}{(x-2)(x+1)}$}};
     \node[font=\footnotesize] at (axis cs:0.35,-3.4) {\InkLabel[inkblue]{$\dfrac3{x-2}$}};
     \node[font=\footnotesize] at (axis cs:-2.0,-3.4) {\InkLabel[inkred]{$\dfrac1{x+1}$}};
   \end{axis}
@@ -334,6 +391,13 @@ Can the function be $\frac Ax+\frac B{x+1}$? The common denominator of these two
 \[
   \int\frac{2x^2+4x+1}{x^3+2x^2+x}\dd=\ln|x|+\ln|x+1|-\frac1{x+1}+C .
 \]
+
+There is also a way to find $B$ without $A$. After multiplication by $(x+1)^2$ the equation is
+\target{repeated-derivative}
+\[
+  \frac{2x^2+4x+1}x=\frac{A(x+1)^2}x+B(x+1)+C .
+\]
+At $x=-1$ only $C$ remains. If we differentiate first, $C$ disappears and $B$ becomes the constant term. The derivative of $\frac{A(x+1)^2}x$ still contains the factor $x+1$, so it is $0$ at $x=-1$. The left side is $2x+4+\frac1x$, with the derivative $2-\frac1{x^2}$, and at $x=-1$ we get $B=2-1=1$. For a factor $(x-a)^3$ a second derivative gives twice the number over $x-a$.
 
 \begin{example*}[A power of one linear factor]\target{ex-one-factor}
   For $\int\frac{x^2+3x+3}{(x+1)^3}\dd$ no equations for $A$, $B$, $C$ are necessary. We substitute $t=x+1$. Then $x^2+3x+3=(t-1)^2+3(t-1)+3=t^2+t+1$, and we divide each term by $t^3$:
@@ -507,7 +571,7 @@ For $\tan x$ and $\sec x$ we again ask what can serve as $du$. There are two der
   A negative power of $\sec x$ causes no difficulty. For $\int\tan^5x\sec^{-3}x\dd$ the same steps lead to $\int(u^2-1)^2u^{-4}\,du=\sec x+\frac2{\sec x}-\frac1{3\sec^3x}+C$.
 \end{example*}
 
-Three kinds of integrals are left. Pure powers of $\tan x$ are reduced with the identity: $\tan^nx=\tan^{n-2}x\,(\sec^2x-1)$. In $\int\tan^3x\dd$ this gives
+Three kinds of integrals are left. Pure powers of $\tan x$ are reduced with the identity $\tan^nx=\tan^{n-2}x\,(\sec^2x-1)$. In $\int\tan^3x\dd$ this gives
 \[
   \int\tan x\sec^2x\dd-\int\tan x\dd=\frac{\tan^2x}2+\ln|\cos x|+C,\qquad\text{and}\qquad\int\tan^2x\dd=\tan x-x+C .
 \]
@@ -544,6 +608,7 @@ Powers of $\cot x$ and $\csc x$ are treated in the same way with $(\cot x)'=-\cs
 In $\int\sin4x\cos2x\dd$ the two arguments differ, and none of the substitutions above applies. We would like to have a sum in place of the product. The addition formulas $\sin(A\pm B)=\sin A\cos B\pm\cos A\sin B$ contain the product $\sin A\cos B$ twice with the same sign, so we add them. The formulas for $\cos(A\pm B)$ give the other two products.
 
 \begin{proposition*}[Products as sums]\target{prop-products}
+  For all numbers $A$ and $B$,
   \begin{align*}
     \sin A\cos B&=\tfrac12\bigl(\sin(A-B)+\sin(A+B)\bigr),\\
     \sin A\sin B&=\tfrac12\bigl(\cos(A-B)-\cos(A+B)\bigr),\\
@@ -556,16 +621,371 @@ In $\int\sin4x\cos2x\dd$ the two arguments differ, and none of the substitutions
 
 Therefore $\int\sin4x\cos2x\dd=\tfrac12\int(\sin2x+\sin6x)\dd=-\tfrac14\cos2x-\tfrac1{12}\cos6x+C$.
 
+\subsection{Rational functions of sine and cosine}
+
+The integral
+\[
+  \int\frac{dx}{\sin x+\cos x}
+\]
+has no factor that we could use for $du$, and there is no power to split. For rational functions we have a method that always works. So we look for a substitution that makes $\sin x$, $\cos x$ and $dx$ rational at the same time.
+
+The point $(\cos x,\sin x)$ lies on the unit circle. We need coordinates $(p,q)$ of the points of the circle that are rational functions of one number $u$. The equation $p^2+q^2=1$ alone gives a square root. But a quadratic equation has a rational second root if we know one root, and we get such an equation from a line through a point of the circle that we know. The line through $(-1,0)$ with slope $u$ has the equation $q=u(p+1)$. Inserting it in $p^2+q^2=1$ gives
+\[
+  (p+1)\bigl(p-1+u^2(p+1)\bigr)=0 ,
+\]
+and the root that is not $-1$ is
+\[
+  p=\frac{1-u^2}{1+u^2},\qquad q=u(p+1)=\frac{2u}{1+u^2}.
+\]
+
+\begin{fig}
+\begin{tikzpicture}[scale=2.05,font=\footnotesize]
+  \InkStroke[ink arrow,line width=0.55pt]{(-1.35,0) -- (1.5,0)}
+  \InkStroke[ink arrow,line width=0.55pt]{(0,-0.35) -- (0,1.32)}
+  \InkStroke[line width=0.8pt]{(1,0) arc[start angle=0,end angle=180,radius=1]}
+  \InkStroke[inkblue,line width=0.9pt]{(-1,0) -- (0.5736,0.8192)}
+  \InkStroke[inkred,line width=0.9pt]{(0,0) -- (0.5736,0.8192)}
+  \InkStroke[inkred,line width=0.6pt]{(0.24,0) arc[start angle=0,end angle=55,radius=0.24]}
+  \InkStroke[inkblue,line width=0.6pt]{(-0.62,0) arc[start angle=0,end angle=27.5,radius=0.38]}
+  \draw plot[only marks,mark=inkdot,mark size=0.7pt] coordinates {(-1,0) (0,0) (0.5736,0.8192) (0,0.5206)};
+  \node[above right=1pt] at (0.5736,0.8192) {\InkLabel{$(\cos x,\sin x)$}};
+  \node[below=2pt] at (-1,0) {\InkLabel{$(-1,0)$}};
+  \node at (0.35,0.17) {\InkLabel[inkred]{$x$}};
+  \node[anchor=west,inner sep=2.5pt] at (-0.615,0.118) {\InkLabel[inkblue]{$\frac x2$}};
+  \node[anchor=south east,inner sep=2pt] at (-0.02,0.55) {\InkLabel[inkblue]{$(0,u)$}};
+  \node[below=2pt] at (1,0) {\InkLabel{$1$}};
+\end{tikzpicture}
+\figcap{The line through $(-1,0)$ and $(\cos x,\sin x)$ meets the vertical axis at the height $u=\tan\frac x2$.}
+\end{fig}
+
+The angle at $(-1,0)$ is half of the angle at the center, because both belong to the same arc. So the slope is $u=\tan\frac x2$.
+
+\begin{proposition*}[The substitution $u=\tan\frac x2$]\target{prop-half-angle}
+  For $-\pi<x<\pi$ and $u=\tan\frac x2$,
+  \[
+    \sin x=\frac{2u}{1+u^2},\qquad\cos x=\frac{1-u^2}{1+u^2},\qquad dx=\frac{2\,du}{1+u^2}.
+  \]
+  It changes every rational function of $\sin x$ and $\cos x$ into a rational function of $u$.
+\end{proposition*}
+\begin{proof}
+  Let $\theta=\frac x2$. From $1+\tan^2\theta=\frac1{\cos^2\theta}$ we have $\cos^2\theta=\frac1{1+u^2}$. Therefore
+  \begin{align*}
+    \sin x&=2\sin\theta\cos\theta=2\tan\theta\cos^2\theta=\frac{2u}{1+u^2},\\
+    \cos x&=\cos^2\theta-\sin^2\theta=(1-\tan^2\theta)\cos^2\theta=\frac{1-u^2}{1+u^2}.
+  \end{align*}
+  The last formula follows from $x=2\arctan u$.
+\end{proof}
+
+\begin{example*}[The integral of $1/(\sin x+\cos x)$]\target{ex-half-angle}
+  The denominator becomes $\frac{1+2u-u^2}{1+u^2}$, and the factor $1+u^2$ cancels against the one in $dx$:
+  \[
+    \int\frac{dx}{\sin x+\cos x}=\int\frac{2\,du}{1+2u-u^2}=\int\frac{2\,du}{2-(u-1)^2}
+    =\frac1{\sqrt2}\ln\left|\frac{\sqrt2-1+\tan\frac x2}{\sqrt2+1-\tan\frac x2}\right|+C .
+  \]
+  With limits we change them to values of $u$. At $x=0$ and $x=\frac\pi2$ we have $u=0$ and $u=1$, and
+  \[
+    \int_0^{\pi/2}\frac{dx}{1+\sin x+\cos x}=\int_0^1\frac{2\,du}{(1+u^2)+2u+(1-u^2)}=\int_0^1\frac{du}{1+u}=\ln2 .
+  \]
+\end{example*}
+
+The method always works, but the calculation can be long, so we first look for something shorter. With an odd power of $\sin x$ or $\cos x$ in the numerator the substitutions from the beginning of this section are better. If only $\sin^2x$, $\cos^2x$ and $\sin x\cos x$ occur, $u=\tan x$ is enough, because $\cos^2x=\frac1{1+u^2}$, $\sin^2x=\frac{u^2}{1+u^2}$ and $dx=\frac{du}{1+u^2}$. For example,
+\target{ex-tan-sub}
+\[
+  \int\frac{dx}{1+3\cos^2x}=\int\frac{du}{(1+u^2)+3}=\frac12\arctan\Bigl(\frac12\tan x\Bigr)+C .
+\]
+
+\begin{caution}
+The number $\tan\frac x2$ is not defined at $x=\pi$. In $\int_0^{2\pi}\frac{dx}{2+\cos x}$ both limits would give $u=0$, and the result $0$ is wrong, because the integrand is positive. We split the interval at $\pi$. By symmetry the integral is $2\int_0^\pi\frac{dx}{2+\cos x}$, where $u$ goes from $0$ to $\infty$, and the value is $2\cdot\frac2{\sqrt3}\cdot\frac\pi2=\frac{2\pi}{\sqrt3}$.
+\end{caution}
+
 \begin{shortcuts}[false]
   \ii $\ln x$ and $\arctan x$ are almost always $u$. When $u=\arctan x$ and $dv=x\dd$, take $v=\frac12(x^2+1)$. When $u=\ln(x+a)$ and $dv=dx$, take $v=x+a$.
   \ii $\int xf''(x)\dd=xf'(x)-f(x)+C$. With limits, an integral of this form can be found from values of $f$ and $f'$ alone.
   \ii $\int_0^{\pi/2}\sin^nx\dd=\int_0^{\pi/2}\cos^nx\dd=\frac{n-1}n\cdot\frac{n-3}{n-2}\cdots$, ending with $\frac12\cdot\frac\pi2$ for even $n$ and with $\frac23$ for odd $n\ge3$.
   \ii On an interval whose ends are multiples of $\frac\pi2$, the integral of $\sin^2x$ or $\cos^2x$ is half the length of the interval.
   \ii For $a\ne b$, $\int\frac{dx}{(x-a)(x-b)}=\frac1{a-b}\ln\left|\frac{x-a}{x-b}\right|+C$.
+  \ii A constant in the quadratic: $\int\frac{dx}{x^2+a^2}=\frac1a\arctan\frac xa$. After completing the square, use it with $x+b$ in place of $x$.
+  \ii $\int\frac{f'(x)}{f(x)}\dd=\ln|f(x)|+C$ and $\int e^x\bigl(f(x)+f'(x)\bigr)\dd=e^xf(x)+C$. Look for these two forms before you begin a long calculation.
   \ii An antiderivative can be checked by differentiating, or by comparing the derivative with the integrand at one value of $x$.
 \end{shortcuts}
 
-\section{Exercises}
+\section{Practice}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P1.}\ \target{P1}One integration by parts.
+\begin{multicols}{3}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int xe^{-x}\dd$
+  \ii $\displaystyle\int x\cos3x\dd$
+  \ii $\displaystyle\int x^3\ln x\dd$
+  \ii $\displaystyle\int\sqrt x\,\ln x\dd$
+  \ii $\displaystyle\int\arctan2x\dd$
+  \ii $\displaystyle\int\ln(2x+1)\dd$
+  \ii $\displaystyle\int x\,2^x\dd$
+  \ii $\displaystyle\int\frac{\ln x}{x^3}\dd$
+  \ii $\displaystyle\int x\csc^2x\dd$
+  \ii $\displaystyle\int (x-1)\sin\pi x\dd$
+  \ii $\displaystyle\int\frac{xe^x}{(x+1)^2}\dd$
+  \ii $\displaystyle\int\frac x{\sqrt{x+1}}\dd$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P2.}\ \target{P2}Repeated integration by parts, and integrals that return.
+\begin{multicols}{3}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int (x^2+2x)\cos x\dd$
+  \ii $\displaystyle\int x^2e^{-3x}\dd$
+  \ii $\displaystyle\int x^4e^x\dd$
+  \ii $\displaystyle\int (\ln x)^3\dd$
+  \ii $\displaystyle\int e^{-x}\cos2x\dd$
+  \ii $\displaystyle\int\sin(\ln x)\dd$
+  \ii $\displaystyle\int (\arcsin x)^2\dd$
+  \ii $\displaystyle\int xe^x\sin x\dd$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P3.}\ \target{P3}Definite integrals.
+\begin{multicols}{3}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int_0^{1/2}x\cos\pi x\dd$
+  \ii $\displaystyle\int_1^2\frac{\ln x}{x^2}\dd$
+  \ii $\displaystyle\int_0^1\arctan x\dd$
+  \ii $\displaystyle\int_0^{2\pi}t^2\sin2t\,dt$
+  \ii $\displaystyle\int_0^1\frac{x^3}{\sqrt{4+x^2}}\dd$
+  \ii $\displaystyle\int_1^4e^{\sqrt x}\dd$
+  \ii $\displaystyle\int_0^\pi e^{\cos t}\sin2t\,dt$
+  \ii $\displaystyle\int_0^{\pi/3}\sin x\ln(\cos x)\dd$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P4.}\ \target{P4}Linear factors in the denominator.
+\begin{multicols}{3}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\frac{5}{(x-1)(x+4)}\dd$
+  \ii $\displaystyle\int\frac{x+12}{(x+2)(x-3)}\dd$
+  \ii $\displaystyle\int\frac{7x+3}{(3x-1)(x+1)}\dd$
+  \ii $\displaystyle\int\frac{x^2+1}{x^3-x}\dd$
+  \ii $\displaystyle\int\frac{x^3}{x^2-3x+2}\dd$
+  \ii $\displaystyle\int\frac{4x}{(x-1)^2(x+1)}\dd$
+  \ii $\displaystyle\int\frac{x^2+x+1}{x^2(x+2)}\dd$
+  \ii $\displaystyle\int_2^4\frac{dx}{x^2+x-2}$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P5.}\ \target{P5}Quadratic factors in the denominator.
+\begin{multicols}{3}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\frac{x^2+3}{x(x^2+1)}\dd$
+  \ii $\displaystyle\int\frac{5}{(x+2)(x^2+1)}\dd$
+  \ii $\displaystyle\int\frac{x^3+2x^2+x+3}{(x^2+1)(x^2+2)}\dd$
+  \ii $\displaystyle\int\frac{2x+3}{x^2+4x+13}\dd$
+  \ii $\displaystyle\int\frac x{x^3+1}\dd$
+  \ii $\displaystyle\int\frac{x^2}{(x^2+4)^2}\dd$
+  \ii $\displaystyle\int\frac{x^3+3x}{(x^2+1)^2}\dd$
+  \ii $\displaystyle\int\frac{dx}{x(x^2+4)^2}$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P6.}\ \target{P6}Substitutions that give a rational function.
+\begin{multicols}{4}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\frac{dx}{x\sqrt{x+9}}$
+  \ii $\displaystyle\int\frac{\sqrt x}{x+1}\dd$
+  \ii $\displaystyle\int\frac{dx}{1+\sqrt x}$
+  \ii $\displaystyle\int\frac x{\sqrt[3]{x+1}}\dd$
+  \ii $\displaystyle\int\frac{e^x\dd}{(e^x-1)(e^x+3)}$
+  \ii $\displaystyle\int\frac{\cos x\dd}{\sin^2x+\sin x}$
+  \ii $\displaystyle\int\frac{dx}{\sqrt x-\sqrt[4]x}$
+  \ii $\displaystyle\int\ln(x^2+2x+2)\dd$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P7.}\ \target{P7}Powers of sine and cosine.
+\begin{multicols}{4}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\sin^3x\cos^2x\dd$
+  \ii $\displaystyle\int\cos^5x\dd$
+  \ii $\displaystyle\int\sin^52x\cos^22x\dd$
+  \ii $\displaystyle\int\sqrt{\cos x}\,\sin^3x\dd$
+  \ii $\displaystyle\int_0^{\pi/2}\sin^2x\cos^2x\dd$
+  \ii $\displaystyle\int_0^\pi\cos^42t\,dt$
+  \ii $\displaystyle\int\cos^2x\sin2x\dd$
+  \ii $\displaystyle\int\cot x\cos^2x\dd$
+  \ii $\displaystyle\int x\cos^2x\dd$
+  \ii $\displaystyle\int (1+\cos x)^2\dd$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P8.}\ \target{P8}Powers of tangent and secant.
+\begin{multicols}{4}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\tan x\sec^3x\dd$
+  \ii $\displaystyle\int\tan^4x\sec^4x\dd$
+  \ii $\displaystyle\int\tan^4x\dd$
+  \ii $\displaystyle\int_0^{\pi/4}\sec^4x\dd$
+  \ii $\displaystyle\int\tan^5x\dd$
+  \ii $\displaystyle\int\tan^3x\sec^3x\dd$
+  \ii $\displaystyle\int\tan^2x\sec x\dd$
+  \ii $\displaystyle\int\cot^2x\csc^4x\dd$
+  \ii $\displaystyle\int\cot^3x\dd$
+  \ii $\displaystyle\int (\sec x+\tan x)^2\dd$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P9.}\ \target{P9}Products, and rational functions of sine and cosine.
+\begin{multicols}{3}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\sin3x\sin5x\dd$
+  \ii $\displaystyle\int\cos x\cos4x\dd$
+  \ii $\displaystyle\int\sin2x\cos7x\dd$
+  \ii $\displaystyle\int\sin x\sin2x\sin3x\dd$
+  \ii $\displaystyle\int\frac{dx}{1+\sin x}$
+  \ii $\displaystyle\int\frac{dx}{5+3\cos x}$
+  \ii $\displaystyle\int_0^{\pi/2}\frac{dx}{2+\cos x}$
+  \ii $\displaystyle\int\frac{dx}{3\sin x-4\cos x}$
+  \ii $\displaystyle\int\frac{dx}{4\sin^2x+9\cos^2x}$
+\end{enumerate}
+\end{multicols}
+
+\Needspace{9\baselineskip}
+\noindent\textbf{P10.}\ \target{P10}Mixed integrals. Choose the method.
+\begin{multicols}{4}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int x^3e^{x^2}\dd$
+  \ii $\displaystyle\int\arctan\sqrt x\dd$
+  \ii $\displaystyle\int\frac{\sin x\cos x}{1+\sin^4x}\dd$
+  \ii $\displaystyle\int\frac x{x^2+2x+1}\dd$
+  \ii $\displaystyle\int\frac{\ln x\dd}{x\sqrt{1+\ln x}}$
+  \ii $\displaystyle\int x\sec x\tan x\dd$
+  \ii $\displaystyle\int\frac{dx}{e^x-1}$
+  \ii $\displaystyle\int (\sin x+\cos x)^2\dd$
+  \ii $\displaystyle\int x^2\arctan x\dd$
+  \ii $\displaystyle\int\frac{x^3}{x^2+2x+2}\dd$
+  \ii $\displaystyle\int e^{2x}\cos(e^x)\dd$
+  \ii $\displaystyle\int\frac{dx}{x\bigl(1+(\ln x)^2\bigr)}$
+  \ii $\displaystyle\int\ln\bigl(x+\sqrt{1+x^2}\bigr)\dd$
+  \ii $\displaystyle\int\frac{\ln(x+1)}{x^2}\dd$
+\end{enumerate}
+\end{multicols}
+
+\section{Exercises from Apostol}
+
+The sections and numbers are those of Apostol, \emph{Calculus}, Volume I.
+
+\begin{prob}\textbf{A1.}\ \target{A1}(5.10, Exercises 10 and 13) Integrate $\sin^3x$ and $\cos^3x$ with the reduction formulas, and write the answers with $\cos x$, $\cos3x$ and with $\sin x$, $\sin3x$.\end{prob}
+
+\begin{prob}\textbf{A2.}\ \target{A2}(5.10, Exercise 11) Evaluate \ (a) $\displaystyle\int x\sin^3x\dd$, \ (b) $\displaystyle\int x^2\sin^2x\dd$.\end{prob}
+
+\begin{prob}\textbf{A3.}\ \target{A3}(5.10, Exercise 14) Show by integration by parts that $\displaystyle\int\sqrt{1-x^2}\dd=\tfrac12x\sqrt{1-x^2}+\tfrac12\arcsin x+C$.\end{prob}
+
+\begin{prob}\textbf{A4.}\ \target{A4}(5.10, Exercise 15) Let $a>0$, and let $J_n=\displaystyle\int_0^a(a^2-x^2)^n\dd$ for $n>0$. Show for $n\ge1$ that
+\[ J_n=\frac{2na^2}{2n+1}J_{n-1}, \]
+and find $\displaystyle\int_0^a(a^2-x^2)^{5/2}\dd$.\end{prob}
+
+\begin{prob}\textbf{A5.}\ \target{A5}(5.10, Exercise 16) Let $I_n(x)=\displaystyle\int_0^x\frac{t^n}{\sqrt{t^2+a^2}}\,dt$. Show for $n\ge2$ that
+\[ nI_n(x)=x^{n-1}\sqrt{x^2+a^2}-(n-1)a^2I_{n-2}(x), \]
+and find $\displaystyle\int_0^2\frac{x^5}{\sqrt{x^2+5}}\dd$.\end{prob}
+
+\begin{prob}\textbf{A6.}\ \target{A6}(5.10, Exercise 17) A computer gives $\displaystyle\int_{-1}^3\sqrt{4+t^3}\,dt\approx11.215$. Use this number to find $\displaystyle\int_{-1}^3\frac{t^3}{\sqrt{4+t^3}}\,dt$ to two decimals.\end{prob}
+
+\begin{prob}\textbf{A7.}\ \target{A7}(5.10, Exercises 18 and 19) For $m\ge1$ and $n\ge1$ show that
+\[ \int\frac{\sin^{n+1}x}{\cos^{m+1}x}\dd=\frac1m\,\frac{\sin^nx}{\cos^mx}-\frac nm\int\frac{\sin^{n-1}x}{\cos^{m-1}x}\dd . \]
+Use the formula for $\int\tan^4x\dd$. Find the corresponding formula with sine and cosine exchanged, and use it for $\int\cot^4x\dd$.\end{prob}
+
+\begin{prob}\textbf{A8.}\ \target{A8}(5.10, Exercise 21) Let $\varphi''$ be continuous on $[a,b]$ and never $0$, and let $\varphi'(t)\ge m$ on $[a,b]$ with a constant $m>0$. Use the \ilink{thm-second-mean}{second mean-value theorem} to show
+\[ \left|\int_a^b\sin\varphi(t)\,dt\right|\le\frac4m . \]
+Which bound does this give for $\int_a^b\sin(t^2)\,dt$ with $a>0$?\end{prob}
+
+\begin{prob}\textbf{A9.}\ \target{A9}(5.11, Exercises 16 and 18) Evaluate \ (a) $\displaystyle\int_0^1x^4(1-x)^{20}\dd$, \ (b) $\displaystyle\int\sin\sqrt[4]{x-1}\,\dd$.\end{prob}
+
+\begin{prob}\textbf{A10.}\ \target{A10}(5.11, Exercise 23) Let $I_n=\displaystyle\int_0^1(1-x^2)^n\dd$. Show that $(2n+1)I_n=2nI_{n-1}$ for $n\ge1$, and find $I_2$, $I_3$, $I_4$ and $I_5$.\end{prob}
+
+\begin{prob}\textbf{A11.}\ \target{A11}(5.11, Exercise 24) Let $F(m,n)=\displaystyle\int_0^xt^m(1+t)^n\,dt$ for integers $m\ge0$ and $n\ge0$. Show for $n\ge1$ that
+\[ (m+1)F(m,n)+nF(m+1,n-1)=x^{m+1}(1+x)^n , \]
+and find $F(10,2)$.\end{prob}
+
+\begin{prob}\textbf{A12.}\ \target{A12}(5.11, Exercise 25) Let $f(n)=\displaystyle\int_0^{\pi/4}\tan^nx\dd$ for integers $n\ge0$. Show that
+
+(a) $f(n+1)<f(n)$ for all $n\ge0$, \hspace{1.5em} (b) $\displaystyle f(n)+f(n-2)=\frac1{n-1}$ for all $n\ge2$,
+
+(c) $\displaystyle\frac1{n+1}<2f(n)<\frac1{n-1}$ for all $n\ge2$.\end{prob}
+
+\begin{prob}\textbf{A13.}\ \target{A13}(5.11, Exercise 26) Let $f''$ be continuous, $f(\pi)=2$ and $\displaystyle\int_0^\pi\bigl(f(x)+f''(x)\bigr)\sin x\dd=5$. Find $f(0)$.\end{prob}
+
+\begin{prob}\textbf{A14.}\ \target{A14}(5.11, Exercise 27) Let $A=\displaystyle\int_0^\pi\frac{\cos x}{(x+2)^2}\dd$. Express $\displaystyle\int_0^{\pi/2}\frac{\sin x\cos x}{x+1}\dd$ by $A$.\end{prob}
+
+\begin{prob}\textbf{A15.}\ \target{A15}(5.11, Exercise 34) (a) Find a polynomial $P$ with $P'(x)-3P(x)=3x^2-5x+4$. (b) Let $Q$ be any polynomial. Show that there is exactly one polynomial $P$ with $P'-3P=Q$, and explain how $P$ gives $\int Q(x)e^{-3x}\dd$.\end{prob}
+
+\begin{prob}\textbf{A16.}\ \target{A16}(6.25, Exercises 2--6, 15, 17 and 23--25) Evaluate
+
+\begin{multicols}{2}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\frac{x\dd}{(x+1)(x+2)(x+3)}$
+  \ii $\displaystyle\int\frac{x\dd}{x^3-3x+2}$
+  \ii $\displaystyle\int\frac{x^4+2x-6}{x^3+x^2-2x}\dd$
+  \ii $\displaystyle\int\frac{8x^3+7}{(x+1)(2x+1)^3}\dd$
+  \ii $\displaystyle\int\frac{4x^2+x+1}{x^3-1}\dd$
+  \ii $\displaystyle\int\frac{dx}{(x^2-4x+4)(x^2-4x+5)}$
+  \ii $\displaystyle\int\frac{dx}{(x^2-1)^2}$
+  \ii $\displaystyle\int\frac{dx}{x^4+1}$
+  \ii $\displaystyle\int\frac{x^2\dd}{(x^2+2x+2)^2}$
+  \ii $\displaystyle\int\frac{4x^5-1}{(x^5+x+1)^2}\dd$
+\end{enumerate}
+\end{multicols}
+
+Hint for (h): $x^4+1=(x^2+1)^2-2x^2$. Hint for (j): Divide the numerator and the denominator by $x^2$.\end{prob}
+
+\begin{prob}\textbf{A17.}\ \target{A17}(6.25, Exercises 26--32) Evaluate
+
+\begin{multicols}{2}
+\begin{enumerate}[label=(\alph*),itemsep=7pt,topsep=2pt,leftmargin=*]
+  \ii $\displaystyle\int\frac{dx}{2\sin x-\cos x+5}$
+  \ii $\displaystyle\int\frac{dx}{1+a\cos x}$, \ $0<a<1$
+  \ii $\displaystyle\int\frac{dx}{1+a\cos x}$, \ $a>1$
+  \ii $\displaystyle\int\frac{\sin^2x}{1+\sin^2x}\dd$
+  \ii $\displaystyle\int\frac{dx}{a^2\sin^2x+b^2\cos^2x}$, \ $ab\ne0$
+  \ii $\displaystyle\int\frac{dx}{(a\sin x+b\cos x)^2}$, \ $a\ne0$
+  \ii $\displaystyle\int_0^{\pi/2}\frac{\sin x\dd}{1+\cos x+\sin x}$
+\end{enumerate}
+\end{multicols}
+\vspace{3pt}\end{prob}
+
+\begin{prob}\textbf{A18.}\ \target{A18}(6.26, Exercise 12) Let $A=\displaystyle\int_0^1\frac{e^t}{t+1}\,dt$. Express these integrals by $A$:
+
+(a) $\displaystyle\int_{a-1}^a\frac{e^{-t}}{t-a-1}\,dt$, \hfill (b) $\displaystyle\int_0^1\frac{te^{t^2}}{t^2+1}\,dt$, \hfill (c) $\displaystyle\int_0^1\frac{e^t}{(t+1)^2}\,dt$, \hfill (d) $\displaystyle\int_0^1e^t\ln(1+t)\,dt$.\end{prob}
+
+\begin{prob}\textbf{A19.}\ \target{A19}(6.26, Exercise 25) Compute $\displaystyle\int_0^xe^{-t}t^n\,dt$ for $n=1,2,3$. Guess the formula for every positive integer $n$ and prove it by induction.\end{prob}
+
+\begin{prob}\textbf{A20.}\ \target{A20}(6.26, Exercise 28) The number of primes up to $x$ is approximately $\operatorname{Li}(x)=\displaystyle\int_2^x\frac{dt}{\ln t}$. No formula for $\operatorname{Li}(x)$ exists in terms of the functions we know, but many other integrals can be expressed by it.
+
+(a) Show that $\displaystyle\operatorname{Li}(x)=\frac x{\ln x}-\frac2{\ln2}+\int_2^x\frac{dt}{(\ln t)^2}$.
+
+(b) Show for $n\ge1$ that $\operatorname{Li}(x)=\displaystyle\sum_{k=0}^{n-1}\frac{k!\,x}{(\ln x)^{k+1}}+n!\int_2^x\frac{dt}{(\ln t)^{n+1}}+C_n$, and find the constant $C_n$.
+
+(c) Find $b$ with $\displaystyle\int_b^{\ln x}\frac{e^t}t\,dt=\operatorname{Li}(x)$.
+
+(d) Let $c=1+\frac12\ln2$. Express $\displaystyle\int_c^x\frac{e^{2t}}{t-1}\,dt$ by $\operatorname{Li}$.
+
+(e) Express $\displaystyle\int_3^x\frac{e^{2t}}{t^2-3t+2}\,dt$ by $\operatorname{Li}$ for $x>3$.\end{prob}
+
+\begin{prob}\textbf{A21.}\ \target{A21}(6.26, Exercise 26) Let $a$ and $b$ be not both $0$. Show that there are numbers $A$ and $B$ with
+\[ \int\frac{p\sin x+q\cos x}{a\sin x+b\cos x}\dd=Ax+B\ln|a\sin x+b\cos x|+C , \]
+and evaluate $\displaystyle\int\frac{3\sin x+2\cos x}{2\sin x+3\cos x}\dd$.\end{prob}
+
+\begin{prob}\textbf{A22.}\ \target{A22}(5.11, Exercise 30) Let $b\ne0$ and $m\ge1$. Show that
+\[ \int\frac{x^m}{\sqrt{a+bx}}\dd=\frac2{(2m+1)b}\left(x^m\sqrt{a+bx}-ma\int\frac{x^{m-1}}{\sqrt{a+bx}}\dd\right), \]
+and find $\displaystyle\int_0^3\frac{x^2}{\sqrt{1+x}}\dd$.\end{prob}
+
+\Needspace{18\baselineskip}
+\section{Exam problems and further exercises}
 
 \begin{prob}\textbf{1.}\ \target{E1} Evaluate
 
@@ -615,5 +1035,11 @@ and explain the formula by a picture. Use it to find $\int_0^1\arcsin x\dd$.\end
 \begin{prob}\textbf{16.}\ \target{E16} For which numbers $a$ and $b$ is $\displaystyle\int\frac{ax^2+bx+1}{x^2(x+1)^2}\dd$ a rational function?\end{prob}
 
 \begin{prob}\textbf{17.}\ \target{E17} Let $B_{m,n}=\displaystyle\int_0^1x^m(1-x)^n\dd$ for integers $m,n\ge0$. Express $B_{m,n}$ by $B_{m+1,n-1}$ for $n\ge1$, and show \[ B_{m,n}=\frac{m!\,n!}{(m+n+1)!}. \]\end{prob}
+
+\begin{prob}\textbf{18.}\ \target{E18}(Bergman, supplementary exercises for Math 1B) Evaluate
+
+(a) $\displaystyle\int\frac{x-1}{x^2}\,e^x\dd$, \hspace{2em} (b) $\displaystyle\int\sec^3x\csc x\dd$, \hspace{2em} (c) $\displaystyle\int\sin4x\cos5x\dd$ by parts.
+
+Compare (c) with the answer from \ilink{prop-products}{the formulas for products}.\end{prob}
 
 \end{document}
