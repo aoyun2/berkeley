@@ -28,6 +28,7 @@ The outline column gives Stewart's section numbers, which the department outline
 
 - Paulin's practice exams, `https://math.berkeley.edu/~apaulin/<file>`: `1BMidterm1(Practice1).pdf`, `1BMidterm2(Practice1).pdf`, `1BFinal(Practice1).pdf`, each also with `Practice2` and `Practice3`, and with solutions in `...(Practice1)sol.pdf`. Also `1BMidterm2(001).pdf`, `1BMidterm2(002).pdf`, `Final(001).pdf`, `Final(002).pdf`.
 - Paulin's course page: `https://math.berkeley.edu/~apaulin/Teaching.html` links it (Spring 2026: `52%20(Spring%202026).html`). Look there for a Spring 2027 page.
+- Spring 2027: as of 2026-12-26, Paulin's teaching page lists no Spring 2027 Math 52 page (its newest Math 52 page is Spring 2026). Check again each week.
 - Department archive of Math 1B midterms and finals: `https://math.berkeley.edu/courses/archives/exams/math-1b-exams`. Some files are scans; read them as images.
 - Apostol, vol. 1: `https://archive.org/details/tom-apostol-calculus-vol.-1-one-variable-calculus-with-an-introduction-to-linear-algebra-1975`. Vol. 2: `https://archive.org/stream/calculus-volume-1/Calculus%2C%20Volume%202_djvu.txt`.
 - Bergman's supplementary exercises for Math 1A, 1B and 53, sorted by Stewart's sections: `https://math.berkeley.edu/~gbergman/ug.hndts/m01-53_JStwrt_exs.pdf`.

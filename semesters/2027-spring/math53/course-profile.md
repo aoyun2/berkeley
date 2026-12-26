@@ -38,6 +38,7 @@ The outline column gives Stewart's section numbers, which the department outline
 - Apostol, vol. 1: `https://archive.org/details/tom-apostol-calculus-vol.-1-one-variable-calculus-with-an-introduction-to-linear-algebra-1975`. Vol. 2: `https://archive.org/stream/calculus-volume-1/Calculus%2C%20Volume%202_djvu.txt`.
 - Bergman's supplementary exercises, sorted by Stewart's sections: `https://math.berkeley.edu/~gbergman/ug.hndts/m01-53_JStwrt_exs.pdf`.
 - Homework lists with Stewart's section and exercise numbers: Hutchings, Spring 2015, `https://math.berkeley.edu/~hutching/teach/53-2015/schedule.html`.
+- Spring 2027: classes.berkeley.edu lists Suncica Canic (LEC 001) and Ko Woon Ohm (LEC 002). As of 2026-12-26 neither has a Spring 2027 course page (Canic's math.berkeley.edu page returns 404; Ohm's page lists only earlier teaching). Check again each week.
 
 ## Exercises
 
